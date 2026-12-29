@@ -1,0 +1,7 @@
+{
+ "training": 43200,
+ "validation": 6000,
+ "before": 0.018985672111657692,
+ "after": 0.017579336268243935,
+ "passed": true
+}

@@ -1,0 +1,5922 @@
+[
+ {
+  "seed": 910000,
+  "map": 0,
+  "team": 0,
+  "scores": [
+   21,
+   14
+  ],
+  "points": [
+   2,
+   3
+  ],
+  "captures": [
+   1,
+   2
+  ],
+  "point_seconds": [
+   104,
+   85
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910000,
+  "map": 0,
+  "team": 1,
+  "scores": [
+   15,
+   19
+  ],
+  "points": [
+   3,
+   2
+  ],
+  "captures": [
+   3,
+   2
+  ],
+  "point_seconds": [
+   99,
+   108
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   9
+  ]
+ },
+ {
+  "seed": 910001,
+  "map": 1,
+  "team": 0,
+  "scores": [
+   16,
+   19
+  ],
+  "points": [
+   2,
+   3
+  ],
+  "captures": [
+   2,
+   3
+  ],
+  "point_seconds": [
+   101,
+   113
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   9,
+   0
+  ]
+ },
+ {
+  "seed": 910001,
+  "map": 1,
+  "team": 1,
+  "scores": [
+   4,
+   23
+  ],
+  "points": [
+   0,
+   3
+  ],
+  "captures": [
+   0,
+   2
+  ],
+  "point_seconds": [
+   33,
+   111
+  ],
+  "columns": [
+   2,
+   1
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910002,
+  "map": 2,
+  "team": 0,
+  "scores": [
+   16,
+   19
+  ],
+  "points": [
+   2,
+   3
+  ],
+  "captures": [
+   1,
+   2
+  ],
+  "point_seconds": [
+   102,
+   125
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   8,
+   0
+  ]
+ },
+ {
+  "seed": 910002,
+  "map": 2,
+  "team": 1,
+  "scores": [
+   10,
+   21
+  ],
+  "points": [
+   1,
+   4
+  ],
+  "captures": [
+   2,
+   4
+  ],
+  "point_seconds": [
+   88,
+   114
+  ],
+  "columns": [
+   1,
+   1
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910003,
+  "map": 3,
+  "team": 0,
+  "scores": [
+   16,
+   11
+  ],
+  "points": [
+   2,
+   3
+  ],
+  "captures": [
+   3,
+   3
+  ],
+  "point_seconds": [
+   126,
+   111
+  ],
+  "columns": [
+   0,
+   2
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910003,
+  "map": 3,
+  "team": 1,
+  "scores": [
+   14,
+   22
+  ],
+  "points": [
+   2,
+   3
+  ],
+  "captures": [
+   2,
+   2
+  ],
+  "point_seconds": [
+   90,
+   121
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   9
+  ]
+ },
+ {
+  "seed": 910004,
+  "map": 4,
+  "team": 0,
+  "scores": [
+   12,
+   23
+  ],
+  "points": [
+   0,
+   5
+  ],
+  "captures": [
+   1,
+   4
+  ],
+  "point_seconds": [
+   86,
+   143
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   8,
+   0
+  ]
+ },
+ {
+  "seed": 910004,
+  "map": 4,
+  "team": 1,
+  "scores": [
+   15,
+   18
+  ],
+  "points": [
+   3,
+   2
+  ],
+  "captures": [
+   3,
+   2
+  ],
+  "point_seconds": [
+   99,
+   111
+  ],
+  "columns": [
+   1,
+   0
+  ],
+  "arrivals": [
+   1,
+   0
+  ],
+  "converted": [
+   1,
+   0
+  ],
+  "calls": [
+   0,
+   9
+  ]
+ },
+ {
+  "seed": 910005,
+  "map": 5,
+  "team": 0,
+  "scores": [
+   14,
+   14
+  ],
+  "points": [
+   1,
+   3
+  ],
+  "captures": [
+   1,
+   2
+  ],
+  "point_seconds": [
+   80,
+   116
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910005,
+  "map": 5,
+  "team": 1,
+  "scores": [
+   10,
+   12
+  ],
+  "points": [
+   2,
+   1
+  ],
+  "captures": [
+   1,
+   0
+  ],
+  "point_seconds": [
+   63,
+   60
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910006,
+  "map": 6,
+  "team": 0,
+  "scores": [
+   22,
+   6
+  ],
+  "points": [
+   3,
+   1
+  ],
+  "captures": [
+   3,
+   1
+  ],
+  "point_seconds": [
+   129,
+   45
+  ],
+  "columns": [
+   0,
+   2
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910006,
+  "map": 6,
+  "team": 1,
+  "scores": [
+   12,
+   25
+  ],
+  "points": [
+   1,
+   4
+  ],
+  "captures": [
+   1,
+   3
+  ],
+  "point_seconds": [
+   69,
+   132
+  ],
+  "columns": [
+   2,
+   0
+  ],
+  "arrivals": [
+   1,
+   0
+  ],
+  "converted": [
+   1,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910007,
+  "map": 7,
+  "team": 0,
+  "scores": [
+   16,
+   14
+  ],
+  "points": [
+   1,
+   3
+  ],
+  "captures": [
+   1,
+   2
+  ],
+  "point_seconds": [
+   89,
+   98
+  ],
+  "columns": [
+   0,
+   3
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910007,
+  "map": 7,
+  "team": 1,
+  "scores": [
+   5,
+   24
+  ],
+  "points": [
+   2,
+   2
+  ],
+  "captures": [
+   2,
+   2
+  ],
+  "point_seconds": [
+   58,
+   131
+  ],
+  "columns": [
+   3,
+   0
+  ],
+  "arrivals": [
+   3,
+   0
+  ],
+  "converted": [
+   2,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910008,
+  "map": 0,
+  "team": 0,
+  "scores": [
+   21,
+   12
+  ],
+  "points": [
+   3,
+   2
+  ],
+  "captures": [
+   3,
+   3
+  ],
+  "point_seconds": [
+   123,
+   99
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910008,
+  "map": 0,
+  "team": 1,
+  "scores": [
+   16,
+   11
+  ],
+  "points": [
+   4,
+   1
+  ],
+  "captures": [
+   4,
+   3
+  ],
+  "point_seconds": [
+   123,
+   92
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910009,
+  "map": 1,
+  "team": 0,
+  "scores": [
+   17,
+   12
+  ],
+  "points": [
+   3,
+   2
+  ],
+  "captures": [
+   4,
+   3
+  ],
+  "point_seconds": [
+   133,
+   109
+  ],
+  "columns": [
+   0,
+   2
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910009,
+  "map": 1,
+  "team": 1,
+  "scores": [
+   7,
+   13
+  ],
+  "points": [
+   1,
+   2
+  ],
+  "captures": [
+   1,
+   1
+  ],
+  "point_seconds": [
+   46,
+   84
+  ],
+  "columns": [
+   1,
+   0
+  ],
+  "arrivals": [
+   1,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910010,
+  "map": 2,
+  "team": 0,
+  "scores": [
+   17,
+   18
+  ],
+  "points": [
+   1,
+   4
+  ],
+  "captures": [
+   1,
+   3
+  ],
+  "point_seconds": [
+   100,
+   111
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   9,
+   0
+  ]
+ },
+ {
+  "seed": 910010,
+  "map": 2,
+  "team": 1,
+  "scores": [
+   15,
+   12
+  ],
+  "points": [
+   3,
+   2
+  ],
+  "captures": [
+   3,
+   3
+  ],
+  "point_seconds": [
+   109,
+   99
+  ],
+  "columns": [
+   1,
+   0
+  ],
+  "arrivals": [
+   1,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910011,
+  "map": 3,
+  "team": 0,
+  "scores": [
+   17,
+   15
+  ],
+  "points": [
+   3,
+   2
+  ],
+  "captures": [
+   4,
+   3
+  ],
+  "point_seconds": [
+   119,
+   118
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910011,
+  "map": 3,
+  "team": 1,
+  "scores": [
+   6,
+   23
+  ],
+  "points": [
+   2,
+   3
+  ],
+  "captures": [
+   3,
+   3
+  ],
+  "point_seconds": [
+   55,
+   133
+  ],
+  "columns": [
+   1,
+   0
+  ],
+  "arrivals": [
+   1,
+   0
+  ],
+  "converted": [
+   1,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910012,
+  "map": 4,
+  "team": 0,
+  "scores": [
+   23,
+   13
+  ],
+  "points": [
+   2,
+   3
+  ],
+  "captures": [
+   2,
+   3
+  ],
+  "point_seconds": [
+   125,
+   68
+  ],
+  "columns": [
+   0,
+   2
+  ],
+  "arrivals": [
+   0,
+   2
+  ],
+  "converted": [
+   0,
+   2
+  ],
+  "calls": [
+   9,
+   0
+  ]
+ },
+ {
+  "seed": 910012,
+  "map": 4,
+  "team": 1,
+  "scores": [
+   18,
+   18
+  ],
+  "points": [
+   2,
+   2
+  ],
+  "captures": [
+   2,
+   2
+  ],
+  "point_seconds": [
+   105,
+   98
+  ],
+  "columns": [
+   1,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   9
+  ]
+ },
+ {
+  "seed": 910013,
+  "map": 5,
+  "team": 0,
+  "scores": [
+   22,
+   9
+  ],
+  "points": [
+   2,
+   3
+  ],
+  "captures": [
+   3,
+   3
+  ],
+  "point_seconds": [
+   149,
+   92
+  ],
+  "columns": [
+   0,
+   2
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910013,
+  "map": 5,
+  "team": 1,
+  "scores": [
+   11,
+   22
+  ],
+  "points": [
+   2,
+   2
+  ],
+  "captures": [
+   2,
+   2
+  ],
+  "point_seconds": [
+   67,
+   119
+  ],
+  "columns": [
+   1,
+   0
+  ],
+  "arrivals": [
+   1,
+   0
+  ],
+  "converted": [
+   1,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910014,
+  "map": 6,
+  "team": 0,
+  "scores": [
+   23,
+   6
+  ],
+  "points": [
+   3,
+   1
+  ],
+  "captures": [
+   3,
+   1
+  ],
+  "point_seconds": [
+   153,
+   47
+  ],
+  "columns": [
+   0,
+   2
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910014,
+  "map": 6,
+  "team": 1,
+  "scores": [
+   9,
+   12
+  ],
+  "points": [
+   1,
+   2
+  ],
+  "captures": [
+   1,
+   2
+  ],
+  "point_seconds": [
+   60,
+   69
+  ],
+  "columns": [
+   1,
+   1
+  ],
+  "arrivals": [
+   1,
+   1
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910015,
+  "map": 7,
+  "team": 0,
+  "scores": [
+   25,
+   10
+  ],
+  "points": [
+   4,
+   1
+  ],
+  "captures": [
+   3,
+   1
+  ],
+  "point_seconds": [
+   138,
+   72
+  ],
+  "columns": [
+   1,
+   2
+  ],
+  "arrivals": [
+   0,
+   2
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910015,
+  "map": 7,
+  "team": 1,
+  "scores": [
+   8,
+   24
+  ],
+  "points": [
+   2,
+   3
+  ],
+  "captures": [
+   2,
+   3
+  ],
+  "point_seconds": [
+   77,
+   129
+  ],
+  "columns": [
+   3,
+   1
+  ],
+  "arrivals": [
+   2,
+   1
+  ],
+  "converted": [
+   1,
+   1
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910016,
+  "map": 0,
+  "team": 0,
+  "scores": [
+   29,
+   6
+  ],
+  "points": [
+   5,
+   0
+  ],
+  "captures": [
+   4,
+   2
+  ],
+  "point_seconds": [
+   159,
+   72
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910016,
+  "map": 0,
+  "team": 1,
+  "scores": [
+   20,
+   14
+  ],
+  "points": [
+   3,
+   2
+  ],
+  "captures": [
+   3,
+   2
+  ],
+  "point_seconds": [
+   128,
+   91
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   8
+  ]
+ },
+ {
+  "seed": 910017,
+  "map": 1,
+  "team": 0,
+  "scores": [
+   20,
+   13
+  ],
+  "points": [
+   4,
+   1
+  ],
+  "captures": [
+   5,
+   3
+  ],
+  "point_seconds": [
+   118,
+   98
+  ],
+  "columns": [
+   0,
+   2
+  ],
+  "arrivals": [
+   0,
+   2
+  ],
+  "converted": [
+   0,
+   2
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910017,
+  "map": 1,
+  "team": 1,
+  "scores": [
+   13,
+   12
+  ],
+  "points": [
+   3,
+   1
+  ],
+  "captures": [
+   2,
+   0
+  ],
+  "point_seconds": [
+   74,
+   60
+  ],
+  "columns": [
+   1,
+   0
+  ],
+  "arrivals": [
+   1,
+   0
+  ],
+  "converted": [
+   1,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910018,
+  "map": 2,
+  "team": 0,
+  "scores": [
+   19,
+   11
+  ],
+  "points": [
+   3,
+   2
+  ],
+  "captures": [
+   2,
+   2
+  ],
+  "point_seconds": [
+   115,
+   101
+  ],
+  "columns": [
+   0,
+   2
+  ],
+  "arrivals": [
+   0,
+   2
+  ],
+  "converted": [
+   0,
+   2
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910018,
+  "map": 2,
+  "team": 1,
+  "scores": [
+   16,
+   17
+  ],
+  "points": [
+   3,
+   2
+  ],
+  "captures": [
+   3,
+   2
+  ],
+  "point_seconds": [
+   113,
+   98
+  ],
+  "columns": [
+   1,
+   0
+  ],
+  "arrivals": [
+   1,
+   0
+  ],
+  "converted": [
+   1,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910019,
+  "map": 3,
+  "team": 0,
+  "scores": [
+   20,
+   11
+  ],
+  "points": [
+   3,
+   2
+  ],
+  "captures": [
+   4,
+   3
+  ],
+  "point_seconds": [
+   121,
+   110
+  ],
+  "columns": [
+   0,
+   2
+  ],
+  "arrivals": [
+   0,
+   2
+  ],
+  "converted": [
+   0,
+   2
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910019,
+  "map": 3,
+  "team": 1,
+  "scores": [
+   11,
+   24
+  ],
+  "points": [
+   1,
+   3
+  ],
+  "captures": [
+   1,
+   2
+  ],
+  "point_seconds": [
+   77,
+   126
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910020,
+  "map": 4,
+  "team": 0,
+  "scores": [
+   21,
+   10
+  ],
+  "points": [
+   3,
+   2
+  ],
+  "captures": [
+   3,
+   3
+  ],
+  "point_seconds": [
+   116,
+   94
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910020,
+  "map": 4,
+  "team": 1,
+  "scores": [
+   11,
+   15
+  ],
+  "points": [
+   2,
+   2
+  ],
+  "captures": [
+   2,
+   2
+  ],
+  "point_seconds": [
+   77,
+   121
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910021,
+  "map": 5,
+  "team": 0,
+  "scores": [
+   9,
+   14
+  ],
+  "points": [
+   1,
+   4
+  ],
+  "captures": [
+   3,
+   4
+  ],
+  "point_seconds": [
+   95,
+   137
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910021,
+  "map": 5,
+  "team": 1,
+  "scores": [
+   18,
+   14
+  ],
+  "points": [
+   3,
+   2
+  ],
+  "captures": [
+   3,
+   1
+  ],
+  "point_seconds": [
+   92,
+   82
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910022,
+  "map": 6,
+  "team": 0,
+  "scores": [
+   15,
+   6
+  ],
+  "points": [
+   2,
+   0
+  ],
+  "captures": [
+   1,
+   0
+  ],
+  "point_seconds": [
+   77,
+   43
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910022,
+  "map": 6,
+  "team": 1,
+  "scores": [
+   8,
+   13
+  ],
+  "points": [
+   1,
+   2
+  ],
+  "captures": [
+   1,
+   1
+  ],
+  "point_seconds": [
+   66,
+   78
+  ],
+  "columns": [
+   2,
+   1
+  ],
+  "arrivals": [
+   1,
+   1
+  ],
+  "converted": [
+   1,
+   1
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910023,
+  "map": 7,
+  "team": 0,
+  "scores": [
+   20,
+   10
+  ],
+  "points": [
+   3,
+   2
+  ],
+  "captures": [
+   3,
+   3
+  ],
+  "point_seconds": [
+   114,
+   92
+  ],
+  "columns": [
+   1,
+   2
+  ],
+  "arrivals": [
+   1,
+   1
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910023,
+  "map": 7,
+  "team": 1,
+  "scores": [
+   6,
+   14
+  ],
+  "points": [
+   1,
+   1
+  ],
+  "captures": [
+   1,
+   1
+  ],
+  "point_seconds": [
+   38,
+   82
+  ],
+  "columns": [
+   2,
+   1
+  ],
+  "arrivals": [
+   2,
+   1
+  ],
+  "converted": [
+   1,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910024,
+  "map": 0,
+  "team": 0,
+  "scores": [
+   16,
+   9
+  ],
+  "points": [
+   2,
+   2
+  ],
+  "captures": [
+   3,
+   3
+  ],
+  "point_seconds": [
+   128,
+   74
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910024,
+  "map": 0,
+  "team": 1,
+  "scores": [
+   20,
+   11
+  ],
+  "points": [
+   3,
+   1
+  ],
+  "captures": [
+   2,
+   1
+  ],
+  "point_seconds": [
+   131,
+   71
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910025,
+  "map": 1,
+  "team": 0,
+  "scores": [
+   21,
+   7
+  ],
+  "points": [
+   3,
+   1
+  ],
+  "captures": [
+   2,
+   1
+  ],
+  "point_seconds": [
+   124,
+   71
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910025,
+  "map": 1,
+  "team": 1,
+  "scores": [
+   8,
+   24
+  ],
+  "points": [
+   1,
+   3
+  ],
+  "captures": [
+   2,
+   3
+  ],
+  "point_seconds": [
+   64,
+   126
+  ],
+  "columns": [
+   1,
+   0
+  ],
+  "arrivals": [
+   1,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910026,
+  "map": 2,
+  "team": 0,
+  "scores": [
+   21,
+   5
+  ],
+  "points": [
+   3,
+   1
+  ],
+  "captures": [
+   2,
+   1
+  ],
+  "point_seconds": [
+   98,
+   38
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910026,
+  "map": 2,
+  "team": 1,
+  "scores": [
+   8,
+   24
+  ],
+  "points": [
+   2,
+   3
+  ],
+  "captures": [
+   1,
+   2
+  ],
+  "point_seconds": [
+   78,
+   121
+  ],
+  "columns": [
+   1,
+   1
+  ],
+  "arrivals": [
+   1,
+   1
+  ],
+  "converted": [
+   1,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910027,
+  "map": 3,
+  "team": 0,
+  "scores": [
+   22,
+   14
+  ],
+  "points": [
+   3,
+   2
+  ],
+  "captures": [
+   4,
+   3
+  ],
+  "point_seconds": [
+   143,
+   101
+  ],
+  "columns": [
+   0,
+   3
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910027,
+  "map": 3,
+  "team": 1,
+  "scores": [
+   7,
+   15
+  ],
+  "points": [
+   1,
+   2
+  ],
+  "captures": [
+   1,
+   2
+  ],
+  "point_seconds": [
+   43,
+   85
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910028,
+  "map": 4,
+  "team": 0,
+  "scores": [
+   14,
+   22
+  ],
+  "points": [
+   2,
+   3
+  ],
+  "captures": [
+   2,
+   3
+  ],
+  "point_seconds": [
+   111,
+   111
+  ],
+  "columns": [
+   0,
+   2
+  ],
+  "arrivals": [
+   0,
+   2
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   9,
+   0
+  ]
+ },
+ {
+  "seed": 910028,
+  "map": 4,
+  "team": 1,
+  "scores": [
+   7,
+   21
+  ],
+  "points": [
+   0,
+   4
+  ],
+  "captures": [
+   1,
+   3
+  ],
+  "point_seconds": [
+   66,
+   116
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910029,
+  "map": 5,
+  "team": 0,
+  "scores": [
+   16,
+   10
+  ],
+  "points": [
+   2,
+   2
+  ],
+  "captures": [
+   2,
+   2
+  ],
+  "point_seconds": [
+   95,
+   94
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910029,
+  "map": 5,
+  "team": 1,
+  "scores": [
+   15,
+   12
+  ],
+  "points": [
+   3,
+   1
+  ],
+  "captures": [
+   2,
+   0
+  ],
+  "point_seconds": [
+   80,
+   60
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   9
+  ]
+ },
+ {
+  "seed": 910030,
+  "map": 6,
+  "team": 0,
+  "scores": [
+   21,
+   17
+  ],
+  "points": [
+   2,
+   3
+  ],
+  "captures": [
+   1,
+   2
+  ],
+  "point_seconds": [
+   101,
+   101
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910030,
+  "map": 6,
+  "team": 1,
+  "scores": [
+   11,
+   17
+  ],
+  "points": [
+   2,
+   2
+  ],
+  "captures": [
+   1,
+   1
+  ],
+  "point_seconds": [
+   83,
+   89
+  ],
+  "columns": [
+   1,
+   0
+  ],
+  "arrivals": [
+   1,
+   0
+  ],
+  "converted": [
+   1,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910031,
+  "map": 7,
+  "team": 0,
+  "scores": [
+   25,
+   4
+  ],
+  "points": [
+   4,
+   1
+  ],
+  "captures": [
+   3,
+   1
+  ],
+  "point_seconds": [
+   118,
+   69
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910031,
+  "map": 7,
+  "team": 1,
+  "scores": [
+   7,
+   29
+  ],
+  "points": [
+   1,
+   4
+  ],
+  "captures": [
+   1,
+   3
+  ],
+  "point_seconds": [
+   69,
+   156
+  ],
+  "columns": [
+   2,
+   1
+  ],
+  "arrivals": [
+   1,
+   1
+  ],
+  "converted": [
+   1,
+   1
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910032,
+  "map": 0,
+  "team": 0,
+  "scores": [
+   17,
+   10
+  ],
+  "points": [
+   3,
+   1
+  ],
+  "captures": [
+   3,
+   2
+  ],
+  "point_seconds": [
+   118,
+   84
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910032,
+  "map": 0,
+  "team": 1,
+  "scores": [
+   20,
+   16
+  ],
+  "points": [
+   3,
+   2
+  ],
+  "captures": [
+   3,
+   2
+  ],
+  "point_seconds": [
+   127,
+   97
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   9
+  ]
+ },
+ {
+  "seed": 910033,
+  "map": 1,
+  "team": 0,
+  "scores": [
+   12,
+   21
+  ],
+  "points": [
+   2,
+   2
+  ],
+  "captures": [
+   2,
+   2
+  ],
+  "point_seconds": [
+   67,
+   122
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910033,
+  "map": 1,
+  "team": 1,
+  "scores": [
+   15,
+   15
+  ],
+  "points": [
+   2,
+   3
+  ],
+  "captures": [
+   3,
+   3
+  ],
+  "point_seconds": [
+   99,
+   118
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910034,
+  "map": 2,
+  "team": 0,
+  "scores": [
+   18,
+   19
+  ],
+  "points": [
+   3,
+   2
+  ],
+  "captures": [
+   3,
+   3
+  ],
+  "point_seconds": [
+   101,
+   139
+  ],
+  "columns": [
+   0,
+   2
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910034,
+  "map": 2,
+  "team": 1,
+  "scores": [
+   19,
+   11
+  ],
+  "points": [
+   4,
+   1
+  ],
+  "captures": [
+   3,
+   2
+  ],
+  "point_seconds": [
+   96,
+   73
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910035,
+  "map": 3,
+  "team": 0,
+  "scores": [
+   23,
+   7
+  ],
+  "points": [
+   3,
+   1
+  ],
+  "captures": [
+   2,
+   1
+  ],
+  "point_seconds": [
+   120,
+   61
+  ],
+  "columns": [
+   0,
+   2
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910035,
+  "map": 3,
+  "team": 1,
+  "scores": [
+   10,
+   10
+  ],
+  "points": [
+   2,
+   1
+  ],
+  "captures": [
+   1,
+   0
+  ],
+  "point_seconds": [
+   77,
+   60
+  ],
+  "columns": [
+   1,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910036,
+  "map": 4,
+  "team": 0,
+  "scores": [
+   27,
+   5
+  ],
+  "points": [
+   3,
+   1
+  ],
+  "captures": [
+   2,
+   1
+  ],
+  "point_seconds": [
+   130,
+   45
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910036,
+  "map": 4,
+  "team": 1,
+  "scores": [
+   10,
+   20
+  ],
+  "points": [
+   2,
+   3
+  ],
+  "captures": [
+   2,
+   2
+  ],
+  "point_seconds": [
+   83,
+   125
+  ],
+  "columns": [
+   1,
+   0
+  ],
+  "arrivals": [
+   1,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910037,
+  "map": 5,
+  "team": 0,
+  "scores": [
+   17,
+   14
+  ],
+  "points": [
+   2,
+   2
+  ],
+  "captures": [
+   2,
+   2
+  ],
+  "point_seconds": [
+   108,
+   95
+  ],
+  "columns": [
+   0,
+   2
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910037,
+  "map": 5,
+  "team": 1,
+  "scores": [
+   10,
+   26
+  ],
+  "points": [
+   1,
+   3
+  ],
+  "captures": [
+   2,
+   3
+  ],
+  "point_seconds": [
+   69,
+   136
+  ],
+  "columns": [
+   1,
+   1
+  ],
+  "arrivals": [
+   1,
+   1
+  ],
+  "converted": [
+   1,
+   1
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910038,
+  "map": 6,
+  "team": 0,
+  "scores": [
+   26,
+   5
+  ],
+  "points": [
+   4,
+   0
+  ],
+  "captures": [
+   3,
+   0
+  ],
+  "point_seconds": [
+   122,
+   35
+  ],
+  "columns": [
+   0,
+   2
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910038,
+  "map": 6,
+  "team": 1,
+  "scores": [
+   28,
+   13
+  ],
+  "points": [
+   3,
+   2
+  ],
+  "captures": [
+   3,
+   2
+  ],
+  "point_seconds": [
+   141,
+   76
+  ],
+  "columns": [
+   4,
+   1
+  ],
+  "arrivals": [
+   2,
+   1
+  ],
+  "converted": [
+   1,
+   1
+  ],
+  "calls": [
+   0,
+   9
+  ]
+ },
+ {
+  "seed": 910039,
+  "map": 7,
+  "team": 0,
+  "scores": [
+   31,
+   4
+  ],
+  "points": [
+   4,
+   0
+  ],
+  "captures": [
+   3,
+   0
+  ],
+  "point_seconds": [
+   159,
+   43
+  ],
+  "columns": [
+   0,
+   2
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910039,
+  "map": 7,
+  "team": 1,
+  "scores": [
+   8,
+   15
+  ],
+  "points": [
+   1,
+   3
+  ],
+  "captures": [
+   1,
+   2
+  ],
+  "point_seconds": [
+   70,
+   99
+  ],
+  "columns": [
+   4,
+   0
+  ],
+  "arrivals": [
+   2,
+   0
+  ],
+  "converted": [
+   1,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910040,
+  "map": 0,
+  "team": 0,
+  "scores": [
+   17,
+   16
+  ],
+  "points": [
+   2,
+   3
+  ],
+  "captures": [
+   2,
+   3
+  ],
+  "point_seconds": [
+   106,
+   99
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910040,
+  "map": 0,
+  "team": 1,
+  "scores": [
+   19,
+   11
+  ],
+  "points": [
+   4,
+   1
+  ],
+  "captures": [
+   3,
+   0
+  ],
+  "point_seconds": [
+   121,
+   60
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   8
+  ]
+ },
+ {
+  "seed": 910041,
+  "map": 1,
+  "team": 0,
+  "scores": [
+   19,
+   11
+  ],
+  "points": [
+   2,
+   2
+  ],
+  "captures": [
+   2,
+   2
+  ],
+  "point_seconds": [
+   106,
+   91
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910041,
+  "map": 1,
+  "team": 1,
+  "scores": [
+   25,
+   11
+  ],
+  "points": [
+   4,
+   1
+  ],
+  "captures": [
+   3,
+   1
+  ],
+  "point_seconds": [
+   132,
+   97
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   9
+  ]
+ },
+ {
+  "seed": 910042,
+  "map": 2,
+  "team": 0,
+  "scores": [
+   20,
+   20
+  ],
+  "points": [
+   2,
+   3
+  ],
+  "captures": [
+   1,
+   2
+  ],
+  "point_seconds": [
+   102,
+   98
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   9,
+   0
+  ]
+ },
+ {
+  "seed": 910042,
+  "map": 2,
+  "team": 1,
+  "scores": [
+   13,
+   9
+  ],
+  "points": [
+   3,
+   1
+  ],
+  "captures": [
+   2,
+   1
+  ],
+  "point_seconds": [
+   103,
+   53
+  ],
+  "columns": [
+   1,
+   1
+  ],
+  "arrivals": [
+   1,
+   1
+  ],
+  "converted": [
+   1,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910043,
+  "map": 3,
+  "team": 0,
+  "scores": [
+   14,
+   17
+  ],
+  "points": [
+   2,
+   2
+  ],
+  "captures": [
+   2,
+   2
+  ],
+  "point_seconds": [
+   91,
+   107
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910043,
+  "map": 3,
+  "team": 1,
+  "scores": [
+   6,
+   13
+  ],
+  "points": [
+   1,
+   1
+  ],
+  "captures": [
+   1,
+   1
+  ],
+  "point_seconds": [
+   41,
+   79
+  ],
+  "columns": [
+   3,
+   0
+  ],
+  "arrivals": [
+   2,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910044,
+  "map": 4,
+  "team": 0,
+  "scores": [
+   12,
+   8
+  ],
+  "points": [
+   0,
+   2
+  ],
+  "captures": [
+   1,
+   2
+  ],
+  "point_seconds": [
+   76,
+   44
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910044,
+  "map": 4,
+  "team": 1,
+  "scores": [
+   12,
+   18
+  ],
+  "points": [
+   3,
+   2
+  ],
+  "captures": [
+   3,
+   2
+  ],
+  "point_seconds": [
+   109,
+   103
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910045,
+  "map": 5,
+  "team": 0,
+  "scores": [
+   21,
+   12
+  ],
+  "points": [
+   2,
+   2
+  ],
+  "captures": [
+   2,
+   2
+  ],
+  "point_seconds": [
+   116,
+   72
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910045,
+  "map": 5,
+  "team": 1,
+  "scores": [
+   13,
+   11
+  ],
+  "points": [
+   2,
+   1
+  ],
+  "captures": [
+   1,
+   0
+  ],
+  "point_seconds": [
+   73,
+   60
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910046,
+  "map": 6,
+  "team": 0,
+  "scores": [
+   16,
+   6
+  ],
+  "points": [
+   2,
+   1
+  ],
+  "captures": [
+   2,
+   1
+  ],
+  "point_seconds": [
+   87,
+   43
+  ],
+  "columns": [
+   1,
+   2
+  ],
+  "arrivals": [
+   1,
+   1
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910046,
+  "map": 6,
+  "team": 1,
+  "scores": [
+   10,
+   14
+  ],
+  "points": [
+   3,
+   2
+  ],
+  "captures": [
+   2,
+   2
+  ],
+  "point_seconds": [
+   102,
+   97
+  ],
+  "columns": [
+   1,
+   1
+  ],
+  "arrivals": [
+   1,
+   1
+  ],
+  "converted": [
+   1,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910047,
+  "map": 7,
+  "team": 0,
+  "scores": [
+   14,
+   15
+  ],
+  "points": [
+   2,
+   2
+  ],
+  "captures": [
+   2,
+   2
+  ],
+  "point_seconds": [
+   96,
+   107
+  ],
+  "columns": [
+   0,
+   2
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910047,
+  "map": 7,
+  "team": 1,
+  "scores": [
+   11,
+   12
+  ],
+  "points": [
+   2,
+   1
+  ],
+  "captures": [
+   1,
+   0
+  ],
+  "point_seconds": [
+   69,
+   60
+  ],
+  "columns": [
+   1,
+   0
+  ],
+  "arrivals": [
+   1,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910048,
+  "map": 0,
+  "team": 0,
+  "scores": [
+   24,
+   4
+  ],
+  "points": [
+   2,
+   1
+  ],
+  "captures": [
+   2,
+   1
+  ],
+  "point_seconds": [
+   124,
+   37
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910048,
+  "map": 0,
+  "team": 1,
+  "scores": [
+   14,
+   16
+  ],
+  "points": [
+   3,
+   2
+  ],
+  "captures": [
+   3,
+   3
+  ],
+  "point_seconds": [
+   117,
+   124
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910049,
+  "map": 1,
+  "team": 0,
+  "scores": [
+   12,
+   17
+  ],
+  "points": [
+   1,
+   3
+  ],
+  "captures": [
+   2,
+   3
+  ],
+  "point_seconds": [
+   91,
+   112
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910049,
+  "map": 1,
+  "team": 1,
+  "scores": [
+   8,
+   14
+  ],
+  "points": [
+   1,
+   2
+  ],
+  "captures": [
+   1,
+   1
+  ],
+  "point_seconds": [
+   51,
+   78
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910050,
+  "map": 2,
+  "team": 0,
+  "scores": [
+   19,
+   17
+  ],
+  "points": [
+   2,
+   3
+  ],
+  "captures": [
+   1,
+   2
+  ],
+  "point_seconds": [
+   102,
+   107
+  ],
+  "columns": [
+   0,
+   3
+  ],
+  "arrivals": [
+   0,
+   2
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   8,
+   0
+  ]
+ },
+ {
+  "seed": 910050,
+  "map": 2,
+  "team": 1,
+  "scores": [
+   15,
+   15
+  ],
+  "points": [
+   2,
+   2
+  ],
+  "captures": [
+   2,
+   2
+  ],
+  "point_seconds": [
+   100,
+   92
+  ],
+  "columns": [
+   1,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   8
+  ]
+ },
+ {
+  "seed": 910051,
+  "map": 3,
+  "team": 0,
+  "scores": [
+   15,
+   17
+  ],
+  "points": [
+   2,
+   2
+  ],
+  "captures": [
+   2,
+   2
+  ],
+  "point_seconds": [
+   94,
+   106
+  ],
+  "columns": [
+   0,
+   2
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910051,
+  "map": 3,
+  "team": 1,
+  "scores": [
+   10,
+   21
+  ],
+  "points": [
+   1,
+   4
+  ],
+  "captures": [
+   2,
+   3
+  ],
+  "point_seconds": [
+   83,
+   138
+  ],
+  "columns": [
+   1,
+   0
+  ],
+  "arrivals": [
+   1,
+   0
+  ],
+  "converted": [
+   1,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910052,
+  "map": 4,
+  "team": 0,
+  "scores": [
+   17,
+   11
+  ],
+  "points": [
+   2,
+   2
+  ],
+  "captures": [
+   3,
+   3
+  ],
+  "point_seconds": [
+   112,
+   88
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910052,
+  "map": 4,
+  "team": 1,
+  "scores": [
+   22,
+   12
+  ],
+  "points": [
+   4,
+   1
+  ],
+  "captures": [
+   4,
+   2
+  ],
+  "point_seconds": [
+   123,
+   77
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   9
+  ]
+ },
+ {
+  "seed": 910053,
+  "map": 5,
+  "team": 0,
+  "scores": [
+   21,
+   8
+  ],
+  "points": [
+   3,
+   1
+  ],
+  "captures": [
+   2,
+   1
+  ],
+  "point_seconds": [
+   122,
+   76
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910053,
+  "map": 5,
+  "team": 1,
+  "scores": [
+   10,
+   13
+  ],
+  "points": [
+   1,
+   2
+  ],
+  "captures": [
+   1,
+   1
+  ],
+  "point_seconds": [
+   65,
+   64
+  ],
+  "columns": [
+   1,
+   0
+  ],
+  "arrivals": [
+   1,
+   0
+  ],
+  "converted": [
+   1,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910054,
+  "map": 6,
+  "team": 0,
+  "scores": [
+   20,
+   7
+  ],
+  "points": [
+   3,
+   1
+  ],
+  "captures": [
+   2,
+   1
+  ],
+  "point_seconds": [
+   107,
+   58
+  ],
+  "columns": [
+   0,
+   3
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910054,
+  "map": 6,
+  "team": 1,
+  "scores": [
+   17,
+   16
+  ],
+  "points": [
+   3,
+   2
+  ],
+  "captures": [
+   3,
+   3
+  ],
+  "point_seconds": [
+   101,
+   107
+  ],
+  "columns": [
+   3,
+   0
+  ],
+  "arrivals": [
+   1,
+   0
+  ],
+  "converted": [
+   1,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910055,
+  "map": 7,
+  "team": 0,
+  "scores": [
+   15,
+   18
+  ],
+  "points": [
+   1,
+   3
+  ],
+  "captures": [
+   1,
+   2
+  ],
+  "point_seconds": [
+   84,
+   108
+  ],
+  "columns": [
+   0,
+   4
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910055,
+  "map": 7,
+  "team": 1,
+  "scores": [
+   14,
+   12
+  ],
+  "points": [
+   2,
+   1
+  ],
+  "captures": [
+   1,
+   0
+  ],
+  "point_seconds": [
+   72,
+   60
+  ],
+  "columns": [
+   1,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910056,
+  "map": 0,
+  "team": 0,
+  "scores": [
+   23,
+   8
+  ],
+  "points": [
+   3,
+   1
+  ],
+  "captures": [
+   3,
+   2
+  ],
+  "point_seconds": [
+   125,
+   77
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910056,
+  "map": 0,
+  "team": 1,
+  "scores": [
+   14,
+   18
+  ],
+  "points": [
+   1,
+   3
+  ],
+  "captures": [
+   2,
+   3
+  ],
+  "point_seconds": [
+   87,
+   111
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910057,
+  "map": 1,
+  "team": 0,
+  "scores": [
+   16,
+   13
+  ],
+  "points": [
+   2,
+   2
+  ],
+  "captures": [
+   2,
+   2
+  ],
+  "point_seconds": [
+   89,
+   107
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910057,
+  "map": 1,
+  "team": 1,
+  "scores": [
+   12,
+   19
+  ],
+  "points": [
+   2,
+   2
+  ],
+  "captures": [
+   2,
+   2
+  ],
+  "point_seconds": [
+   95,
+   106
+  ],
+  "columns": [
+   2,
+   1
+  ],
+  "arrivals": [
+   1,
+   1
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910058,
+  "map": 2,
+  "team": 0,
+  "scores": [
+   21,
+   18
+  ],
+  "points": [
+   2,
+   3
+  ],
+  "captures": [
+   1,
+   2
+  ],
+  "point_seconds": [
+   102,
+   124
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   9,
+   0
+  ]
+ },
+ {
+  "seed": 910058,
+  "map": 2,
+  "team": 1,
+  "scores": [
+   13,
+   17
+  ],
+  "points": [
+   3,
+   2
+  ],
+  "captures": [
+   3,
+   2
+  ],
+  "point_seconds": [
+   86,
+   96
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910059,
+  "map": 3,
+  "team": 0,
+  "scores": [
+   13,
+   18
+  ],
+  "points": [
+   2,
+   3
+  ],
+  "captures": [
+   3,
+   3
+  ],
+  "point_seconds": [
+   133,
+   113
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910059,
+  "map": 3,
+  "team": 1,
+  "scores": [
+   11,
+   23
+  ],
+  "points": [
+   2,
+   2
+  ],
+  "captures": [
+   2,
+   2
+  ],
+  "point_seconds": [
+   70,
+   121
+  ],
+  "columns": [
+   1,
+   0
+  ],
+  "arrivals": [
+   1,
+   0
+  ],
+  "converted": [
+   1,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910060,
+  "map": 4,
+  "team": 0,
+  "scores": [
+   24,
+   8
+  ],
+  "points": [
+   3,
+   2
+  ],
+  "captures": [
+   2,
+   2
+  ],
+  "point_seconds": [
+   122,
+   67
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910060,
+  "map": 4,
+  "team": 1,
+  "scores": [
+   16,
+   6
+  ],
+  "points": [
+   3,
+   1
+  ],
+  "captures": [
+   3,
+   2
+  ],
+  "point_seconds": [
+   119,
+   86
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910061,
+  "map": 5,
+  "team": 0,
+  "scores": [
+   21,
+   8
+  ],
+  "points": [
+   3,
+   2
+  ],
+  "captures": [
+   3,
+   2
+  ],
+  "point_seconds": [
+   150,
+   93
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910061,
+  "map": 5,
+  "team": 1,
+  "scores": [
+   12,
+   25
+  ],
+  "points": [
+   0,
+   4
+  ],
+  "captures": [
+   1,
+   3
+  ],
+  "point_seconds": [
+   81,
+   125
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910062,
+  "map": 6,
+  "team": 0,
+  "scores": [
+   14,
+   23
+  ],
+  "points": [
+   1,
+   4
+  ],
+  "captures": [
+   1,
+   3
+  ],
+  "point_seconds": [
+   88,
+   122
+  ],
+  "columns": [
+   1,
+   2
+  ],
+  "arrivals": [
+   0,
+   2
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   9,
+   0
+  ]
+ },
+ {
+  "seed": 910062,
+  "map": 6,
+  "team": 1,
+  "scores": [
+   6,
+   21
+  ],
+  "points": [
+   1,
+   3
+  ],
+  "captures": [
+   1,
+   2
+  ],
+  "point_seconds": [
+   61,
+   108
+  ],
+  "columns": [
+   2,
+   0
+  ],
+  "arrivals": [
+   1,
+   0
+  ],
+  "converted": [
+   1,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910063,
+  "map": 7,
+  "team": 0,
+  "scores": [
+   14,
+   12
+  ],
+  "points": [
+   2,
+   2
+  ],
+  "captures": [
+   2,
+   2
+  ],
+  "point_seconds": [
+   107,
+   93
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910063,
+  "map": 7,
+  "team": 1,
+  "scores": [
+   14,
+   12
+  ],
+  "points": [
+   2,
+   1
+  ],
+  "captures": [
+   1,
+   0
+  ],
+  "point_seconds": [
+   67,
+   60
+  ],
+  "columns": [
+   5,
+   0
+  ],
+  "arrivals": [
+   1,
+   0
+  ],
+  "converted": [
+   1,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910064,
+  "map": 0,
+  "team": 0,
+  "scores": [
+   17,
+   18
+  ],
+  "points": [
+   1,
+   4
+  ],
+  "captures": [
+   1,
+   3
+  ],
+  "point_seconds": [
+   94,
+   106
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   9,
+   0
+  ]
+ },
+ {
+  "seed": 910064,
+  "map": 0,
+  "team": 1,
+  "scores": [
+   23,
+   13
+  ],
+  "points": [
+   3,
+   2
+  ],
+  "captures": [
+   3,
+   2
+  ],
+  "point_seconds": [
+   132,
+   100
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   9
+  ]
+ },
+ {
+  "seed": 910065,
+  "map": 1,
+  "team": 0,
+  "scores": [
+   24,
+   9
+  ],
+  "points": [
+   5,
+   0
+  ],
+  "captures": [
+   4,
+   1
+  ],
+  "point_seconds": [
+   153,
+   66
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910065,
+  "map": 1,
+  "team": 1,
+  "scores": [
+   7,
+   17
+  ],
+  "points": [
+   1,
+   3
+  ],
+  "captures": [
+   1,
+   3
+  ],
+  "point_seconds": [
+   43,
+   93
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910066,
+  "map": 2,
+  "team": 0,
+  "scores": [
+   22,
+   13
+  ],
+  "points": [
+   3,
+   1
+  ],
+  "captures": [
+   2,
+   1
+  ],
+  "point_seconds": [
+   108,
+   80
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910066,
+  "map": 2,
+  "team": 1,
+  "scores": [
+   13,
+   19
+  ],
+  "points": [
+   1,
+   4
+  ],
+  "captures": [
+   3,
+   4
+  ],
+  "point_seconds": [
+   111,
+   101
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910067,
+  "map": 3,
+  "team": 0,
+  "scores": [
+   15,
+   18
+  ],
+  "points": [
+   2,
+   3
+  ],
+  "captures": [
+   3,
+   3
+  ],
+  "point_seconds": [
+   108,
+   112
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910067,
+  "map": 3,
+  "team": 1,
+  "scores": [
+   13,
+   21
+  ],
+  "points": [
+   2,
+   2
+  ],
+  "captures": [
+   2,
+   2
+  ],
+  "point_seconds": [
+   82,
+   121
+  ],
+  "columns": [
+   3,
+   1
+  ],
+  "arrivals": [
+   2,
+   1
+  ],
+  "converted": [
+   1,
+   1
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910068,
+  "map": 4,
+  "team": 0,
+  "scores": [
+   26,
+   13
+  ],
+  "points": [
+   3,
+   2
+  ],
+  "captures": [
+   3,
+   2
+  ],
+  "point_seconds": [
+   142,
+   75
+  ],
+  "columns": [
+   0,
+   3
+  ],
+  "arrivals": [
+   0,
+   3
+  ],
+  "converted": [
+   0,
+   2
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910068,
+  "map": 4,
+  "team": 1,
+  "scores": [
+   20,
+   12
+  ],
+  "points": [
+   4,
+   1
+  ],
+  "captures": [
+   4,
+   2
+  ],
+  "point_seconds": [
+   120,
+   96
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   9
+  ]
+ },
+ {
+  "seed": 910069,
+  "map": 5,
+  "team": 0,
+  "scores": [
+   20,
+   15
+  ],
+  "points": [
+   2,
+   3
+  ],
+  "captures": [
+   3,
+   3
+  ],
+  "point_seconds": [
+   126,
+   100
+  ],
+  "columns": [
+   0,
+   2
+  ],
+  "arrivals": [
+   0,
+   2
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910069,
+  "map": 5,
+  "team": 1,
+  "scores": [
+   10,
+   11
+  ],
+  "points": [
+   3,
+   1
+  ],
+  "captures": [
+   2,
+   0
+  ],
+  "point_seconds": [
+   80,
+   60
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910070,
+  "map": 6,
+  "team": 0,
+  "scores": [
+   21,
+   11
+  ],
+  "points": [
+   2,
+   2
+  ],
+  "captures": [
+   2,
+   2
+  ],
+  "point_seconds": [
+   118,
+   65
+  ],
+  "columns": [
+   0,
+   2
+  ],
+  "arrivals": [
+   0,
+   2
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   9,
+   0
+  ]
+ },
+ {
+  "seed": 910070,
+  "map": 6,
+  "team": 1,
+  "scores": [
+   10,
+   14
+  ],
+  "points": [
+   2,
+   3
+  ],
+  "captures": [
+   2,
+   3
+  ],
+  "point_seconds": [
+   82,
+   99
+  ],
+  "columns": [
+   3,
+   0
+  ],
+  "arrivals": [
+   2,
+   0
+  ],
+  "converted": [
+   2,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910071,
+  "map": 7,
+  "team": 0,
+  "scores": [
+   20,
+   9
+  ],
+  "points": [
+   2,
+   2
+  ],
+  "captures": [
+   2,
+   2
+  ],
+  "point_seconds": [
+   103,
+   89
+  ],
+  "columns": [
+   0,
+   2
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910071,
+  "map": 7,
+  "team": 1,
+  "scores": [
+   7,
+   23
+  ],
+  "points": [
+   2,
+   3
+  ],
+  "captures": [
+   2,
+   3
+  ],
+  "point_seconds": [
+   38,
+   115
+  ],
+  "columns": [
+   3,
+   0
+  ],
+  "arrivals": [
+   3,
+   0
+  ],
+  "converted": [
+   2,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910072,
+  "map": 0,
+  "team": 0,
+  "scores": [
+   21,
+   12
+  ],
+  "points": [
+   3,
+   2
+  ],
+  "captures": [
+   4,
+   4
+  ],
+  "point_seconds": [
+   125,
+   108
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910072,
+  "map": 0,
+  "team": 1,
+  "scores": [
+   15,
+   22
+  ],
+  "points": [
+   2,
+   3
+  ],
+  "captures": [
+   2,
+   3
+  ],
+  "point_seconds": [
+   93,
+   124
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910073,
+  "map": 1,
+  "team": 0,
+  "scores": [
+   17,
+   17
+  ],
+  "points": [
+   2,
+   3
+  ],
+  "captures": [
+   2,
+   3
+  ],
+  "point_seconds": [
+   96,
+   109
+  ],
+  "columns": [
+   1,
+   1
+  ],
+  "arrivals": [
+   1,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   9,
+   0
+  ]
+ },
+ {
+  "seed": 910073,
+  "map": 1,
+  "team": 1,
+  "scores": [
+   7,
+   16
+  ],
+  "points": [
+   0,
+   3
+  ],
+  "captures": [
+   0,
+   2
+  ],
+  "point_seconds": [
+   48,
+   78
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910074,
+  "map": 2,
+  "team": 0,
+  "scores": [
+   22,
+   6
+  ],
+  "points": [
+   3,
+   0
+  ],
+  "captures": [
+   2,
+   0
+  ],
+  "point_seconds": [
+   121,
+   42
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910074,
+  "map": 2,
+  "team": 1,
+  "scores": [
+   15,
+   18
+  ],
+  "points": [
+   2,
+   3
+  ],
+  "captures": [
+   2,
+   3
+  ],
+  "point_seconds": [
+   81,
+   125
+  ],
+  "columns": [
+   2,
+   0
+  ],
+  "arrivals": [
+   1,
+   0
+  ],
+  "converted": [
+   1,
+   0
+  ],
+  "calls": [
+   0,
+   9
+  ]
+ },
+ {
+  "seed": 910075,
+  "map": 3,
+  "team": 0,
+  "scores": [
+   19,
+   8
+  ],
+  "points": [
+   4,
+   1
+  ],
+  "captures": [
+   4,
+   2
+  ],
+  "point_seconds": [
+   146,
+   80
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910075,
+  "map": 3,
+  "team": 1,
+  "scores": [
+   12,
+   14
+  ],
+  "points": [
+   2,
+   2
+  ],
+  "captures": [
+   2,
+   1
+  ],
+  "point_seconds": [
+   69,
+   69
+  ],
+  "columns": [
+   2,
+   0
+  ],
+  "arrivals": [
+   2,
+   0
+  ],
+  "converted": [
+   1,
+   0
+  ],
+  "calls": [
+   0,
+   9
+  ]
+ },
+ {
+  "seed": 910076,
+  "map": 4,
+  "team": 0,
+  "scores": [
+   25,
+   6
+  ],
+  "points": [
+   4,
+   1
+  ],
+  "captures": [
+   3,
+   2
+  ],
+  "point_seconds": [
+   133,
+   78
+  ],
+  "columns": [
+   1,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910076,
+  "map": 4,
+  "team": 1,
+  "scores": [
+   10,
+   21
+  ],
+  "points": [
+   3,
+   2
+  ],
+  "captures": [
+   3,
+   2
+  ],
+  "point_seconds": [
+   72,
+   115
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910077,
+  "map": 5,
+  "team": 0,
+  "scores": [
+   17,
+   17
+  ],
+  "points": [
+   2,
+   2
+  ],
+  "captures": [
+   1,
+   1
+  ],
+  "point_seconds": [
+   97,
+   98
+  ],
+  "columns": [
+   0,
+   0
+  ],
+  "arrivals": [
+   0,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910077,
+  "map": 5,
+  "team": 1,
+  "scores": [
+   8,
+   26
+  ],
+  "points": [
+   0,
+   5
+  ],
+  "captures": [
+   1,
+   4
+  ],
+  "point_seconds": [
+   62,
+   150
+  ],
+  "columns": [
+   1,
+   1
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   1
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910078,
+  "map": 6,
+  "team": 0,
+  "scores": [
+   16,
+   6
+  ],
+  "points": [
+   2,
+   1
+  ],
+  "captures": [
+   2,
+   1
+  ],
+  "point_seconds": [
+   95,
+   39
+  ],
+  "columns": [
+   0,
+   1
+  ],
+  "arrivals": [
+   0,
+   1
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910078,
+  "map": 6,
+  "team": 1,
+  "scores": [
+   14,
+   16
+  ],
+  "points": [
+   2,
+   2
+  ],
+  "captures": [
+   1,
+   1
+  ],
+  "point_seconds": [
+   86,
+   93
+  ],
+  "columns": [
+   3,
+   0
+  ],
+  "arrivals": [
+   3,
+   0
+  ],
+  "converted": [
+   1,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ },
+ {
+  "seed": 910079,
+  "map": 7,
+  "team": 0,
+  "scores": [
+   19,
+   18
+  ],
+  "points": [
+   2,
+   2
+  ],
+  "captures": [
+   2,
+   2
+  ],
+  "point_seconds": [
+   99,
+   102
+  ],
+  "columns": [
+   1,
+   3
+  ],
+  "arrivals": [
+   1,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   10,
+   0
+  ]
+ },
+ {
+  "seed": 910079,
+  "map": 7,
+  "team": 1,
+  "scores": [
+   10,
+   10
+  ],
+  "points": [
+   2,
+   1
+  ],
+  "captures": [
+   1,
+   0
+  ],
+  "point_seconds": [
+   75,
+   60
+  ],
+  "columns": [
+   2,
+   1
+  ],
+  "arrivals": [
+   1,
+   0
+  ],
+  "converted": [
+   0,
+   0
+  ],
+  "calls": [
+   0,
+   10
+  ]
+ }
+]

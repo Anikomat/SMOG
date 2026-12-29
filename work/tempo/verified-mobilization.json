@@ -1,0 +1,12 @@
+{
+  "replayed": 2,
+  "production_equal": true,
+  "live": {
+    "air_policy.json": "9c43d7fb14ebcefefa7c798d44b18a6f8a6cbfff8c712e2cc59c0dc6dcf2d3e2",
+    "validated_ai.json": "3092775845148bb3bb358b80fd6d862b933f03d1561d2758e96a1f8b114b645d",
+    "rotation_net.json": "3e2102cb500a25f50f7f5685749ddc76fc374073eedcf677c60bbf49e45780c3",
+    "doctrine.json": "c2597cf4a7a8c6e680d350a19f0557580ace5feb2c4b6edb78d4f10f85a99ca0"
+  },
+  "rules": "21140acbd20065b3b0d23aab5d57274625f4fe051d5e9b13515f20a5d750f5ee",
+  "report": "630b50ab23a861ce25fb765fa54e66c881ed0964aa9ac9e0b0f24a9fbc908462"
+}

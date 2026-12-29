@@ -1,0 +1,106 @@
+[
+  {
+    "tag": "valley",
+    "match": true,
+    "before": {
+      "living": 151,
+      "scores": [
+        32,
+        40
+      ],
+      "seed": 74219,
+      "shots": 897,
+      "state": "4d2b291852b219e09b49d662a58050c89c0714f33154388119c44bb68e04c8d9",
+      "ticks": 800
+    },
+    "after": {
+      "living": 151,
+      "scores": [
+        32,
+        40
+      ],
+      "seed": 74219,
+      "shots": 897,
+      "state": "4d2b291852b219e09b49d662a58050c89c0714f33154388119c44bb68e04c8d9",
+      "ticks": 800
+    }
+  },
+  {
+    "tag": "basin",
+    "match": true,
+    "before": {
+      "living": 150,
+      "scores": [
+        41,
+        30
+      ],
+      "seed": 74328,
+      "shots": 1309,
+      "state": "2fd106c13dd53993147ad930f0a8f15c903ce5694374d26cd26574235b06b534",
+      "ticks": 800
+    },
+    "after": {
+      "living": 150,
+      "scores": [
+        41,
+        30
+      ],
+      "seed": 74328,
+      "shots": 1309,
+      "state": "2fd106c13dd53993147ad930f0a8f15c903ce5694374d26cd26574235b06b534",
+      "ticks": 800
+    }
+  },
+  {
+    "tag": "lake",
+    "match": true,
+    "before": {
+      "living": 136,
+      "scores": [
+        26,
+        62
+      ],
+      "seed": 74437,
+      "shots": 2589,
+      "state": "8c386bd4c488db47c15c1aad87d854f3c4182fe109906319fd6aff17e1a49d15",
+      "ticks": 800
+    },
+    "after": {
+      "living": 136,
+      "scores": [
+        26,
+        62
+      ],
+      "seed": 74437,
+      "shots": 2589,
+      "state": "8c386bd4c488db47c15c1aad87d854f3c4182fe109906319fd6aff17e1a49d15",
+      "ticks": 800
+    }
+  },
+  {
+    "tag": "west",
+    "match": true,
+    "before": {
+      "living": 153,
+      "scores": [
+        66,
+        22
+      ],
+      "seed": 74546,
+      "shots": 2860,
+      "state": "e99c45e34a685c93eacdb8df9120d52a48b9ac83f03877735541f5e441f62727",
+      "ticks": 800
+    },
+    "after": {
+      "living": 153,
+      "scores": [
+        66,
+        22
+      ],
+      "seed": 74546,
+      "shots": 2860,
+      "state": "e99c45e34a685c93eacdb8df9120d52a48b9ac83f03877735541f5e441f62727",
+      "ticks": 800
+    }
+  }
+]

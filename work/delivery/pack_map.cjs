@@ -1,0 +1,21 @@
+const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process');
+const read=name=>fs.readFileSync(path.resolve(__dirname,'..',name),'utf8').replace(/\r/g,'');
+const output=path.join(__dirname,'cartography.bin');
+const original=read('v46/沙盘测试.html');
+const section=(a,b)=>{const x=original.indexOf(a),y=original.indexOf(b,x+1);if(x<0||y<x)throw Error(a);return original.slice(x,y)};
+const generators=section('const $=id=>document.getElementById(id), clamp=', 'function renderBoard()').replace('buildScenery();renderBoard()','buildScenery()')+
+section('const terrainNames=[','let routeWork;')+section('function buildEntries(s){','function nearEntry(u)');
+const layers=read('migration/terrain_layers.cjs');
+const patch=new Function(layers.slice(0,layers.indexOf('module.exports'))+'\nreturn {landscape,painter};')();
+const material=section('function materialPainter(port,Surface){','// Keep only nearby levels of detail').trim();
+const painter=patch.painter(material,false);
+const lighting=read('migration/light_bake.cjs').split('const maps=')[0];
+const soil=read('relief/soil.cjs');
+const tileFn=soil.slice(soil.indexOf('side=>{'),soil.indexOf('},tile);')+1);
+const generator=[generators,patch.landscape.toString().replace('function landscape(','function buildingsForGame('),painter,lighting,'const setupSoil='+tileFn+';',fs.readFileSync(path.join(__dirname,'map3d.js'),'utf8')].join('\n');
+if(/<\/script>|require\(|http:|https:|node_modules|playwright|fetch\(|\.bat\b/.test(generator))throw Error('unexpected dependencies');
+const source='(function(){"use strict";try{'+generator+'}catch(error){document.body.textContent="ERROR "+error.stack;const fail=new XMLHttpRequest();fail.open("POST","error",false);fail.send(null);}})();';
+new Function(source);
+const result=cp.execFileSync(path.resolve(__dirname,'esbuild.exe'),['--minify-whitespace','--minify-identifiers','--target=chrome100','--legal-comments=none','--charset=ascii'],{input:source,windowsHide:true});
+fs.writeFileSync(output,result);
+console.log('Game terrain runtime:',result.length,'bytes');

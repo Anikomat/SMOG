@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>像素细节对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#c5e2d9;background:#061317;font:14px/1.6 "Cascadia Mono",Consolas,"Microsoft YaHei",sans-serif}main{max-width:1860px;margin:auto;padding:clamp(12px,2.1vw,32px)}header,nav,.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #28515c;margin-bottom:16px;padding-bottom:13px}h1{font-size:20px;color:#e3f4ee;margin:0;font-weight:600;letter-spacing:.1em}h1:before{content:"";border:3px solid #fcbb56;margin-right:12px;box-shadow:4px 0 #355052}strong{color:#bffdfa}button{font:inherit;color:#b5dcde;background:#0b2029;border:1px solid #2c5963;padding:5px 12px;cursor:pointer}button[aria-pressed=true],button:hover{color:#ffca68;background:#281f13;border-color:#dea44c}button:focus-visible,#scene:focus-visible{outline:2px solid #fff;outline-offset:2px}section{display:grid;grid-template-columns:minmax(0,1fr) minmax(267px,21%);gap:20px}#scene{position:relative;width:100%;aspect-ratio:8/5;overflow:hidden;user-select:none;cursor:ew-resize;touch-action:none;outline:1px solid #396275;--at:43%}#scene img{position:absolute;display:block;width:100%;height:100%;pointer-events:none}#left{clip-path:inset(0 calc(100% - var(--at)) 0 0)}#line{position:absolute;left:var(--at);top:0;bottom:0;border-left:1px solid #fff4ae;box-shadow:1px 0 #623f16}#line:after{content:'◂ ▸';position:absolute;top:86%;left:-19px;width:37px;color:#061317;text-align:center;background:#ffd28a;font-size:17px;font-weight:bold}#focus{position:absolute;outline:1px dashed #a5f0fa;box-shadow:0 0 0 2px #0f1f24b0;pointer-events:none}#inspect{display:grid;align-content:start;gap:10px}canvas{background:#0b242c;width:100%;display:block;image-rendering:pixelated;outline:1px solid #325461}figure{margin:0}figcaption{display:flex;justify-content:space-between;color:#b0cdd6;margin-bottom:4px}.bar{padding-top:14px}.bar span{margin-left:auto}#weather{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 16px}#weather span{margin-right:4px;color:#83aeba;font-size:13px}#weather small{margin-left:6px}p{color:#86acb6;margin:5px 0 0}small{font-size:12px;color:#84a9b3}#status{color:#e7b868}
+@media(max-width:980px){section{grid-template-columns:1fr}#inspect{grid-template-columns:1fr 1fr;gap:14px}#inspect div{grid-column:1/-1}.bar span{width:100%}header{display:block}nav{margin-top:10px}button{padding:3px 8px}}
+</style>
+<main>
+<header><h1>像素细节对照</h1><nav aria-label="镜头倍率"></nav><small>1440 × 900　原生渲染</small></header>
+<div id="weather" role="group" aria-label="环境条件"><span>环境</span><button data-light="" aria-pressed="true">晴天</button><button data-light="-night">夜间</button><button data-light="-squall">暴雨</button><button data-light="-snow">积雪</button><small id="sky"></small></div>
+<section><article>
+<div id="scene" tabindex="0" role="slider" aria-label="左右拖动对比两版画面" aria-valuemin="0" aria-valuemax="100">
+<img id="right" alt="动态颗粒"><img id="left" alt="调整前"><i id="focus"></i><i id="line"></i>
+</div>
+<div class="bar"><button data-cut="100">调整前</button><button data-cut="43">左右对照</button><button data-cut="0">动态颗粒</button><span id="status"></span></div>
+<p>拖动分界线切换画面，移动鼠标查看局部。按数字 1 至 7 切换镜头，方向键微调分界。</p>
+</article>
+<aside id="inspect">
+<figure><figcaption>调整前 <small>局部放大</small></figcaption><canvas width="104" height="66"></canvas></figure>
+<figure><figcaption><strong>动态颗粒</strong><small>同一位置</small></figcaption><canvas width="104" height="66"></canvas></figure>
+<div><strong id="hint"></strong><p id="notes"></p><p>左右两版使用相同的地图、队形和镜头。调节颗粒只影响显示，界面文字保持原分辨率。</p></div></aside>
+</section></main>
+<script>
+const $=s=>document.querySelector(s), box=$('#scene'), images=[$('#left'),$('#right')], crops=Array.from(document.querySelectorAll('canvas')),focusBox=$('#focus');
+const stops=[36,150,400,700,900,1100,1400];
+const descriptions=['全图也能看到已发现的单位。观察据点旁的车队，或把鼠标移到队伍上看像素细节。','远景降低地面纹理的对比度，让车辆与道路更容易区分。','观察镇外的树冠、街道旁的车辆以及屋顶明暗。','相近色块保留像素感，武器和房屋边缘保留细线。','越过原有的颗粒切换点，观察炮塔和窗框。','比较屋瓦、履带和地表纹理的细节。','比较炮管、车轮和步兵轮廓。车体和地面使用不同的对比度。'];
+let weather='',mx=535,my=402,slider=43,held=false,current=6,ticket=0,ready=false;
+function cut(v){
+ slider=Math.max(0,Math.min(100,v)); box.style.setProperty('--at',slider+'%'); box.setAttribute('aria-valuenow',String(Math.round(slider)));
+ $('#line').hidden=slider===0||slider===100;
+ for(const b of document.querySelectorAll('[data-cut]'))b.setAttribute('aria-pressed',+b.dataset.cut===43?slider>0&&slider<100:+b.dataset.cut===slider);
+ $('#status').textContent=slider===0?'动态颗粒':slider===100?'调整前':'左侧为调整前，右侧为动态颗粒';
+}
+function magnify(){
+ const w=crops[0].width,h=crops[0].height,x=Math.round(Math.max(0,Math.min(1440-w,mx-w/2))),y=Math.round(Math.max(0,Math.min(900-h,my-h/2)));
+ Object.assign(focusBox.style,{left:x/14.4+'%',top:y/9+'%',width:w/14.4+'%',height:h/9+'%'});
+ if(!ready)return;
+ images.forEach((im,i)=>crops[i].getContext('2d').drawImage(im,x,y,w,h,0,0,w,h))
+}
+async function choose(i){
+ current=i;const z=stops[i],id=++ticket;ready=false;
+ [...$('nav').children].forEach((b,n)=>b.setAttribute('aria-pressed',i===n));
+ $('#hint').textContent=z/100+'×　'+(i<2?'远景':i<4?'中景':'近景');
+ $('#notes').textContent=descriptions[i];
+ mx=630-7*z/100;my=450-3.35*z/100;
+ images[0].src='frames/base'+weather+z+'.png';images[1].src='frames/hd'+weather+z+'.png';
+ $('#sky').textContent=({'':'14:00　晴朗','-night':'01:30　低照度','-snow':'10:00　积雪覆盖','-squall':'10:00　强降水'})[weather];
+ try{await Promise.all(images.map(im=>im.decode()))}catch(e){if(ticket!==id)return;$('#status').textContent='截图加载失败';return}
+ if(ticket===id){ready=true;magnify()}
+}
+stops.forEach((z,i)=>{let b=document.createElement('button');b.textContent=z/100+'×';b.onclick=()=>choose(i);$('nav').appendChild(b)});
+for(const b of document.querySelectorAll('[data-cut]')) b.onclick=()=>cut(+b.dataset.cut);
+for(const b of document.querySelectorAll('[data-light]')) b.onclick=()=>{
+ weather=b.dataset.light;
+ for(const t of document.querySelectorAll('[data-light]'))t.setAttribute('aria-pressed',String(b===t));
+ choose(current)
+};
+function point(e){const r=box.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;if(held)cut(x*100);mx=x*1440;my=(e.clientY-r.top)/r.height*900;magnify()}
+box.onpointerdown=e=>{held=true;box.setPointerCapture(e.pointerId);point(e)};
+box.onpointermove=point;box.onpointercancel=box.onlostpointercapture=box.onpointerup=()=>held=false;
+addEventListener('keydown',e=>{if(/^[1-7]$/.test(e.key))choose(+e.key-1);
+ if(['ArrowLeft','ArrowRight'].includes(e.key)){cut(slider+(e.key==='ArrowLeft'?-2:2));e.preventDefault()}});
+cut(43);choose(current);
+</script></html>

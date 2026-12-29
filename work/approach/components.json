@@ -1,0 +1,1570 @@
+{
+ "signature": "3d5161b6de911bf74f46db6d76416d39763fa26419bbd8cd219338be7bce90a6",
+ "model": "139bc9109b605a2856c1f61494f5a4d079121dd8a31d21fe5329c16ca7d9b1ae",
+ "groups": {
+  "old": {
+   "params": {
+    "variant": "base"
+   },
+   "stats": {
+    "moving_with_fire_pct": 2.4099,
+    "stationary_fire_pct": 24.3433,
+    "member_cover_pct": 30.5652,
+    "walking_cover": 30.2257,
+    "uncovered": 6.0839,
+    "moving_bare": 3.6431,
+    "first_cap": 77.5312,
+    "loss": 1432.9062,
+    "bends": 0,
+    "screens": 0,
+    "shifted": 0
+   },
+   "roles": [
+    {
+     "moving": 804308,
+     "seen": 58600,
+     "open": 47533,
+     "not_firing": 38599,
+     "member_steps": 136630,
+     "unsheltered_seen_group": 51385,
+     "rate": 5.909800723106073,
+     "per_match": 297.08125
+    },
+    {
+     "moving": 236601,
+     "seen": 13762,
+     "open": 11168,
+     "not_firing": 3497,
+     "member_steps": 0,
+     "unsheltered_seen_group": 0,
+     "rate": 4.720182923994404,
+     "per_match": 69.8
+    },
+    {
+     "moving": 200341,
+     "seen": 16130,
+     "open": 13015,
+     "not_firing": 3568,
+     "member_steps": 0,
+     "unsheltered_seen_group": 0,
+     "rate": 6.496423597765809,
+     "per_match": 81.34375
+    },
+    {
+     "moving": 67369,
+     "seen": 4331,
+     "open": 3982,
+     "not_firing": 733,
+     "member_steps": 0,
+     "unsheltered_seen_group": 0,
+     "rate": 5.910730454660155,
+     "per_match": 24.887500000000003
+    }
+   ],
+   "live_minus": [
+    {
+     "key": "moving_with_fire_pct",
+     "name": "同班有人前进、有人停下射击",
+     "unit": "%",
+     "old": 2.4098554588326366,
+     "new": 5.917879423538161,
+     "delta": 3.5080239647055245,
+     "low": 2.7819576177528322,
+     "high": 4.2456483066595885,
+     "up": 31,
+     "down": 1
+    },
+    {
+     "key": "stationary_fire_pct",
+     "name": "停稳后开火的占比",
+     "unit": "%",
+     "old": 24.34334195836011,
+     "new": 42.482151573828865,
+     "delta": 18.13880961546876,
+     "low": 15.249557927125485,
+     "high": 21.203531119130048,
+     "up": 31,
+     "down": 1
+    },
+    {
+     "key": "member_cover_pct",
+     "name": "接敌步兵在森林或城镇",
+     "unit": "%",
+     "old": 30.565213013392636,
+     "new": 34.75401042406762,
+     "delta": 4.1887974106749875,
+     "low": 2.3402651349656898,
+     "high": 5.9629728858567566,
+     "up": 23,
+     "down": 5
+    },
+    {
+     "key": "tight",
+     "name": "班组相距不足 100 米",
+     "unit": "%",
+     "old": 7.701562746763349,
+     "new": 6.878407590278633,
+     "delta": -0.8231551564847158,
+     "low": -1.7018543389878347,
+     "high": 0.11241377587284752,
+     "up": 11,
+     "down": 21
+    },
+    {
+     "key": "exposed",
+     "name": "可见、无掩体且未交火",
+     "unit": "%",
+     "old": 5.869367115871238,
+     "new": 6.075044680674854,
+     "delta": 0.20567756480361543,
+     "low": -0.3457845659262658,
+     "high": 0.7481623194003523,
+     "up": 23,
+     "down": 9
+    },
+    {
+     "key": "uncovered",
+     "name": "移动中被看到且无掩体",
+     "unit": "%",
+     "old": 6.083888901181044,
+     "new": 6.496872442827518,
+     "delta": 0.41298354164647344,
+     "low": 0.04930765421913319,
+     "high": 0.7867753248004792,
+     "up": 21,
+     "down": 11
+    },
+    {
+     "key": "p90_streak",
+     "name": "连续暴露时长的第 90 百分位",
+     "unit": "秒",
+     "old": 27.6,
+     "new": 26.7875,
+     "delta": -0.8125000000000004,
+     "low": -5.30625,
+     "high": 3.2375,
+     "up": 16,
+     "down": 15
+    },
+    {
+     "key": "first_cap",
+     "name": "首次拿下中立点",
+     "unit": "秒",
+     "old": 77.53125,
+     "new": 77.28125,
+     "delta": -0.25,
+     "low": -1.03125,
+     "high": 0.28125,
+     "up": 1,
+     "down": 1
+    },
+    {
+     "key": "advance_ratio",
+     "name": "向目标前进的路程占比",
+     "unit": "%",
+     "old": 94.10404715445536,
+     "new": 93.99742913068782,
+     "delta": -0.10661802376753249,
+     "low": -0.17832366604825411,
+     "high": -0.03136314215286928,
+     "up": 10,
+     "down": 22
+    },
+    {
+     "key": "captures",
+     "name": "结束时占有的中立点",
+     "unit": "个",
+     "old": 2.40625,
+     "new": 2.3125,
+     "delta": -0.09375,
+     "low": -0.21875,
+     "high": 0.0,
+     "up": 0,
+     "down": 2
+    },
+    {
+     "key": "loss",
+     "name": "双方累计战损",
+     "unit": "$",
+     "old": 1432.90625,
+     "new": 1428.5,
+     "delta": -4.40625,
+     "low": -38.03125,
+     "high": 27.34375,
+     "up": 18,
+     "down": 14
+    }
+   ],
+   "count": 32
+  },
+  "all": {
+   "params": {
+    "variant": "active"
+   },
+   "stats": {
+    "moving_with_fire_pct": 5.9179,
+    "stationary_fire_pct": 42.4822,
+    "member_cover_pct": 34.754,
+    "walking_cover": 32.7893,
+    "uncovered": 6.4969,
+    "moving_bare": 3.8547,
+    "first_cap": 77.2812,
+    "loss": 1428.5,
+    "bends": 6.1562,
+    "screens": 3.0938,
+    "shifted": 3.25
+   },
+   "roles": [
+    {
+     "moving": 808425,
+     "seen": 64618,
+     "open": 53241,
+     "not_firing": 42337,
+     "member_steps": 119473,
+     "unsheltered_seen_group": 45826,
+     "rate": 6.58576862417664,
+     "per_match": 332.75625
+    },
+    {
+     "moving": 237115,
+     "seen": 14611,
+     "open": 11893,
+     "not_firing": 3653,
+     "member_steps": 0,
+     "unsheltered_seen_group": 0,
+     "rate": 5.015709676739135,
+     "per_match": 74.33125
+    },
+    {
+     "moving": 200547,
+     "seen": 16242,
+     "open": 13294,
+     "not_firing": 3644,
+     "member_steps": 0,
+     "unsheltered_seen_group": 0,
+     "rate": 6.6288700404393985,
+     "per_match": 83.0875
+    },
+    {
+     "moving": 67558,
+     "seen": 4510,
+     "open": 4073,
+     "not_firing": 722,
+     "member_steps": 0,
+     "unsheltered_seen_group": 0,
+     "rate": 6.028893691346695,
+     "per_match": 25.45625
+    }
+   ],
+   "live_minus": [
+    {
+     "key": "moving_with_fire_pct",
+     "name": "同班有人前进、有人停下射击",
+     "unit": "%",
+     "old": 5.917879423538161,
+     "new": 5.917879423538161,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0,
+     "up": 0,
+     "down": 0
+    },
+    {
+     "key": "stationary_fire_pct",
+     "name": "停稳后开火的占比",
+     "unit": "%",
+     "old": 42.482151573828865,
+     "new": 42.482151573828865,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0,
+     "up": 0,
+     "down": 0
+    },
+    {
+     "key": "member_cover_pct",
+     "name": "接敌步兵在森林或城镇",
+     "unit": "%",
+     "old": 34.75401042406762,
+     "new": 34.75401042406762,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0,
+     "up": 0,
+     "down": 0
+    },
+    {
+     "key": "tight",
+     "name": "班组相距不足 100 米",
+     "unit": "%",
+     "old": 6.878407590278633,
+     "new": 6.878407590278633,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0,
+     "up": 0,
+     "down": 0
+    },
+    {
+     "key": "exposed",
+     "name": "可见、无掩体且未交火",
+     "unit": "%",
+     "old": 6.075044680674854,
+     "new": 6.075044680674854,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0,
+     "up": 0,
+     "down": 0
+    },
+    {
+     "key": "uncovered",
+     "name": "移动中被看到且无掩体",
+     "unit": "%",
+     "old": 6.496872442827518,
+     "new": 6.496872442827518,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0,
+     "up": 0,
+     "down": 0
+    },
+    {
+     "key": "p90_streak",
+     "name": "连续暴露时长的第 90 百分位",
+     "unit": "秒",
+     "old": 26.7875,
+     "new": 26.7875,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0,
+     "up": 0,
+     "down": 0
+    },
+    {
+     "key": "first_cap",
+     "name": "首次拿下中立点",
+     "unit": "秒",
+     "old": 77.28125,
+     "new": 77.28125,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0,
+     "up": 0,
+     "down": 0
+    },
+    {
+     "key": "advance_ratio",
+     "name": "向目标前进的路程占比",
+     "unit": "%",
+     "old": 93.99742913068782,
+     "new": 93.99742913068782,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0,
+     "up": 0,
+     "down": 0
+    },
+    {
+     "key": "captures",
+     "name": "结束时占有的中立点",
+     "unit": "个",
+     "old": 2.3125,
+     "new": 2.3125,
+     "delta": 0,
+     "low": 0.0,
+     "high": 0.0,
+     "up": 0,
+     "down": 0
+    },
+    {
+     "key": "loss",
+     "name": "双方累计战损",
+     "unit": "$",
+     "old": 1428.5,
+     "new": 1428.5,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0,
+     "up": 0,
+     "down": 0
+    }
+   ],
+   "count": 32
+  },
+  "no_bend": {
+   "params": {
+    "variant": "active",
+    "minus": "enabled"
+   },
+   "stats": {
+    "moving_with_fire_pct": 5.4784,
+    "stationary_fire_pct": 41.5033,
+    "member_cover_pct": 33.4268,
+    "walking_cover": 31.6113,
+    "uncovered": 6.3536,
+    "moving_bare": 3.7902,
+    "first_cap": 74.0,
+    "loss": 1448.9375,
+    "bends": 0,
+    "screens": 2.9375,
+    "shifted": 3.625
+   },
+   "roles": [
+    {
+     "moving": 806554,
+     "seen": 62250,
+     "open": 50751,
+     "not_firing": 40687,
+     "member_steps": 114594,
+     "unsheltered_seen_group": 43173,
+     "rate": 6.292325126401952,
+     "per_match": 317.19375
+    },
+    {
+     "moving": 237027,
+     "seen": 14362,
+     "open": 11606,
+     "not_firing": 3557,
+     "member_steps": 0,
+     "unsheltered_seen_group": 0,
+     "rate": 4.89648858568855,
+     "per_match": 72.53750000000001
+    },
+    {
+     "moving": 200284,
+     "seen": 16286,
+     "open": 13245,
+     "not_firing": 3698,
+     "member_steps": 0,
+     "unsheltered_seen_group": 0,
+     "rate": 6.613109384673764,
+     "per_match": 82.78125
+    },
+    {
+     "moving": 67510,
+     "seen": 4468,
+     "open": 4027,
+     "not_firing": 717,
+     "member_steps": 0,
+     "unsheltered_seen_group": 0,
+     "rate": 5.965042215968005,
+     "per_match": 25.168750000000003
+    }
+   ],
+   "live_minus": [
+    {
+     "key": "moving_with_fire_pct",
+     "name": "同班有人前进、有人停下射击",
+     "unit": "%",
+     "old": 5.478444606269039,
+     "new": 5.917879423538161,
+     "delta": 0.439434817269122,
+     "low": -0.30351339248072773,
+     "high": 1.232476520225339,
+     "up": 16,
+     "down": 16
+    },
+    {
+     "key": "stationary_fire_pct",
+     "name": "停稳后开火的占比",
+     "unit": "%",
+     "old": 41.503271687287956,
+     "new": 42.482151573828865,
+     "delta": 0.9788798865409152,
+     "low": -1.609539223152366,
+     "high": 4.862604801129218,
+     "up": 13,
+     "down": 19
+    },
+    {
+     "key": "member_cover_pct",
+     "name": "接敌步兵在森林或城镇",
+     "unit": "%",
+     "old": 33.42682275385678,
+     "new": 34.75401042406762,
+     "delta": 1.327187670210844,
+     "low": 0.07944005187976677,
+     "high": 2.5799407130388947,
+     "up": 16,
+     "down": 12
+    },
+    {
+     "key": "tight",
+     "name": "班组相距不足 100 米",
+     "unit": "%",
+     "old": 6.740576498280833,
+     "new": 6.878407590278633,
+     "delta": 0.13783109199779967,
+     "low": -0.8809275269559695,
+     "high": 1.1135069155371038,
+     "up": 15,
+     "down": 17
+    },
+    {
+     "key": "exposed",
+     "name": "可见、无掩体且未交火",
+     "unit": "%",
+     "old": 5.632587850931128,
+     "new": 6.075044680674854,
+     "delta": 0.4424568297437257,
+     "low": 0.05205993023142577,
+     "high": 0.8814950310173529,
+     "up": 21,
+     "down": 11
+    },
+    {
+     "key": "uncovered",
+     "name": "移动中被看到且无掩体",
+     "unit": "%",
+     "old": 6.353626702009831,
+     "new": 6.496872442827518,
+     "delta": 0.14324574081768715,
+     "low": -0.06087313231628162,
+     "high": 0.35496707454784127,
+     "up": 17,
+     "down": 15
+    },
+    {
+     "key": "p90_streak",
+     "name": "连续暴露时长的第 90 百分位",
+     "unit": "秒",
+     "old": 26.38125,
+     "new": 26.7875,
+     "delta": 0.4062499999999996,
+     "low": -2.6874999999999996,
+     "high": 3.437499999999999,
+     "up": 14,
+     "down": 15
+    },
+    {
+     "key": "first_cap",
+     "name": "首次拿下中立点",
+     "unit": "秒",
+     "old": 74.0,
+     "new": 77.28125,
+     "delta": 3.28125,
+     "low": -3.75,
+     "high": 13.59375,
+     "up": 1,
+     "down": 1
+    },
+    {
+     "key": "advance_ratio",
+     "name": "向目标前进的路程占比",
+     "unit": "%",
+     "old": 94.0600541763292,
+     "new": 93.99742913068782,
+     "delta": -0.06262504564138682,
+     "low": -0.14140164490933138,
+     "high": 0.015342832156407749,
+     "up": 11,
+     "down": 21
+    },
+    {
+     "key": "captures",
+     "name": "结束时占有的中立点",
+     "unit": "个",
+     "old": 2.3125,
+     "new": 2.3125,
+     "delta": 0,
+     "low": -0.09375,
+     "high": 0.09375,
+     "up": 1,
+     "down": 1
+    },
+    {
+     "key": "loss",
+     "name": "双方累计战损",
+     "unit": "$",
+     "old": 1448.9375,
+     "new": 1428.5,
+     "delta": -20.4375,
+     "low": -52.09375,
+     "high": 11.53125,
+     "up": 14,
+     "down": 18
+    }
+   ],
+   "count": 32
+  },
+  "no_relay": {
+   "params": {
+    "variant": "active",
+    "minus": "relay"
+   },
+   "stats": {
+    "moving_with_fire_pct": 2.7077,
+    "stationary_fire_pct": 24.7378,
+    "member_cover_pct": 31.5235,
+    "walking_cover": 31.1723,
+    "uncovered": 6.4888,
+    "moving_bare": 3.9216,
+    "first_cap": 76.9688,
+    "loss": 1434.125,
+    "bends": 6.4375,
+    "screens": 2.9688,
+    "shifted": 3.0312
+   },
+   "roles": [
+    {
+     "moving": 807593,
+     "seen": 63665,
+     "open": 52719,
+     "not_firing": 42608,
+     "member_steps": 141933,
+     "unsheltered_seen_group": 57230,
+     "rate": 6.527916908640862,
+     "per_match": 329.49375000000003
+    },
+    {
+     "moving": 237110,
+     "seen": 14677,
+     "open": 11880,
+     "not_firing": 3626,
+     "member_steps": 0,
+     "unsheltered_seen_group": 0,
+     "rate": 5.010332756948252,
+     "per_match": 74.25
+    },
+    {
+     "moving": 200331,
+     "seen": 16362,
+     "open": 13342,
+     "not_firing": 3667,
+     "member_steps": 0,
+     "unsheltered_seen_group": 0,
+     "rate": 6.659977736845521,
+     "per_match": 83.3875
+    },
+    {
+     "moving": 67538,
+     "seen": 4491,
+     "open": 4045,
+     "not_firing": 697,
+     "member_steps": 0,
+     "unsheltered_seen_group": 0,
+     "rate": 5.989220883058426,
+     "per_match": 25.28125
+    }
+   ],
+   "live_minus": [
+    {
+     "key": "moving_with_fire_pct",
+     "name": "同班有人前进、有人停下射击",
+     "unit": "%",
+     "old": 2.7076828928491126,
+     "new": 5.917879423538161,
+     "delta": 3.2101965306890485,
+     "low": 2.6145890377471934,
+     "high": 3.8617705335519545,
+     "up": 32,
+     "down": 0
+    },
+    {
+     "key": "stationary_fire_pct",
+     "name": "停稳后开火的占比",
+     "unit": "%",
+     "old": 24.73784170671619,
+     "new": 42.482151573828865,
+     "delta": 17.74430986711268,
+     "low": 15.591869206511305,
+     "high": 19.948318470476067,
+     "up": 32,
+     "down": 0
+    },
+    {
+     "key": "member_cover_pct",
+     "name": "接敌步兵在森林或城镇",
+     "unit": "%",
+     "old": 31.523507430153508,
+     "new": 34.75401042406762,
+     "delta": 3.2305029939141177,
+     "low": 2.1732484792867313,
+     "high": 4.274691173765076,
+     "up": 24,
+     "down": 4
+    },
+    {
+     "key": "tight",
+     "name": "班组相距不足 100 米",
+     "unit": "%",
+     "old": 6.484305870011458,
+     "new": 6.878407590278633,
+     "delta": 0.39410172026717516,
+     "low": -0.35150155003289574,
+     "high": 1.102573795787066,
+     "up": 22,
+     "down": 10
+    },
+    {
+     "key": "exposed",
+     "name": "可见、无掩体且未交火",
+     "unit": "%",
+     "old": 6.14650767592025,
+     "new": 6.075044680674854,
+     "delta": -0.07146299524539598,
+     "low": -0.39793070808688913,
+     "high": 0.24688813488627182,
+     "up": 17,
+     "down": 15
+    },
+    {
+     "key": "uncovered",
+     "name": "移动中被看到且无掩体",
+     "unit": "%",
+     "old": 6.488801603655008,
+     "new": 6.496872442827518,
+     "delta": 0.008070839172509753,
+     "low": -0.11531835841664463,
+     "high": 0.13244961393916727,
+     "up": 14,
+     "down": 18
+    },
+    {
+     "key": "p90_streak",
+     "name": "连续暴露时长的第 90 百分位",
+     "unit": "秒",
+     "old": 26.46875,
+     "new": 26.7875,
+     "delta": 0.31874999999999976,
+     "low": -4.3999999999999995,
+     "high": 5.06875,
+     "up": 16,
+     "down": 13
+    },
+    {
+     "key": "first_cap",
+     "name": "首次拿下中立点",
+     "unit": "秒",
+     "old": 76.96875,
+     "new": 77.28125,
+     "delta": 0.3125,
+     "low": 0.0,
+     "high": 0.75,
+     "up": 2,
+     "down": 0
+    },
+    {
+     "key": "advance_ratio",
+     "name": "向目标前进的路程占比",
+     "unit": "%",
+     "old": 93.9809784520432,
+     "new": 93.99742913068782,
+     "delta": 0.016450678644623018,
+     "low": -0.048590092469014134,
+     "high": 0.07757445646161543,
+     "up": 22,
+     "down": 10
+    },
+    {
+     "key": "captures",
+     "name": "结束时占有的中立点",
+     "unit": "个",
+     "old": 2.34375,
+     "new": 2.3125,
+     "delta": -0.03125,
+     "low": -0.125,
+     "high": 0.0625,
+     "up": 1,
+     "down": 2
+    },
+    {
+     "key": "loss",
+     "name": "双方累计战损",
+     "unit": "$",
+     "old": 1434.125,
+     "new": 1428.5,
+     "delta": -5.625,
+     "low": -34.1875,
+     "high": 20.375,
+     "up": 18,
+     "down": 14
+    }
+   ],
+   "count": 32
+  },
+  "no_escort": {
+   "params": {
+    "variant": "active",
+    "minus": "escort"
+   },
+   "stats": {
+    "moving_with_fire_pct": 6.026,
+    "stationary_fire_pct": 42.8113,
+    "member_cover_pct": 34.5875,
+    "walking_cover": 32.654,
+    "uncovered": 6.5042,
+    "moving_bare": 3.9063,
+    "first_cap": 77.2812,
+    "loss": 1449.8438,
+    "bends": 5.6562,
+    "screens": 0,
+    "shifted": 3.4062
+   },
+   "roles": [
+    {
+     "moving": 807608,
+     "seen": 64605,
+     "open": 53061,
+     "not_firing": 42751,
+     "member_steps": 119521,
+     "unsheltered_seen_group": 46539,
+     "rate": 6.5701429406345655,
+     "per_match": 331.63125
+    },
+    {
+     "moving": 236955,
+     "seen": 14664,
+     "open": 11978,
+     "not_firing": 3689,
+     "member_steps": 0,
+     "unsheltered_seen_group": 0,
+     "rate": 5.054968242915321,
+     "per_match": 74.8625
+    },
+    {
+     "moving": 200306,
+     "seen": 16369,
+     "open": 13393,
+     "not_firing": 3688,
+     "member_steps": 0,
+     "unsheltered_seen_group": 0,
+     "rate": 6.686270006889459,
+     "per_match": 83.70625000000001
+    },
+    {
+     "moving": 67585,
+     "seen": 4536,
+     "open": 4084,
+     "not_firing": 722,
+     "member_steps": 0,
+     "unsheltered_seen_group": 0,
+     "rate": 6.042760967670341,
+     "per_match": 25.525000000000002
+    }
+   ],
+   "live_minus": [
+    {
+     "key": "moving_with_fire_pct",
+     "name": "同班有人前进、有人停下射击",
+     "unit": "%",
+     "old": 6.026038339777398,
+     "new": 5.917879423538161,
+     "delta": -0.1081589162392368,
+     "low": -0.3835966044456517,
+     "high": 0.16488040696937656,
+     "up": 5,
+     "down": 9
+    },
+    {
+     "key": "stationary_fire_pct",
+     "name": "停稳后开火的占比",
+     "unit": "%",
+     "old": 42.81126600584288,
+     "new": 42.482151573828865,
+     "delta": -0.3291144320140157,
+     "low": -1.5191320951047254,
+     "high": 0.8892197638395819,
+     "up": 7,
+     "down": 7
+    },
+    {
+     "key": "member_cover_pct",
+     "name": "接敌步兵在森林或城镇",
+     "unit": "%",
+     "old": 34.58753083039783,
+     "new": 34.75401042406762,
+     "delta": 0.16647959366979104,
+     "low": -0.13029164850109054,
+     "high": 0.4808252120085406,
+     "up": 7,
+     "down": 4
+    },
+    {
+     "key": "tight",
+     "name": "班组相距不足 100 米",
+     "unit": "%",
+     "old": 6.94814259279285,
+     "new": 6.878407590278633,
+     "delta": -0.06973500251421719,
+     "low": -0.5541812460228617,
+     "high": 0.4001034168529062,
+     "up": 7,
+     "down": 7
+    },
+    {
+     "key": "exposed",
+     "name": "可见、无掩体且未交火",
+     "unit": "%",
+     "old": 6.205274147399448,
+     "new": 6.075044680674854,
+     "delta": -0.13022946672459437,
+     "low": -0.42436456614319906,
+     "high": 0.12619304162674944,
+     "up": 5,
+     "down": 9
+    },
+    {
+     "key": "uncovered",
+     "name": "移动中被看到且无掩体",
+     "unit": "%",
+     "old": 6.504174837122395,
+     "new": 6.496872442827518,
+     "delta": -0.00730239429487721,
+     "low": -0.07435917538727997,
+     "high": 0.058167388118295554,
+     "up": 6,
+     "down": 9
+    },
+    {
+     "key": "p90_streak",
+     "name": "连续暴露时长的第 90 百分位",
+     "unit": "秒",
+     "old": 27.7375,
+     "new": 26.7875,
+     "delta": -0.9500000000000001,
+     "low": -2.7,
+     "high": 0.6562500000000002,
+     "up": 7,
+     "down": 7
+    },
+    {
+     "key": "first_cap",
+     "name": "首次拿下中立点",
+     "unit": "秒",
+     "old": 77.28125,
+     "new": 77.28125,
+     "delta": 0.0,
+     "low": 0.0,
+     "high": 0.0,
+     "up": 0,
+     "down": 0
+    },
+    {
+     "key": "advance_ratio",
+     "name": "向目标前进的路程占比",
+     "unit": "%",
+     "old": 94.06988891315984,
+     "new": 93.99742913068782,
+     "delta": -0.07245978247201812,
+     "low": -0.12386937024838929,
+     "high": -0.026612805462046918,
+     "up": 3,
+     "down": 12
+    },
+    {
+     "key": "captures",
+     "name": "结束时占有的中立点",
+     "unit": "个",
+     "old": 2.4375,
+     "new": 2.3125,
+     "delta": -0.125,
+     "low": -0.25,
+     "high": -0.03125,
+     "up": 0,
+     "down": 4
+    },
+    {
+     "key": "loss",
+     "name": "双方累计战损",
+     "unit": "$",
+     "old": 1449.84375,
+     "new": 1428.5,
+     "delta": -21.34375,
+     "low": -34.625,
+     "high": -8.71875,
+     "up": 3,
+     "down": 11
+    }
+   ],
+   "count": 32
+  },
+  "no_edge": {
+   "params": {
+    "variant": "active",
+    "minus": "secure"
+   },
+   "stats": {
+    "moving_with_fire_pct": 6.0239,
+    "stationary_fire_pct": 42.4492,
+    "member_cover_pct": 35.2704,
+    "walking_cover": 33.28,
+    "uncovered": 6.2673,
+    "moving_bare": 3.7243,
+    "first_cap": 72.8438,
+    "loss": 1454.5938,
+    "bends": 6.0312,
+    "screens": 3.0625,
+    "shifted": 0
+   },
+   "roles": [
+    {
+     "moving": 808198,
+     "seen": 61772,
+     "open": 49786,
+     "not_firing": 39530,
+     "member_steps": 121664,
+     "unsheltered_seen_group": 44381,
+     "rate": 6.160124127998337,
+     "per_match": 311.1625
+    },
+    {
+     "moving": 237072,
+     "seen": 14388,
+     "open": 11689,
+     "not_firing": 3878,
+     "member_steps": 0,
+     "unsheltered_seen_group": 0,
+     "rate": 4.930569615981643,
+     "per_match": 73.05625
+    },
+    {
+     "moving": 200215,
+     "seen": 16349,
+     "open": 13313,
+     "not_firing": 3731,
+     "member_steps": 0,
+     "unsheltered_seen_group": 0,
+     "rate": 6.649351946657343,
+     "per_match": 83.20625000000001
+    },
+    {
+     "moving": 67510,
+     "seen": 4441,
+     "open": 4083,
+     "not_firing": 765,
+     "member_steps": 0,
+     "unsheltered_seen_group": 0,
+     "rate": 6.047992889942231,
+     "per_match": 25.51875
+    }
+   ],
+   "live_minus": [
+    {
+     "key": "moving_with_fire_pct",
+     "name": "同班有人前进、有人停下射击",
+     "unit": "%",
+     "old": 6.023946492929833,
+     "new": 5.917879423538161,
+     "delta": -0.1060670693916725,
+     "low": -0.44451406387221004,
+     "high": 0.23895513921409972,
+     "up": 7,
+     "down": 15
+    },
+    {
+     "key": "stationary_fire_pct",
+     "name": "停稳后开火的占比",
+     "unit": "%",
+     "old": 42.44919139002406,
+     "new": 42.482151573828865,
+     "delta": 0.03296018380480603,
+     "low": -1.8726037643234503,
+     "high": 1.8771442434899845,
+     "up": 8,
+     "down": 14
+    },
+    {
+     "key": "member_cover_pct",
+     "name": "接敌步兵在森林或城镇",
+     "unit": "%",
+     "old": 35.27042863208201,
+     "new": 34.75401042406762,
+     "delta": -0.5164182080143866,
+     "low": -1.8012598319069686,
+     "high": 0.860559579731951,
+     "up": 8,
+     "down": 14
+    },
+    {
+     "key": "tight",
+     "name": "班组相距不足 100 米",
+     "unit": "%",
+     "old": 6.8430969414257286,
+     "new": 6.878407590278633,
+     "delta": 0.035310648852904976,
+     "low": -0.5548658940583413,
+     "high": 0.6066773953089933,
+     "up": 11,
+     "down": 10
+    },
+    {
+     "key": "exposed",
+     "name": "可见、无掩体且未交火",
+     "unit": "%",
+     "old": 6.048720084721923,
+     "new": 6.075044680674854,
+     "delta": 0.02632459595293072,
+     "low": -0.1805115972959224,
+     "high": 0.24418699142732414,
+     "up": 10,
+     "down": 11
+    },
+    {
+     "key": "uncovered",
+     "name": "移动中被看到且无掩体",
+     "unit": "%",
+     "old": 6.267322528411187,
+     "new": 6.496872442827518,
+     "delta": 0.2295499144163315,
+     "low": 0.04504659370539654,
+     "high": 0.43536536424508426,
+     "up": 18,
+     "down": 4
+    },
+    {
+     "key": "p90_streak",
+     "name": "连续暴露时长的第 90 百分位",
+     "unit": "秒",
+     "old": 33.6,
+     "new": 26.7875,
+     "delta": -6.8125,
+     "low": -12.6625,
+     "high": -1.85,
+     "up": 6,
+     "down": 14
+    },
+    {
+     "key": "first_cap",
+     "name": "首次拿下中立点",
+     "unit": "秒",
+     "old": 72.84375,
+     "new": 77.28125,
+     "delta": 4.4375,
+     "low": -0.28125,
+     "high": 13.59375,
+     "up": 1,
+     "down": 1
+    },
+    {
+     "key": "advance_ratio",
+     "name": "向目标前进的路程占比",
+     "unit": "%",
+     "old": 94.05632570442978,
+     "new": 93.99742913068782,
+     "delta": -0.05889657374196222,
+     "low": -0.12629079612701277,
+     "high": 0.01606489576310688,
+     "up": 9,
+     "down": 13
+    },
+    {
+     "key": "captures",
+     "name": "结束时占有的中立点",
+     "unit": "个",
+     "old": 2.375,
+     "new": 2.3125,
+     "delta": -0.0625,
+     "low": -0.15625,
+     "high": 0.0625,
+     "up": 1,
+     "down": 3
+    },
+    {
+     "key": "loss",
+     "name": "双方累计战损",
+     "unit": "$",
+     "old": 1454.59375,
+     "new": 1428.5,
+     "delta": -26.09375,
+     "low": -58.125,
+     "high": 4.3125,
+     "up": 9,
+     "down": 12
+    }
+   ],
+   "count": 32
+  },
+  "bend_only": {
+   "params": {
+    "variant": "route"
+   },
+   "stats": {
+    "moving_with_fire_pct": 2.5479,
+    "stationary_fire_pct": 24.7559,
+    "member_cover_pct": 31.2723,
+    "walking_cover": 30.8555,
+    "uncovered": 6.3509,
+    "moving_bare": 3.8679,
+    "first_cap": 72.7188,
+    "loss": 1445.3125,
+    "bends": 6.0625,
+    "screens": 0,
+    "shifted": 0
+   },
+   "roles": [
+    {
+     "moving": 807518,
+     "seen": 61837,
+     "open": 50539,
+     "not_firing": 40829,
+     "member_steps": 145461,
+     "unsheltered_seen_group": 56445,
+     "rate": 6.2585601807018545,
+     "per_match": 315.86875000000003
+    },
+    {
+     "moving": 236972,
+     "seen": 14392,
+     "open": 11665,
+     "not_firing": 3895,
+     "member_steps": 0,
+     "unsheltered_seen_group": 0,
+     "rate": 4.922522492108772,
+     "per_match": 72.90625
+    },
+    {
+     "moving": 200111,
+     "seen": 16292,
+     "open": 13274,
+     "not_firing": 3772,
+     "member_steps": 0,
+     "unsheltered_seen_group": 0,
+     "rate": 6.633318508227934,
+     "per_match": 82.9625
+    },
+    {
+     "moving": 67511,
+     "seen": 4444,
+     "open": 4078,
+     "not_firing": 743,
+     "member_steps": 0,
+     "unsheltered_seen_group": 0,
+     "rate": 6.040497104175616,
+     "per_match": 25.4875
+    }
+   ],
+   "live_minus": [
+    {
+     "key": "moving_with_fire_pct",
+     "name": "同班有人前进、有人停下射击",
+     "unit": "%",
+     "old": 2.547874019457858,
+     "new": 5.917879423538161,
+     "delta": 3.3700054040803025,
+     "low": 2.7864794429375555,
+     "high": 3.9659201594551576,
+     "up": 32,
+     "down": 0
+    },
+    {
+     "key": "stationary_fire_pct",
+     "name": "停稳后开火的占比",
+     "unit": "%",
+     "old": 24.75591726318369,
+     "new": 42.482151573828865,
+     "delta": 17.72623431064518,
+     "low": 15.664110620573748,
+     "high": 19.784778661912686,
+     "up": 32,
+     "down": 0
+    },
+    {
+     "key": "member_cover_pct",
+     "name": "接敌步兵在森林或城镇",
+     "unit": "%",
+     "old": 31.272322671796793,
+     "new": 34.75401042406762,
+     "delta": 3.4816877522708314,
+     "low": 2.2011143627836565,
+     "high": 4.868794767614489,
+     "up": 23,
+     "down": 5
+    },
+    {
+     "key": "tight",
+     "name": "班组相距不足 100 米",
+     "unit": "%",
+     "old": 6.875229776559322,
+     "new": 6.878407590278633,
+     "delta": 0.003177813719311671,
+     "low": -0.7619022068831436,
+     "high": 0.7373305478572365,
+     "up": 17,
+     "down": 15
+    },
+    {
+     "key": "exposed",
+     "name": "可见、无掩体且未交火",
+     "unit": "%",
+     "old": 6.399996902185116,
+     "new": 6.075044680674854,
+     "delta": -0.3249522215102619,
+     "low": -0.6879041822335198,
+     "high": 0.027856382938791308,
+     "up": 12,
+     "down": 20
+    },
+    {
+     "key": "uncovered",
+     "name": "移动中被看到且无掩体",
+     "unit": "%",
+     "old": 6.350939580701956,
+     "new": 6.496872442827518,
+     "delta": 0.14593286212556192,
+     "low": -0.04870883051789153,
+     "high": 0.3554112898748657,
+     "up": 18,
+     "down": 14
+    },
+    {
+     "key": "p90_streak",
+     "name": "连续暴露时长的第 90 百分位",
+     "unit": "秒",
+     "old": 29.618750000000002,
+     "new": 26.7875,
+     "delta": -2.8312500000000003,
+     "low": -7.5687500000000005,
+     "high": 1.4249999999999996,
+     "up": 17,
+     "down": 12
+    },
+    {
+     "key": "first_cap",
+     "name": "首次拿下中立点",
+     "unit": "秒",
+     "old": 72.71875,
+     "new": 77.28125,
+     "delta": 4.5625,
+     "low": 0.0,
+     "high": 13.625,
+     "up": 2,
+     "down": 0
+    },
+    {
+     "key": "advance_ratio",
+     "name": "向目标前进的路程占比",
+     "unit": "%",
+     "old": 93.97496396654374,
+     "new": 93.99742913068782,
+     "delta": 0.02246516414407962,
+     "low": -0.0388760132327759,
+     "high": 0.08192492216757064,
+     "up": 19,
+     "down": 13
+    },
+    {
+     "key": "captures",
+     "name": "结束时占有的中立点",
+     "unit": "个",
+     "old": 2.40625,
+     "new": 2.3125,
+     "delta": -0.09375,
+     "low": -0.25,
+     "high": 0.0625,
+     "up": 2,
+     "down": 5
+    },
+    {
+     "key": "loss",
+     "name": "双方累计战损",
+     "unit": "$",
+     "old": 1445.3125,
+     "new": 1428.5,
+     "delta": -16.8125,
+     "low": -43.71875,
+     "high": 8.9375,
+     "up": 13,
+     "down": 19
+    }
+   ],
+   "count": 32
+  },
+  "relay_only": {
+   "params": {
+    "variant": "relay"
+   },
+   "stats": {
+    "moving_with_fire_pct": 5.3471,
+    "stationary_fire_pct": 41.0988,
+    "member_cover_pct": 34.0568,
+    "walking_cover": 32.2037,
+    "uncovered": 6.1503,
+    "moving_bare": 3.6495,
+    "first_cap": 77.75,
+    "loss": 1439.125,
+    "bends": 0,
+    "screens": 0,
+    "shifted": 0
+   },
+   "roles": [
+    {
+     "moving": 805125,
+     "seen": 59502,
+     "open": 48297,
+     "not_firing": 38699,
+     "member_steps": 114640,
+     "unsheltered_seen_group": 41144,
+     "rate": 5.998695854680951,
+     "per_match": 301.85625
+    },
+    {
+     "moving": 236734,
+     "seen": 13846,
+     "open": 11239,
+     "not_firing": 3483,
+     "member_steps": 0,
+     "unsheltered_seen_group": 0,
+     "rate": 4.747522535841916,
+     "per_match": 70.24375
+    },
+    {
+     "moving": 200302,
+     "seen": 16083,
+     "open": 12968,
+     "not_firing": 3559,
+     "member_steps": 0,
+     "unsheltered_seen_group": 0,
+     "rate": 6.4742239218779645,
+     "per_match": 81.05000000000001
+    },
+    {
+     "moving": 67360,
+     "seen": 4317,
+     "open": 3985,
+     "not_firing": 739,
+     "member_steps": 0,
+     "unsheltered_seen_group": 0,
+     "rate": 5.915973871733967,
+     "per_match": 24.90625
+    }
+   ],
+   "live_minus": [
+    {
+     "key": "moving_with_fire_pct",
+     "name": "同班有人前进、有人停下射击",
+     "unit": "%",
+     "old": 5.347082088102053,
+     "new": 5.917879423538161,
+     "delta": 0.5707973354361079,
+     "low": -0.28799228734474575,
+     "high": 1.5235836909092022,
+     "up": 15,
+     "down": 17
+    },
+    {
+     "key": "stationary_fire_pct",
+     "name": "停稳后开火的占比",
+     "unit": "%",
+     "old": 41.09879474730854,
+     "new": 42.482151573828865,
+     "delta": 1.3833568265203309,
+     "low": -2.398677731256072,
+     "high": 5.853128157469374,
+     "up": 15,
+     "down": 17
+    },
+    {
+     "key": "member_cover_pct",
+     "name": "接敌步兵在森林或城镇",
+     "unit": "%",
+     "old": 34.05678001423104,
+     "new": 34.75401042406762,
+     "delta": 0.6972304098365869,
+     "low": -0.8229184781968735,
+     "high": 2.170481867109479,
+     "up": 16,
+     "down": 12
+    },
+    {
+     "key": "tight",
+     "name": "班组相距不足 100 米",
+     "unit": "%",
+     "old": 7.151446863994601,
+     "new": 6.878407590278633,
+     "delta": -0.2730392737159681,
+     "low": -1.359993894533701,
+     "high": 0.850857661749487,
+     "up": 15,
+     "down": 17
+    },
+    {
+     "key": "exposed",
+     "name": "可见、无掩体且未交火",
+     "unit": "%",
+     "old": 5.916890430538642,
+     "new": 6.075044680674854,
+     "delta": 0.15815425013621232,
+     "low": -0.45480066745214154,
+     "high": 0.7139376098305712,
+     "up": 22,
+     "down": 10
+    },
+    {
+     "key": "uncovered",
+     "name": "移动中被看到且无掩体",
+     "unit": "%",
+     "old": 6.150255950082381,
+     "new": 6.496872442827518,
+     "delta": 0.3466164927451371,
+     "low": 0.004866282940540166,
+     "high": 0.7115003550382794,
+     "up": 22,
+     "down": 10
+    },
+    {
+     "key": "p90_streak",
+     "name": "连续暴露时长的第 90 百分位",
+     "unit": "秒",
+     "old": 27.56875,
+     "new": 26.7875,
+     "delta": -0.78125,
+     "low": -4.96875,
+     "high": 3.5374999999999996,
+     "up": 15,
+     "down": 15
+    },
+    {
+     "key": "first_cap",
+     "name": "首次拿下中立点",
+     "unit": "秒",
+     "old": 77.75,
+     "new": 77.28125,
+     "delta": -0.46875,
+     "low": -1.78125,
+     "high": 0.375,
+     "up": 1,
+     "down": 1
+    },
+    {
+     "key": "advance_ratio",
+     "name": "向目标前进的路程占比",
+     "unit": "%",
+     "old": 94.13515806451072,
+     "new": 93.99742913068782,
+     "delta": -0.1377289338228982,
+     "low": -0.2167564992707658,
+     "high": -0.05428049567100679,
+     "up": 8,
+     "down": 24
+    },
+    {
+     "key": "captures",
+     "name": "结束时占有的中立点",
+     "unit": "个",
+     "old": 2.40625,
+     "new": 2.3125,
+     "delta": -0.09375,
+     "low": -0.25,
+     "high": 0.0625,
+     "up": 1,
+     "down": 3
+    },
+    {
+     "key": "loss",
+     "name": "双方累计战损",
+     "unit": "$",
+     "old": 1439.125,
+     "new": 1428.5,
+     "delta": -10.625,
+     "low": -43.6875,
+     "high": 23.375,
+     "up": 15,
+     "down": 17
+    }
+   ],
+   "count": 32
+  }
+ }
+}

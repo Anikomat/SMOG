@@ -1,0 +1,130 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>河谷前线 · 推进与穿插</title><style>
+*{box-sizing:border-box} :root{color-scheme:dark;--line:#343e44;--mut:#9daaae;--gold:#edbb69;--blue:#75bdff;--red:#fa8671;--panel:#192125;--aside:310px;--bar:68px;--dock:106px}body{margin:0;background:#101619;color:#e8edeb;font:14px "Microsoft YaHei UI","Microsoft YaHei",sans-serif;overflow:hidden;user-select:none}button,input{font:inherit;cursor:pointer}button{color:inherit;border:1px solid transparent;border-radius:5px;background:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;padding:7px 10px;transition:background .12s}button:hover{background:#ffffff13}button:active{transform:translateY(1px)}button:disabled{opacity:.42;cursor:default}button svg{pointer-events:none;flex-shrink:0}b,.num{font-family:Consolas,monospace;font-variant-numeric:tabular-nums}small,.mut{color:var(--mut);font-size:12px}h3,h2,h1,p{margin:0}h3{font-size:14px;font-weight:600;letter-spacing:1px}svg{display:block}em{font-style:normal;color:var(--gold)}.row,header,.tools,.title,.money,.head,.flex,.modes{display:flex;align-items:center}.title,.head{justify-content:space-between}.row{gap:8px}.flex{gap:5px}.grow{flex:1}.blue{color:var(--blue)}.red{color:var(--red)}.gold{background:var(--gold);color:#201b11;font-weight:700}.gold:hover{background:#ffd68f}.lite{background:#ffffff08;border-color:var(--line)}.cut{height:24px;border-left:1px solid var(--line);margin:0 9px}
+header{height:var(--bar);border-bottom:1px solid #394248;padding:0 18px;gap:13px;background:#151d21;position:relative;z-index:2}
+.brand{display:flex;align-items:center;gap:10px;font-size:21px;letter-spacing:3px;font-weight:800;white-space:nowrap}.brand svg{color:var(--gold)}.scenario{font-size:13px;letter-spacing:1px;color:#c6cfcd}.score{display:flex;align-items:center;justify-content:center;gap:12px;flex:1}.score b{font-size:23px;min-width:35px}.score .meter{width:clamp(45px,6.5vw,122px);height:6px;background:#354148;overflow:hidden;display:block;transform:skew(-24deg)}.meter i{display:block;height:100%;background:currentColor;min-width:4%}.meter.blue i{margin-left:auto}.score>span{display:flex;align-items:center;gap:6px}.target{color:#c6cdcd;font:14px Consolas;white-space:nowrap}.clock{font:600 20px Consolas;letter-spacing:1px}.speed{gap:1px;padding:3px;border-radius:6px;background:#0c1215}.speed button{padding:5px 8px;color:#b4bdc0;font:600 14px Consolas}.speed .on{background:#374248;color:white}#run{min-width:92px;height:35px}header .icon{padding:6px}
+main{display:grid;grid-template-columns:minmax(0,1fr) var(--aside);height:calc(100dvh - var(--bar))}#left{display:grid;grid-template-rows:minmax(0,1fr) var(--dock);min-height:0;min-width:0}
+#map{position:relative;background:#232c2c;isolation:isolate;overflow:hidden}canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;position:absolute;inset:0}
+.glass{background:#152026ee;box-shadow:0 3px 12px #1117;border:1px solid #ffffff27;border-radius:7px;backdrop-filter:blur(6px)}
+.tools{position:absolute;top:15px;left:16px;padding:4px;gap:2px}.tools button{font-size:13px;padding:7px 10px;color:#d9e0dc}.tools button.on,.modes button.on,#rosterBtn.on,#fireBtn.on{background:#edbb6923;color:#ffcd79}
+.zoom{position:absolute;right:15px;bottom:18px;display:grid;padding:3px}.zoom button{padding:8px}.zoom small{text-align:center;font:12px Consolas;padding:3px 0}
+.modes{position:absolute;bottom:17px;left:50%;transform:translateX(-50%);padding:5px;gap:3px;max-width:100%}.modes button{font-size:13px;padding:9px 12px}.modes button.on{box-shadow:inset 0 0 0 1px #d6a15870}.modes .ret{color:#ffa890}
+#notify,#hint{pointer-events:none;position:absolute;left:50%;transform:translateX(-50%);font-size:13px;padding:9px 16px;white-space:nowrap}#notify{top:65px;color:#ffdf9e;z-index:5}#hint{bottom:76px}#hover{position:absolute;pointer-events:none;font-size:12px;padding:7px 10px;line-height:1.7;white-space:pre-line}
+#feed{position:absolute;bottom:19px;left:15px;color:#f6f6eb;font-size:12px;line-height:1.8;text-shadow:0 1px 3px black;max-width:24%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:5px 9px;background:linear-gradient(90deg,#1a2429cf,#1a242983);border-radius:4px;display:block;text-align:left}#feed b{font-size:12px;color:#efca84;margin-right:7px}
+#dock{display:flex;align-items:stretch;gap:8px;padding:12px 14px;background:#131b1f;border-top:1px solid #41494b}
+.deckname{width:83px;display:flex;flex-direction:column;justify-content:center;gap:9px;padding-left:4px}.deckname small{font-size:11px}
+#cards{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;flex:1;min-width:0}
+.card{background:linear-gradient(140deg,#2a363b,#1d272d);border:1px solid #404e55;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:2px;position:relative;padding:6px 9px;min-width:0}.card:hover,.card.drag{background:#3a4344;border-color:var(--gold)}.card svg{height:36px;width:100%;color:#bac6c6}.card .title{font-size:12px}.card b{color:var(--gold);font-size:14px}.card .title span{overflow:hidden;text-overflow:ellipsis}.card .add{font:16px Consolas;color:#7d9098;position:absolute;right:6px;top:3px}
+aside{border-left:1px solid #41494c;display:flex;flex-direction:column;min-height:0;background:var(--panel);position:relative;z-index:1;box-shadow:-3px 0 12px #0002;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#46535a #141e22}
+section{padding:16px;border-bottom:1px solid var(--line)}.economy{background:linear-gradient(115deg,#242d30,#1a2225)}.money{margin-bottom:15px}.money>div{flex:1}.money>div+div{padding-left:16px;border-left:1px solid #414949}.money b{font-size:26px;letter-spacing:-1px;font-weight:500;line-height:1.45}.money small{display:flex;align-items:center;gap:6px}.money small svg{color:var(--gold)}.money .income{font:12px Consolas;color:#9bd3a2;white-space:nowrap}.heatlabel{display:flex;align-items:center;gap:6px;font-size:13px;color:#ccd3d2}.heatlabel svg{color:var(--gold)}.heatbar{margin-top:9px;height:6px;background:#384347;position:relative}.heatbar:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(5% - 3px),#20282c calc(5% - 3px) 5%)}#heat{height:100%;background:linear-gradient(90deg,#e2b462,#ee8255)}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:10px 14px 0}.tabs button{padding:9px;color:var(--mut);font-weight:bold;border-bottom:2px solid var(--line);border-radius:4px 4px 0 0}.tabs #rosterBtn.on,.tabs #fireBtn.on{border-bottom-color:var(--gold);background:none}
+.head{margin-bottom:11px}.head button{font-size:12px;padding:4px 7px;color:#bfcaca}.list{display:grid;gap:5px}.entry{justify-content:flex-start;width:100%;padding:9px 10px;gap:11px;border:1px solid #323e42;background:#202a2f}.entry.selected{background:#233d50;border-color:#507995;box-shadow:inset 3px 0 #72bfff}.entry.over{border-color:var(--gold)}.entry .sym{display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--blue)}.entry .sym b{font-size:11px}.entry strong{font-size:13px;font-weight:500}.entry .title{gap:6px}.state{font-size:12px;letter-spacing:.4px;color:#b4bfbe}.bar{height:4px;background:#465158;overflow:hidden;flex:1;border-radius:2px}.bar i{height:100%;display:block;background:#80bcef}.entry .row{margin-top:5px}.entry .num{font-size:12px;color:#b6c6cf}.entry svg{width:26px;height:19px}
+#detail{flex:1;background:#151e22;border:0}.labels{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:12px 0}.labels button{padding:5px 8px;font-size:12px;background:#253137;color:#cad3d5}.labels button:hover{background:#394852}.labels b{color:white}.check{display:flex;gap:15px;margin-top:14px;font-size:12px}label{cursor:pointer;display:flex;gap:5px;align-items:center}input{margin:0;accent-color:#e5b369}.metric{display:flex;align-items:center;font-size:12px;gap:10px;margin:11px 0;color:#aebbc0}.metric b{color:white;min-width:34px;text-align:right}.q{padding:8px 0;color:#e7c78c;font-size:12px}.note{font-size:12px;line-height:1.7;color:var(--mut)}#fires section{display:grid;gap:15px}input[type=range]{width:100%}.switch{padding:7px 0}#modal{position:fixed;inset:0;display:grid;place-items:center;background:#08101299;z-index:6;backdrop-filter:blur(5px)}.box{padding:26px;background:#1b252a;border:1px solid #536067;width:min(520px,94vw);max-height:90vh;overflow:auto;box-shadow:0 15px 90px #0008;border-radius:10px}.box p{font-size:14px;line-height:1.8;color:#c9d1d1;margin:14px 0}.box h2{font-size:19px}.box .title{margin-bottom:12px}.box .gold{min-width:90px}.box hr{border:0;border-top:1px solid #3e484e;margin:17px 0}.box .row{justify-content:flex-end}
+[hidden]{display:none!important}
+@media(max-height:830px){:root{--bar:56px;--dock:90px}section{padding:11px 14px}.money{margin-bottom:7px}.entry{padding:5px 9px}.list{gap:4px}.head{margin-bottom:6px}.tabs{padding-top:4px}.labels{margin:8px 0}.check{margin-top:9px}#dock{padding:8px 11px}.metric{margin:8px 0}.tabs button{padding:7px}.card svg{height:32px}.modes{bottom:11px}.money b{font-size:23px}}
+@media(max-width:1280px){:root{--aside:283px}.deckname{display:none}header{gap:8px;padding:0 12px}.score{gap:7px}.modes button{padding:8px}.modes{gap:0}.scenario{font-size:12px}.cut{margin:0 3px}.card{padding:6px}.tools{top:10px;left:10px}#feed{max-width:20%}.tools button{padding:6px 8px}}
+@media(max-width:1120px){.scenario,.brand+.cut,.score .meter,#feed{display:none}.brand{font-size:18px}.card .title{font-size:11px}.card b{font-size:12px}#cards{gap:4px}.modes button{font-size:12px;gap:4px}.modes{left:46%}.score b{font-size:19px}.zoom{right:9px}.card .add{display:none}}
+@media(max-width:930px){:root{--aside:245px;--bar:52px}.brand{font-size:0;gap:0}.score .flag{display:none}.modes button svg,.card b:before{display:none}.card .title{flex-direction:column}.card{gap:0;padding:3px}.clock{font-size:16px}.money b{font-size:20px}.tools button{font-size:11px}.entry{gap:5px}.zoom{bottom:60px}.modes{left:50%}.speed button{padding:5px}.head{flex-wrap:wrap}}
+
+#map.clean .modes,#map.clean #feed{display:none}
+.tools button{gap:5px;padding:7px 8px}
+@media(max-width:1280px){.tools button{padding:5px 6px}}
+@media(max-width:1024px){.tools button i{display:none}}
+#projection{border-right:1px solid #53616a;border-radius:3px 0 0 3px;font-weight:600}
+
+#orders button:disabled{opacity:.35}
+@media(max-width:1210px){.tools button{gap:3px;padding:6px}#orders button{padding:8px 6px}.tools i{display:none}#feed{display:none}}
+@media(max-width:1430px){#feed{max-width:18%}#orders{gap:0}#orders button{padding:8px}}
+
+
+
+#pairPanel{padding:12px 15px;background:#141e24;border-bottom:1px solid #374649;font-size:13px}
+#pairPanel.noPlan{display:flex;align-items:center;justify-content:space-between;padding:7px 15px}
+#pairPanel .sample{padding:5px 10px;font-size:12px;color:var(--gold);border-color:#726347;background:#3a3325}
+#pairPanel .sample:hover{background:#5b472d}.splitChips{display:flex;gap:7px;margin:8px 0}
+#pairPanel .taskChip{font-size:13px;padding:7px 4px;flex:1}
+#pairPanel .advance{background:#1b3749;color:#8ed8ff;border-color:#335d78}
+#pairPanel .flank{background:#3d3423;color:#ffdb87;border-color:#685335}
+#pairPanel .taskChip:hover{filter:brightness(1.27)}
+@media(max-height:900px){#pairPanel{padding:8px 14px}#pairPanel .taskChip{padding:4px}#pairPanel .splitChips{margin:4px 0}#formations .entry{padding:5px 9px}#formations section{padding:10px 14px}#detail .q{padding:5px 0}}
+@media(max-height:760px){#formations .entry .sym b{display:none}#formations .entry{padding:4px 9px}#formations .list{gap:3px}#detail .metric{margin:6px 0}}
+
+.orgRead{font-size:11px;white-space:nowrap}.orgRead b{font-size:12px}
+.organization .bar{position:relative;overflow:visible}
+.organization .bar:after,.organization .bar:before{content:"";position:absolute;width:2px;height:9px;top:-2px;background:#ff825f;left:20%;box-shadow:0 0 1px #131919}
+.organization .bar:after{left:60%;background:#e6eee9}
+@media(max-height:800px){.organization{margin:6px 0}.orgRead{font-size:10px}#detail .metric{margin:5px 0}#detail .check{margin-top:6px}}
+@media(max-height:760px){#detail .q{font-size:11px;line-height:1.3;padding:3px 0}#detail .q span{font-size:11px}#detail .labels{margin:5px 0}#detail .labels button{padding:3px 6px}#formations section{padding:8px 13px}}
+
+#orders kbd{font:12px Consolas;border:1px solid #ffffff47;line-height:16px;min-width:17px;border-radius:3px}
+#orders [data-tool="advance"]{color:#97daff}
+#orders [data-tool="advance"].on{background:#183d52;box-shadow:inset 0 0 0 1px #64b8e2}
+#orders [data-tool="flank"]{color:#ffcf74}
+@media(max-width:990px){#orders kbd{display:none}}
+
+#newMap{gap:7px;padding:6px 10px;border-color:#586166;font-size:13px}
+#newMap small{font-family:Consolas;color:var(--gold)}
+#newMap svg{color:var(--gold)}
+#mini{position:absolute;bottom:14px;left:14px;width:clamp(114px,11vw,172px);padding:4px;z-index:2}
+#radar{position:relative;display:block;width:100%;height:auto;cursor:crosshair;border-radius:3px;touch-action:none}
+#mapName{font:11px Consolas,"Microsoft YaHei";text-align:center;color:#d3d7c9;padding:4px 0 1px}
+#feed{bottom:calc(clamp(114px,11vw,172px) + 42px);left:14px;font-size:11px;max-width:182px}
+#map.clean #mini{display:none}
+body.wide main{display:block}body.wide #left{grid-template-rows:100%;height:100%}
+body.wide aside,body.wide #dock{display:none}
+.mapbox{width:min(650px,96vw);padding:23px}
+.mapfields{display:grid;grid-template-columns:1.1fr 1fr 1fr auto;align-items:end;gap:12px;margin:19px 0 24px}
+.mapfields label{font-size:12px;display:block;min-width:0;color:#bec9cd}
+.mapfields input,.mapfields select{width:100%;margin-top:6px;background:#10191f;color:white;border:1px solid #43515a;border-radius:4px;height:36px;padding:6px;font:14px Consolas,"Microsoft YaHei"}
+.mapfields button{height:36px}
+#speeds{width:100%;border-collapse:collapse;font:13px Consolas,"Microsoft YaHei";text-align:center;margin-top:12px;background:#182126}
+#speeds td,#speeds th{padding:9px 3px;border-bottom:1px solid #314048}
+#speeds th{font-weight:400;font-size:12px}
+#speeds thead{background:#2a383f;color:#b4c3ca}
+#speeds td{color:#d6e0e2}
+#speeds label{justify-content:flex-start;padding-left:10px;color:#a7c4d7}
+#speeds label:has(input:checked){color:#efc77d}
+#settingsNote{font-size:12px;color:#a7b8bd}
+.amph{position:absolute;left:8px;top:2px;color:#89d9fb;font-size:17px;line-height:1}
+#hover{z-index:3}
+@media(max-width:1120px){#newMap small{display:none}.tools{gap:0}.tools button{font-size:12px;padding:6px}}
+@media(max-width:980px){#newMap svg,.tools button svg{display:none}#mini{width:96px}#newMap{font-size:11px;padding:5px}}
+
+#map.battle #orders,#map.battle #feed,#map.battle #mini{display:none}
+#map.battle #battle{background:#e9b46132;color:#ffcf82}
+#nextBattle{display:none}#map.battle #nextBattle{display:flex}
+@media(max-width:1080px){.tools button{font-size:11px;padding:5px 4px}.tools{gap:0;left:7px}}
+</style></head>
+<body>
+<header>
+<button id="newMap" class="lite">生成地图</button>
+<div class="score" title="每处独占目标每 5 秒积 1 分。先到 300 分或 25 分钟时领先方获胜。"><span class="blue"><i class="flag" data-i="flag"></i><b id="blue">0</b></span><div class="meter blue"><i id="bs"></i></div><span class="target"><i data-i="trophy"></i>300</span><div class="meter red"><i id="rs"></i></div><span class="red"><b id="red" style="text-align:right">0</b><i class="flag" data-i="flag"></i></span></div>
+<span class="clock" id="time">00:00</span><button id="run" class="gold">开始推演</button>
+<button id="pilot" aria-pressed="false" title="AI 托管  P"><i></i><span>AI 托管</span></button><div class="speed flex"><button data-speed="1" class="on">1×</button><button data-speed="2">2×</button><button data-speed="5">5×</button></div>
+<i class="cut"></i><button class="lite" id="journal" title="查看战况记录">战报</button><button class="icon" id="help" data-i="help" title="操作与胜负规则  H"></button><button class="icon" id="again" data-i="reset" title="重新开始"></button>
+</header>
+<main><div id="left">
+<div id="map">
+<canvas id="world"></canvas>
+<div class="tools glass"><button id="projection" title="切换 45° 沙盘与垂直俯视  O" class="on">45° 沙盘 ⇄</button><button id="contour" title="每 25 米一条等高线，悬停查看高程  T"><i data-i="contour"></i>等高线</button><button id="control" title="显示控制权及补给连接  V"><i data-i="layers"></i>控制区</button><button id="grid" title="六边形网格  G"><i data-i="hex"></i>六边格</button><button id="battle" title="近观交火  J · 按 Esc 返回"><i data-i="aim"></i><span>近观</span></button><button id="nextBattle" title="切到另一处交火  K">下一处</button><button id="clean" title="隐藏兵牌与目标  B"><i data-i="eye"></i>净图</button></div>
+<div class="glass" id="mini" title="点击或拖动定位 · 上北下南"><canvas width="280" height="280" id="radar"></canvas><div id="mapName"></div></div><div class="zoom glass"><button title="展开地图 / 恢复面板  Tab" id="expand">⛶</button><button id="plus" data-i="plus" title="放大"></button><small id="factor">1.0×</small><button id="minus" data-i="minus" title="缩小"></button><button id="fit" data-i="fit" title="回到全图  F"></button></div>
+
+<div class="modes glass" id="orders"></div>
+<div class="glass" id="hint" hidden></div><div id="notify" class="glass" hidden></div><div id="hover" class="glass" hidden></div>
+</div>
+<div id="dock"><div class="deckname"><h3>增援卡组</h3><small>点击或拖入群</small></div><div id="cards"></div></div>
+</div>
+<aside>
+<section class="economy">
+<div class="money"><b id="balance">$2,160</b><span class="income" id="rate">+$180/min</span></div>
+<div id="startSettings">
+<div class="row"><label for="incomeScale">双方收入倍率</label><strong id="multiplier">1×</strong><button class="lite" id="startDefault">默认</button></div>
+<input id="incomeScale" aria-label="双方收入倍率" type="range" min="0" max="5" step="0.25" value="1">
+<div class="row" id="ratePreview"><span id="baseIncome"></span><span id="maxIncome"></span></div>
+</div>
+<div title="每分钟收入为（$180 + $1,080 × 烈度）× 收入倍率。近期有效伤害越高，双方收入越快。停火后逐步回落。"><div class="heatlabel"><i data-i="fire"></i>战场烈度<span class="grow"></span><em id="level"></em></div><div class="heatbar"><div id="heat"></div></div></div>
+</section>
+<div class="tabs"><button id="rosterBtn" class="on"><i data-i="army"></i>作战序列</button><button id="fireBtn"><i data-i="aim"></i>火力支援</button></div>
+<div id="roster"><div id="formations"><div id="pairPanel"></div><section><div class="head"><small id="summary"></small><button class="lite" id="create">＋ 新建群</button></div><div id="rows" class="list"></div></section><section id="detail"></section></div></div>
+<div id="fires" hidden></div>
+</aside></main>
+<div id="modal" hidden><div class="box" id="box"></div></div>
+<script>/*GAME*/</script></body></html>

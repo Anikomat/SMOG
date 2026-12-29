@@ -1,0 +1,317 @@
+{
+ "scores": [
+  17.8375,
+  12.30625
+ ],
+ "points": [
+  2.3,
+  2.01875
+ ],
+ "captures": [
+  2.10625,
+  2.01875
+ ],
+ "point_seconds": [
+  105.18125,
+  86.025
+ ],
+ "columns": [
+  0.18125,
+  1.13125
+ ],
+ "arrivals": [
+  0.1375,
+  0.725
+ ],
+ "converted": [
+  0.075,
+  0.45
+ ],
+ "games": 160,
+ "wins": 113,
+ "draws": 9,
+ "margin": 5.53125,
+ "maps": {
+  "0": {
+   "scores": [
+    17.85,
+    14.25
+   ],
+   "points": [
+    2.25,
+    2.4
+   ],
+   "captures": [
+    2.35,
+    2.65
+   ],
+   "point_seconds": [
+    109.2,
+    99.95
+   ],
+   "columns": [
+    0.0,
+    0.0
+   ],
+   "arrivals": [
+    0.0,
+    0.0
+   ],
+   "converted": [
+    0.0,
+    0.0
+   ],
+   "games": 20,
+   "wins": 13,
+   "draws": 0,
+   "margin": 3.6
+  },
+  "1": {
+   "scores": [
+    16.9,
+    12.25
+   ],
+   "points": [
+    2.45,
+    1.7
+   ],
+   "captures": [
+    2.25,
+    1.9
+   ],
+   "point_seconds": [
+    101.45,
+    84.15
+   ],
+   "columns": [
+    0.2,
+    0.7
+   ],
+   "arrivals": [
+    0.15,
+    0.4
+   ],
+   "converted": [
+    0.05,
+    0.25
+   ],
+   "games": 20,
+   "wins": 13,
+   "draws": 2,
+   "margin": 4.65
+  },
+  "2": {
+   "scores": [
+    17.9,
+    14.15
+   ],
+   "points": [
+    2.4,
+    2.3
+   ],
+   "captures": [
+    2.05,
+    2.1
+   ],
+   "point_seconds": [
+    101.15,
+    96.5
+   ],
+   "columns": [
+    0.25,
+    1.1
+   ],
+   "arrivals": [
+    0.2,
+    0.8
+   ],
+   "converted": [
+    0.05,
+    0.55
+   ],
+   "games": 20,
+   "wins": 12,
+   "draws": 2,
+   "margin": 3.75
+  },
+  "3": {
+   "scores": [
+    18.0,
+    11.8
+   ],
+   "points": [
+    2.45,
+    1.85
+   ],
+   "captures": [
+    2.45,
+    2.1
+   ],
+   "point_seconds": [
+    112.7,
+    85.3
+   ],
+   "columns": [
+    0.1,
+    1.4
+   ],
+   "arrivals": [
+    0.1,
+    0.95
+   ],
+   "converted": [
+    0.1,
+    0.7
+   ],
+   "games": 20,
+   "wins": 15,
+   "draws": 1,
+   "margin": 6.2
+  },
+  "4": {
+   "scores": [
+    18.1,
+    13.0
+   ],
+   "points": [
+    2.1,
+    2.45
+   ],
+   "captures": [
+    2.15,
+    2.6
+   ],
+   "point_seconds": [
+    110.05,
+    89.3
+   ],
+   "columns": [
+    0.1,
+    0.65
+   ],
+   "arrivals": [
+    0.0,
+    0.55
+   ],
+   "converted": [
+    0.0,
+    0.35
+   ],
+   "games": 20,
+   "wins": 14,
+   "draws": 1,
+   "margin": 5.1
+  },
+  "5": {
+   "scores": [
+    17.5,
+    11.9
+   ],
+   "points": [
+    2.1,
+    2.05
+   ],
+   "captures": [
+    1.8,
+    1.9
+   ],
+   "point_seconds": [
+    102.7,
+    85.25
+   ],
+   "columns": [
+    0.15,
+    0.8
+   ],
+   "arrivals": [
+    0.15,
+    0.6
+   ],
+   "converted": [
+    0.15,
+    0.35
+   ],
+   "games": 20,
+   "wins": 14,
+   "draws": 2,
+   "margin": 5.6
+  },
+  "6": {
+   "scores": [
+    17.75,
+    10.9
+   ],
+   "points": [
+    2.4,
+    1.65
+   ],
+   "captures": [
+    2.0,
+    1.4
+   ],
+   "point_seconds": [
+    101.25,
+    72.45
+   ],
+   "columns": [
+    0.3,
+    2.0
+   ],
+   "arrivals": [
+    0.25,
+    1.25
+   ],
+   "converted": [
+    0.15,
+    0.8
+   ],
+   "games": 20,
+   "wins": 17,
+   "draws": 0,
+   "margin": 6.85
+  },
+  "7": {
+   "scores": [
+    18.7,
+    10.2
+   ],
+   "points": [
+    2.25,
+    1.75
+   ],
+   "captures": [
+    1.8,
+    1.5
+   ],
+   "point_seconds": [
+    102.95,
+    75.3
+   ],
+   "columns": [
+    0.35,
+    2.4
+   ],
+   "arrivals": [
+    0.25,
+    1.25
+   ],
+   "converted": [
+    0.1,
+    0.6
+   ],
+   "games": 20,
+   "wins": 15,
+   "draws": 1,
+   "margin": 8.5
+  }
+ },
+ "epoch": 4,
+ "workers": 12,
+ "episodes": 720,
+ "dev_seeds": 36,
+ "samples": [
+  7100,
+  7013
+ ],
+ "max_drift": 6.834701569147228e-07
+}

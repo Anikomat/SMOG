@@ -1,0 +1,47 @@
+#cards .modelCard{display:grid;grid-template-rows:19px minmax(0,1fr);min-width:0}
+#cards .modelCard select{width:100%;min-width:0;border:1px solid #285269;border-bottom:0;background:#0c2636;color:#89efff;cursor:pointer;font-size:12px;padding:0 3px}
+#cards .modelCard .plate{padding:0}
+#cards .modelCard .title{padding:2px 4px;height:21px}
+#cards .modelCard .title span{letter-spacing:0}
+body aside #workshopBtn{background:#0a2b3d!important;min-height:28px;letter-spacing:2px}
+body #modal #box:has(#workshop){width:min(958px,97vw);max-width:none;padding:15px 18px;max-height:96vh;overflow:auto}
+#box:has(#workshop)>hr,#box:has(#workshop)>#workshop~.row{display:none}
+#workshop{margin-top:12px;display:grid;grid-template-columns:148px minmax(434px,1fr) 197px;gap:14px;text-align:left;line-height:1.3}
+#workshop :is(.kitShelf,.kitSummary){display:flex;flex-direction:column;padding:10px;background:#05131f;border:1px solid #295065;gap:7px}
+#workshop strong,#workshop b{color:#aaf3ff}
+#workshop .kitShelf .row{display:flex;justify-content:space-between;align-items:center}
+#library{display:grid;gap:4px;max-height:365px;overflow:auto;scrollbar-width:thin}
+#library button{height:31px;text-align:left;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#workshop #copyKit{margin-top:auto}
+.modelLine{display:grid;grid-template-columns:66px repeat(3,minmax(0,1fr));gap:5px;margin-bottom:5px}
+.modelLine:last-child{margin-bottom:0}
+.family{display:flex;align-items:center;justify-content:center;flex-direction:column;color:#90c0d1;background:#0b2431;gap:3px}
+.family svg{width:59px;height:32px}
+.loadout{padding:6px 7px;border:1px solid #204054;background:#081926;display:grid;gap:3px}
+.loadout.loaded{background:#0c2d3b;border-color:#5f9aab}
+.loadout:is(:hover,:focus-within){border-color:#f6bc62}
+.loadout>div,.kitSummary #estimate>div{display:flex;justify-content:space-between;align-items:center}
+.loadout small{color:#8eb6c2;letter-spacing:0}
+.loadout em{font-style:normal;color:#efbc6f}
+body #modal #workshop .amount button{height:22px;width:30px;padding:1px}
+body #modal #workshop .amount input{width:44px;text-align:center;padding:0 1px;height:22px;appearance:textfield}
+.amount input::-webkit-inner-spin-button{appearance:none}
+#workshop #estimate>div{height:20px}
+#workshop #estimate>div:last-child b{color:#ffca78}
+#explain{border-block:1px solid #24485c;padding:9px 0;color:#88b8c9;line-height:1.55;min-height:132px}
+#workshop #explain p{color:#b9e6ee;line-height:1.4;margin:5px 0}
+#kitName{width:100%;height:25px;padding:3px 6px}
+#workshop .saveRow{display:flex;gap:6px}
+.saveRow button{flex:1}
+#kitMsg{color:#ffcb82;min-height:18px}
+#workshop #applyKit{margin-top:auto}
+body #modal #workshop #raiseKit{background:#452f15!important;color:#ffd491!important;border-color:#b28140!important}
+#workshop button:disabled{opacity:.4}
+@media(max-height:740px){#workshop .loadout{padding:4px;gap:2px}#workshop{margin-top:6px}#workshop .kitSummary{gap:4px}#library button{height:27px}body aside{gap:5px}}
+
+#width35{background:#071823;padding:3px;border:1px solid #436171;box-shadow:0 0 0 2px #030b14}
+#width35 button{margin-left:3px}
+body #map:has(#width35:not([hidden])) #hint{bottom:173px}
+#workshop .amount button{line-height:16px}
+
+.modelArt{display:block;image-rendering:pixelated;object-fit:contain;pointer-events:none}#cards .plate{position:relative}#cards .plate .modelArt{position:absolute;inset:0;width:100%;height:100%}.loadout .modelArt{width:100%;height:39px}.family{font-size:13px}.modelLine{grid-template-columns:48px repeat(3,minmax(0,1fr))}@media(max-height:825px){.loadout .modelArt{height:24px}.loadout{padding-block:3px}}

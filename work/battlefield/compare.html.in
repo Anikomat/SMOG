@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>河谷前线 · 战场画面对照</title>
+<style>
+:root{color-scheme:dark;--bg:#061016;--line:#2c535e;--f:#def0ef;--dim:#98b6bd;--amber:#ffc66b;--aqua:#73eed9;--split:50%;--z:1}
+*{box-sizing:border-box}body{margin:0;color:var(--f);background:var(--bg);font:15px/1.65 "Microsoft YaHei UI",sans-serif}
+main{max-width:1496px;margin:auto;padding:18px 28px 50px}
+header,.bar,.selector,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.bar{justify-content:space-between}header{border-top:2px solid var(--aqua);padding:15px 0 10px}
+h1,h2,p{margin:0}h1{font-size:24px;letter-spacing:1px}h2{font-size:20px}
+code,.stamp,.data,td{font:14px/1.6 Consolas,"Microsoft YaHei UI",monospace;font-variant-numeric:tabular-nums}.stamp{color:var(--aqua);letter-spacing:2px;font-size:11px}
+p,.dim{color:var(--dim);font-size:14px}b{font-weight:bold;color:var(--amber)}
+button{background:#0a1e28;color:var(--f);border:1px solid var(--line);padding:6px 14px;cursor:pointer;font-size:14px;font-family:inherit}
+button:hover{background:#163744;border-color:var(--aqua)}button[aria-pressed=true]{background:#342812;color:var(--amber);border-color:var(--amber)}
+button:focus-visible,input:focus-visible{outline:2px solid white;outline-offset:2px}
+.bar{padding:12px 0}.selector{gap:4px}.separator{display:inline-block;background:var(--line);width:1px;height:25px;margin:0 8px}
+#stage{background:#040f16;position:relative;aspect-ratio:8 / 5;outline:1px solid var(--line);overflow:hidden;isolation:isolate;user-select:none}
+.images,.images img,#wipe{position:absolute;inset:0;width:100%;height:100%}.images img{object-fit:contain;display:block;transform-origin:47% 49%;transform:scale(var(--z))}
+#stage.zoom img{image-rendering:pixelated}#wipe{clip-path:inset(0 0 0 var(--split))}
+#rail{position:absolute;top:0;bottom:0;left:var(--split);width:2px;background:#ffce77;box-shadow:0 0 0 1px #06141aa3;transform:translateX(-50%)}
+#rail:after{content:'◀  ▶';white-space:pre;color:var(--amber);font:bold 13px/32px Consolas;text-align:center;display:block;width:54px;position:absolute;left:-27px;top:48%;background:#07151df5;border:1px solid var(--amber)}
+#slider{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+#stage:focus-within{outline:2px solid var(--amber)}.badge{position:absolute;top:8%;background:#051019ed;border-left:3px solid var(--aqua);padding:4px 10px;font:13px/20px Consolas,"Microsoft YaHei UI",sans-serif;pointer-events:none}
+#left{left:12px}#right{right:12px;border-left-color:var(--amber)}
+section{padding:18px 0}.data{color:var(--aqua);padding:5px 0}#details{margin-top:8px}
+table{border-collapse:collapse;width:100%;color:var(--f);background:#091923}th,td{border-bottom:1px solid #18343f;padding:10px 12px;text-align:right;white-space:nowrap}th{color:var(--dim);font-size:13px}th:first-child,td:first-child{text-align:left}tr.sel{background:#1b3035}tr.sel td:first-child{color:var(--amber)}
+td:nth-child(3){color:var(--aqua)}.scroll{overflow-x:auto}footer{border-top:1px solid var(--line);padding-top:18px;color:var(--dim)}strong{color:var(--aqua)}
+@media(max-width:800px){main{padding:12px}.stamp{letter-spacing:.6px}h1{font-size:19px}button{padding:6px 9px}th,td{padding:7px}.badge{font-size:11px;top:5%}p{font-size:13px}}
+</style>
+<main>
+<header><div><div class="stamp">河谷前线　/　RENDER LAB　　01</div><h1>战场画面对照</h1></div><p>固定镜头实机截图　·　1440 × 900　·　OpenGL</p></header>
+<div class="bar">
+ <div class="row"><div class="selector" id="method"></div><span class="separator"></span><div class="selector" id="preset"></div></div>
+ <div class="selector"><button id="zoom" aria-pressed="false">放大两倍</button><button id="reset">分界线居中</button></div>
+</div>
+<div id="stage">
+ <div class="images"><img id="native" alt="原生画面" draggable="false"></div>
+ <div id="wipe" class="images"><img id="test" alt="超分结果" draggable="false"></div>
+ <span class="badge" id="left">原生</span><span class="badge" id="right"></span><div id="rail"></div>
+ <input id="slider" type="range" min="0" max="100" value="50" step=".1" aria-label="原生画面与超分画面的分界位置">
+</div>
+<div class="bar"><p>拖动分界线或使用左右键。注意烟囱、屋顶斜边和农田纹理。</p><span class="data" id="details"></span></div>
+<section>
+ <div class="bar"><h2>密集行军测试</h2><div class="selector" id="resolution"></div><div class="selector" id="renderer"></div></div>
+ <p>数值为帧间隔，单位是毫秒，越低越好。平均值反映整体吞吐，P95 帮你观察偏慢的帧。</p>
+ <div class="scroll"><table><thead><tr><th>渲染方式</th><th>关闭插帧 · 平均</th><th>开启插帧 · 平均</th><th>关闭插帧 · P95</th><th>开启插帧 · P95</th><th>实际插帧占比</th></tr></thead><tbody id="rows"></tbody></table></div>
+ <p id="desc" style="margin-top:14px"></p>
+</section>
+<section>
+ <div class="bar"><h2>实战推演中的 F7</h2><span class="data">原生画质　·　双倍速　·　1440 × 900</span></div>
+ <p>实战测试固定镜头和分辨率，单独测量插帧。每种后端按关、开、开、关跑四局，保留 AI、战斗结算和界面。表中显示每档两局均值，P95 也按局取平均。</p>
+ <div class="scroll"><table><thead><tr><th>图形后端</th><th>F7 关 · 平均</th><th>F7 开 · 平均</th><th>F7 关 · P95</th><th>F7 开 · P95</th><th>开启 F7 后的变化</th><th>中间帧占比</th></tr></thead><tbody id="battles"></tbody></table></div>
+ <p id="samples" style="margin-top:14px" aria-live="polite"></p>
+ <p>F7 用已确认的模拟位置生成中间画面。每帧仍由游戏提交，节省的时间取决于镜头移动和可复用的绘制工作。</p>
+</section>
+<section>
+ <div class="bar"><h2>实战推演中的超分</h2><span class="data">DirectX 12　·　双倍速　·　2560 × 1600</span></div>
+ <p>同一场交战，固定镜头。原生地表为 2240 × 1600，三个质量档都从 1493 × 1067 重建。每种组合各跑两局，第二轮反序执行。</p>
+ <div class="scroll"><table><thead><tr><th>地表画质</th><th>F7 关 · 平均</th><th>F7 开 · 平均</th><th>F7 关 · P95</th><th>F7 开 · P95</th><th>开启 F7 后的变化</th><th>中间帧占比</th></tr></thead><tbody id="quality"></tbody></table></div>
+ <p id="qualityNotes" style="margin-top:14px"></p>
+ <p>各局均按推演步数结束。两组实战共 28 局，结束时单位位置、生命、控制区、地物阶段和烟雾的联合校验值一致。</p>
+</section>
+<footer><p>测试平台为 RTX 5060 Laptop，Godot 4.5.1。禁用垂直同步，排除预热帧。密集行军采用固定战场快照和重复位移，排除了 AI 推演时间。每档交替开关 F7，按正序和逆序各跑一轮。</p>
+<p>F6 画质与限帧　·　F7 游戏内战场插帧　·　F8 切换超分　·　F9 切换光影与降水。所有测试均使用精细光影。测试未主动启用驱动补帧。</p></footer>
+</main>
+<script>
+const pictures=__PICTURES__,metrics=__RESULTS__,live=__LIVE__,quality=__QUALITY__;
+const $=id=>document.getElementById(id);
+let method=0,mode=0,backend=0,windowSize=0;
+function options(id,items,select){
+ const group=$(id);
+ items.forEach((s,i)=>{const button=document.createElement('button');button.textContent=s;button.setAttribute('aria-pressed',i===0);
+ button.onclick=()=>{for(const b of group.children)b.setAttribute('aria-pressed',b===button);select(i);update()};
+ group.appendChild(button)});
+}
+options('method',['FSR 1','SGSR 1','NIS'],i=>method=i);
+options('preset',['质量','性能'],i=>mode=i);
+const drivers=['OpenGL','Vulkan','DirectX 12'];
+const sizes=['1440 × 900','2560 × 1600'];
+options('resolution',sizes,i=>windowSize=i);
+options('renderer',drivers,i=>backend=i);
+$('native').src=pictures[0];
+function update(){
+ const k=method*2+mode+1,f=metrics[windowSize][backend],a=f.results;
+ if($('test').dataset.k!==String(k)){$('test').src=pictures[k];$('test').dataset.k=k}
+ $('right').textContent=a[k].name;
+ $('details').textContent='地形输入 '+(mode?'630 × 450':'840 × 600')+'　→　1260 × 900';
+ $('rows').replaceChildren();
+ a.slice(0,7).forEach((r,i)=>{
+  const s=a[i+7],tr=document.createElement('tr');tr.className=i===k?'sel':'';
+  [r.name,r.wall_ms_mean.toFixed(2),s.wall_ms_mean.toFixed(2),r.wall_ms_p95.toFixed(2),s.wall_ms_p95.toFixed(2),(100*s.intermediate_count/s.samples).toFixed(0)+'%'].forEach(value=>{const td=document.createElement('td');td.textContent=value;tr.appendChild(td)});
+  $('rows').appendChild(tr);
+ });
+ const liveRows=(id,data,focus,details)=>{
+  $(id).replaceChildren();
+  data.forEach(({name,pairs:[off,on],trials},i)=>{
+   const tr=document.createElement('tr'),delta=100*(on.mean_ms/off.mean_ms-1),label=name||drivers[i];
+   tr.className=i===focus?'sel':'';
+   [label,off.mean_ms.toFixed(2),on.mean_ms.toFixed(2),off.mean_p95_ms.toFixed(2),on.mean_p95_ms.toFixed(2),(delta>0?'+':'')+delta.toFixed(1)+'%',(100*on.generated/on.total).toFixed(1)+'%'].forEach(value=>{const td=document.createElement('td');td.textContent=value;tr.appendChild(td)});
+   $(id).appendChild(tr);
+   if(i===focus){
+    const visible=trials.map(t=>t.visible_median);
+    $(details).textContent=label+' 共采集 '+(on.total+off.total).toLocaleString('zh-CN')+' 帧。各局可见实例中位数为 '+Math.min(...visible)+' 至 '+Math.max(...visible)+'。按关、开、开、关排列，四局平均帧间隔分别为 '+trials.map(t=>t.mean_ms.toFixed(2)).join('、')+' 毫秒。';
+   }
+  });
+ };
+ liveRows('battles',live,backend,'samples');
+ liveRows('quality',quality,method+1,'qualityNotes');
+ $('desc').textContent='风暴渡口，'+sizes[windowSize]+'，约 '+f.on_screen.toLocaleString('zh-CN')+' 个可见士兵与载具实例，每档每种插帧状态统计 '+a[0].samples+' 帧。上方截图固定为 1440 × 900。这里的分辨率切换只影响行军数据。';
+}
+$('zoom').onclick=()=>{const p=$('stage').classList.toggle('zoom');$('zoom').setAttribute('aria-pressed',p);$('zoom').textContent=p?'恢复全图':'放大两倍';$('stage').style.setProperty('--z',p?2:1)};
+$('slider').oninput=()=>$('stage').style.setProperty('--split',$('slider').value+'%');
+$('reset').onclick=()=>{$('slider').value=50;$('slider').oninput()};
+update();
+</script></html>

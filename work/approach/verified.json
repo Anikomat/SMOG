@@ -1,0 +1,14 @@
+{
+ "signature": "3d5161b6de911bf74f46db6d76416d39763fa26419bbd8cd219338be7bce90a6",
+ "model": "139bc9109b605a2856c1f61494f5a4d079121dd8a31d21fe5329c16ca7d9b1ae",
+ "fields": 36,
+ "matched": 40,
+ "games": 40,
+ "sets": {
+  "oldFinal": "23d2f7949c95295ac9ed318e67a3f1b1a217c31ce85d2b075b7c48cde8adec84",
+  "newFinal": "1243d133e51bcccb560afefd796bdd2c3ba5361d3dff243a636401ef723e7de9",
+  "long6": "b54c6d4963381cbb763c9a867c72d4381600023d1bfd42981f26bf89912a981b",
+  "new16": "0cd25cfb078cf20f456454a35a3a8cd2ac410197296e8cde0c1fdc944a5d16ec",
+  "final16": "af5b1d4a541cb3c6259f11641d8ed75f2a5a5549a05c72845fe20afa675802ef"
+ }
+}

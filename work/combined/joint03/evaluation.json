@@ -1,0 +1,165 @@
+{
+  "decision": "keep_incumbent",
+  "decision_zh": "候选模型的友伤代价更低，两组的平均阶段得分都偏低，现役权重保持原样。",
+  "incumbent": {
+    "file": "godot/assets/validated_ai.json",
+    "round": 163,
+    "schema": "combined1",
+    "sha256": "3092775845148bb3bb358b80fd6d862b933f03d1561d2758e96a1f8b114b645d"
+  },
+  "candidate": {
+    "file": "work/combined/joint03/candidate02.json",
+    "round": 165,
+    "schema": "combined1",
+    "sha256": "8cb5c83b12e019e3b2c94a02dfd973a018a2037acab0d209741625037a49645a"
+  },
+  "training": {
+    "games": 108,
+    "ticks_each": 500,
+    "budgets": [
+      360,
+      600,
+      960,
+      1260,
+      1560,
+      2160,
+      3000,
+      4320,
+      6000
+    ],
+    "maps": 8,
+    "purchases": 1832,
+    "unique_compositions": 79,
+    "samples": {
+      "dispatch": 2089,
+      "mix": 2789,
+      "mission": 6284
+    },
+    "development": [
+      {
+        "epoch": 2,
+        "games": 18,
+        "quality": 0.3679,
+        "margin": -1.1111
+      },
+      {
+        "epoch": 4,
+        "games": 18,
+        "quality": -3.4784,
+        "margin": -3.2778
+      }
+    ]
+  },
+  "notes": [
+    "同一随机种子、地图、资金和收入互换双方位置。复测已启用自动驻楼、受阻时改换下车点及步行避让规则。",
+    "训练更新了出兵时机、主力与支援编制、战斗群任务三个策略。班组战术沿用了现役权重。",
+    "阶段得分反映固定时间的局面。未运行到 1000 分终局，不能据此判断整场胜率。",
+    "tk 是每局友伤的平均惩罚值，包含伤害、伤亡与装备损失。housed 是进驻次数。"
+  ],
+  "small": {
+    "source": "work/combined/street03/test_2_5202000_540_rows.json",
+    "seeds": 54,
+    "games": 108,
+    "map_count": 8,
+    "ticks_each": 540,
+    "simulated_seconds_each": 108.0,
+    "means": {
+      "candidate": {
+        "scores": 24.6204,
+        "points": 2.1296,
+        "tk": 23.5795,
+        "tk_people": 1.2778,
+        "tk_kills": 0.3056,
+        "mounted": 8.2037,
+        "housed": 1.0093,
+        "losses": 1648.8796,
+        "value": 2167.1179,
+        "served": 46.9167
+      },
+      "incumbent": {
+        "scores": 27.3426,
+        "points": 2.5185,
+        "tk": 32.2518,
+        "tk_people": 1.8426,
+        "tk_kills": 0.3519,
+        "mounted": 12.5741,
+        "housed": 1.4352,
+        "losses": 1506.6389,
+        "value": 2298.4947,
+        "served": 49.4352
+      }
+    },
+    "tk_cost_reduction_percent": 26.89,
+    "garrison_entries_both_sides": 264,
+    "score_margin": -2.7222,
+    "stage_score_ahead_behind_equal": [
+      42,
+      59,
+      7
+    ],
+    "mean_score_margin_by_starting_budget": {
+      "360": -5.75,
+      "600": 2.0,
+      "960": -1.0833333333333333,
+      "1260": -8.416666666666666,
+      "1560": -9.166666666666666,
+      "2160": 0.9166666666666666,
+      "3000": -1.1666666666666667,
+      "4320": -0.4166666666666667,
+      "6000": -1.4166666666666667
+    }
+  },
+  "large": {
+    "source": "work/combined/street03/maps_2_6615000_960_rows.json",
+    "seeds": 48,
+    "games": 96,
+    "map_count": 4,
+    "ticks_each": 960,
+    "simulated_seconds_each": 192.0,
+    "means": {
+      "candidate": {
+        "scores": 30.4688,
+        "points": 3.9062,
+        "tk": 1.4152,
+        "tk_people": 0.0729,
+        "tk_kills": 0.0104,
+        "mounted": 8.0208,
+        "housed": 0.0208,
+        "losses": 964.7604,
+        "value": 2000.0696,
+        "served": 137.5208
+      },
+      "incumbent": {
+        "scores": 33.0312,
+        "points": 4.0938,
+        "tk": 1.8495,
+        "tk_people": 0.1146,
+        "tk_kills": 0.0312,
+        "mounted": 10.7188,
+        "housed": 0.0729,
+        "losses": 1047.0938,
+        "value": 1946.3772,
+        "served": 142.0104
+      }
+    },
+    "tk_cost_reduction_percent": 23.48,
+    "garrison_entries_both_sides": 9,
+    "score_margin": -2.5625,
+    "stage_score_ahead_behind_equal": [
+      34,
+      55,
+      7
+    ],
+    "mean_score_margin_by_starting_budget": {
+      "360": 1.25,
+      "600": -5.5,
+      "960": -7.5,
+      "1260": 7.7,
+      "1560": 1.4,
+      "2160": -4.7,
+      "3000": -7.4,
+      "4320": 1.6,
+      "6000": -9.1
+    }
+  }
+}

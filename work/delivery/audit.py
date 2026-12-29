@@ -1,0 +1,53 @@
+"""Audit the actual archived release, separate from the source directory."""
+import pathlib,struct,hashlib,json,sys,collections,re,zipfile
+here=pathlib.Path(__file__).resolve().parent
+manifest=json.loads((here/'manifest.json').read_bytes())
+src=pathlib.Path(sys.argv[1])
+if src.suffix=='.zip':
+    with zipfile.ZipFile(src) as z:
+        assert z.namelist()==['Play.exe']
+        assert z.testzip()==None
+        print('ZIP',z.namelist(),src.stat().st_size)
+        assert hashlib.sha256(z.read('Play.exe')).digest()==hashlib.sha256((here/'dist/Play.exe').read_bytes()).digest()
+    src=here/'dist/Play.exe'
+f=src.open("rb")
+start=0
+if src.suffix=='.exe':
+    f.seek(-12,2)
+    size,end=struct.unpack('<Q4s',f.read(12))
+    assert end==b'GDPC',(size,end)
+    start=f.tell()-12-size
+    f.seek(start)
+    print('EXE',src.stat().st_size,'PCK begins',start)
+m,v,ma,mi,pt,flags,base,table=struct.unpack('<4sIIIIIQQ',f.read(40))
+assert (m,v,ma,mi,pt)==(b'GDPC',3,4,5,1)
+if flags&2: base+=start
+f.seek(table+start)
+def dword():return struct.unpack('<I',f.read(4))[0]
+entries={}
+for i in range(dword()):
+    name=f.read(dword()).decode().strip('\x00')
+    offset,size,md5,kind=struct.unpack('<QQ16sI',f.read(36))
+    assert name not in entries and not name.startswith('/') and '..' not in name.split('/'),name
+    entries[name]=(offset+base,size,md5)
+print('pack',len(entries),'entries',dict(collections.Counter(pathlib.PurePosixPath(k).suffix for k in entries)))
+for name in entries:
+    assert not re.search(r'(^|/)(tests?|docs?|work|outputs|[_.]?git|design|training|checkpoints?|editor|slides?|screenshots?|drafts?)(/|$)|\.(gd|cs|py|cjs|js|html|md|pdf|docx?|potx|odt|txt|ps1|bat|cmd|log|xlsx?|tscn|bak)$|README|[a-zA-Z]:[/\\]',name,re.I), name
+    assert name.startswith(('sim/','view/','assets/','.godot/')) or name in ['project.binary','main.tscn.remap'],name
+verified=0
+for name,(start,size,digest) in entries.items():
+    f.seek(start)
+    data=f.read(size)
+    assert hashlib.md5(data).digest()==digest,name
+    if name.endswith(('.json','.bin','.png')) and name.startswith('assets/'):
+        assert hashlib.sha256(data).hexdigest()==manifest[name],name
+        verified+=1
+    if not name.endswith(('.ctex','.png','.fontdata')):
+        for private in [b'Aniko',b'codex-runtimes',b'work/migration',b'Documents/Codex',b'\\Users\\',b'C:/Users/',b'work/delivery',b'res://tests/']:
+            assert private not in data,(name,private)
+for name,digest in manifest.items():
+    if (name.endswith(('.json','.bin')) or (name.endswith('.png') and name.count('/')>=2)):
+        assert name in entries,name
+    if name.endswith('.gd'):assert name+'c' in entries,name
+print(verified,'runtime data verified. No project, documents, training, tests or absolute developer paths.')
+print('SHA256:',hashlib.sha256(src.read_bytes()).hexdigest())

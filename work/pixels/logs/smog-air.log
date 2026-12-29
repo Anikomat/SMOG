@@ -1,0 +1,7 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+
+longest empty sweep 97 ticks, launches 6 bounded true
+duel [{ "bought": 1, "launched": 2, "returned": 0, "lost": 2, "kills": 0, "interceptions": 1, "strikes": 0, "air_shots": 1, "gun": 0, "sam": 0, "air_damage": 0.0, "support": 0.0, "time": 2.0, "supremacy": 0.0, "assist": 0, "aborted": 0, "spent": 310 }, { "bought": 1, "launched": 6, "returned": 6, "lost": 0, "kills": 2, "interceptions": 0, "strikes": 0, "air_shots": 2, "gun": 0, "sam": 0, "air_damage": 178.0, "support": 0.0, "time": 40.4, "supremacy": 1.10360006839037, "assist": 0, "aborted": 0, "spent": 260 }]
+Hover (400.0761, 415.0131) target (399.4235, 414.9889) speed 0.0 searches 0
+CAS { "bought": 1, "launched": 2, "returned": 2, "lost": 0, "kills": 0, "interceptions": 0, "strikes": 2, "air_shots": 0, "gun": 0, "sam": 0, "air_damage": 0.0, "support": 57.261711250033, "time": 9.4, "supremacy": 0.0, "assist": 2, "aborted": 0, "spent": 210 }
+AIR checks 120 failures 0

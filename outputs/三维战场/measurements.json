@@ -1,0 +1,322 @@
+{
+  "godot": "4.5.1",
+  "device": "NVIDIA GeForce RTX 5060 Laptop GPU",
+  "renderer": "Mobile / Vulkan",
+  "vsync": false,
+  "upscaling": false,
+  "live": [
+    {
+      "file": "live-2d-vulkan",
+      "window": [
+        1440,
+        900
+      ],
+      "modes": [
+        {
+          "paired": false,
+          "fps": 149.404,
+          "mean_ms": 6.693,
+          "worse_of_two_p95_ms": 10.611
+        },
+        {
+          "paired": true,
+          "fps": 161.293,
+          "mean_ms": 6.2,
+          "worse_of_two_p95_ms": 10.959
+        }
+      ],
+      "trials": [
+        {
+          "checksum": 2681787059,
+          "generated": 0,
+          "mean_ms": 6.64969655950366,
+          "mode": 0,
+          "name": "原生",
+          "p95_ms": 9.505,
+          "paired": false,
+          "sim_median_ms": 43.721,
+          "tick": 110,
+          "total": 1773,
+          "visible_median": 599
+        },
+        {
+          "checksum": 2681787059,
+          "generated": 859,
+          "mean_ms": 6.38792010869564,
+          "mode": 0,
+          "name": "原生",
+          "p95_ms": 10.959,
+          "paired": true,
+          "sim_median_ms": 47.064,
+          "tick": 110,
+          "total": 1840,
+          "visible_median": 596
+        },
+        {
+          "checksum": 2681787059,
+          "generated": 922,
+          "mean_ms": 6.02302402862986,
+          "mode": 0,
+          "name": "原生",
+          "p95_ms": 9.842,
+          "paired": true,
+          "sim_median_ms": 46.828,
+          "tick": 110,
+          "total": 1956,
+          "visible_median": 597
+        },
+        {
+          "checksum": 2681787059,
+          "generated": 0,
+          "mean_ms": 6.73745423340961,
+          "mode": 0,
+          "name": "原生",
+          "p95_ms": 10.611,
+          "paired": false,
+          "sim_median_ms": 47.117,
+          "tick": 110,
+          "total": 1748,
+          "visible_median": 594
+        }
+      ]
+    },
+    {
+      "file": "live-3d-vulkan",
+      "window": [
+        1440,
+        900
+      ],
+      "modes": [
+        {
+          "paired": false,
+          "fps": 98.189,
+          "mean_ms": 10.184,
+          "worse_of_two_p95_ms": 15.21
+        },
+        {
+          "paired": true,
+          "fps": 112.154,
+          "mean_ms": 8.916,
+          "worse_of_two_p95_ms": 14.948
+        }
+      ],
+      "trials": [
+        {
+          "checksum": 2681787059,
+          "generated": 0,
+          "mean_ms": 10.3372964912281,
+          "mode": 0,
+          "name": "原生",
+          "p95_ms": 15.21,
+          "paired": false,
+          "sim_median_ms": 49.004,
+          "tick": 110,
+          "total": 1140,
+          "visible_median": 599
+        },
+        {
+          "checksum": 2681787059,
+          "generated": 608,
+          "mean_ms": 8.93440499621499,
+          "mode": 0,
+          "name": "原生",
+          "p95_ms": 14.031,
+          "paired": true,
+          "sim_median_ms": 47.755,
+          "tick": 110,
+          "total": 1321,
+          "visible_median": 594
+        },
+        {
+          "checksum": 2681787059,
+          "generated": 605,
+          "mean_ms": 8.89820981132076,
+          "mode": 0,
+          "name": "原生",
+          "p95_ms": 14.948,
+          "paired": true,
+          "sim_median_ms": 48.459,
+          "tick": 110,
+          "total": 1325,
+          "visible_median": 599
+        },
+        {
+          "checksum": 2681787059,
+          "generated": 0,
+          "mean_ms": 10.0358780903666,
+          "mode": 0,
+          "name": "原生",
+          "p95_ms": 14.676,
+          "paired": false,
+          "sim_median_ms": 50.202,
+          "tick": 110,
+          "total": 1173,
+          "visible_median": 599
+        }
+      ]
+    },
+    {
+      "file": "live-3d-vulkan-2560x1600",
+      "window": [
+        2560,
+        1600
+      ],
+      "modes": [
+        {
+          "paired": false,
+          "fps": 97.286,
+          "mean_ms": 10.279,
+          "worse_of_two_p95_ms": 18.254
+        },
+        {
+          "paired": true,
+          "fps": 109.846,
+          "mean_ms": 9.104,
+          "worse_of_two_p95_ms": 16.375
+        }
+      ],
+      "trials": [
+        {
+          "checksum": 2681787059,
+          "generated": 0,
+          "mean_ms": 12.7736504329005,
+          "mode": 0,
+          "name": "原生",
+          "p95_ms": 18.254,
+          "paired": false,
+          "sim_median_ms": 56.788,
+          "tick": 110,
+          "total": 924,
+          "visible_median": 599
+        },
+        {
+          "checksum": 2681787059,
+          "generated": 522,
+          "mean_ms": 10.3094500875657,
+          "mode": 0,
+          "name": "原生",
+          "p95_ms": 16.375,
+          "paired": true,
+          "sim_median_ms": 54.92,
+          "tick": 110,
+          "total": 1142,
+          "visible_median": 597
+        },
+        {
+          "checksum": 2681787059,
+          "generated": 666,
+          "mean_ms": 8.14940401940402,
+          "mode": 0,
+          "name": "原生",
+          "p95_ms": 13.864,
+          "paired": true,
+          "sim_median_ms": 44.622,
+          "tick": 110,
+          "total": 1443,
+          "visible_median": 594
+        },
+        {
+          "checksum": 2681787059,
+          "generated": 0,
+          "mean_ms": 8.5963810218978,
+          "mode": 0,
+          "name": "原生",
+          "p95_ms": 12.335,
+          "paired": false,
+          "sim_median_ms": 41.666,
+          "tick": 110,
+          "total": 1370,
+          "visible_median": 597
+        }
+      ]
+    }
+  ],
+  "pan": [
+    {
+      "file": "bench-1440x900-vulkan-dense-compare-probe",
+      "initial_on_screen": 2542,
+      "bridge_us": 8121,
+      "dense": true,
+      "fine": true,
+      "interleaved": true,
+      "max_us": 8121,
+      "on_screen": 2544,
+      "resolution": "(1440, 900)",
+      "results": [
+        {
+          "complete_count": 240,
+          "draw_calls": 1144,
+          "intermediate_count": 0,
+          "name": "原生",
+          "paired": false,
+          "prepare_ms": 10.745,
+          "samples": 240,
+          "wall_ms_mean": 14.5852458333333,
+          "wall_ms_median": 15.102,
+          "wall_ms_p95": 18.701,
+          "fps": 68.562
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 17.776,
+          "draw_calls": 1144,
+          "intermediate_count": 120,
+          "intermediate_ms": 5.148,
+          "name": "原生",
+          "paired": true,
+          "prepare_ms": 7.613,
+          "samples": 240,
+          "wall_ms_mean": 11.4416916666667,
+          "wall_ms_median": 10.69,
+          "wall_ms_p95": 20.546,
+          "fps": 87.4
+        }
+      ],
+      "simulation_median_us": 1381,
+      "simulation_p95_us": 6001
+    },
+    {
+      "file": "bench-2560x1600-vulkan-dense-compare-probe",
+      "initial_on_screen": 2542,
+      "bridge_us": 8411,
+      "dense": true,
+      "fine": true,
+      "interleaved": true,
+      "max_us": 8411,
+      "on_screen": 2544,
+      "resolution": "(2560, 1600)",
+      "results": [
+        {
+          "complete_count": 240,
+          "draw_calls": 1144,
+          "intermediate_count": 0,
+          "name": "原生",
+          "paired": false,
+          "prepare_ms": 8.164,
+          "samples": 240,
+          "wall_ms_mean": 11.70065,
+          "wall_ms_median": 11.519,
+          "wall_ms_p95": 14.274,
+          "fps": 85.465
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 11.05,
+          "draw_calls": 1144,
+          "intermediate_count": 120,
+          "intermediate_ms": 3.262,
+          "name": "原生",
+          "paired": true,
+          "prepare_ms": 7.504,
+          "samples": 240,
+          "wall_ms_mean": 7.60885833333333,
+          "wall_ms_median": 10.587,
+          "wall_ms_p95": 13.608,
+          "fps": 131.426
+        }
+      ],
+      "simulation_median_us": 1119,
+      "simulation_p95_us": 4816
+    }
+  ]
+}

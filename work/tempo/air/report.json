@@ -1,0 +1,3777 @@
+{
+  "schema": "air-sector-3",
+  "seed": 6062107,
+  "stateAfterInit": 6062107,
+  "land": "3092775845148bb3bb358b80fd6d862b933f03d1561d2758e96a1f8b114b645d",
+  "workers": 6,
+  "ticks": 520,
+  "started": "2026-12-29T03:33:51.994Z",
+  "history": [
+    {
+      "generation": 1,
+      "arenas": [
+        [
+          "valley",
+          5232393
+        ],
+        [
+          "basin",
+          5228900
+        ],
+        [
+          "valley",
+          5231335,
+          true
+        ],
+        [
+          "basin",
+          5224592,
+          true
+        ],
+        [
+          "valley",
+          5229821,
+          false
+        ],
+        [
+          "basin",
+          5267817,
+          true
+        ]
+      ],
+      "fitness": [
+        14.5693,
+        13.772,
+        3.0579,
+        -3.1338,
+        -3.2268,
+        -11.356,
+        -11.6033,
+        -15.0598
+      ],
+      "margins": [
+        16.9309,
+        14.7835,
+        10.0207,
+        0.1165,
+        5.2593,
+        -7.5305,
+        -7.6288,
+        -10.597
+      ]
+    },
+    {
+      "generation": 2,
+      "arenas": [
+        [
+          "valley",
+          5232430
+        ],
+        [
+          "basin",
+          5228931
+        ],
+        [
+          "valley",
+          5231354,
+          true
+        ],
+        [
+          "basin",
+          5224629,
+          true
+        ],
+        [
+          "valley",
+          5229860,
+          true
+        ],
+        [
+          "basin",
+          5267830,
+          false
+        ]
+      ],
+      "fitness": [
+        29.4121,
+        7.2546,
+        -1.2651,
+        -10.7645,
+        -21.0472,
+        -22.9296,
+        -24.1451,
+        -30.5874
+      ],
+      "margins": [
+        28.784,
+        4.7546,
+        -0.004,
+        -6.1136,
+        -11.0907,
+        -10.9809,
+        -15.8432,
+        -17.9307
+      ]
+    },
+    {
+      "generation": 3,
+      "arenas": [
+        [
+          "valley",
+          5232467
+        ],
+        [
+          "basin",
+          5228962
+        ],
+        [
+          "valley",
+          5231373,
+          true
+        ],
+        [
+          "basin",
+          5224666,
+          true
+        ],
+        [
+          "valley",
+          5229899,
+          false
+        ],
+        [
+          "basin",
+          5267843,
+          true
+        ]
+      ],
+      "fitness": [
+        0.0676,
+        -1.9439,
+        -7.5271,
+        -10.593,
+        -12.9593,
+        -15.7256,
+        -16.8577,
+        -16.8949
+      ],
+      "margins": [
+        5.7593,
+        3.098,
+        -5.502,
+        -3.3808,
+        -9.3319,
+        -11.076,
+        -10.6587,
+        -11.353
+      ]
+    },
+    {
+      "generation": 4,
+      "arenas": [
+        [
+          "valley",
+          5232504
+        ],
+        [
+          "basin",
+          5228993
+        ],
+        [
+          "valley",
+          5231392,
+          true
+        ],
+        [
+          "basin",
+          5224703,
+          true
+        ],
+        [
+          "valley",
+          5229938,
+          true
+        ],
+        [
+          "basin",
+          5267856,
+          false
+        ]
+      ],
+      "fitness": [
+        1.2361,
+        0.5523,
+        -1.2524,
+        -6.1093,
+        -7.4143,
+        -9.9586,
+        -11.6604,
+        -16.5695
+      ],
+      "margins": [
+        3.3868,
+        1.8677,
+        1.3983,
+        0.6268,
+        -3.6577,
+        -2.4448,
+        -9.2776,
+        -11.618
+      ]
+    }
+  ],
+  "selection": {
+    "arenas": [
+      [
+        "valley",
+        5248712,
+        null
+      ],
+      [
+        "basin",
+        5226226,
+        null
+      ],
+      [
+        "valley",
+        5232182,
+        null
+      ],
+      [
+        "basin",
+        5248117,
+        null
+      ],
+      [
+        "valley",
+        5231231,
+        true
+      ],
+      [
+        "basin",
+        5231127,
+        true
+      ],
+      [
+        "valley",
+        5233884,
+        true
+      ],
+      [
+        "basin",
+        5229137,
+        true
+      ],
+      [
+        "valley",
+        5244454,
+        true
+      ],
+      [
+        "basin",
+        5242979,
+        true
+      ],
+      [
+        "basin",
+        5293089,
+        null
+      ],
+      [
+        "valley",
+        5296800,
+        null
+      ]
+    ],
+    "margins": [
+      -8.369,
+      -9.85,
+      -13.3596,
+      -15.1975,
+      -16.2278
+    ],
+    "fitness": [
+      -16.653,
+      -17.2103,
+      -21.4336,
+      -23.0578,
+      -24.5517
+    ]
+  },
+  "train": 504,
+  "validation": {
+    "episodes": 48,
+    "margin": 5.6724,
+    "wins": 11,
+    "pairs": [
+      -3.5385,
+      -8.837,
+      70.636,
+      -41.978,
+      -2.7165,
+      -35.0365,
+      -42.8715,
+      5.1405,
+      1.9055,
+      30.3345,
+      -0.5385,
+      -44.4705,
+      39.8725,
+      0.3465,
+      -13.4215,
+      69.5855,
+      76.623,
+      -8.248,
+      21.117,
+      -8.242,
+      -21.608,
+      -7.8955,
+      25.2015,
+      34.7765
+    ],
+    "challenger": {
+      "launched": 6.3333,
+      "interceptions": 5.1875,
+      "strikes": 1.3958,
+      "assist": 1.2292,
+      "support": 32.9046,
+      "air_damage": 376.9446,
+      "gun": 5.75,
+      "sam": 1.375,
+      "returned": 1.4792,
+      "lost": 3.1875,
+      "quality": 23.7204,
+      "cover": 7.8333,
+      "losses": 408.7083
+    },
+    "incumbent": {
+      "launched": 6.125,
+      "interceptions": 5.0625,
+      "strikes": 0.8333,
+      "assist": 0.7708,
+      "support": 19.7583,
+      "air_damage": 362.6525,
+      "gun": 6.2917,
+      "sam": 1.3125,
+      "returned": 1.1042,
+      "lost": 3.3125,
+      "quality": 18.048,
+      "cover": 5.4,
+      "losses": 395
+    },
+    "records": [
+      {
+        "available": [
+          476,
+          463
+        ],
+        "calls": [
+          40,
+          28
+        ],
+        "cover": [
+          21.8,
+          0
+        ],
+        "losses": [
+          507,
+          637
+        ],
+        "map": "west",
+        "orders": [
+          9,
+          6
+        ],
+        "quality": [
+          23.649,
+          16.054
+        ],
+        "seed": 5277669,
+        "stats": [
+          {
+            "aborted": 1,
+            "air_damage": 431.71,
+            "air_shots": 7,
+            "assist": 1,
+            "bought": 3,
+            "gun": 22,
+            "interceptions": 6,
+            "kills": 5,
+            "launched": 6,
+            "lost": 4,
+            "returned": 2,
+            "sam": 4,
+            "spent": 876,
+            "strikes": 1,
+            "support": 20.8015421423938,
+            "supremacy": 10.796279116068,
+            "time": 264.399999999994
+          },
+          {
+            "aborted": 1,
+            "air_damage": 499.551498070955,
+            "air_shots": 7,
+            "assist": 1,
+            "bought": 3,
+            "gun": 9,
+            "interceptions": 7,
+            "kills": 4,
+            "launched": 6,
+            "lost": 5,
+            "returned": 0,
+            "sam": 3,
+            "spent": 876,
+            "strikes": 1,
+            "support": 32.1102669139253,
+            "supremacy": 16.5789978250861,
+            "time": 285.799999999992
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 0
+      },
+      {
+        "available": [
+          188,
+          221
+        ],
+        "calls": [
+          32,
+          20
+        ],
+        "cover": [
+          6.4,
+          0
+        ],
+        "losses": [
+          398,
+          637
+        ],
+        "map": "west",
+        "orders": [
+          8,
+          5
+        ],
+        "quality": [
+          28.991,
+          14.319
+        ],
+        "seed": 5277669,
+        "stats": [
+          {
+            "aborted": 1,
+            "air_damage": 431.71,
+            "air_shots": 7,
+            "assist": 1,
+            "bought": 3,
+            "gun": 20,
+            "interceptions": 6,
+            "kills": 5,
+            "launched": 6,
+            "lost": 4,
+            "returned": 2,
+            "sam": 0,
+            "spent": 876,
+            "strikes": 1,
+            "support": 35.2959401219617,
+            "supremacy": 3.04408016204834,
+            "time": 181.799999999998
+          },
+          {
+            "aborted": 1,
+            "air_damage": 517.126621198654,
+            "air_shots": 7,
+            "assist": 1,
+            "bought": 3,
+            "gun": 1,
+            "interceptions": 7,
+            "kills": 4,
+            "launched": 6,
+            "lost": 5,
+            "returned": 0,
+            "sam": 4,
+            "spent": 876,
+            "strikes": 1,
+            "support": 15.6493698642015,
+            "supremacy": 23.4014770582318,
+            "time": 199.199999999997
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 1
+      },
+      {
+        "available": [
+          142,
+          141
+        ],
+        "calls": [
+          24,
+          64
+        ],
+        "cover": [
+          0,
+          0
+        ],
+        "losses": [
+          814,
+          0
+        ],
+        "map": "lake",
+        "orders": [
+          6,
+          13
+        ],
+        "quality": [
+          -41.209,
+          78.555
+        ],
+        "seed": 5269108,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 83,
+            "air_shots": 1,
+            "assist": 1,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 0,
+            "kills": 1,
+            "launched": 6,
+            "lost": 6,
+            "returned": 0,
+            "sam": 0,
+            "spent": 814,
+            "strikes": 2,
+            "support": 19.6899639874981,
+            "supremacy": 1.15700011104345,
+            "time": 152.8
+          },
+          {
+            "aborted": 0,
+            "air_damage": 613.54,
+            "air_shots": 13,
+            "assist": 2,
+            "bought": 3,
+            "gun": 6,
+            "interceptions": 9,
+            "kills": 7,
+            "launched": 6,
+            "lost": 0,
+            "returned": 2,
+            "sam": 0,
+            "spent": 814,
+            "strikes": 2,
+            "support": 55.5260687671105,
+            "supremacy": 28.2804763577878,
+            "time": 500.39999999998
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 0
+      },
+      {
+        "available": [
+          118,
+          116
+        ],
+        "calls": [
+          36,
+          68
+        ],
+        "cover": [
+          0,
+          0.2
+        ],
+        "losses": [
+          709,
+          102
+        ],
+        "map": "lake",
+        "orders": [
+          9,
+          12
+        ],
+        "quality": [
+          -30.615,
+          71.475
+        ],
+        "seed": 5269108,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 160.43,
+            "air_shots": 5,
+            "assist": 0,
+            "bought": 3,
+            "gun": 3,
+            "interceptions": 4,
+            "kills": 2,
+            "launched": 6,
+            "lost": 5,
+            "returned": 1,
+            "sam": 0,
+            "spent": 814,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 1.70296037625521,
+            "time": 133.400000000001
+          },
+          {
+            "aborted": 0,
+            "air_damage": 596.451187887192,
+            "air_shots": 9,
+            "assist": 2,
+            "bought": 3,
+            "gun": 7,
+            "interceptions": 3,
+            "kills": 6,
+            "launched": 6,
+            "lost": 1,
+            "returned": 1,
+            "sam": 0,
+            "spent": 814,
+            "strikes": 2,
+            "support": 58.77123107559,
+            "supremacy": 41.4907566786744,
+            "time": 451.599999999983
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 1
+      },
+      {
+        "available": [
+          246,
+          247
+        ],
+        "calls": [
+          28,
+          24
+        ],
+        "cover": [
+          13.4,
+          3.6
+        ],
+        "losses": [
+          334,
+          334
+        ],
+        "map": "west",
+        "orders": [
+          7,
+          6
+        ],
+        "quality": [
+          70.784,
+          22.75
+        ],
+        "seed": 5267601,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 511.976205590963,
+            "air_shots": 7,
+            "assist": 5,
+            "bought": 3,
+            "gun": 12,
+            "interceptions": 7,
+            "kills": 3,
+            "launched": 6,
+            "lost": 3,
+            "returned": 2,
+            "sam": 2,
+            "spent": 806,
+            "strikes": 5,
+            "support": 117.212217226862,
+            "supremacy": 9.98935939818621,
+            "time": 240.399999999995
+          },
+          {
+            "aborted": 1,
+            "air_damage": 270.04438325882,
+            "air_shots": 4,
+            "assist": 2,
+            "bought": 3,
+            "gun": 10,
+            "interceptions": 4,
+            "kills": 3,
+            "launched": 6,
+            "lost": 3,
+            "returned": 3,
+            "sam": 4,
+            "spent": 806,
+            "strikes": 2,
+            "support": 40.3616402140574,
+            "supremacy": 17.8635951839387,
+            "time": 257.599999999994
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 0
+      },
+      {
+        "available": [
+          242,
+          244
+        ],
+        "calls": [
+          16,
+          68
+        ],
+        "cover": [
+          0,
+          11.6
+        ],
+        "losses": [
+          806,
+          162
+        ],
+        "map": "west",
+        "orders": [
+          4,
+          11
+        ],
+        "quality": [
+          -21.536,
+          71.702
+        ],
+        "seed": 5267601,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 194.442995023727,
+            "air_shots": 2,
+            "assist": 2,
+            "bought": 3,
+            "gun": 11,
+            "interceptions": 2,
+            "kills": 1,
+            "launched": 6,
+            "lost": 6,
+            "returned": 0,
+            "sam": 4,
+            "spent": 806,
+            "strikes": 2,
+            "support": 42.6318832257713,
+            "supremacy": 0.0996800020337105,
+            "time": 77.4000000000006
+          },
+          {
+            "aborted": 0,
+            "air_damage": 539.14,
+            "air_shots": 6,
+            "assist": 2,
+            "bought": 3,
+            "gun": 8,
+            "interceptions": 6,
+            "kills": 6,
+            "launched": 6,
+            "lost": 1,
+            "returned": 2,
+            "sam": 1,
+            "spent": 806,
+            "strikes": 2,
+            "support": 78.4952883415386,
+            "supremacy": 32.3617557242512,
+            "time": 306.799999999991
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 1
+      },
+      {
+        "available": [
+          184,
+          177
+        ],
+        "calls": [
+          32,
+          32
+        ],
+        "cover": [
+          0,
+          0
+        ],
+        "losses": [
+          637,
+          398
+        ],
+        "map": "lake",
+        "orders": [
+          7,
+          7
+        ],
+        "quality": [
+          -1.16,
+          31.35
+        ],
+        "seed": 5263723,
+        "stats": [
+          {
+            "aborted": 1,
+            "air_damage": 351.532229564922,
+            "air_shots": 6,
+            "assist": 1,
+            "bought": 3,
+            "gun": 2,
+            "interceptions": 3,
+            "kills": 4,
+            "launched": 6,
+            "lost": 5,
+            "returned": 1,
+            "sam": 0,
+            "spent": 876,
+            "strikes": 1,
+            "support": 16.6280141792163,
+            "supremacy": 20.3739593438804,
+            "time": 203.599999999997
+          },
+          {
+            "aborted": 0,
+            "air_damage": 595.670427641869,
+            "air_shots": 10,
+            "assist": 0,
+            "bought": 3,
+            "gun": 19,
+            "interceptions": 8,
+            "kills": 6,
+            "launched": 6,
+            "lost": 4,
+            "returned": 1,
+            "sam": 3,
+            "spent": 876,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 10.0712386064231,
+            "time": 188.999999999998
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 0
+      },
+      {
+        "available": [
+          175,
+          175
+        ],
+        "calls": [
+          64,
+          52
+        ],
+        "cover": [
+          0,
+          0
+        ],
+        "losses": [
+          268,
+          568
+        ],
+        "map": "lake",
+        "orders": [
+          12,
+          7
+        ],
+        "quality": [
+          45.616,
+          -5.83
+        ],
+        "seed": 5263723,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 504.62550245285,
+            "air_shots": 12,
+            "assist": 1,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 9,
+            "kills": 4,
+            "launched": 7,
+            "lost": 3,
+            "returned": 1,
+            "sam": 0,
+            "spent": 876,
+            "strikes": 1,
+            "support": 47.5643987871612,
+            "supremacy": 26.3121171787381,
+            "time": 324.59999999999
+          },
+          {
+            "aborted": 0,
+            "air_damage": 333.622428131104,
+            "air_shots": 4,
+            "assist": 0,
+            "bought": 3,
+            "gun": 9,
+            "interceptions": 2,
+            "kills": 3,
+            "launched": 6,
+            "lost": 4,
+            "returned": 1,
+            "sam": 6,
+            "spent": 876,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 0,
+            "time": 201.199999999997
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 1
+      },
+      {
+        "available": [
+          160,
+          163
+        ],
+        "calls": [
+          44,
+          52
+        ],
+        "cover": [
+          11.4,
+          7.2
+        ],
+        "losses": [
+          565,
+          334
+        ],
+        "map": "west",
+        "orders": [
+          6,
+          4
+        ],
+        "quality": [
+          11.453,
+          24.988
+        ],
+        "seed": 5284718,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 407.157618703842,
+            "air_shots": 7,
+            "assist": 1,
+            "bought": 3,
+            "gun": 8,
+            "interceptions": 6,
+            "kills": 3,
+            "launched": 7,
+            "lost": 4,
+            "returned": 2,
+            "sam": 0,
+            "spent": 806,
+            "strikes": 2,
+            "support": 9.80185373408779,
+            "supremacy": 13.407957918942,
+            "time": 230.399999999995
+          },
+          {
+            "aborted": 1,
+            "air_damage": 449.279781211615,
+            "air_shots": 9,
+            "assist": 0,
+            "bought": 3,
+            "gun": 3,
+            "interceptions": 7,
+            "kills": 4,
+            "launched": 6,
+            "lost": 3,
+            "returned": 3,
+            "sam": 4,
+            "spent": 806,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 0.676400057971478,
+            "time": 191.399999999998
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 0
+      },
+      {
+        "available": [
+          165,
+          169
+        ],
+        "calls": [
+          44,
+          52
+        ],
+        "cover": [
+          0,
+          17.2
+        ],
+        "losses": [
+          489,
+          482
+        ],
+        "map": "west",
+        "orders": [
+          7,
+          7
+        ],
+        "quality": [
+          6.009,
+          14.111
+        ],
+        "seed": 5284718,
+        "stats": [
+          {
+            "aborted": 2,
+            "air_damage": 384.575860013962,
+            "air_shots": 7,
+            "assist": 0,
+            "bought": 3,
+            "gun": 6,
+            "interceptions": 7,
+            "kills": 4,
+            "launched": 7,
+            "lost": 4,
+            "returned": 2,
+            "sam": 0,
+            "spent": 806,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 3.58248014748096,
+            "time": 202.599999999997
+          },
+          {
+            "aborted": 0,
+            "air_damage": 400.935702832937,
+            "air_shots": 4,
+            "assist": 0,
+            "bought": 3,
+            "gun": 5,
+            "interceptions": 1,
+            "kills": 4,
+            "launched": 8,
+            "lost": 4,
+            "returned": 4,
+            "sam": 4,
+            "spent": 806,
+            "strikes": 1,
+            "support": 0,
+            "supremacy": 11.6817585095763,
+            "time": 274.399999999993
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 1
+      },
+      {
+        "available": [
+          247,
+          248
+        ],
+        "calls": [
+          52,
+          36
+        ],
+        "cover": [
+          5.2,
+          0
+        ],
+        "losses": [
+          86,
+          172
+        ],
+        "map": "lake",
+        "orders": [
+          10,
+          7
+        ],
+        "quality": [
+          59.003,
+          40.615
+        ],
+        "seed": 5293494,
+        "stats": [
+          {
+            "aborted": 1,
+            "air_damage": 295.377449383736,
+            "air_shots": 8,
+            "assist": 3,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 5,
+            "kills": 2,
+            "launched": 7,
+            "lost": 1,
+            "returned": 3,
+            "sam": 2,
+            "spent": 806,
+            "strikes": 3,
+            "support": 104.180272892718,
+            "supremacy": 21.2901545219123,
+            "time": 369.199999999988
+          },
+          {
+            "aborted": 1,
+            "air_damage": 157.944621152878,
+            "air_shots": 6,
+            "assist": 4,
+            "bought": 3,
+            "gun": 4,
+            "interceptions": 4,
+            "kills": 1,
+            "launched": 6,
+            "lost": 2,
+            "returned": 2,
+            "sam": 0,
+            "spent": 806,
+            "strikes": 4,
+            "support": 110.848107893391,
+            "supremacy": 8.28175850957632,
+            "time": 315.999999999991
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 0
+      },
+      {
+        "available": [
+          288,
+          294
+        ],
+        "calls": [
+          36,
+          16
+        ],
+        "cover": [
+          0,
+          0
+        ],
+        "losses": [
+          86,
+          806
+        ],
+        "map": "lake",
+        "orders": [
+          9,
+          4
+        ],
+        "quality": [
+          71.364,
+          -17.097
+        ],
+        "seed": 5293494,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 539.14,
+            "air_shots": 10,
+            "assist": 4,
+            "bought": 3,
+            "gun": 4,
+            "interceptions": 8,
+            "kills": 6,
+            "launched": 7,
+            "lost": 1,
+            "returned": 3,
+            "sam": 5,
+            "spent": 806,
+            "strikes": 4,
+            "support": 66.469521119901,
+            "supremacy": 3.26808017650008,
+            "time": 377.799999999987
+          },
+          {
+            "aborted": 1,
+            "air_damage": 66.12,
+            "air_shots": 5,
+            "assist": 3,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 3,
+            "kills": 1,
+            "launched": 6,
+            "lost": 6,
+            "returned": 0,
+            "sam": 0,
+            "spent": 806,
+            "strikes": 3,
+            "support": 104.379080399237,
+            "supremacy": 0.234960015118122,
+            "time": 129.800000000001
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 1
+      },
+      {
+        "available": [
+          467,
+          470
+        ],
+        "calls": [
+          36,
+          36
+        ],
+        "cover": [
+          13.4,
+          8.6
+        ],
+        "losses": [
+          302,
+          414
+        ],
+        "map": "west",
+        "orders": [
+          8,
+          7
+        ],
+        "quality": [
+          34.399,
+          30.874
+        ],
+        "seed": 5297979,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 364.86,
+            "air_shots": 7,
+            "assist": 1,
+            "bought": 3,
+            "gun": 23,
+            "interceptions": 5,
+            "kills": 4,
+            "launched": 8,
+            "lost": 2,
+            "returned": 3,
+            "sam": 4,
+            "spent": 814,
+            "strikes": 1,
+            "support": 42.2481685037887,
+            "supremacy": 10.8188787698746,
+            "time": 246.999999999995
+          },
+          {
+            "aborted": 1,
+            "air_damage": 479.563460917473,
+            "air_shots": 5,
+            "assist": 1,
+            "bought": 3,
+            "gun": 15,
+            "interceptions": 1,
+            "kills": 2,
+            "launched": 6,
+            "lost": 4,
+            "returned": 0,
+            "sam": 4,
+            "spent": 814,
+            "strikes": 1,
+            "support": 28.3502242236705,
+            "supremacy": 32.3935979099013,
+            "time": 290.199999999992
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 0
+      },
+      {
+        "available": [
+          318,
+          296
+        ],
+        "calls": [
+          52,
+          16
+        ],
+        "cover": [
+          25.5999999999999,
+          0
+        ],
+        "losses": [
+          105,
+          814
+        ],
+        "map": "west",
+        "orders": [
+          11,
+          4
+        ],
+        "quality": [
+          64.541,
+          -24.727
+        ],
+        "seed": 5297979,
+        "stats": [
+          {
+            "aborted": 3,
+            "air_damage": 605.248914875984,
+            "air_shots": 7,
+            "assist": 0,
+            "bought": 3,
+            "gun": 21,
+            "interceptions": 4,
+            "kills": 6,
+            "launched": 6,
+            "lost": 1,
+            "returned": 4,
+            "sam": 1,
+            "spent": 814,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 26.8732370346784,
+            "time": 377.599999999987
+          },
+          {
+            "aborted": 1,
+            "air_damage": 209.919443750382,
+            "air_shots": 2,
+            "assist": 1,
+            "bought": 3,
+            "gun": 23,
+            "interceptions": 2,
+            "kills": 1,
+            "launched": 7,
+            "lost": 6,
+            "returned": 1,
+            "sam": 2,
+            "spent": 814,
+            "strikes": 1,
+            "support": 28.3567277847886,
+            "supremacy": 5.71735850870609,
+            "time": 153.2
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 1
+      },
+      {
+        "available": [
+          190,
+          229
+        ],
+        "calls": [
+          56,
+          32
+        ],
+        "cover": [
+          7.4,
+          13.8
+        ],
+        "losses": [
+          400,
+          709
+        ],
+        "map": "lake",
+        "orders": [
+          8,
+          7
+        ],
+        "quality": [
+          35.249,
+          -10.351
+        ],
+        "seed": 5301590,
+        "stats": [
+          {
+            "aborted": 1,
+            "air_damage": 520.984961547852,
+            "air_shots": 9,
+            "assist": 1,
+            "bought": 3,
+            "gun": 8,
+            "interceptions": 3,
+            "kills": 5,
+            "launched": 6,
+            "lost": 2,
+            "returned": 2,
+            "sam": 0,
+            "spent": 814,
+            "strikes": 1,
+            "support": 12.5588700248112,
+            "supremacy": 55.6603176832201,
+            "time": 372.999999999987
+          },
+          {
+            "aborted": 0,
+            "air_damage": 332.83009288311,
+            "air_shots": 7,
+            "assist": 0,
+            "bought": 3,
+            "gun": 11,
+            "interceptions": 5,
+            "kills": 2,
+            "launched": 6,
+            "lost": 5,
+            "returned": 1,
+            "sam": 2,
+            "spent": 814,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 1.07628001272678,
+            "time": 174.999999999999
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 0
+      },
+      {
+        "available": [
+          208,
+          220
+        ],
+        "calls": [
+          60,
+          24
+        ],
+        "cover": [
+          1,
+          7.2
+        ],
+        "losses": [
+          410,
+          712
+        ],
+        "map": "lake",
+        "orders": [
+          11,
+          6
+        ],
+        "quality": [
+          18.411,
+          -16.908
+        ],
+        "seed": 5301590,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 453.11,
+            "air_shots": 8,
+            "assist": 0,
+            "bought": 3,
+            "gun": 7,
+            "interceptions": 4,
+            "kills": 5,
+            "launched": 6,
+            "lost": 3,
+            "returned": 0,
+            "sam": 1,
+            "spent": 814,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 26.5671572014689,
+            "time": 361.799999999988
+          },
+          {
+            "aborted": 0,
+            "air_damage": 292.84,
+            "air_shots": 5,
+            "assist": 0,
+            "bought": 3,
+            "gun": 7,
+            "interceptions": 3,
+            "kills": 3,
+            "launched": 6,
+            "lost": 5,
+            "returned": 0,
+            "sam": 0,
+            "spent": 814,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 6.80719967707992,
+            "time": 212.199999999996
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 1
+      },
+      {
+        "available": [
+          424,
+          404
+        ],
+        "calls": [
+          48,
+          36
+        ],
+        "cover": [
+          2.2,
+          0
+        ],
+        "losses": [
+          410,
+          334
+        ],
+        "map": "west",
+        "orders": [
+          9,
+          7
+        ],
+        "quality": [
+          17.531,
+          27.782
+        ],
+        "seed": 5309264,
+        "stats": [
+          {
+            "aborted": 5,
+            "air_damage": 425.791186475754,
+            "air_shots": 8,
+            "assist": 0,
+            "bought": 3,
+            "gun": 10,
+            "interceptions": 7,
+            "kills": 3,
+            "launched": 7,
+            "lost": 3,
+            "returned": 2,
+            "sam": 0,
+            "spent": 806,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 25.7075168415904,
+            "time": 278.599999999993
+          },
+          {
+            "aborted": 4,
+            "air_damage": 374.128350038528,
+            "air_shots": 4,
+            "assist": 1,
+            "bought": 3,
+            "gun": 22,
+            "interceptions": 3,
+            "kills": 3,
+            "launched": 6,
+            "lost": 3,
+            "returned": 1,
+            "sam": 0,
+            "spent": 806,
+            "strikes": 2,
+            "support": 40.8322928304024,
+            "supremacy": 21.1521970197558,
+            "time": 259.599999999994
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 0
+      },
+      {
+        "available": [
+          314,
+          294
+        ],
+        "calls": [
+          40,
+          44
+        ],
+        "cover": [
+          9,
+          0
+        ],
+        "losses": [
+          496,
+          334
+        ],
+        "map": "west",
+        "orders": [
+          10,
+          7
+        ],
+        "quality": [
+          10.895,
+          24.957
+        ],
+        "seed": 5309264,
+        "stats": [
+          {
+            "aborted": 3,
+            "air_damage": 415.199850502014,
+            "air_shots": 8,
+            "assist": 0,
+            "bought": 3,
+            "gun": 6,
+            "interceptions": 7,
+            "kills": 3,
+            "launched": 6,
+            "lost": 4,
+            "returned": 1,
+            "sam": 0,
+            "spent": 806,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 9.98915948281065,
+            "time": 270.799999999993
+          },
+          {
+            "aborted": 1,
+            "air_damage": 361.14,
+            "air_shots": 6,
+            "assist": 1,
+            "bought": 3,
+            "gun": 19,
+            "interceptions": 6,
+            "kills": 4,
+            "launched": 6,
+            "lost": 3,
+            "returned": 2,
+            "sam": 0,
+            "spent": 806,
+            "strikes": 1,
+            "support": 30.7823539894314,
+            "supremacy": 18.1613168053329,
+            "time": 227.199999999996
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 1
+      },
+      {
+        "available": [
+          225,
+          241
+        ],
+        "calls": [
+          56,
+          28
+        ],
+        "cover": [
+          17,
+          5.6
+        ],
+        "losses": [
+          268,
+          398
+        ],
+        "map": "lake",
+        "orders": [
+          7,
+          6
+        ],
+        "quality": [
+          42.069,
+          3.552
+        ],
+        "seed": 5319711,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 525.833869409561,
+            "air_shots": 8,
+            "assist": 0,
+            "bought": 3,
+            "gun": 5,
+            "interceptions": 4,
+            "kills": 4,
+            "launched": 7,
+            "lost": 3,
+            "returned": 2,
+            "sam": 2,
+            "spent": 876,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 33.7387543365359,
+            "time": 244.599999999995
+          },
+          {
+            "aborted": 0,
+            "air_damage": 258.7,
+            "air_shots": 3,
+            "assist": 1,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 2,
+            "kills": 3,
+            "launched": 6,
+            "lost": 4,
+            "returned": 2,
+            "sam": 1,
+            "spent": 876,
+            "strikes": 1,
+            "support": 1.52917108096744,
+            "supremacy": 0,
+            "time": 164.799999999999
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 0
+      },
+      {
+        "available": [
+          211,
+          230
+        ],
+        "calls": [
+          20,
+          44
+        ],
+        "cover": [
+          10.6,
+          9.4
+        ],
+        "losses": [
+          398,
+          499
+        ],
+        "map": "lake",
+        "orders": [
+          5,
+          9
+        ],
+        "quality": [
+          18.158,
+          40.31
+        ],
+        "seed": 5319711,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 381.261628932953,
+            "air_shots": 8,
+            "assist": 1,
+            "bought": 3,
+            "gun": 23,
+            "interceptions": 6,
+            "kills": 3,
+            "launched": 6,
+            "lost": 4,
+            "returned": 2,
+            "sam": 2,
+            "spent": 876,
+            "strikes": 1,
+            "support": 6.44974430460775,
+            "supremacy": 0.277680020034313,
+            "time": 193.799999999998
+          },
+          {
+            "aborted": 0,
+            "air_damage": 504.333895039558,
+            "air_shots": 8,
+            "assist": 2,
+            "bought": 3,
+            "gun": 1,
+            "interceptions": 7,
+            "kills": 4,
+            "launched": 6,
+            "lost": 3,
+            "returned": 2,
+            "sam": 1,
+            "spent": 876,
+            "strikes": 2,
+            "support": 66.2582928821448,
+            "supremacy": 19.253516128473,
+            "time": 305.199999999991
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 1
+      },
+      {
+        "available": [
+          178,
+          176
+        ],
+        "calls": [
+          16,
+          84
+        ],
+        "cover": [
+          10.6,
+          8.8
+        ],
+        "losses": [
+          334,
+          0
+        ],
+        "map": "west",
+        "orders": [
+          4,
+          14
+        ],
+        "quality": [
+          11.245,
+          43.551
+        ],
+        "seed": 5327368,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 84.8375053405762,
+            "air_shots": 5,
+            "assist": 2,
+            "bought": 3,
+            "gun": 7,
+            "interceptions": 5,
+            "kills": 0,
+            "launched": 6,
+            "lost": 3,
+            "returned": 2,
+            "sam": 0,
+            "spent": 806,
+            "strikes": 2,
+            "support": 61.5311359306802,
+            "supremacy": 14.229358574748,
+            "time": 222.599999999996
+          },
+          {
+            "aborted": 2,
+            "air_damage": 401.38277536869,
+            "air_shots": 8,
+            "assist": 0,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 6,
+            "kills": 3,
+            "launched": 6,
+            "lost": 0,
+            "returned": 2,
+            "sam": 0,
+            "spent": 806,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 5.0407199353911,
+            "time": 463.599999999982
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 0
+      },
+      {
+        "available": [
+          194,
+          192
+        ],
+        "calls": [
+          36,
+          56
+        ],
+        "cover": [
+          0,
+          18.4
+        ],
+        "losses": [
+          172,
+          0
+        ],
+        "map": "west",
+        "orders": [
+          8,
+          11
+        ],
+        "quality": [
+          27.175,
+          58.404
+        ],
+        "seed": 5327368,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 189.135089039803,
+            "air_shots": 6,
+            "assist": 2,
+            "bought": 3,
+            "gun": 11,
+            "interceptions": 6,
+            "kills": 0,
+            "launched": 6,
+            "lost": 2,
+            "returned": 3,
+            "sam": 0,
+            "spent": 806,
+            "strikes": 2,
+            "support": 56.6092537729139,
+            "supremacy": 3.21467984765768,
+            "time": 216.399999999996
+          },
+          {
+            "aborted": 1,
+            "air_damage": 409.82294403553,
+            "air_shots": 10,
+            "assist": 1,
+            "bought": 3,
+            "gun": 2,
+            "interceptions": 8,
+            "kills": 2,
+            "launched": 8,
+            "lost": 0,
+            "returned": 4,
+            "sam": 0,
+            "spent": 806,
+            "strikes": 1,
+            "support": 26.1311980229203,
+            "supremacy": 29.3899961404502,
+            "time": 405.799999999986
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 1
+      },
+      {
+        "available": [
+          206,
+          200
+        ],
+        "calls": [
+          48,
+          44
+        ],
+        "cover": [
+          0.2,
+          16.4
+        ],
+        "losses": [
+          876,
+          138
+        ],
+        "map": "lake",
+        "orders": [
+          10,
+          10
+        ],
+        "quality": [
+          -9.496,
+          61.017
+        ],
+        "seed": 5336277,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 324.953400075436,
+            "air_shots": 5,
+            "assist": 2,
+            "bought": 3,
+            "gun": 2,
+            "interceptions": 3,
+            "kills": 2,
+            "launched": 7,
+            "lost": 6,
+            "returned": 1,
+            "sam": 4,
+            "spent": 876,
+            "strikes": 2,
+            "support": 56.4749566456228,
+            "supremacy": 4.5451571168378,
+            "time": 220.599999999996
+          },
+          {
+            "aborted": 0,
+            "air_damage": 603.703740210533,
+            "air_shots": 10,
+            "assist": 1,
+            "bought": 3,
+            "gun": 7,
+            "interceptions": 8,
+            "kills": 6,
+            "launched": 8,
+            "lost": 2,
+            "returned": 2,
+            "sam": 0,
+            "spent": 876,
+            "strikes": 1,
+            "support": 13.8577749918491,
+            "supremacy": 11.4467599183321,
+            "time": 343.999999999989
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 0
+      },
+      {
+        "available": [
+          151,
+          143
+        ],
+        "calls": [
+          56,
+          36
+        ],
+        "cover": [
+          0,
+          0
+        ],
+        "losses": [
+          329,
+          438
+        ],
+        "map": "lake",
+        "orders": [
+          12,
+          8
+        ],
+        "quality": [
+          28.099,
+          9.671
+        ],
+        "seed": 5336277,
+        "stats": [
+          {
+            "aborted": 1,
+            "air_damage": 497.771293148994,
+            "air_shots": 8,
+            "assist": 0,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 6,
+            "kills": 3,
+            "launched": 6,
+            "lost": 3,
+            "returned": 1,
+            "sam": 3,
+            "spent": 876,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 21.0379169903695,
+            "time": 326.39999999999
+          },
+          {
+            "aborted": 0,
+            "air_damage": 243.35,
+            "air_shots": 4,
+            "assist": 1,
+            "bought": 3,
+            "gun": 1,
+            "interceptions": 3,
+            "kills": 3,
+            "launched": 8,
+            "lost": 3,
+            "returned": 3,
+            "sam": 0,
+            "spent": 876,
+            "strikes": 1,
+            "support": 45.0973577730626,
+            "supremacy": 6.16235975921154,
+            "time": 161.799999999999
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 1
+      },
+      {
+        "available": [
+          201,
+          191
+        ],
+        "calls": [
+          162,
+          72
+        ],
+        "cover": [
+          0,
+          5.6
+        ],
+        "losses": [
+          260,
+          876
+        ],
+        "map": "basin",
+        "orders": [
+          10,
+          7
+        ],
+        "quality": [
+          34.123,
+          -41.179
+        ],
+        "seed": 5536468,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 528.72,
+            "air_shots": 10,
+            "assist": 0,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 10,
+            "kills": 6,
+            "launched": 6,
+            "lost": 2,
+            "returned": 0,
+            "sam": 0,
+            "spent": 876,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 15.6816769302822,
+            "time": 415.799999999985
+          },
+          {
+            "aborted": 0,
+            "air_damage": 152,
+            "air_shots": 2,
+            "assist": 0,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 2,
+            "kills": 2,
+            "launched": 6,
+            "lost": 6,
+            "returned": 0,
+            "sam": 0,
+            "spent": 876,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 15.9635170191526,
+            "time": 220.599999999996
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 0
+      },
+      {
+        "available": [
+          202,
+          196
+        ],
+        "calls": [
+          90,
+          81
+        ],
+        "cover": [
+          7.6,
+          8
+        ],
+        "losses": [
+          398,
+          398
+        ],
+        "map": "basin",
+        "orders": [
+          9,
+          7
+        ],
+        "quality": [
+          25.727,
+          30.17
+        ],
+        "seed": 5536468,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 506.08626408577,
+            "air_shots": 6,
+            "assist": 0,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 6,
+            "kills": 4,
+            "launched": 6,
+            "lost": 4,
+            "returned": 0,
+            "sam": 0,
+            "spent": 876,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 12.512918587029,
+            "time": 292.799999999992
+          },
+          {
+            "aborted": 0,
+            "air_damage": 421.016540718079,
+            "air_shots": 8,
+            "assist": 2,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 8,
+            "kills": 4,
+            "launched": 6,
+            "lost": 4,
+            "returned": 2,
+            "sam": 0,
+            "spent": 876,
+            "strikes": 2,
+            "support": 36.1700578519743,
+            "supremacy": 1.45604014620185,
+            "time": 232.999999999995
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 1
+      },
+      {
+        "available": [
+          161,
+          161
+        ],
+        "calls": [
+          234,
+          135
+        ],
+        "cover": [
+          9.6,
+          0
+        ],
+        "losses": [
+          86,
+          172
+        ],
+        "map": "valley",
+        "orders": [
+          11,
+          14
+        ],
+        "quality": [
+          20.037,
+          -2.912
+        ],
+        "seed": 5602154,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 222.773341646194,
+            "air_shots": 5,
+            "assist": 0,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 2,
+            "kills": 2,
+            "launched": 7,
+            "lost": 1,
+            "returned": 1,
+            "sam": 0,
+            "spent": 806,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 9.86831791102886,
+            "time": 528.599999999983
+          },
+          {
+            "aborted": 0,
+            "air_damage": 66.12,
+            "air_shots": 5,
+            "assist": 0,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 5,
+            "kills": 1,
+            "launched": 6,
+            "lost": 2,
+            "returned": 1,
+            "sam": 0,
+            "spent": 806,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 3.53507971987128,
+            "time": 387.399999999987
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 0
+      },
+      {
+        "available": [
+          180,
+          176
+        ],
+        "calls": [
+          171,
+          135
+        ],
+        "cover": [
+          9.6,
+          7.4
+        ],
+        "losses": [
+          248,
+          489
+        ],
+        "map": "valley",
+        "orders": [
+          15,
+          10
+        ],
+        "quality": [
+          28.475,
+          6.219
+        ],
+        "seed": 5602154,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 411.595205249786,
+            "air_shots": 6,
+            "assist": 0,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 6,
+            "kills": 4,
+            "launched": 6,
+            "lost": 2,
+            "returned": 0,
+            "sam": 0,
+            "spent": 806,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 23.5631561682559,
+            "time": 445.599999999983
+          },
+          {
+            "aborted": 0,
+            "air_damage": 180.57,
+            "air_shots": 5,
+            "assist": 2,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 5,
+            "kills": 2,
+            "launched": 6,
+            "lost": 4,
+            "returned": 1,
+            "sam": 0,
+            "spent": 806,
+            "strikes": 3,
+            "support": 54.743449455998,
+            "supremacy": 13.3807589747012,
+            "time": 288.399999999992
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 1
+      },
+      {
+        "available": [
+          252,
+          256
+        ],
+        "calls": [
+          135,
+          135
+        ],
+        "cover": [
+          7.2,
+          14.6
+        ],
+        "losses": [
+          302,
+          312
+        ],
+        "map": "basin",
+        "orders": [
+          13,
+          11
+        ],
+        "quality": [
+          10.989,
+          19.809
+        ],
+        "seed": 5554787,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 287.43,
+            "air_shots": 2,
+            "assist": 0,
+            "bought": 3,
+            "gun": 4,
+            "interceptions": 2,
+            "kills": 3,
+            "launched": 6,
+            "lost": 2,
+            "returned": 1,
+            "sam": 8,
+            "spent": 814,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 4.18655940145254,
+            "time": 433.599999999984
+          },
+          {
+            "aborted": 0,
+            "air_damage": 241.728638429642,
+            "air_shots": 5,
+            "assist": 1,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 5,
+            "kills": 2,
+            "launched": 6,
+            "lost": 3,
+            "returned": 0,
+            "sam": 1,
+            "spent": 814,
+            "strikes": 1,
+            "support": 30.2369882821747,
+            "supremacy": 34.645275528729,
+            "time": 361.799999999988
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 0
+      },
+      {
+        "available": [
+          268,
+          268
+        ],
+        "calls": [
+          117,
+          126
+        ],
+        "cover": [
+          7,
+          7.2
+        ],
+        "losses": [
+          614,
+          814
+        ],
+        "map": "basin",
+        "orders": [
+          11,
+          11
+        ],
+        "quality": [
+          11.441,
+          -6.582
+        ],
+        "seed": 5554787,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 530.54,
+            "air_shots": 7,
+            "assist": 0,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 3,
+            "kills": 6,
+            "launched": 6,
+            "lost": 5,
+            "returned": 0,
+            "sam": 4,
+            "spent": 814,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 2.40192030370235,
+            "time": 328.79999999999
+          },
+          {
+            "aborted": 0,
+            "air_damage": 447.7,
+            "air_shots": 7,
+            "assist": 0,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 7,
+            "kills": 5,
+            "launched": 6,
+            "lost": 6,
+            "returned": 0,
+            "sam": 0,
+            "spent": 814,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 36.1840763643384,
+            "time": 348.599999999989
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 1
+      },
+      {
+        "available": [
+          198,
+          198
+        ],
+        "calls": [
+          171,
+          99
+        ],
+        "cover": [
+          0,
+          0
+        ],
+        "losses": [
+          239,
+          637
+        ],
+        "map": "valley",
+        "orders": [
+          10,
+          10
+        ],
+        "quality": [
+          56.765,
+          -31.407
+        ],
+        "seed": 5888368,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 595.361198983192,
+            "air_shots": 11,
+            "assist": 2,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 8,
+            "kills": 6,
+            "launched": 6,
+            "lost": 1,
+            "returned": 2,
+            "sam": 0,
+            "spent": 876,
+            "strikes": 2,
+            "support": 41.1716675392536,
+            "supremacy": 17.7015239758417,
+            "time": 479.399999999981
+          },
+          {
+            "aborted": 0,
+            "air_damage": 97.01,
+            "air_shots": 4,
+            "assist": 0,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 4,
+            "kills": 1,
+            "launched": 6,
+            "lost": 5,
+            "returned": 1,
+            "sam": 0,
+            "spent": 876,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 2.91919995397329,
+            "time": 277.399999999993
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 0
+      },
+      {
+        "available": [
+          210,
+          210
+        ],
+        "calls": [
+          135,
+          90
+        ],
+        "cover": [
+          0,
+          4.6
+        ],
+        "losses": [
+          876,
+          398
+        ],
+        "map": "valley",
+        "orders": [
+          12,
+          8
+        ],
+        "quality": [
+          -18.374,
+          32.625
+        ],
+        "seed": 5888368,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 417.7,
+            "air_shots": 8,
+            "assist": 0,
+            "bought": 3,
+            "gun": 1,
+            "interceptions": 7,
+            "kills": 5,
+            "launched": 6,
+            "lost": 6,
+            "returned": 0,
+            "sam": 0,
+            "spent": 876,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 8.90111876577139,
+            "time": 277.799999999993
+          },
+          {
+            "aborted": 0,
+            "air_damage": 528.72,
+            "air_shots": 9,
+            "assist": 1,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 8,
+            "kills": 6,
+            "launched": 6,
+            "lost": 4,
+            "returned": 0,
+            "sam": 0,
+            "spent": 876,
+            "strikes": 1,
+            "support": 14.3677217060197,
+            "supremacy": 26.7493986576795,
+            "time": 344.399999999989
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 1
+      },
+      {
+        "available": [
+          202,
+          204
+        ],
+        "calls": [
+          162,
+          90
+        ],
+        "cover": [
+          0,
+          0
+        ],
+        "losses": [
+          86,
+          644
+        ],
+        "map": "basin",
+        "orders": [
+          8,
+          9
+        ],
+        "quality": [
+          59.909,
+          -36.191
+        ],
+        "seed": 5959528,
+        "stats": [
+          {
+            "aborted": 2,
+            "air_damage": 593.471319737434,
+            "air_shots": 12,
+            "assist": 1,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 8,
+            "kills": 6,
+            "launched": 7,
+            "lost": 1,
+            "returned": 2,
+            "sam": 0,
+            "spent": 806,
+            "strikes": 2,
+            "support": 15.4507099593577,
+            "supremacy": 34.3613170236349,
+            "time": 479.799999999981
+          },
+          {
+            "aborted": 0,
+            "air_damage": 66.12,
+            "air_shots": 3,
+            "assist": 0,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 3,
+            "kills": 1,
+            "launched": 6,
+            "lost": 5,
+            "returned": 0,
+            "sam": 0,
+            "spent": 806,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 0,
+            "time": 251.599999999994
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 0
+      },
+      {
+        "available": [
+          158,
+          157
+        ],
+        "calls": [
+          99,
+          225
+        ],
+        "cover": [
+          4.6,
+          9.6
+        ],
+        "losses": [
+          334,
+          162
+        ],
+        "map": "basin",
+        "orders": [
+          10,
+          13
+        ],
+        "quality": [
+          -6.854,
+          50.292
+        ],
+        "seed": 5959528,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 114.45,
+            "air_shots": 4,
+            "assist": 0,
+            "bought": 3,
+            "gun": 1,
+            "interceptions": 4,
+            "kills": 1,
+            "launched": 6,
+            "lost": 3,
+            "returned": 1,
+            "sam": 0,
+            "spent": 806,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 13.1667178437114,
+            "time": 326.79999999999
+          },
+          {
+            "aborted": 1,
+            "air_damage": 422.232989730835,
+            "air_shots": 9,
+            "assist": 2,
+            "bought": 3,
+            "gun": 5,
+            "interceptions": 7,
+            "kills": 4,
+            "launched": 6,
+            "lost": 1,
+            "returned": 1,
+            "sam": 0,
+            "spent": 806,
+            "strikes": 2,
+            "support": 52.1779351269198,
+            "supremacy": 8.25919971466064,
+            "time": 493.799999999981
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 1
+      },
+      {
+        "available": [
+          298,
+          292
+        ],
+        "calls": [
+          72,
+          135
+        ],
+        "cover": [
+          8.2,
+          7.6
+        ],
+        "losses": [
+          334,
+          86
+        ],
+        "map": "valley",
+        "orders": [
+          7,
+          11
+        ],
+        "quality": [
+          23.845,
+          65.883
+        ],
+        "seed": 5657805,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 191.971846141815,
+            "air_shots": 6,
+            "assist": 3,
+            "bought": 3,
+            "gun": 21,
+            "interceptions": 5,
+            "kills": 1,
+            "launched": 6,
+            "lost": 3,
+            "returned": 2,
+            "sam": 0,
+            "spent": 806,
+            "strikes": 3,
+            "support": 72.4075989222,
+            "supremacy": 1.47691733771935,
+            "time": 400.399999999986
+          },
+          {
+            "aborted": 0,
+            "air_damage": 423.470501961708,
+            "air_shots": 9,
+            "assist": 3,
+            "bought": 3,
+            "gun": 19,
+            "interceptions": 7,
+            "kills": 3,
+            "launched": 6,
+            "lost": 1,
+            "returned": 0,
+            "sam": 1,
+            "spent": 806,
+            "strikes": 4,
+            "support": 89.9238432684667,
+            "supremacy": 19.5935579717159,
+            "time": 487.599999999981
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 0
+      },
+      {
+        "available": [
+          298,
+          293
+        ],
+        "calls": [
+          81,
+          135
+        ],
+        "cover": [
+          21.2,
+          24.1999999999999
+        ],
+        "losses": [
+          489,
+          241
+        ],
+        "map": "valley",
+        "orders": [
+          9,
+          10
+        ],
+        "quality": [
+          43.537,
+          69.079
+        ],
+        "seed": 5657805,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 266.399389047623,
+            "air_shots": 2,
+            "assist": 5,
+            "bought": 3,
+            "gun": 21,
+            "interceptions": 2,
+            "kills": 2,
+            "launched": 6,
+            "lost": 4,
+            "returned": 1,
+            "sam": 1,
+            "spent": 806,
+            "strikes": 5,
+            "support": 140.74113710877,
+            "supremacy": 1.73408008823171,
+            "time": 320.39999999999
+          },
+          {
+            "aborted": 0,
+            "air_damage": 510.118898439407,
+            "air_shots": 6,
+            "assist": 3,
+            "bought": 3,
+            "gun": 14,
+            "interceptions": 6,
+            "kills": 4,
+            "launched": 6,
+            "lost": 2,
+            "returned": 2,
+            "sam": 1,
+            "spent": 806,
+            "strikes": 3,
+            "support": 84.7226310525128,
+            "supremacy": 9.09915962005034,
+            "time": 436.999999999984
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 1
+      },
+      {
+        "available": [
+          202,
+          195
+        ],
+        "calls": [
+          171,
+          81
+        ],
+        "cover": [
+          7.4,
+          0
+        ],
+        "losses": [
+          407,
+          610
+        ],
+        "map": "basin",
+        "orders": [
+          10,
+          9
+        ],
+        "quality": [
+          19.478,
+          11.06
+        ],
+        "seed": 5533389,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 450.244792275429,
+            "air_shots": 7,
+            "assist": 0,
+            "bought": 3,
+            "gun": 9,
+            "interceptions": 4,
+            "kills": 4,
+            "launched": 6,
+            "lost": 3,
+            "returned": 1,
+            "sam": 4,
+            "spent": 814,
+            "strikes": 2,
+            "support": 0,
+            "supremacy": 7.40851604621857,
+            "time": 408.999999999985
+          },
+          {
+            "aborted": 0,
+            "air_damage": 340.844486017227,
+            "air_shots": 6,
+            "assist": 2,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 3,
+            "kills": 3,
+            "launched": 6,
+            "lost": 4,
+            "returned": 1,
+            "sam": 0,
+            "spent": 814,
+            "strikes": 2,
+            "support": 53.797647955604,
+            "supremacy": 28.356283648312,
+            "time": 414.599999999985
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 0
+      },
+      {
+        "available": [
+          202,
+          195
+        ],
+        "calls": [
+          99,
+          144
+        ],
+        "cover": [
+          0,
+          5.6
+        ],
+        "losses": [
+          407,
+          210
+        ],
+        "map": "basin",
+        "orders": [
+          10,
+          13
+        ],
+        "quality": [
+          3.358,
+          37.174
+        ],
+        "seed": 5533389,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 284.668911576271,
+            "air_shots": 4,
+            "assist": 0,
+            "bought": 3,
+            "gun": 8,
+            "interceptions": 4,
+            "kills": 2,
+            "launched": 6,
+            "lost": 3,
+            "returned": 1,
+            "sam": 3,
+            "spent": 814,
+            "strikes": 1,
+            "support": 0,
+            "supremacy": 21.1250807911157,
+            "time": 330.39999999999
+          },
+          {
+            "aborted": 0,
+            "air_damage": 339.834792275429,
+            "air_shots": 10,
+            "assist": 2,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 9,
+            "kills": 3,
+            "launched": 6,
+            "lost": 2,
+            "returned": 1,
+            "sam": 0,
+            "spent": 814,
+            "strikes": 2,
+            "support": 47.2643839356953,
+            "supremacy": 16.6794378131628,
+            "time": 495.39999999998
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 1
+      },
+      {
+        "available": [
+          442,
+          377
+        ],
+        "calls": [
+          45,
+          108
+        ],
+        "cover": [
+          6.4,
+          20.8
+        ],
+        "losses": [
+          709,
+          105
+        ],
+        "map": "valley",
+        "orders": [
+          5,
+          9
+        ],
+        "quality": [
+          -2.211,
+          52.506
+        ],
+        "seed": 6047385,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 259.338891744614,
+            "air_shots": 4,
+            "assist": 2,
+            "bought": 3,
+            "gun": 4,
+            "interceptions": 2,
+            "kills": 1,
+            "launched": 6,
+            "lost": 5,
+            "returned": 1,
+            "sam": 2,
+            "spent": 814,
+            "strikes": 2,
+            "support": 60.5659380409969,
+            "supremacy": 0.00355999991297722,
+            "time": 189.799999999998
+          },
+          {
+            "aborted": 0,
+            "air_damage": 513.577810325623,
+            "air_shots": 8,
+            "assist": 0,
+            "bought": 3,
+            "gun": 4,
+            "interceptions": 6,
+            "kills": 5,
+            "launched": 7,
+            "lost": 1,
+            "returned": 3,
+            "sam": 0,
+            "spent": 814,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 16.2541574850678,
+            "time": 405.199999999986
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 0
+      },
+      {
+        "available": [
+          376,
+          386
+        ],
+        "calls": [
+          81,
+          126
+        ],
+        "cover": [
+          3.2,
+          17.4
+        ],
+        "losses": [
+          410,
+          305
+        ],
+        "map": "valley",
+        "orders": [
+          8,
+          11
+        ],
+        "quality": [
+          1.841,
+          40.074
+        ],
+        "seed": 6047385,
+        "stats": [
+          {
+            "aborted": 1,
+            "air_damage": 232.393447494507,
+            "air_shots": 1,
+            "assist": 1,
+            "bought": 3,
+            "gun": 20,
+            "interceptions": 0,
+            "kills": 2,
+            "launched": 6,
+            "lost": 3,
+            "returned": 1,
+            "sam": 2,
+            "spent": 814,
+            "strikes": 1,
+            "support": 16.7719232115023,
+            "supremacy": 3.68459964841604,
+            "time": 412.799999999985
+          },
+          {
+            "aborted": 0,
+            "air_damage": 369.06188949585,
+            "air_shots": 8,
+            "assist": 2,
+            "bought": 3,
+            "gun": 18,
+            "interceptions": 8,
+            "kills": 3,
+            "launched": 6,
+            "lost": 2,
+            "returned": 0,
+            "sam": 0,
+            "spent": 814,
+            "strikes": 2,
+            "support": 56.3054791004549,
+            "supremacy": 27.3969972738064,
+            "time": 493.999999999981
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 1
+      },
+      {
+        "available": [
+          149,
+          143
+        ],
+        "calls": [
+          99,
+          171
+        ],
+        "cover": [
+          11,
+          2.6
+        ],
+        "losses": [
+          398,
+          199
+        ],
+        "map": "basin",
+        "orders": [
+          8,
+          15
+        ],
+        "quality": [
+          -5.663,
+          23.524
+        ],
+        "seed": 5333257,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 167.35,
+            "air_shots": 3,
+            "assist": 0,
+            "bought": 3,
+            "gun": 1,
+            "interceptions": 3,
+            "kills": 2,
+            "launched": 6,
+            "lost": 4,
+            "returned": 0,
+            "sam": 6,
+            "spent": 876,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 8.28055890798569,
+            "time": 260.999999999994
+          },
+          {
+            "aborted": 0,
+            "air_damage": 368.457239631491,
+            "air_shots": 7,
+            "assist": 0,
+            "bought": 3,
+            "gun": 5,
+            "interceptions": 6,
+            "kills": 4,
+            "launched": 6,
+            "lost": 2,
+            "returned": 0,
+            "sam": 0,
+            "spent": 876,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 2.25944021800533,
+            "time": 526.199999999983
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 0
+      },
+      {
+        "available": [
+          149,
+          143
+        ],
+        "calls": [
+          162,
+          135
+        ],
+        "cover": [
+          0,
+          0
+        ],
+        "losses": [
+          507,
+          637
+        ],
+        "map": "basin",
+        "orders": [
+          14,
+          10
+        ],
+        "quality": [
+          8.516,
+          -5.513
+        ],
+        "seed": 5333257,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 431.71,
+            "air_shots": 8,
+            "assist": 0,
+            "bought": 3,
+            "gun": 1,
+            "interceptions": 8,
+            "kills": 5,
+            "launched": 6,
+            "lost": 4,
+            "returned": 0,
+            "sam": 5,
+            "spent": 876,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 14.7467201918363,
+            "time": 374.999999999987
+          },
+          {
+            "aborted": 0,
+            "air_damage": 373.095947250233,
+            "air_shots": 8,
+            "assist": 0,
+            "bought": 3,
+            "gun": 5,
+            "interceptions": 7,
+            "kills": 4,
+            "launched": 6,
+            "lost": 5,
+            "returned": 0,
+            "sam": 0,
+            "spent": 876,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 19.4850363567471,
+            "time": 282.999999999993
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 1
+      },
+      {
+        "available": [
+          217,
+          214
+        ],
+        "calls": [
+          90,
+          198
+        ],
+        "cover": [
+          9.6,
+          8
+        ],
+        "losses": [
+          806,
+          86
+        ],
+        "map": "valley",
+        "orders": [
+          8,
+          16
+        ],
+        "quality": [
+          -44.24,
+          52.396
+        ],
+        "seed": 5326337,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 66.12,
+            "air_shots": 2,
+            "assist": 0,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 2,
+            "kills": 1,
+            "launched": 6,
+            "lost": 6,
+            "returned": 0,
+            "sam": 0,
+            "spent": 806,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 4.18655940145254,
+            "time": 224.799999999996
+          },
+          {
+            "aborted": 0,
+            "air_damage": 539.14,
+            "air_shots": 4,
+            "assist": 0,
+            "bought": 3,
+            "gun": 4,
+            "interceptions": 4,
+            "kills": 6,
+            "launched": 6,
+            "lost": 1,
+            "returned": 1,
+            "sam": 4,
+            "spent": 806,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 25.0759967684746,
+            "time": 483.999999999981
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 0
+      },
+      {
+        "available": [
+          217,
+          214
+        ],
+        "calls": [
+          72,
+          144
+        ],
+        "cover": [
+          12.2,
+          17.8
+        ],
+        "losses": [
+          806,
+          172
+        ],
+        "map": "valley",
+        "orders": [
+          7,
+          6
+        ],
+        "quality": [
+          -17.707,
+          63.138
+        ],
+        "seed": 5326337,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 226.015095462799,
+            "air_shots": 3,
+            "assist": 1,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 2,
+            "kills": 2,
+            "launched": 6,
+            "lost": 6,
+            "returned": 0,
+            "sam": 0,
+            "spent": 806,
+            "strikes": 1,
+            "support": 38.492909704026,
+            "supremacy": 0.0882000051438809,
+            "time": 161.999999999999
+          },
+          {
+            "aborted": 0,
+            "air_damage": 539.14,
+            "air_shots": 7,
+            "assist": 1,
+            "bought": 3,
+            "gun": 6,
+            "interceptions": 6,
+            "kills": 6,
+            "launched": 6,
+            "lost": 2,
+            "returned": 3,
+            "sam": 3,
+            "spent": 806,
+            "strikes": 1,
+            "support": 49.0164227856152,
+            "supremacy": 14.6910380892455,
+            "time": 349.199999999989
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 1
+      },
+      {
+        "available": [
+          141,
+          129
+        ],
+        "calls": [
+          135,
+          90
+        ],
+        "cover": [
+          5.6,
+          0
+        ],
+        "losses": [
+          329,
+          398
+        ],
+        "map": "basin",
+        "orders": [
+          12,
+          9
+        ],
+        "quality": [
+          22.119,
+          5.857
+        ],
+        "seed": 6079258,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 417.669652652741,
+            "air_shots": 6,
+            "assist": 0,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 6,
+            "kills": 4,
+            "launched": 6,
+            "lost": 3,
+            "returned": 1,
+            "sam": 0,
+            "spent": 876,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 13.0015987694263,
+            "time": 317.799999999991
+          },
+          {
+            "aborted": 0,
+            "air_damage": 328.060452318192,
+            "air_shots": 7,
+            "assist": 0,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 7,
+            "kills": 3,
+            "launched": 6,
+            "lost": 4,
+            "returned": 1,
+            "sam": 0,
+            "spent": 876,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 0.185120003670454,
+            "time": 244.599999999995
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 0
+      },
+      {
+        "available": [
+          141,
+          129
+        ],
+        "calls": [
+          99,
+          99
+        ],
+        "cover": [
+          0,
+          5.6
+        ],
+        "losses": [
+          637,
+          329
+        ],
+        "map": "basin",
+        "orders": [
+          10,
+          8
+        ],
+        "quality": [
+          -2.289,
+          31.852
+        ],
+        "seed": 6079258,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 408.572741210461,
+            "air_shots": 7,
+            "assist": 0,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 7,
+            "kills": 3,
+            "launched": 6,
+            "lost": 5,
+            "returned": 0,
+            "sam": 1,
+            "spent": 876,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 14.6555585414171,
+            "time": 311.599999999991
+          },
+          {
+            "aborted": 0,
+            "air_damage": 515.754774651527,
+            "air_shots": 7,
+            "assist": 0,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 7,
+            "kills": 5,
+            "launched": 6,
+            "lost": 3,
+            "returned": 3,
+            "sam": 2,
+            "spent": 876,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 3.69528035670519,
+            "time": 295.599999999992
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 1
+      },
+      {
+        "available": [
+          201,
+          199
+        ],
+        "calls": [
+          126,
+          108
+        ],
+        "cover": [
+          20.2,
+          13.6
+        ],
+        "losses": [
+          86,
+          334
+        ],
+        "map": "valley",
+        "orders": [
+          9,
+          9
+        ],
+        "quality": [
+          65.768,
+          6.031
+        ],
+        "seed": 5692786,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 489.252196612358,
+            "air_shots": 10,
+            "assist": 2,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 9,
+            "kills": 3,
+            "launched": 6,
+            "lost": 1,
+            "returned": 2,
+            "sam": 0,
+            "spent": 806,
+            "strikes": 2,
+            "support": 47.0620808453479,
+            "supremacy": 24.7263993979431,
+            "time": 486.199999999981
+          },
+          {
+            "aborted": 0,
+            "air_damage": 239.06114279747,
+            "air_shots": 5,
+            "assist": 0,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 3,
+            "kills": 2,
+            "launched": 6,
+            "lost": 3,
+            "returned": 1,
+            "sam": 4,
+            "spent": 806,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 1.75616013854742,
+            "time": 309.199999999991
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 0
+      },
+      {
+        "available": [
+          175,
+          159
+        ],
+        "calls": [
+          162,
+          81
+        ],
+        "cover": [
+          4.4,
+          16.8
+        ],
+        "losses": [
+          241,
+          334
+        ],
+        "map": "valley",
+        "orders": [
+          13,
+          5
+        ],
+        "quality": [
+          25.413,
+          35.229
+        ],
+        "seed": 5692786,
+        "stats": [
+          {
+            "aborted": 0,
+            "air_damage": 408.609839978218,
+            "air_shots": 8,
+            "assist": 0,
+            "bought": 3,
+            "gun": 0,
+            "interceptions": 6,
+            "kills": 3,
+            "launched": 6,
+            "lost": 2,
+            "returned": 1,
+            "sam": 0,
+            "spent": 806,
+            "strikes": 0,
+            "support": 0,
+            "supremacy": 0.933117866609246,
+            "time": 415.799999999985
+          },
+          {
+            "aborted": 0,
+            "air_damage": 373.572889490344,
+            "air_shots": 5,
+            "assist": 2,
+            "bought": 3,
+            "gun": 7,
+            "interceptions": 5,
+            "kills": 2,
+            "launched": 6,
+            "lost": 3,
+            "returned": 3,
+            "sam": 4,
+            "spent": 806,
+            "strikes": 3,
+            "support": 32.9454072478605,
+            "supremacy": 25.3635170191526,
+            "time": 269.599999999993
+          }
+        ],
+        "tick": 520,
+        "k": 0,
+        "t": 1
+      }
+    ]
+  },
+  "passed": false,
+  "hash": "bbc706389122fe4ad208f276b5a6a9e96c3f346612b985a81657f95c5fe61e58",
+  "elapsed_s": 117.225,
+  "incumbent": "30e3be5b523b7618cb77107bb8ec9bce6dbca6e6ca6d066714ee9e9b08bfecec"
+}

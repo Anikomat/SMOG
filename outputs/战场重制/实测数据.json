@@ -1,0 +1,1753 @@
+{
+  "device": "RTX 5060 Laptop",
+  "driver": "621.47",
+  "engine": "Godot 4.5.1",
+  "resolution": [
+    1440,
+    900
+  ],
+  "panelResolution": [
+    2560,
+    1600
+  ],
+  "vsync": false,
+  "dense": [
+    {
+      "bridge_us": 8632,
+      "dense": true,
+      "fine": true,
+      "interleaved": true,
+      "max_us": 8632,
+      "on_screen": 2544,
+      "resolution": "(1440, 900)",
+      "results": [
+        {
+          "complete_count": 240,
+          "draw_calls": 720,
+          "intermediate_count": 0,
+          "name": "原生",
+          "paired": false,
+          "prepare_ms": 4.34,
+          "samples": 240,
+          "wall_ms_mean": 8.9075625,
+          "wall_ms_median": 8.302,
+          "wall_ms_p95": 12.578
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 722,
+          "intermediate_count": 0,
+          "name": "FSR 1 质量",
+          "paired": false,
+          "prepare_ms": 6.153,
+          "samples": 240,
+          "wall_ms_mean": 11.8011166666667,
+          "wall_ms_median": 11.513,
+          "wall_ms_p95": 14.978
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 722,
+          "intermediate_count": 0,
+          "name": "FSR 1 性能",
+          "paired": false,
+          "prepare_ms": 6.144,
+          "samples": 240,
+          "wall_ms_mean": 11.8439291666667,
+          "wall_ms_median": 11.608,
+          "wall_ms_p95": 13.707
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 721,
+          "intermediate_count": 0,
+          "name": "SGSR 1 质量",
+          "paired": false,
+          "prepare_ms": 5.547,
+          "samples": 240,
+          "wall_ms_mean": 9.77112916666667,
+          "wall_ms_median": 10.297,
+          "wall_ms_p95": 12.103
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 721,
+          "intermediate_count": 0,
+          "name": "SGSR 1 性能",
+          "paired": false,
+          "prepare_ms": 5.388,
+          "samples": 240,
+          "wall_ms_mean": 10.0336125,
+          "wall_ms_median": 10.204,
+          "wall_ms_p95": 11.803
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 721,
+          "intermediate_count": 0,
+          "name": "NIS 质量",
+          "paired": false,
+          "prepare_ms": 5.302,
+          "samples": 240,
+          "wall_ms_mean": 10.172775,
+          "wall_ms_median": 10.056,
+          "wall_ms_p95": 11.565
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 721,
+          "intermediate_count": 0,
+          "name": "NIS 性能",
+          "paired": false,
+          "prepare_ms": 5.918,
+          "samples": 240,
+          "wall_ms_mean": 11.4515458333333,
+          "wall_ms_median": 11.005,
+          "wall_ms_p95": 14.258
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 12.034,
+          "draw_calls": 721,
+          "intermediate_count": 120,
+          "intermediate_ms": 5.326,
+          "name": "原生",
+          "paired": true,
+          "prepare_ms": 5.939,
+          "samples": 240,
+          "wall_ms_mean": 8.8737125,
+          "wall_ms_median": 10.696,
+          "wall_ms_p95": 13.774
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 8.5,
+          "draw_calls": 722,
+          "intermediate_count": 120,
+          "intermediate_ms": 3.792,
+          "name": "FSR 1 质量",
+          "paired": true,
+          "prepare_ms": 4.488,
+          "samples": 240,
+          "wall_ms_mean": 6.5636875,
+          "wall_ms_median": 8.097,
+          "wall_ms_p95": 9.796
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 12.704,
+          "draw_calls": 722,
+          "intermediate_count": 120,
+          "intermediate_ms": 5.655,
+          "name": "FSR 1 性能",
+          "paired": true,
+          "prepare_ms": 5.744,
+          "samples": 240,
+          "wall_ms_mean": 9.31345416666667,
+          "wall_ms_median": 10.823,
+          "wall_ms_p95": 14.388
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 9.392,
+          "draw_calls": 721,
+          "intermediate_count": 120,
+          "intermediate_ms": 4.16,
+          "name": "SGSR 1 质量",
+          "paired": true,
+          "prepare_ms": 4.479,
+          "samples": 240,
+          "wall_ms_mean": 6.84170416666667,
+          "wall_ms_median": 8.142,
+          "wall_ms_p95": 10.841
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 10.854,
+          "draw_calls": 721,
+          "intermediate_count": 120,
+          "intermediate_ms": 4.741,
+          "name": "SGSR 1 性能",
+          "paired": true,
+          "prepare_ms": 5.645,
+          "samples": 240,
+          "wall_ms_mean": 7.86719583333333,
+          "wall_ms_median": 10.085,
+          "wall_ms_p95": 11.587
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 8.522,
+          "draw_calls": 721,
+          "intermediate_count": 120,
+          "intermediate_ms": 3.736,
+          "name": "NIS 质量",
+          "paired": true,
+          "prepare_ms": 4.495,
+          "samples": 240,
+          "wall_ms_mean": 6.2648625,
+          "wall_ms_median": 8.139,
+          "wall_ms_p95": 9.443
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 11.507,
+          "draw_calls": 721,
+          "intermediate_count": 120,
+          "intermediate_ms": 5.114,
+          "name": "NIS 性能",
+          "paired": true,
+          "prepare_ms": 4.536,
+          "samples": 240,
+          "wall_ms_mean": 8.650125,
+          "wall_ms_median": 8.327,
+          "wall_ms_p95": 14.381
+        }
+      ],
+      "simulation_median_us": 1370,
+      "simulation_p95_us": 5894
+    },
+    {
+      "bridge_us": 9529,
+      "dense": true,
+      "fine": true,
+      "interleaved": true,
+      "max_us": 9529,
+      "on_screen": 2544,
+      "resolution": "(1440, 900)",
+      "results": [
+        {
+          "complete_count": 240,
+          "draw_calls": 720,
+          "intermediate_count": 0,
+          "name": "原生",
+          "paired": false,
+          "prepare_ms": 4.902,
+          "samples": 240,
+          "wall_ms_mean": 8.79737083333334,
+          "wall_ms_median": 8.277,
+          "wall_ms_p95": 10.978
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 722,
+          "intermediate_count": 0,
+          "name": "FSR 1 质量",
+          "paired": false,
+          "prepare_ms": 5.681,
+          "samples": 240,
+          "wall_ms_mean": 9.43894166666666,
+          "wall_ms_median": 9.673,
+          "wall_ms_p95": 10.57
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 722,
+          "intermediate_count": 0,
+          "name": "FSR 1 性能",
+          "paired": false,
+          "prepare_ms": 5.139,
+          "samples": 240,
+          "wall_ms_mean": 8.59870833333334,
+          "wall_ms_median": 8.687,
+          "wall_ms_p95": 9.977
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 721,
+          "intermediate_count": 0,
+          "name": "SGSR 1 质量",
+          "paired": false,
+          "prepare_ms": 4.772,
+          "samples": 240,
+          "wall_ms_mean": 8.244725,
+          "wall_ms_median": 8.079,
+          "wall_ms_p95": 11.303
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 721,
+          "intermediate_count": 0,
+          "name": "SGSR 1 性能",
+          "paired": false,
+          "prepare_ms": 6.176,
+          "samples": 240,
+          "wall_ms_mean": 11.088925,
+          "wall_ms_median": 10.629,
+          "wall_ms_p95": 13.733
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 721,
+          "intermediate_count": 0,
+          "name": "NIS 质量",
+          "paired": false,
+          "prepare_ms": 6.125,
+          "samples": 240,
+          "wall_ms_mean": 10.7009458333333,
+          "wall_ms_median": 10.557,
+          "wall_ms_p95": 12.987
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 721,
+          "intermediate_count": 0,
+          "name": "NIS 性能",
+          "paired": false,
+          "prepare_ms": 5.597,
+          "samples": 240,
+          "wall_ms_mean": 9.40402083333334,
+          "wall_ms_median": 9.44,
+          "wall_ms_p95": 11.646
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 8.255,
+          "draw_calls": 721,
+          "intermediate_count": 120,
+          "intermediate_ms": 3.155,
+          "name": "原生",
+          "paired": true,
+          "prepare_ms": 4.415,
+          "samples": 240,
+          "wall_ms_mean": 5.72212083333333,
+          "wall_ms_median": 7.079,
+          "wall_ms_p95": 9.676
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 9.078,
+          "draw_calls": 722,
+          "intermediate_count": 120,
+          "intermediate_ms": 3.491,
+          "name": "FSR 1 质量",
+          "paired": true,
+          "prepare_ms": 5.037,
+          "samples": 240,
+          "wall_ms_mean": 6.76119166666667,
+          "wall_ms_median": 8.108,
+          "wall_ms_p95": 12.182
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 9.377,
+          "draw_calls": 722,
+          "intermediate_count": 120,
+          "intermediate_ms": 3.592,
+          "name": "FSR 1 性能",
+          "paired": true,
+          "prepare_ms": 4.422,
+          "samples": 240,
+          "wall_ms_mean": 6.7352375,
+          "wall_ms_median": 7.111,
+          "wall_ms_p95": 12.562
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 9.102,
+          "draw_calls": 721,
+          "intermediate_count": 120,
+          "intermediate_ms": 3.473,
+          "name": "SGSR 1 质量",
+          "paired": true,
+          "prepare_ms": 4.453,
+          "samples": 240,
+          "wall_ms_mean": 6.16055833333333,
+          "wall_ms_median": 7.187,
+          "wall_ms_p95": 10.164
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 11.647,
+          "draw_calls": 721,
+          "intermediate_count": 120,
+          "intermediate_ms": 4.37,
+          "name": "SGSR 1 性能",
+          "paired": true,
+          "prepare_ms": 5.446,
+          "samples": 240,
+          "wall_ms_mean": 7.78004583333333,
+          "wall_ms_median": 8.778,
+          "wall_ms_p95": 12.527
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 9.23,
+          "draw_calls": 721,
+          "intermediate_count": 120,
+          "intermediate_ms": 3.482,
+          "name": "NIS 质量",
+          "paired": true,
+          "prepare_ms": 5.16,
+          "samples": 240,
+          "wall_ms_mean": 6.53427083333334,
+          "wall_ms_median": 8.304,
+          "wall_ms_p95": 10.939
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 9.1,
+          "draw_calls": 721,
+          "intermediate_count": 120,
+          "intermediate_ms": 3.497,
+          "name": "NIS 性能",
+          "paired": true,
+          "prepare_ms": 5.169,
+          "samples": 240,
+          "wall_ms_mean": 6.46752083333334,
+          "wall_ms_median": 8.264,
+          "wall_ms_p95": 10.428
+        }
+      ],
+      "simulation_median_us": 1692,
+      "simulation_p95_us": 7670
+    },
+    {
+      "bridge_us": 7190,
+      "dense": true,
+      "fine": true,
+      "interleaved": true,
+      "max_us": 7190,
+      "on_screen": 2544,
+      "resolution": "(1440, 900)",
+      "results": [
+        {
+          "complete_count": 240,
+          "draw_calls": 720,
+          "intermediate_count": 0,
+          "name": "原生",
+          "paired": false,
+          "prepare_ms": 5.401,
+          "samples": 240,
+          "wall_ms_mean": 9.75920416666667,
+          "wall_ms_median": 9.193,
+          "wall_ms_p95": 11.727
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 722,
+          "intermediate_count": 0,
+          "name": "FSR 1 质量",
+          "paired": false,
+          "prepare_ms": 5.994,
+          "samples": 240,
+          "wall_ms_mean": 11.1893,
+          "wall_ms_median": 10.308,
+          "wall_ms_p95": 12.558
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 722,
+          "intermediate_count": 0,
+          "name": "FSR 1 性能",
+          "paired": false,
+          "prepare_ms": 6.037,
+          "samples": 240,
+          "wall_ms_mean": 11.0576041666667,
+          "wall_ms_median": 10.296,
+          "wall_ms_p95": 14.071
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 721,
+          "intermediate_count": 0,
+          "name": "SGSR 1 质量",
+          "paired": false,
+          "prepare_ms": 5.659,
+          "samples": 240,
+          "wall_ms_mean": 10.9125,
+          "wall_ms_median": 9.72,
+          "wall_ms_p95": 14.518
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 721,
+          "intermediate_count": 0,
+          "name": "SGSR 1 性能",
+          "paired": false,
+          "prepare_ms": 4.859,
+          "samples": 240,
+          "wall_ms_mean": 9.43324583333333,
+          "wall_ms_median": 8.103,
+          "wall_ms_p95": 13.4
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 721,
+          "intermediate_count": 0,
+          "name": "NIS 质量",
+          "paired": false,
+          "prepare_ms": 4.778,
+          "samples": 240,
+          "wall_ms_mean": 8.42001666666667,
+          "wall_ms_median": 7.918,
+          "wall_ms_p95": 9.218
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 721,
+          "intermediate_count": 0,
+          "name": "NIS 性能",
+          "paired": false,
+          "prepare_ms": 5.303,
+          "samples": 240,
+          "wall_ms_mean": 9.45685833333334,
+          "wall_ms_median": 8.844,
+          "wall_ms_p95": 10.214
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 10.506,
+          "draw_calls": 721,
+          "intermediate_count": 120,
+          "intermediate_ms": 3.98,
+          "name": "原生",
+          "paired": true,
+          "prepare_ms": 4.455,
+          "samples": 240,
+          "wall_ms_mean": 8.3854,
+          "wall_ms_median": 7.304,
+          "wall_ms_p95": 14.606
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 10.161,
+          "draw_calls": 722,
+          "intermediate_count": 120,
+          "intermediate_ms": 3.832,
+          "name": "FSR 1 质量",
+          "paired": true,
+          "prepare_ms": 4.536,
+          "samples": 240,
+          "wall_ms_mean": 7.90285,
+          "wall_ms_median": 7.399,
+          "wall_ms_p95": 14.224
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 12.031,
+          "draw_calls": 722,
+          "intermediate_count": 120,
+          "intermediate_ms": 4.683,
+          "name": "FSR 1 性能",
+          "paired": true,
+          "prepare_ms": 4.452,
+          "samples": 240,
+          "wall_ms_mean": 8.03598333333334,
+          "wall_ms_median": 7.25,
+          "wall_ms_p95": 14.671
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 8.419,
+          "draw_calls": 721,
+          "intermediate_count": 120,
+          "intermediate_ms": 3.164,
+          "name": "SGSR 1 质量",
+          "paired": true,
+          "prepare_ms": 4.529,
+          "samples": 240,
+          "wall_ms_mean": 6.9161375,
+          "wall_ms_median": 7.33,
+          "wall_ms_p95": 11.829
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 8.269,
+          "draw_calls": 721,
+          "intermediate_count": 120,
+          "intermediate_ms": 3.083,
+          "name": "SGSR 1 性能",
+          "paired": true,
+          "prepare_ms": 4.487,
+          "samples": 240,
+          "wall_ms_mean": 6.2712625,
+          "wall_ms_median": 7.27,
+          "wall_ms_p95": 9.142
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 8.953,
+          "draw_calls": 721,
+          "intermediate_count": 120,
+          "intermediate_ms": 3.392,
+          "name": "NIS 质量",
+          "paired": true,
+          "prepare_ms": 4.481,
+          "samples": 240,
+          "wall_ms_mean": 6.8971625,
+          "wall_ms_median": 7.373,
+          "wall_ms_p95": 11.069
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 9.408,
+          "draw_calls": 721,
+          "intermediate_count": 120,
+          "intermediate_ms": 3.536,
+          "name": "NIS 性能",
+          "paired": true,
+          "prepare_ms": 5.583,
+          "samples": 240,
+          "wall_ms_mean": 7.45136666666667,
+          "wall_ms_median": 9.068,
+          "wall_ms_p95": 10.368
+        }
+      ],
+      "simulation_median_us": 1240,
+      "simulation_p95_us": 5350
+    }
+  ],
+  "panel": [
+    {
+      "bridge_us": 6399,
+      "dense": true,
+      "fine": true,
+      "interleaved": true,
+      "max_us": 6399,
+      "on_screen": 2544,
+      "resolution": "(2560, 1600)",
+      "results": [
+        {
+          "complete_count": 240,
+          "draw_calls": 720,
+          "intermediate_count": 0,
+          "name": "原生",
+          "paired": false,
+          "prepare_ms": 6.13,
+          "samples": 240,
+          "wall_ms_mean": 10.7535375,
+          "wall_ms_median": 11.538,
+          "wall_ms_p95": 13.814
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 722,
+          "intermediate_count": 0,
+          "name": "FSR 1 质量",
+          "paired": false,
+          "prepare_ms": 5.955,
+          "samples": 240,
+          "wall_ms_mean": 10.4749583333333,
+          "wall_ms_median": 11.108,
+          "wall_ms_p95": 13.318
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 722,
+          "intermediate_count": 0,
+          "name": "FSR 1 性能",
+          "paired": false,
+          "prepare_ms": 5.588,
+          "samples": 240,
+          "wall_ms_mean": 10.7129625,
+          "wall_ms_median": 10.534,
+          "wall_ms_p95": 12.495
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 721,
+          "intermediate_count": 0,
+          "name": "SGSR 1 质量",
+          "paired": false,
+          "prepare_ms": 5.095,
+          "samples": 240,
+          "wall_ms_mean": 9.33879583333334,
+          "wall_ms_median": 9.579,
+          "wall_ms_p95": 11.273
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 721,
+          "intermediate_count": 0,
+          "name": "SGSR 1 性能",
+          "paired": false,
+          "prepare_ms": 6.292,
+          "samples": 240,
+          "wall_ms_mean": 12.0208666666667,
+          "wall_ms_median": 11.85,
+          "wall_ms_p95": 14.207
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 721,
+          "intermediate_count": 0,
+          "name": "NIS 质量",
+          "paired": false,
+          "prepare_ms": 5.19,
+          "samples": 240,
+          "wall_ms_mean": 9.89288749999999,
+          "wall_ms_median": 9.889,
+          "wall_ms_p95": 11.905
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 721,
+          "intermediate_count": 0,
+          "name": "NIS 性能",
+          "paired": false,
+          "prepare_ms": 6.26,
+          "samples": 240,
+          "wall_ms_mean": 11.4291416666667,
+          "wall_ms_median": 11.809,
+          "wall_ms_p95": 13.637
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 11.774,
+          "draw_calls": 721,
+          "intermediate_count": 120,
+          "intermediate_ms": 5.173,
+          "name": "原生",
+          "paired": true,
+          "prepare_ms": 5.335,
+          "samples": 240,
+          "wall_ms_mean": 8.39946666666667,
+          "wall_ms_median": 9.6,
+          "wall_ms_p95": 13.982
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 8.709,
+          "draw_calls": 722,
+          "intermediate_count": 120,
+          "intermediate_ms": 3.929,
+          "name": "FSR 1 质量",
+          "paired": true,
+          "prepare_ms": 4.396,
+          "samples": 240,
+          "wall_ms_mean": 6.82960416666667,
+          "wall_ms_median": 8.064,
+          "wall_ms_p95": 11.266
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 10.326,
+          "draw_calls": 722,
+          "intermediate_count": 120,
+          "intermediate_ms": 4.648,
+          "name": "FSR 1 性能",
+          "paired": true,
+          "prepare_ms": 4.487,
+          "samples": 240,
+          "wall_ms_mean": 8.01052083333334,
+          "wall_ms_median": 8.427,
+          "wall_ms_p95": 13.622
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 10.364,
+          "draw_calls": 721,
+          "intermediate_count": 120,
+          "intermediate_ms": 4.698,
+          "name": "SGSR 1 质量",
+          "paired": true,
+          "prepare_ms": 4.405,
+          "samples": 240,
+          "wall_ms_mean": 7.28792916666667,
+          "wall_ms_median": 8.043,
+          "wall_ms_p95": 12.385
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 9.236,
+          "draw_calls": 721,
+          "intermediate_count": 120,
+          "intermediate_ms": 4.121,
+          "name": "SGSR 1 性能",
+          "paired": true,
+          "prepare_ms": 4.421,
+          "samples": 240,
+          "wall_ms_mean": 6.78737083333333,
+          "wall_ms_median": 8.041,
+          "wall_ms_p95": 10.46
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 12.18,
+          "draw_calls": 721,
+          "intermediate_count": 120,
+          "intermediate_ms": 5.328,
+          "name": "NIS 质量",
+          "paired": true,
+          "prepare_ms": 4.403,
+          "samples": 240,
+          "wall_ms_mean": 8.023525,
+          "wall_ms_median": 8.068,
+          "wall_ms_p95": 12.768
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 10.886,
+          "draw_calls": 721,
+          "intermediate_count": 120,
+          "intermediate_ms": 4.773,
+          "name": "NIS 性能",
+          "paired": true,
+          "prepare_ms": 4.397,
+          "samples": 240,
+          "wall_ms_mean": 7.73847083333333,
+          "wall_ms_median": 7.959,
+          "wall_ms_p95": 13.299
+        }
+      ],
+      "simulation_median_us": 1113,
+      "simulation_p95_us": 4802
+    },
+    {
+      "bridge_us": 6447,
+      "dense": true,
+      "fine": true,
+      "interleaved": true,
+      "max_us": 6447,
+      "on_screen": 2544,
+      "resolution": "(2560, 1600)",
+      "results": [
+        {
+          "complete_count": 240,
+          "draw_calls": 720,
+          "intermediate_count": 0,
+          "name": "原生",
+          "paired": false,
+          "prepare_ms": 5.948,
+          "samples": 240,
+          "wall_ms_mean": 9.63892083333333,
+          "wall_ms_median": 9.749,
+          "wall_ms_p95": 11.838
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 722,
+          "intermediate_count": 0,
+          "name": "FSR 1 质量",
+          "paired": false,
+          "prepare_ms": 4.263,
+          "samples": 240,
+          "wall_ms_mean": 8.00661666666667,
+          "wall_ms_median": 7.059,
+          "wall_ms_p95": 11.492
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 722,
+          "intermediate_count": 0,
+          "name": "FSR 1 性能",
+          "paired": false,
+          "prepare_ms": 6.431,
+          "samples": 240,
+          "wall_ms_mean": 10.3643958333333,
+          "wall_ms_median": 10.662,
+          "wall_ms_p95": 12.105
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 721,
+          "intermediate_count": 0,
+          "name": "SGSR 1 质量",
+          "paired": false,
+          "prepare_ms": 4.253,
+          "samples": 240,
+          "wall_ms_mean": 7.80274166666667,
+          "wall_ms_median": 7.076,
+          "wall_ms_p95": 11.138
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 721,
+          "intermediate_count": 0,
+          "name": "SGSR 1 性能",
+          "paired": false,
+          "prepare_ms": 5.619,
+          "samples": 240,
+          "wall_ms_mean": 9.61215,
+          "wall_ms_median": 9.391,
+          "wall_ms_p95": 11.799
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 721,
+          "intermediate_count": 0,
+          "name": "NIS 质量",
+          "paired": false,
+          "prepare_ms": 4.273,
+          "samples": 240,
+          "wall_ms_mean": 7.870575,
+          "wall_ms_median": 7.057,
+          "wall_ms_p95": 10.888
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 721,
+          "intermediate_count": 0,
+          "name": "NIS 性能",
+          "paired": false,
+          "prepare_ms": 5.863,
+          "samples": 240,
+          "wall_ms_mean": 9.66590000000001,
+          "wall_ms_median": 9.624,
+          "wall_ms_p95": 11.284
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 9.983,
+          "draw_calls": 721,
+          "intermediate_count": 120,
+          "intermediate_ms": 3.697,
+          "name": "原生",
+          "paired": true,
+          "prepare_ms": 4.46,
+          "samples": 240,
+          "wall_ms_mean": 6.72054166666667,
+          "wall_ms_median": 7.213,
+          "wall_ms_p95": 11.563
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 10.174,
+          "draw_calls": 722,
+          "intermediate_count": 120,
+          "intermediate_ms": 3.767,
+          "name": "FSR 1 质量",
+          "paired": true,
+          "prepare_ms": 4.449,
+          "samples": 240,
+          "wall_ms_mean": 6.9972375,
+          "wall_ms_median": 7.074,
+          "wall_ms_p95": 13.136
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 9.268,
+          "draw_calls": 722,
+          "intermediate_count": 120,
+          "intermediate_ms": 3.458,
+          "name": "FSR 1 性能",
+          "paired": true,
+          "prepare_ms": 4.406,
+          "samples": 240,
+          "wall_ms_mean": 6.99805416666667,
+          "wall_ms_median": 7.016,
+          "wall_ms_p95": 13.865
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 10.005,
+          "draw_calls": 721,
+          "intermediate_count": 120,
+          "intermediate_ms": 3.693,
+          "name": "SGSR 1 质量",
+          "paired": true,
+          "prepare_ms": 4.506,
+          "samples": 240,
+          "wall_ms_mean": 6.77687916666667,
+          "wall_ms_median": 7.14,
+          "wall_ms_p95": 10.829
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 8.333,
+          "draw_calls": 721,
+          "intermediate_count": 120,
+          "intermediate_ms": 3.052,
+          "name": "SGSR 1 性能",
+          "paired": true,
+          "prepare_ms": 4.429,
+          "samples": 240,
+          "wall_ms_mean": 6.22534583333333,
+          "wall_ms_median": 7.121,
+          "wall_ms_p95": 12.541
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 10.027,
+          "draw_calls": 721,
+          "intermediate_count": 120,
+          "intermediate_ms": 3.721,
+          "name": "NIS 质量",
+          "paired": true,
+          "prepare_ms": 5.112,
+          "samples": 240,
+          "wall_ms_mean": 6.93493333333334,
+          "wall_ms_median": 8.229,
+          "wall_ms_p95": 11.583
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 7.356,
+          "draw_calls": 721,
+          "intermediate_count": 120,
+          "intermediate_ms": 2.762,
+          "name": "NIS 性能",
+          "paired": true,
+          "prepare_ms": 4.4,
+          "samples": 240,
+          "wall_ms_mean": 5.558125,
+          "wall_ms_median": 7.029,
+          "wall_ms_p95": 10.064
+        }
+      ],
+      "simulation_median_us": 1144,
+      "simulation_p95_us": 4970
+    },
+    {
+      "bridge_us": 6474,
+      "dense": true,
+      "fine": true,
+      "interleaved": true,
+      "max_us": 6474,
+      "on_screen": 2544,
+      "resolution": "(2560, 1600)",
+      "results": [
+        {
+          "complete_count": 240,
+          "draw_calls": 720,
+          "intermediate_count": 0,
+          "name": "原生",
+          "paired": false,
+          "prepare_ms": 5.153,
+          "samples": 240,
+          "wall_ms_mean": 9.1070875,
+          "wall_ms_median": 8.618,
+          "wall_ms_p95": 10.322
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 722,
+          "intermediate_count": 0,
+          "name": "FSR 1 质量",
+          "paired": false,
+          "prepare_ms": 5.087,
+          "samples": 240,
+          "wall_ms_mean": 10.2734416666667,
+          "wall_ms_median": 8.729,
+          "wall_ms_p95": 12.718
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 722,
+          "intermediate_count": 0,
+          "name": "FSR 1 性能",
+          "paired": false,
+          "prepare_ms": 4.971,
+          "samples": 240,
+          "wall_ms_mean": 8.9541125,
+          "wall_ms_median": 8.458,
+          "wall_ms_p95": 11.233
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 721,
+          "intermediate_count": 0,
+          "name": "SGSR 1 质量",
+          "paired": false,
+          "prepare_ms": 4.771,
+          "samples": 240,
+          "wall_ms_mean": 9.07571666666667,
+          "wall_ms_median": 8.098,
+          "wall_ms_p95": 11.288
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 721,
+          "intermediate_count": 0,
+          "name": "SGSR 1 性能",
+          "paired": false,
+          "prepare_ms": 5.85,
+          "samples": 240,
+          "wall_ms_mean": 9.7786,
+          "wall_ms_median": 9.734,
+          "wall_ms_p95": 11.314
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 721,
+          "intermediate_count": 0,
+          "name": "NIS 质量",
+          "paired": false,
+          "prepare_ms": 4.931,
+          "samples": 240,
+          "wall_ms_mean": 9.41155833333334,
+          "wall_ms_median": 8.596,
+          "wall_ms_p95": 11.085
+        },
+        {
+          "complete_count": 240,
+          "draw_calls": 721,
+          "intermediate_count": 0,
+          "name": "NIS 性能",
+          "paired": false,
+          "prepare_ms": 5.132,
+          "samples": 240,
+          "wall_ms_mean": 9.14446666666667,
+          "wall_ms_median": 8.594,
+          "wall_ms_p95": 10.912
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 9.818,
+          "draw_calls": 721,
+          "intermediate_count": 120,
+          "intermediate_ms": 3.865,
+          "name": "原生",
+          "paired": true,
+          "prepare_ms": 4.48,
+          "samples": 240,
+          "wall_ms_mean": 7.77865,
+          "wall_ms_median": 7.291,
+          "wall_ms_p95": 13.124
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 8.856,
+          "draw_calls": 722,
+          "intermediate_count": 120,
+          "intermediate_ms": 3.38,
+          "name": "FSR 1 质量",
+          "paired": true,
+          "prepare_ms": 4.445,
+          "samples": 240,
+          "wall_ms_mean": 7.20354583333333,
+          "wall_ms_median": 7.303,
+          "wall_ms_p95": 11.265
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 9.072,
+          "draw_calls": 722,
+          "intermediate_count": 120,
+          "intermediate_ms": 3.484,
+          "name": "FSR 1 性能",
+          "paired": true,
+          "prepare_ms": 4.45,
+          "samples": 240,
+          "wall_ms_mean": 6.94942916666666,
+          "wall_ms_median": 7.22,
+          "wall_ms_p95": 10.981
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 10.009,
+          "draw_calls": 721,
+          "intermediate_count": 120,
+          "intermediate_ms": 3.787,
+          "name": "SGSR 1 质量",
+          "paired": true,
+          "prepare_ms": 4.364,
+          "samples": 240,
+          "wall_ms_mean": 7.144725,
+          "wall_ms_median": 7.21,
+          "wall_ms_p95": 10.923
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 10.045,
+          "draw_calls": 721,
+          "intermediate_count": 120,
+          "intermediate_ms": 3.834,
+          "name": "SGSR 1 性能",
+          "paired": true,
+          "prepare_ms": 4.438,
+          "samples": 240,
+          "wall_ms_mean": 7.4405875,
+          "wall_ms_median": 7.393,
+          "wall_ms_p95": 11.281
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 7.549,
+          "draw_calls": 721,
+          "intermediate_count": 120,
+          "intermediate_ms": 2.892,
+          "name": "NIS 质量",
+          "paired": true,
+          "prepare_ms": 4.408,
+          "samples": 240,
+          "wall_ms_mean": 6.381175,
+          "wall_ms_median": 7.209,
+          "wall_ms_p95": 10.253
+        },
+        {
+          "complete_count": 120,
+          "complete_ms": 8.942,
+          "draw_calls": 721,
+          "intermediate_count": 120,
+          "intermediate_ms": 3.398,
+          "name": "NIS 性能",
+          "paired": true,
+          "prepare_ms": 4.405,
+          "samples": 240,
+          "wall_ms_mean": 6.71184166666667,
+          "wall_ms_median": 7.23,
+          "wall_ms_p95": 10.612
+        }
+      ],
+      "simulation_median_us": 1138,
+      "simulation_p95_us": 4753
+    }
+  ],
+  "live": [
+    {
+      "driver": "opengl3",
+      "trials": [
+        {
+          "checksum": 2681787059,
+          "generated": 0,
+          "mean_ms": 8.97702981651376,
+          "p95_ms": 13.117,
+          "paired": false,
+          "sim_median_ms": 53.46,
+          "tick": 110,
+          "total": 1308,
+          "visible_median": 586
+        },
+        {
+          "checksum": 2681787059,
+          "generated": 706,
+          "mean_ms": 7.76264388961892,
+          "p95_ms": 11.587,
+          "paired": true,
+          "sim_median_ms": 49.24,
+          "tick": 110,
+          "total": 1522,
+          "visible_median": 598
+        },
+        {
+          "checksum": 2681787059,
+          "generated": 716,
+          "mean_ms": 7.6230952072539,
+          "p95_ms": 11.205,
+          "paired": true,
+          "sim_median_ms": 45.655,
+          "tick": 110,
+          "total": 1544,
+          "visible_median": 597
+        },
+        {
+          "checksum": 2681787059,
+          "generated": 0,
+          "mean_ms": 9.19415637216575,
+          "p95_ms": 13.427,
+          "paired": false,
+          "sim_median_ms": 49.449,
+          "tick": 110,
+          "total": 1279,
+          "visible_median": 586
+        }
+      ],
+      "pairs": [
+        {
+          "paired": false,
+          "mean_ms": 9.085593094339755,
+          "mean_p95_ms": 13.272,
+          "total": 2587,
+          "generated": 0
+        },
+        {
+          "paired": true,
+          "mean_ms": 7.69286954843641,
+          "mean_p95_ms": 11.396,
+          "total": 3066,
+          "generated": 1422
+        }
+      ]
+    },
+    {
+      "driver": "vulkan",
+      "trials": [
+        {
+          "checksum": 2681787059,
+          "generated": 0,
+          "mean_ms": 8.13129212707183,
+          "p95_ms": 12.34,
+          "paired": false,
+          "sim_median_ms": 52.131,
+          "tick": 110,
+          "total": 1448,
+          "visible_median": 602
+        },
+        {
+          "checksum": 2681787059,
+          "generated": 813,
+          "mean_ms": 6.79795949074074,
+          "p95_ms": 10.374,
+          "paired": true,
+          "sim_median_ms": 51.026,
+          "tick": 110,
+          "total": 1728,
+          "visible_median": 594
+        },
+        {
+          "checksum": 2681787059,
+          "generated": 699,
+          "mean_ms": 7.58142746615087,
+          "p95_ms": 11.783,
+          "paired": true,
+          "sim_median_ms": 52.075,
+          "tick": 110,
+          "total": 1551,
+          "visible_median": 585
+        },
+        {
+          "checksum": 2681787059,
+          "generated": 0,
+          "mean_ms": 7.57247750642674,
+          "p95_ms": 11.318,
+          "paired": false,
+          "sim_median_ms": 49.945,
+          "tick": 110,
+          "total": 1556,
+          "visible_median": 580
+        }
+      ],
+      "pairs": [
+        {
+          "paired": false,
+          "mean_ms": 7.851884816749285,
+          "mean_p95_ms": 11.829,
+          "total": 3004,
+          "generated": 0
+        },
+        {
+          "paired": true,
+          "mean_ms": 7.189693478445805,
+          "mean_p95_ms": 11.0785,
+          "total": 3279,
+          "generated": 1512
+        }
+      ]
+    },
+    {
+      "driver": "d3d12",
+      "trials": [
+        {
+          "checksum": 2681787059,
+          "generated": 0,
+          "mean_ms": 8.75999033457247,
+          "p95_ms": 12.965,
+          "paired": false,
+          "sim_median_ms": 51.939,
+          "tick": 110,
+          "total": 1345,
+          "visible_median": 601
+        },
+        {
+          "checksum": 2681787059,
+          "generated": 804,
+          "mean_ms": 6.79655132641291,
+          "p95_ms": 10.447,
+          "paired": true,
+          "sim_median_ms": 43.76,
+          "tick": 110,
+          "total": 1734,
+          "visible_median": 598
+        },
+        {
+          "checksum": 2681787059,
+          "generated": 784,
+          "mean_ms": 6.98781602373887,
+          "p95_ms": 10.352,
+          "paired": true,
+          "sim_median_ms": 45.113,
+          "tick": 110,
+          "total": 1685,
+          "visible_median": 596
+        },
+        {
+          "checksum": 2681787059,
+          "generated": 0,
+          "mean_ms": 8.39398435277382,
+          "p95_ms": 11.991,
+          "paired": false,
+          "sim_median_ms": 46.998,
+          "tick": 110,
+          "total": 1406,
+          "visible_median": 586
+        }
+      ],
+      "pairs": [
+        {
+          "paired": false,
+          "mean_ms": 8.576987343673146,
+          "mean_p95_ms": 12.478,
+          "total": 2751,
+          "generated": 0
+        },
+        {
+          "paired": true,
+          "mean_ms": 6.89218367507589,
+          "mean_p95_ms": 10.3995,
+          "total": 3419,
+          "generated": 1588
+        }
+      ]
+    }
+  ],
+  "quality": [
+    {
+      "mode": 0,
+      "name": "原生",
+      "driver": "d3d12",
+      "trials": [
+        {
+          "checksum": 2681787059,
+          "generated": 0,
+          "mean_ms": 7.78462021136063,
+          "mode": 0,
+          "name": "原生",
+          "p95_ms": 11.094,
+          "paired": false,
+          "sim_median_ms": 46.519,
+          "tick": 110,
+          "total": 1514,
+          "visible_median": 600
+        },
+        {
+          "checksum": 2681787059,
+          "generated": 735,
+          "mean_ms": 7.38478620689656,
+          "mode": 0,
+          "name": "原生",
+          "p95_ms": 11.336,
+          "paired": true,
+          "sim_median_ms": 48.566,
+          "tick": 110,
+          "total": 1595,
+          "visible_median": 598
+        },
+        {
+          "checksum": 2681787059,
+          "generated": 727,
+          "mean_ms": 7.47396317460318,
+          "mode": 0,
+          "name": "原生",
+          "p95_ms": 11.954,
+          "paired": true,
+          "sim_median_ms": 49.804,
+          "tick": 110,
+          "total": 1575,
+          "visible_median": 596
+        },
+        {
+          "checksum": 2681787059,
+          "generated": 0,
+          "mean_ms": 7.74137327188939,
+          "mode": 0,
+          "name": "原生",
+          "p95_ms": 10.951,
+          "paired": false,
+          "sim_median_ms": 44.81,
+          "tick": 110,
+          "total": 1519,
+          "visible_median": 596
+        }
+      ],
+      "pairs": [
+        {
+          "paired": false,
+          "mean_ms": 7.76299674162501,
+          "mean_p95_ms": 11.0225,
+          "total": 3033,
+          "generated": 0
+        },
+        {
+          "paired": true,
+          "mean_ms": 7.429374690749871,
+          "mean_p95_ms": 11.645,
+          "total": 3170,
+          "generated": 1462
+        }
+      ]
+    },
+    {
+      "mode": 1,
+      "name": "FSR 1 质量",
+      "driver": "d3d12",
+      "trials": [
+        {
+          "checksum": 2681787059,
+          "generated": 0,
+          "mean_ms": 7.88691403626594,
+          "mode": 1,
+          "name": "FSR 1 质量",
+          "p95_ms": 11.879,
+          "paired": false,
+          "sim_median_ms": 46.956,
+          "tick": 110,
+          "total": 1489,
+          "visible_median": 596
+        },
+        {
+          "checksum": 2681787059,
+          "generated": 722,
+          "mean_ms": 7.46223276407337,
+          "mode": 1,
+          "name": "FSR 1 质量",
+          "p95_ms": 11.609,
+          "paired": true,
+          "sim_median_ms": 45.886,
+          "tick": 110,
+          "total": 1581,
+          "visible_median": 594
+        },
+        {
+          "checksum": 2681787059,
+          "generated": 765,
+          "mean_ms": 7.14617507598783,
+          "mode": 1,
+          "name": "FSR 1 质量",
+          "p95_ms": 10.962,
+          "paired": true,
+          "sim_median_ms": 44.097,
+          "tick": 110,
+          "total": 1645,
+          "visible_median": 598
+        },
+        {
+          "checksum": 2681787059,
+          "generated": 0,
+          "mean_ms": 8.21252167832169,
+          "mode": 1,
+          "name": "FSR 1 质量",
+          "p95_ms": 11.996,
+          "paired": false,
+          "sim_median_ms": 48.69,
+          "tick": 110,
+          "total": 1430,
+          "visible_median": 597
+        }
+      ],
+      "pairs": [
+        {
+          "paired": false,
+          "mean_ms": 8.049717857293814,
+          "mean_p95_ms": 11.9375,
+          "total": 2919,
+          "generated": 0
+        },
+        {
+          "paired": true,
+          "mean_ms": 7.3042039200306,
+          "mean_p95_ms": 11.285499999999999,
+          "total": 3226,
+          "generated": 1487
+        }
+      ]
+    },
+    {
+      "mode": 3,
+      "name": "SGSR 1 质量",
+      "driver": "d3d12",
+      "trials": [
+        {
+          "checksum": 2681787059,
+          "generated": 0,
+          "mean_ms": 8.10965586206897,
+          "mode": 3,
+          "name": "SGSR 1 质量",
+          "p95_ms": 12.758,
+          "paired": false,
+          "sim_median_ms": 51.094,
+          "tick": 110,
+          "total": 1450,
+          "visible_median": 596
+        },
+        {
+          "checksum": 2681787059,
+          "generated": 691,
+          "mean_ms": 7.73808755760369,
+          "mode": 3,
+          "name": "SGSR 1 质量",
+          "p95_ms": 12.866,
+          "paired": true,
+          "sim_median_ms": 51.311,
+          "tick": 110,
+          "total": 1519,
+          "visible_median": 596
+        },
+        {
+          "checksum": 2681787059,
+          "generated": 727,
+          "mean_ms": 7.38180339195981,
+          "mode": 3,
+          "name": "SGSR 1 质量",
+          "p95_ms": 11.863,
+          "paired": true,
+          "sim_median_ms": 49.22,
+          "tick": 110,
+          "total": 1592,
+          "visible_median": 586
+        },
+        {
+          "checksum": 2681787059,
+          "generated": 0,
+          "mean_ms": 7.48710215736042,
+          "mode": 3,
+          "name": "SGSR 1 质量",
+          "p95_ms": 10.376,
+          "paired": false,
+          "sim_median_ms": 46.433,
+          "tick": 110,
+          "total": 1576,
+          "visible_median": 598
+        }
+      ],
+      "pairs": [
+        {
+          "paired": false,
+          "mean_ms": 7.7983790097146946,
+          "mean_p95_ms": 11.567,
+          "total": 3026,
+          "generated": 0
+        },
+        {
+          "paired": true,
+          "mean_ms": 7.55994547478175,
+          "mean_p95_ms": 12.3645,
+          "total": 3111,
+          "generated": 1418
+        }
+      ]
+    },
+    {
+      "mode": 5,
+      "name": "NIS 质量",
+      "driver": "d3d12",
+      "trials": [
+        {
+          "checksum": 2681787059,
+          "generated": 0,
+          "mean_ms": 7.72479539473683,
+          "mode": 5,
+          "name": "NIS 质量",
+          "p95_ms": 12.128,
+          "paired": false,
+          "sim_median_ms": 44.877,
+          "tick": 110,
+          "total": 1520,
+          "visible_median": 586
+        },
+        {
+          "checksum": 2681787059,
+          "generated": 745,
+          "mean_ms": 7.26108415841585,
+          "mode": 5,
+          "name": "NIS 质量",
+          "p95_ms": 11.051,
+          "paired": true,
+          "sim_median_ms": 45.341,
+          "tick": 110,
+          "total": 1616,
+          "visible_median": 594
+        },
+        {
+          "checksum": 2681787059,
+          "generated": 716,
+          "mean_ms": 7.43909454314721,
+          "mode": 5,
+          "name": "NIS 质量",
+          "p95_ms": 11.968,
+          "paired": true,
+          "sim_median_ms": 49.178,
+          "tick": 110,
+          "total": 1576,
+          "visible_median": 583
+        },
+        {
+          "checksum": 2681787059,
+          "generated": 0,
+          "mean_ms": 8.32869780608634,
+          "mode": 5,
+          "name": "NIS 质量",
+          "p95_ms": 12.501,
+          "paired": false,
+          "sim_median_ms": 50.253,
+          "tick": 110,
+          "total": 1413,
+          "visible_median": 598
+        }
+      ],
+      "pairs": [
+        {
+          "paired": false,
+          "mean_ms": 8.026746600411585,
+          "mean_p95_ms": 12.314499999999999,
+          "total": 2933,
+          "generated": 0
+        },
+        {
+          "paired": true,
+          "mean_ms": 7.35008935078153,
+          "mean_p95_ms": 11.5095,
+          "total": 3192,
+          "generated": 1461
+        }
+      ]
+    }
+  ],
+  "panelOrder": [
+    [
+      0,
+      false
+    ],
+    [
+      0,
+      true
+    ],
+    [
+      1,
+      false
+    ],
+    [
+      1,
+      true
+    ],
+    [
+      3,
+      false
+    ],
+    [
+      3,
+      true
+    ],
+    [
+      5,
+      false
+    ],
+    [
+      5,
+      true
+    ],
+    [
+      5,
+      true
+    ],
+    [
+      5,
+      false
+    ],
+    [
+      3,
+      true
+    ],
+    [
+      3,
+      false
+    ],
+    [
+      1,
+      true
+    ],
+    [
+      1,
+      false
+    ],
+    [
+      0,
+      true
+    ],
+    [
+      0,
+      false
+    ]
+  ]
+}

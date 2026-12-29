@@ -1,0 +1,39 @@
+{
+  "model": "Air 01",
+  "hash": "30e3be5b523b7618cb77107bb8ec9bce6dbca6e6ca6d066714ee9e9b08bfecec",
+  "land": "3092775845148bb3bb358b80fd6d862b933f03d1561d2758e96a1f8b114b645d",
+  "episodes": 48,
+  "margin": 10.0828,
+  "pairedWins": 14,
+  "reproducible": true,
+  "flight": {
+    "launched": 6.0625,
+    "interceptions": 5.5,
+    "strikes": 0.8333,
+    "assist": 0.7917,
+    "support": 18.2474,
+    "air_damage": 374.2463,
+    "gun": 2.8125,
+    "sam": 1.6042,
+    "returned": 1,
+    "lost": 2.6458,
+    "quality": 22.4573,
+    "cover": 4.1,
+    "losses": 334.5833
+  },
+  "rules": {
+    "launched": 6.0625,
+    "interceptions": 4.5417,
+    "strikes": 0.6042,
+    "assist": 0.5833,
+    "support": 14.3884,
+    "air_damage": 311.7705,
+    "gun": 3.7708,
+    "sam": 1.2708,
+    "returned": 1.4167,
+    "lost": 3.0833,
+    "quality": 12.3746,
+    "cover": 7.3375,
+    "losses": 405.3333
+  }
+}

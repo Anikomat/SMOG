@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>射击阵地 · 河谷前线</title>
+<style>
+:root{color-scheme:dark;--bg:#061219;--panel:#0a1d26;--thin:#23424b;--cyan:#82efe0;--gold:#ffce76;--red:#ff9384;--body:#deedf0;--muted:#93b3bd}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--body);font:15px/1.65 'Microsoft YaHei UI','Microsoft YaHei','PingFang SC',sans-serif;font-variant-numeric:tabular-nums}
+main,header{width:min(1196px,94%);margin:auto}header{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;min-height:72px;padding:14px 0;border-bottom:1px solid var(--thin)}
+a{color:var(--cyan);text-decoration-thickness:1px;text-underline-offset:4px}header a{margin-right:20px;font-size:14px;text-decoration:none}a:hover{text-decoration:underline}
+em,.mono,.metric strong,td:not(:first-child),.key,.sig{font-family:Consolas,ui-monospace,monospace;font-style:normal}em,.pos{color:var(--cyan)}b,.gold{color:var(--gold)}.neg{color:var(--red)}.muted,small,p,footer{color:var(--muted)}p{margin:8px 0;max-width:83ch}
+.sig{border-left:7px double var(--gold);padding-left:12px;font-size:15px;letter-spacing:1px}h1{font-size:clamp(32px,4.3vw,58px);letter-spacing:.07em;margin:3px 0;font-weight:700;line-height:1.25}h2{font-size:23px;margin:0;line-height:1.4}h3{margin:0 0 10px;font-size:16px}
+.hero{display:grid;align-items:center;grid-template-columns:1fr 1.28fr;gap:27px;padding:33px 0 30px}.hero p{font-size:14px}.eyebrow{font:14px Consolas,monospace;color:var(--cyan);letter-spacing:.07em}
+section{padding:34px 0 28px;border-top:1px solid #345661}section:first-of-type{border:0;padding:0 0 36px}.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.tabs{display:flex;flex-wrap:wrap;gap:5px}
+button,kbd{appearance:none;border:1px solid #39606a;border-radius:0;background:#0b2028;color:var(--body);font:inherit;padding:7px 13px;cursor:pointer}button[aria-pressed=true]{color:var(--gold);border-color:var(--gold);background:#2a281c}button:hover,button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:1px;color:var(--cyan)}kbd{padding:1px 6px;font:bold 13px Consolas,monospace;color:var(--cyan);cursor:auto}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--thin);border:1px solid var(--thin)}
+.metric{background:var(--panel);padding:17px 14px 14px;min-width:0}.metric span{font-size:14px}.metric strong{font-size:clamp(23px,2.45vw,34px);display:block;color:var(--gold);letter-spacing:-.04em;line-height:1.5;overflow-wrap:anywhere}.metric small{display:block;font-size:13px}
+video{width:100%;display:block;background:#030a0d;aspect-ratio:32/9;object-fit:contain;image-rendering:pixelated}.movie{border:1px solid #39606a;background:#051015}.caption{display:grid;grid-template-columns:1fr auto;gap:12px;padding:13px 16px;background:var(--panel);align-items:center}.caption p{margin:0;color:#c3d9de}.caption a{white-space:nowrap}img{max-width:100%;display:block;border:1px solid #355562;image-rendering:pixelated}
+.readings{display:grid;grid-template-columns:1fr 1fr;font-size:14px;border-top:1px solid var(--thin);border-bottom:1px solid var(--thin);background:#06181f}.readings>div{padding:10px 15px;display:flex;flex-wrap:wrap;gap:5px 17px;align-items:center}.readings>div+div{border-left:1px solid var(--thin)}.readings span{color:var(--muted)}.readings strong{font-family:Consolas,monospace;color:var(--body);font-weight:normal}
+@media(max-width:960px){.readings{grid-template-columns:1fr}.readings>div+div{border-top:1px solid var(--thin);border-left:none}}
+.media-links{display:flex;overflow:auto;gap:16px;flex-wrap:wrap;align-items:center;margin-top:14px;font-size:14px}.media-links a{white-space:nowrap}
+details.analysis{margin-top:16px;border:1px solid var(--thin);background:var(--panel);padding:12px 16px}summary{color:var(--cyan);cursor:pointer}summary:focus-visible{outline:1px solid var(--gold)}.analysis[open] summary{margin-bottom:14px}.analysis p{max-width:108ch}
+.tune{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:10px 0}.tune label{display:flex;align-items:center;flex-wrap:wrap;gap:12px}.tune output{min-width:6ch;color:var(--gold);font:16px Consolas}.tune input{max-width:84%;accent-color:var(--cyan);width:240px;cursor:pointer}.tune button{font-size:14px;padding:4px 12px}.tune span{color:var(--gold)}
+.num{color:var(--gold);font:16px Consolas;padding-right:12px}
+.scroller{overflow-x:auto;max-width:100%;border:1px solid var(--thin);margin:15px 0}table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap;font-size:15px}th,td{padding:10px 15px;border-bottom:1px solid #203a43;font-weight:400}th{color:#9fc4cb;font-size:13px;background:var(--panel)}td:first-child,th:first-child{text-align:left}tbody tr:last-child td{border:0}tbody tr:hover{background:#102630}.primary td{background:#0c252a;color:var(--cyan)}td.good{color:var(--cyan)}td.bad{color:var(--red)}
+.note{border-left:2px solid #b49057;padding:3px 14px;margin:18px 0 8px;color:#bacfd6;max-width:none}
+.gamepair{display:grid;gap:14px;grid-template-columns:1fr 1fr;margin-top:16px}.game{background:var(--panel);border:1px solid var(--thin);padding:16px}.score{font:bold 23px Consolas;margin-left:10px;white-space:nowrap}.trace{display:grid;align-items:center;grid-template-columns:5em 1fr 7.3em;gap:13px;margin-top:11px;font-size:13px}.trace i{height:7px;display:block;background:var(--gold);max-width:100%}.trace i+i{margin:3px 0 0;background:#62bcbf}.legend{font-size:14px;color:var(--muted)}
+footer{border-top:1px solid var(--thin);padding:22px 0 42px;font-size:13px}.split{display:grid;grid-template-columns:.9fr 1.25fr;gap:24px;align-items:center}.split p{font-size:14px}
+@media(max-width:880px){.hero,.split,.gamepair{grid-template-columns:1fr}.hero{padding:22px 0;gap:12px}.metric{padding:12px 9px}.caption{grid-template-columns:1fr}section{padding:25px 0 20px}.tabs button{font-size:14px;padding:6px 10px}h2{font-size:20px}th,td{padding:8px 11px}header{padding:12px 0}body{font-size:14px}}
+@media(max-width:560px){.hero .metrics{grid-template-columns:1fr}.hero .metric{display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:8px 12px}.hero .metric strong{text-align:right}.hero .metric small{grid-column:1/3}.metric strong{font-size:21px}.metric small{font-size:12px}.metric span{font-size:13px}.trace{gap:6px}.caption{padding:12px}.num{font-size:14px;padding-right:7px}.row{gap:10px}header a{margin-right:13px}.sig{font-size:13px}}
+</style></head><body>
+<header><div class="sig">河谷前线　/　模拟回测</div><nav><a href="#watch">实机</a><a href="#drills">首发</a><a href="#games">对局</a><a href="#timing">性能</a></nav></header>
+<main>
+<div class="hero"><div><div class="eyebrow">POSITION-03　/　GODOT 4.5.1</div><h1>射击阵地</h1>
+<p>同一道推进命令，机枪手、反坦克手和车辆各自判断是否值得换位。两侧保留原有的行军网络、炮塔转动规则和射击时机网络。</p></div>
+<div class="metrics" id="top"></div></div>
+<section id="watch"><div class="row"><h2>同一场接敌，两种走法</h2><div class="tabs" id="chapters">
+<button data-k="0" aria-pressed="true">坦克短停</button><button data-k="1">反坦克手</button><button data-k="2">行进换位</button><button id="slow">半速</button>
+</div></div>
+<div class="movie"><video id="film" controls playsinline preload="auto" src="选位对照.mp4" aria-label="同一交火片段，左侧关闭选位，右侧开启"></video>
+<div id="readings" class="readings" aria-live="polite"></div>
+<div class="caption"><p id="shotNote"></p><a href="选位对照.mp4">打开原片</a></div></div>
+<div class="media-links"><span>按住 <kbd>C</kbd> 查看选位。暂停演练后按 <kbd>F4</kbd> 换场，按 <kbd>F5</kbd> 切换蓝方选位并重放。实机截图</span><a href="炮塔选位.png">炮塔</a><a href="单兵选位.png">单兵</a><a href="移动射击.png">移动射击</a></div>
+<details class="analysis" id="analysis">
+<summary>查看这一幕的候选位置，试调短停门槛</summary>
+<div class="row"><strong id="mountTitle"></strong><a href="../行进间射击/训练回测.html" target="_blank" rel="noopener">对比不同武器的运动精度</a></div>
+<p id="choiceStory"></p>
+<div class="tune"><label>短停门槛调整 <input id="gate" type="range" min="-0.10" max="0.10" step="0.005" value="0"><output for="gate" id="offset">0.000</output></label><button id="undo">恢复默认</button><span id="verdict" aria-live="polite"></span></div>
+<div class="scroller"><table id="options"></table></div>
+<p class="legend">字母相同代表同一候选点。预计到达时间按战局秒计。射界检查路径中点和终点，掩护值 0 至 1 表示终点地形提供的掩护程度。模型预测相对原路的收益，扣除门槛后取最大的正值。全部未超过零时沿原路线继续。滑条只改变这一刻的排序，游戏文件和录像保持原样。</p>
+</details>
+<p class="note">两边从相同的战场状态开始，仅切换蓝方选位。首发时间从各片段起点算起，以模拟秒计。精度保留表示该武器克服运动干扰后还剩多少精度。命中概率还受射程、目标和掩体等因素影响。这三段里，开启后的单发精度保留都略低。</p></section>
+<section id="drills"><div class="row"><h2><span class="num">01</span>三秒内能否打中第一发</h2><div class="tabs" id="drilltabs">
+<button data-k="roles" aria-pressed="true">分工</button><button data-k="situations">地形与命令</button><button data-k="mounts">稳定方式</button></div></div>
+<p id="method"></p><div class="scroller"><table id="micro"></table></div>
+<div class="metrics" id="risk"></div><p class="note" id="limits"></p></section>
+<section id="games"><div class="row"><h2><span class="num">02</span>完整对局与换边</h2><div class="tabs" id="versions">
+<button data-k="release" aria-pressed="true">当前版本</button><button data-k="before">收车修正前</button></div></div>
+<p>新旧策略各自从红蓝两边开局一次，每组共用地图、随机种子、$2,160 开局资金和标准收入。领先分与战损差按启用选位的一方计算。战损差为负表示少损失了装备和人员。</p>
+<div class="scroller"><table id="maps"></table></div><p id="gameNote" class="note"></p>
+<h3>查看一组换边过程</h3><div class="tabs" id="seeds"></div><div id="pair" class="gamepair"></div>
+<p class="legend"><b>金色为开启</b>　<em>青色为关闭</em>　每 5 分钟记录一次胜利点，最后一条为终局。率先达到 1,000 分或在 25 分钟计时结算时领先的一方获胜。</p></section>
+<section id="timing"><div class="split"><div><h2><span class="num">03</span>模拟耗时</h2>
+<p>无渲染的单步耗时，单位为毫秒。每步推进 0.2 战局秒。按当前常速，每现实秒推进 0.85 战局秒。渡口取预热后 100 步，其余取预热后 35 步。P95 反映较慢的那些步。每组按关、开、开、关的顺序运行，取各次结果的中位数。</p>
+<p>渡口是持续接敌场景，其他三档是集中部署压力测试。各自运行后，存活数量和交火密度可能不同。渡口只记录纯模拟耗时。</p></div><div style="min-width:0">
+<div class="row"><div class="tabs" id="timingtabs"><button data-k="logic">纯模拟</button><button data-k="snapshot">模拟和快照</button></div>
+<div class="tabs" id="speedtabs"><button data-k="1">1×</button><button data-k="2">2×</button><button data-k="5">5×</button></div></div>
+<div class="scroller"><table id="cost"></table></div></div></div><p id="costnote" class="note"></p>
+<details class="analysis" id="spreading"><summary>大批班组同时接敌时的重算峰值</summary>
+<p>两列数据都启用了射击选位。接敌当下照常响应，后续常规复核按班组编号前后错开至多两步。只在同一步到期的班组超过 160 个且占全场五分之一以上时触发。这个条件只取决于战场状态。</p>
+<div class="scroller"><table id="waves"></table></div>
+<p class="legend">每档各跑一轮 40 步。常规峰值取第 6 至 40 步中单步最高的重算班数和候选评分次数。最慢一步计入开局，包含第一批同时接敌的响应。错峰会改变大规模交战中的后续决策时刻。</p></details></section>
+<footer id="about"></footer></main>
+<script>
+'use strict';
+const data=/*DATA*/;
+const $=s=>document.getElementById(s),p=data.drills;
+const num=(v,d=0)=>v.toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=v=>num(v*100,2)+'%';
+const sign=(v,d=1)=>(v>0?'+':'')+num(v,d);
+const delta=(v,d=1,reverse=false)=>'<span class="'+((reverse?-v:v)>0?'pos':v===0?'':'neg')+'">'+sign(v,d)+'</span>';
+const tile=(a,b,c)=>'<div class="metric"><span>'+a+'</span><strong>'+b+'</strong><small>'+c+'</small></div>';
+const table=(head,rows)=>'<thead><tr>'+head.map(v=>'<th>'+v+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr'+(i==0?' class="primary"':'')+'>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody>';
+const tabs=(id,fn)=>$(id).querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>fn(b.dataset.k));
+const active=(id,k)=>$(id).querySelectorAll('button[data-k]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==k));
+const latest=(data.release||data.before).stats;
+$('top').innerHTML=tile('首发命中场景',pct(p.new.hits),'原为 '+pct(p.base.hits))+tile('前进量保留',num(p.progress*100,1)+'%','相对原路径组')+tile(data.release?'最终版换边对局':'修正前对局',latest.wins+' / '+latest.games+' 胜','平均胜利点差 '+sign(latest.vp));
+const movie=$('film'),notes=[
+'T-62 的炮塔保持跟踪，右侧在目标位置附近提前收车。留意两车第一发的时间和停下时的位置。',
+'中间标出的反坦克手携带 9M133。右侧射手向班组侧面移动，另外两名成员继续执行自己的任务。',
+'T-80UK 这次为 NSVT 机枪调整路线。右侧车辆保持行进，主炮仍按独立的装填与瞄准状态工作。'];
+const stories=[
+'T-62 的 A 点可以不停通过，也可以短停。继续原路也能看到目标。这一刻，A 点短停刚刚超过门槛。',
+'9K135 班的反坦克手沿原路线看不到目标。A、B 两处都有掩护。按游戏内标尺，前往 B 点只需移动约 50 米。',
+'T-80UK 的车顶机枪没有继承主炮的双向稳定。B 点短停的原始预测值最高，A 点行进射击的门槛更低，最终选择边走边打。'];
+let chapter=-1;
+function showChoices(){
+ const d=data.decisions[chapter],opt=d.options;
+ const adjust=Number($('gate').value),points=new Map();
+ $('mountTitle').textContent=d.model+'　/　'+d.weapon+'　/　'+d.mount;
+ $('offset').textContent=sign(adjust,3);
+ $('choiceStory').textContent=stories[chapter];
+ let top=0,pick=-1,choice='沿原路';
+ const rows=opt.map((q,j)=>{
+  const key=q.x+' '+q.y;
+  if(!points.has(key))points.set(key,String.fromCharCode(65+points.size));
+  const title=points.get(key)+' 点'+(q.stop?'短停':'通过');
+  const threshold=Math.max(0,q.threshold+(q.stop?adjust:0));
+  const score=q.raw-threshold;
+  if(score>top){top=score;pick=j;choice=title;}
+  const v=q.inputs;
+  return [title+(j===d.selected?' <b>实机</b>':''),num(v.travel*200)+' m',num(v.eta*2.4,2)+' s',Math.round(v.choice_lane*2)+' / 2',num(v.choice_cover,2),num(q.raw,4),num(threshold,3),sign(score,4)];
+ });
+ rows.push(['沿原路','—','—',Math.round(opt[0].inputs.original_lane*2)+' / 2',num(opt[0].inputs.original_cover,2),'—','—','0']);
+ $('verdict').textContent=(adjust===0?'实机选择　':'试算选择　')+choice;
+ $('options').innerHTML=table(['方案','距起点','预计到达','可射位置','掩护值','预测收益','门槛','扣除后'],rows);
+ $('options').querySelectorAll('tbody tr').forEach((node,i)=>node.classList.toggle('primary',i===(pick<0?rows.length-1:pick)));
+}
+$('gate').oninput=showChoices;
+$('undo').onclick=()=>{$('gate').value='0';showChoices();};
+function cue(k){
+ if(chapter===k)return;
+ chapter=k;active('chapters',k);
+ $('gate').value='0';showChoices();
+ const shot=(label,arr)=>{
+  if(!arr.length)return '<div>'+label+'　本段未开火</div>';
+  const [tick,retained,chance,hit]=arr[0];
+  return '<div>'+label+'<span>首发 <strong>'+num(tick/5,1)+' s</strong></span><span>精度保留 <strong>'+pct(retained)+'</strong></span><span>命中概率 <strong>'+pct(chance)+'</strong></span>'+(hit?'命中':'未中')+'</div>';
+ };
+ $('readings').innerHTML=shot('<em>左侧关闭</em>',data.movie[k].off)+shot('<b>右侧开启</b>',data.movie[k].on);
+ $('shotNote').textContent=notes[k];
+}
+tabs('chapters',k=>{movie.currentTime=Number(k)*4;cue(Number(k));movie.play().catch(()=>{});});
+movie.ontimeupdate=()=>cue(Math.min(2,Math.floor(movie.currentTime/4)));
+$('slow').onclick=()=>{movie.playbackRate=movie.playbackRate===1 ? .5 : 1;$('slow').setAttribute('aria-pressed',movie.playbackRate===.5);};
+cue(0);
+$('method').textContent='在 '+num(p.n)+' 个存在可选位置的独立场景中重放相同接敌过程。每组固定武器、敌情和随机种子，三秒内未能开火也记作没有命中。选择调整 '+num(p.chosen)+' 次，其中 '+num(p.rolls)+' 次不停车。';
+const names={mg:'机枪手',at:'反坦克手',tank:'坦克',mechanized:'机械化',scout:'侦察车',column:'穿插',advance:'推进',blocked:'起点没有射界',open:'起点已有射界',map_crops:'西城与东湖地块',random_ground:'随机地形',dual:'双向稳定',vertical:'垂直稳定',unstable:'无稳定',launchers:'反坦克武器'};
+function drill(k){
+ active('drilltabs',k);
+ let keys={roles:['mg','at','mechanized','tank','scout'],situations:['advance','column','blocked','open','map_crops','random_ground'],mounts:['dual','vertical','unstable','launchers']}[k];
+ function row(name,v){
+  return [name,num(v.n),num(v.chosen),num(v.rolls),pct(v.base.hits),pct(v.new.hits),delta((v.new.hits-v.base.hits)*100,2),num(v.progress*100,1)+'%'];
+ }
+ $('micro').innerHTML=table(['条件','场景数','选位','其中不停','关闭','开启','变化（百分点）','前进量保留'],[row('全部',p),...keys.map(n=>row(names[n],p.roles[n]||p.orders[n]||p.conditions[n]))]);
+}
+tabs('drilltabs',drill);drill('roles');
+$('risk').innerHTML=tile('成功开火',pct(p.new.shot),num(p.base.spent)+' → '+num(p.new.spent)+' 次首发')+tile('已开火的首发命中率',pct(p.new.hits/p.new.shot),'原为 '+pct(p.base.hits/p.base.shot))+tile('平均损失生命值',pct(p.new.wounds),'原为 '+pct(p.base.wounds));
+$('limits').textContent='每个场景均按射手或载具向原定终点接近的距离计算前进量。首发命中场景占比的配对差为 '+sign(100*(p.new.hits-p.base.hits),2)+' 个百分点，近似 95% 区间为 '+num(100*p.ci[0],2)+' 至 '+num(p.ci[1]*100,2)+' 个百分点。地形、命令和装备维度可以重叠。垂直稳定样本少，不能据此给装备排强弱。';
+let current;
+function side(g){
+ const title=g.side===0?'新策略在蓝方':'新策略在红方';
+ const lines=g.trace.map(([t,a,b])=>'<div class="trace"><span>'+num(t/300,t%300?1:0)+' 分</span><div><i style="width:'+a/10+'%"></i><i style="width:'+b/10+'%"></i></div><span class="mono"><b>'+a+'</b> / <em>'+b+'</em></span></div>').join('');
+ return '<div class="game"><div class="row"><span>'+title+'</span><span class="score"><b>'+g.vp[0]+'</b> / <em>'+g.vp[1]+'</em></span></div>'+lines+'<p>战损差 $'+sign(g.loss[0]-g.loss[1],0)+'　终局持点 '+g.held[0]+' / '+g.held[1]+'</p></div>';
+}
+function pair(i){
+ active('seeds',i); const q=current.pairs[Number(i)];
+ $('pair').innerHTML=q.games.map(side).join('');
+}
+function games(version){
+ active('versions',version);current=data[version];const s=current.stats;
+ let rows=[['合计',s.wins+' / '+s.games,delta(s.vp),delta(s.loss,1,true),delta(s.held,2)]];
+ for(const m of current.maps)rows.push([m.name,m.wins+' / '+m.n,delta(m.vp),delta(m.loss,1,true),delta(m.held,2)]);
+ $('maps').innerHTML=table(['地图','胜场 / 对局','平均胜利点差','平均战损差（$）','终局持点差'],rows);
+ const a=s.candidate_focus,b=s.control_focus;
+ $('gameNote').textContent=(version==='before'?'修正前的独立批次。':'当前版本的独立批次。')+'新策略换边后领先 '+s.ahead+' / '+s.margins.length+' 组。机枪手、反坦克手和三类地面车辆合计开火 '+num(a.shots)+' 次，命中率 '+pct(a.hits/a.shots)+'。对照组开火 '+num(b.shots)+' 次，命中率 '+pct(b.hits/b.shots)+'。计入未换位时的射击，双方的目标和接敌距离会随战局改变。两个批次使用不同种子，不能直接用胜场之差判断收车修正的效果。';
+ $('seeds').innerHTML=current.pairs.map((p,i)=>'<button data-k="'+i+'" title="种子 '+p.seed+'">'+current.maps.find(m=>m.code===p.map).name+' '+(Math.floor(i/4)+1)+'</button>').join('');
+ tabs('seeds',pair);pair(0);
+}
+if(!data.release)$('versions').querySelector('button').disabled=true;
+tabs('versions',games);games(data.release?'release':'before');
+if(data.waves){
+ $('waves').innerHTML=table(['同时部署','班组重算峰值','候选评分峰值','最慢一步（毫秒）'],data.waves.map(w=>[num(w.size)+' 班',...['count','inference','slow'].map(key=>w[key].map(q=>num(q,key==='slow'?1:0)).join(' → '))]));
+}
+if(data.cost){
+ let mode='logic',speed=1;
+ function timing(){
+  active('timingtabs',mode);active('speedtabs',speed);
+  const budget=200/(.85*speed);
+  const [mid,p95]=mode==='logic'?['median','p95']:['snapshot','snapshot_p95'];
+  const format=v=>v?'<span class="'+(v>budget?'neg':'')+'">'+num(v,1)+'</span>':'—';
+  $('cost').innerHTML=table(['初始规模','关闭中位','开启中位','关闭 P95','开启 P95'],['320','200','1000','2000'].map(k=>{
+   const v=data.cost[k];return [k==='320'?'渡口加 320 班':num(+k)+' 班',format(v.off[mid]),format(v.on[mid]),format(v.off[p95]),format(v.on[p95])];
+  }));
+  $('costnote').textContent=speed+'× 速度下，保持战局节奏要求每步约在 '+num(budget,1)+' 毫秒内完成。红色表示超过这个时间。开启选位后，1,000 班和 2,000 班的 P95 分别为 '+num(data.cost['1000'].on[p95],1)+' 和 '+num(data.cost['2000'].on[p95],1)+' 毫秒。快照包含为渲染线程准备场景数据的时间。加速按钮只换算预算，实际画面帧率需另测。';
+ }
+ tabs('timingtabs',k=>{mode=k;timing()});tabs('speedtabs',k=>{speed=Number(k);timing()});timing();
+}
+$('about').innerHTML='第 '+data.epoch+' 轮权重　/　'+num(data.training)+' 组训练场景　/　'+num(data.examples)+' 个候选动作　/　'+num(data.tunes)+' 组调参场景。<br>Godot 逐场重放 '+num(p.n)+' 组，动作差异 '+p.discrepancies+'，结果差异 '+p.rollout_mismatches+'。　<a href="回测数据.json">查看原始统计</a>';
+</script></body></html>

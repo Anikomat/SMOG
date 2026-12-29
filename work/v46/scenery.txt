@@ -1,0 +1,98 @@
+// Indexed colors for each surface. A small ordered pattern breaks up the ramps.
+const pigments=('0d1722 15212c 29313a 3e4146 54555a 656771 838185 aea69a d2cbbb f6eed9 '+
+'162719 203a21 254c29 305d2b 386b2b 4a792b 578531 669137 799e3d 8aad42 9dbc53 b7cd66 d4d575 '+
+'112924 153d33 124c39 216344 30774b 428a4b 609645 91b348 c7d557 '+
+'102b56 133d78 174e9d 155eaf 196eb6 2084c4 289dd3 48bfdc 72d4dd a1e2e2 d7f4ed '+
+'34271e 504131 65523b 786246 897652 988459 a99460 c5a668 dbbc7c ead298 ffedb0 '+
+'483e37 5c5048 73645a 847365 938270 a89880 beac8c cecea6 eee2bd '+
+'565619 726523 817629 978732 aa9331 bca639 d1b949 ebcd64 f5da8b '+
+'401e20 622222 803228 a43620 bc481f dc5c24 f98936 fbb350 ffe16c 313b57 45628a 60849e 9eaebe 202635').split(' ').map(h=>[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)));
+let colors=new Uint32Array(32768);
+const matrix=[-3,1,-2,2,3,-1,4,0,-2,2,-3,1,4,0,3,-1];
+function gradeMap(g,L,i,j){
+ let img=g.getImageData(0,0,L,L),p=img.data,dst=new Uint32Array(p.buffer);
+ for(let id=0;id<dst.length;id++){
+ let off=id*4,f=matrix[((id%L)&3)+((floor(id/L)&3)<<2)]*1.1;
+ let r=max(0,min(255,p[off]+f))>>3,b=max(0,min(255,p[off+2]+f))>>3,v=max(0,min(255,p[off+1]+f))>>3;
+ let key=(r<<10)+(v<<5)+b;
+ if(colors[key]===0){
+ let score=Infinity,col;
+ for(let c of pigments){
+ let err=(r*8+4-c[0])**2+1.26*(v*8+4-c[1])**2+.69*(b*8+4-c[2])**2;
+ if(err<score){score=err;col=c}
+ }
+ colors[key]=(col[0]|(col[1]<<8)|(col[2]<<16)|0xff000000)>>>0
+ }
+ dst[id]=colors[key]
+ }
+ g.putImageData(img,0,0)
+}
+function foliage(index){
+ let tile=new Surface(32,32),g=tile.getContext('2d');
+ let s=index*122+23,R=()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296);
+ let pal=[['#0e231a','#153c32','#215937','#347346','#509742','#97b949'],['#16271a','#253e1c','#346025','#55812c','#82a538','#c0cf4d'],['#0e211f','#14322c','#164e38','#286346','#418a50','#7da644']][index%3];
+ let pixel=(x,y,k,len=1,t=1)=>{g.fillStyle=pal[k];g.fillRect(floor(x),floor(y),len,t)};
+ let cluster=(x,y,r,l)=>{
+ for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){
+ let d=(i*i+j*j)/(r*r);if(d>1||d>.78&&R()<.19)continue;
+ let value=l-.86*(i+j)/r+R()*1.55;
+ pixel(x+i,y+j,d>.77?0:max(1,min(5,floor(value))))
+ }};
+ g.fillStyle='#342720';g.fillRect(14,17,4,13);g.fillStyle='#986439';g.fillRect(15,20,1,9);
+ if(ortho||index%4===1){
+ g.clearRect(0,0,32,ortho?32:20);
+ let base=ortho?16:14;
+ cluster(16,base,10,1);
+ for(let j=0;j<12;j++){
+ let angle=TAU*j/12;cluster(15+cos(angle)*8,base+sin(angle)*7,4+floor(R()*2),1+(cos(angle)+sin(angle)<0?2:0))
+ }
+ cluster(15,base-1,7,2);cluster(12,base-5,4,3)
+ }else{
+ let width=8+floor(4*R());
+ for(let j=0;j<6;j++){
+ let y=24-j*3.7,r=width*(1-j*.153);
+ for(let k=-Math.ceil(r);k<=r;k++){
+ let x=16+k,depth=abs(k)/r,bottom=Math.round(y+depth*1.7+R()*2.3),top=Math.round(y-8+depth*8);
+ for(let yy=bottom;yy>=top;yy--){
+ let edge=yy===bottom||yy===top;
+ let tone=1.35+(k<0?1.25:0)+(bottom-yy)*.16+R()*1.1;
+ pixel(x,yy,edge&&R()<.62?1:min(5,floor(tone)))
+ }
+ if(k<0&&R()>.26)pixel(x,top+1,R()>.65?4:5,2);
+ if(k>=0&&R()<.4)pixel(x,bottom,0,1,2);
+ }
+ }
+ pixel(16,0,3,1,4);pixel(15,2,5,1,3)
+ }
+ return tile
+}
+function mill(g,o){
+ let w=o.w,d=o.d,z=o.z*(o.t>.966?1.44:1.16),a=w*.5,h=d*.5;
+ polygon(g,[[-d,h],[w-d,a+h],[w-d,a+h-z],[-d,h-z]],'#d5c4a2');
+ polygon(g,[[w-d,a+h],[w,a],[w,a-z],[w-d,a+h-z]],'#685447');
+ polygon(g,[[0,-z],[w,a-z],[w-d,a+h-z],[-d,h-z]],'#3b4147');
+ polygon(g,[[0,-z-.36],[w-.28,a-z-.36],[w-d,a+h-z-.36],[-d,h-z-.36]],'#9b9fa0');
+ g.save();g.transform(1,.5,0,1,-d,h);
+ g.fillStyle='#65402a';g.fillRect(.2,-.5,w-.2,.5);g.fillRect(0,-z,w,.42);
+ for(let i=.35;i<w-.66;i+=1.07)for(let j=1;j<z-.6;j+=1.53){
+ g.fillStyle='#29313a';g.fillRect(i,-z+j,.81,.85);
+ g.fillStyle=i<2?'#6db0dc':'#e6b84e';g.fillRect(i,-z+j,.56,.5)
+ }
+ g.restore();
+ g.save();g.transform(1,-.5,0,1,w-d,a+h);
+ g.fillStyle='#302934';g.fillRect(.58,-2.45,d-1,2.41);
+ g.fillStyle='#655f54';for(let i=0;i<4;i++)g.fillRect(.71,-2.24+i*.52,d-1.43,.22);
+ g.restore();
+ g.fillStyle='#54545c';g.fillRect(-.55,-z+.55,2.14,1.18);
+ if(o.t>.83&&o.t<.95){
+  g.save();g.transform(1,.5,-1,.5,0,-z-.48);
+  for(let i=0;i<3;i++){g.fillStyle='#444f53';g.fillRect(w*.25+i*1.24,.42,.89,d*.63);
+  g.fillStyle='#99c7cd';g.fillRect(w*.25+i*1.24,.42,.48,d*.53)}
+  g.restore()
+ }
+ if(o.t>.966){
+ g.fillStyle='#512920';g.fillRect(-.41,-z-3.6,1.23,4.91);
+ g.fillStyle='#c1432c';g.fillRect(-.4,-z-3.6,.85,4.88);
+ g.fillStyle='#f1eac5';g.fillRect(-.41,-z-2.93,1.23,.59);g.fillRect(-.41,-z-1.45,1.23,.59)
+ }
+}

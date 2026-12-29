@@ -1,0 +1,431 @@
+{
+  "air": "30e3be5b523b7618cb77107bb8ec9bce6dbca6e6ca6d066714ee9e9b08bfecec",
+  "land": "3092775845148bb3bb358b80fd6d862b933f03d1561d2758e96a1f8b114b645d",
+  "parent": "9c43d7fb14ebcefefa7c798d44b18a6f8a6cbfff8c712e2cc59c0dc6dcf2d3e2",
+  "margin": -836.0745,
+  "vp": -434,
+  "wins": 0,
+  "vpWins": 0,
+  "pairs": [
+    -836.0745
+  ],
+  "points": [
+    -434
+  ],
+  "fitness": -110.8,
+  "episodes": 2,
+  "candidate": {
+    "quality": 271.1575,
+    "vp": 172.5,
+    "held": 0,
+    "land": 2891.5,
+    "air": 843.5,
+    "service": 15298.965,
+    "cash": 36.775,
+    "loss": 16742.5,
+    "ready": 31.08,
+    "due": 650.985,
+    "calls": 225,
+    "wait": 1,
+    "aa": 2,
+    "helos": 1,
+    "bought": 2,
+    "launched": 13.5,
+    "strikes": 4,
+    "lost": 10.5,
+    "assist": 4,
+    "rotated": 102,
+    "support": 209.33,
+    "sam": 0,
+    "shots": 6.5,
+    "eras": [
+      78,
+      17,
+      10
+    ]
+  },
+  "baseline": {
+    "quality": 1107.232,
+    "vp": 606.5,
+    "held": 5.5,
+    "land": 9084.5,
+    "air": 1656.5,
+    "service": 7998.12,
+    "cash": 331.62,
+    "loss": 7722.5,
+    "ready": 73.5,
+    "due": 267.345,
+    "calls": 225,
+    "wait": 31.5,
+    "aa": 12,
+    "helos": 2,
+    "bought": 7,
+    "launched": 61,
+    "strikes": 36,
+    "lost": 3,
+    "assist": 34,
+    "rotated": 198.5,
+    "support": 1612.3,
+    "sam": 1,
+    "shots": 36.5,
+    "eras": [
+      182,
+      69.5,
+      3.5
+    ]
+  },
+  "minCash": 0,
+  "maxLedgerError": 0,
+  "records": [
+    {
+      "checkpoints": [
+        {
+          "sides": [
+            {
+              "air": 637,
+              "cash": 199.78,
+              "due": 294.76,
+              "land": 3166,
+              "loss": 2969,
+              "planes": 8,
+              "ready": 64.33,
+              "replacements": 2316,
+              "support": 4,
+              "upkeep": 128.82,
+              "vp": 138
+            },
+            {
+              "air": 904,
+              "cash": 379.8,
+              "due": 246.94,
+              "land": 2860,
+              "loss": 2504,
+              "planes": 12,
+              "ready": 42.63,
+              "replacements": 2196,
+              "support": 5,
+              "upkeep": 107.8,
+              "vp": 59
+            }
+          ],
+          "ticks": 1500
+        },
+        {
+          "sides": [
+            {
+              "air": 809,
+              "cash": 60.44,
+              "due": 566.63,
+              "land": 3434,
+              "loss": 9381,
+              "planes": 12,
+              "ready": 42.76,
+              "replacements": 7903,
+              "support": 5,
+              "upkeep": 538.67,
+              "vp": 225
+            },
+            {
+              "air": 1520,
+              "cash": 269.96,
+              "due": 433.4,
+              "land": 4671,
+              "loss": 6383,
+              "planes": 38,
+              "ready": 60.05,
+              "replacements": 5752,
+              "support": 19,
+              "upkeep": 532.15,
+              "vp": 176
+            }
+          ],
+          "ticks": 3000
+        },
+        {
+          "sides": [
+            {
+              "air": 809,
+              "cash": 35.76,
+              "due": 1169.09,
+              "land": 3434,
+              "loss": 16281,
+              "planes": 12,
+              "ready": 44,
+              "replacements": 13883,
+              "support": 5,
+              "upkeep": 879.86,
+              "vp": 273
+            },
+            {
+              "air": 1520,
+              "cash": 243.79,
+              "due": 426.02,
+              "land": 7314,
+              "loss": 9731,
+              "planes": 58,
+              "ready": 129.94,
+              "replacements": 8978,
+              "support": 30,
+              "upkeep": 985.83,
+              "vp": 393
+            }
+          ],
+          "ticks": 4500
+        }
+      ],
+      "minCash": 0,
+      "seed": 16288,
+      "stats": [
+        {
+          "aa": 3,
+          "air": 809,
+          "assist": 5,
+          "bought": 2,
+          "calls": 225,
+          "cash": 35.76,
+          "due": 697.75,
+          "eras": [
+            104,
+            16,
+            10
+          ],
+          "fills": 505,
+          "held": 0,
+          "helos": 1,
+          "land": 3434,
+          "launched": 12,
+          "ledger": 0,
+          "loss": 16281,
+          "lost": 10,
+          "quality": 450.764,
+          "ready": 40.24,
+          "rotated": 132,
+          "sam": 0,
+          "service": 14762.86,
+          "shots": 5,
+          "strikes": 5,
+          "support": 278.35,
+          "vp": 273,
+          "wait": 0
+        },
+        {
+          "aa": 8,
+          "air": 1520,
+          "assist": 30,
+          "bought": 7,
+          "calls": 225,
+          "cash": 243.79,
+          "due": 294.4,
+          "eras": [
+            181,
+            46,
+            3
+          ],
+          "fills": 315,
+          "held": 5,
+          "helos": 2,
+          "land": 7314,
+          "launched": 58,
+          "ledger": 0,
+          "loss": 9731,
+          "lost": 2,
+          "quality": 724.046,
+          "ready": 59.51,
+          "rotated": 182,
+          "sam": 0,
+          "service": 9963.83,
+          "shots": 32,
+          "strikes": 31,
+          "support": 1412.86,
+          "vp": 393,
+          "wait": 30
+        }
+      ],
+      "tick": 4500,
+      "winner": -1,
+      "side": 0,
+      "k": 0,
+      "map": "valley",
+      "small": true,
+      "damaged": false,
+      "income": 1,
+      "cash": 1260,
+      "ticks": 4500
+    },
+    {
+      "checkpoints": [
+        {
+          "sides": [
+            {
+              "air": 998,
+              "cash": 279.24,
+              "due": 214.66,
+              "land": 3495,
+              "loss": 1849,
+              "planes": 18,
+              "ready": 59.96,
+              "replacements": 1588,
+              "support": 9,
+              "upkeep": 178.65,
+              "vp": 131
+            },
+            {
+              "air": 637,
+              "cash": 123.32,
+              "due": 774.41,
+              "land": 2349,
+              "loss": 4413,
+              "planes": 7,
+              "ready": 13.64,
+              "replacements": 3196,
+              "support": 2,
+              "upkeep": 233.57,
+              "vp": 56
+            }
+          ],
+          "ticks": 1500
+        },
+        {
+          "sides": [
+            {
+              "air": 1622,
+              "cash": 451.26,
+              "due": 215.11,
+              "land": 6261,
+              "loss": 4309,
+              "planes": 40,
+              "ready": 110.88,
+              "replacements": 3867,
+              "support": 21,
+              "upkeep": 630.48,
+              "vp": 452
+            },
+            {
+              "air": 878,
+              "cash": 85.04,
+              "due": 834.93,
+              "land": 2349,
+              "loss": 10766,
+              "planes": 15,
+              "ready": 10.2,
+              "replacements": 8954,
+              "support": 3,
+              "upkeep": 565.7,
+              "vp": 71
+            }
+          ],
+          "ticks": 3000
+        },
+        {
+          "sides": [
+            {
+              "air": 1793,
+              "cash": 419.45,
+              "due": 273.02,
+              "land": 10855,
+              "loss": 5714,
+              "planes": 64,
+              "ready": 196.83,
+              "replacements": 5011,
+              "support": 38,
+              "upkeep": 1021.41,
+              "vp": 820
+            },
+            {
+              "air": 878,
+              "cash": 37.79,
+              "due": 1209.02,
+              "land": 2349,
+              "loss": 17204,
+              "planes": 15,
+              "ready": 20.55,
+              "replacements": 14939,
+              "support": 3,
+              "upkeep": 896.07,
+              "vp": 72
+            }
+          ],
+          "ticks": 4500
+        }
+      ],
+      "minCash": 1.45,
+      "seed": 16288,
+      "stats": [
+        {
+          "aa": 16,
+          "air": 1793,
+          "assist": 38,
+          "bought": 7,
+          "calls": 225,
+          "cash": 419.45,
+          "due": 240.29,
+          "eras": [
+            183,
+            93,
+            4
+          ],
+          "fills": 152,
+          "held": 6,
+          "helos": 2,
+          "land": 10855,
+          "launched": 64,
+          "ledger": 0,
+          "loss": 5714,
+          "lost": 4,
+          "quality": 1490.418,
+          "ready": 87.49,
+          "rotated": 215,
+          "sam": 2,
+          "service": 6032.41,
+          "shots": 41,
+          "strikes": 41,
+          "support": 1811.74,
+          "vp": 820,
+          "wait": 33
+        },
+        {
+          "aa": 1,
+          "air": 878,
+          "assist": 3,
+          "bought": 2,
+          "calls": 225,
+          "cash": 37.79,
+          "due": 604.22,
+          "eras": [
+            52,
+            18,
+            10
+          ],
+          "fills": 474,
+          "held": 0,
+          "helos": 1,
+          "land": 2349,
+          "launched": 15,
+          "ledger": 0,
+          "loss": 17204,
+          "lost": 11,
+          "quality": 91.551,
+          "ready": 21.92,
+          "rotated": 72,
+          "sam": 0,
+          "service": 15835.07,
+          "shots": 8,
+          "strikes": 3,
+          "support": 140.31,
+          "vp": 72,
+          "wait": 2
+        }
+      ],
+      "tick": 4500,
+      "winner": -1,
+      "side": 1,
+      "k": 0,
+      "map": "valley",
+      "small": true,
+      "damaged": false,
+      "income": 1,
+      "cash": 1260,
+      "ticks": 4500
+    }
+  ]
+}

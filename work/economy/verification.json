@@ -1,0 +1,15 @@
+{
+  "model": "Economy 01",
+  "hash": "764b8e26796019f4a8092b9d7d0d832a830bad76526a7f51e28a2b315fd87f74",
+  "land": "3092775845148bb3bb358b80fd6d862b933f03d1561d2758e96a1f8b114b645d",
+  "air": "30e3be5b523b7618cb77107bb8ec9bce6dbca6e6ca6d066714ee9e9b08bfecec",
+  "reproduced": true,
+  "margin": 8.5455,
+  "vp": 2.05,
+  "wins": 16,
+  "n": 20,
+  "fitness": 8.4358,
+  "episodes": 40,
+  "minCash": 0.6,
+  "maxLedgerError": 0
+}

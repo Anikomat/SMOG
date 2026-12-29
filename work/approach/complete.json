@@ -1,0 +1,262 @@
+{
+ "signature": "3d5161b6de911bf74f46db6d76416d39763fa26419bbd8cd219338be7bce90a6",
+ "sets": {
+  "final16": {
+   "archive": "af5b1d4a541cb3c6259f11641d8ed75f2a5a5549a05c72845fe20afa675802ef",
+   "live": "af5b1d4a541cb3c6259f11641d8ed75f2a5a5549a05c72845fe20afa675802ef",
+   "differences": {},
+   "count": 16
+  },
+  "new16": {
+   "archive": "0cd25cfb078cf20f456454a35a3a8cd2ac410197296e8cde0c1fdc944a5d16ec",
+   "live": "0cd25cfb078cf20f456454a35a3a8cd2ac410197296e8cde0c1fdc944a5d16ec",
+   "differences": {},
+   "count": 16
+  },
+  "long6": {
+   "archive": "b54c6d4963381cbb763c9a867c72d4381600023d1bfd42981f26bf89912a981b",
+   "live": "4bddea4f30b18ae0159ff7cdb8c959d1d390cad859903f197ddab8f5eb2d32ca",
+   "differences": {},
+   "count": 8
+  }
+ },
+ "stats": {
+  "games": 40,
+  "ahead": 14,
+  "behind": 6,
+  "tied": 0,
+  "wins": 25,
+  "complete": 40,
+  "vp": 56.95,
+  "quality": 142.6253,
+  "loss": -702.25,
+  "choices": 249850,
+  "bends": 19121,
+  "margins": [
+   -36.0,
+   18.5,
+   180.0,
+   -16.0,
+   55.0,
+   81.5,
+   277.5,
+   36.0,
+   44.5,
+   110.5,
+   61.0,
+   257.5,
+   87.5,
+   -21.0,
+   129.0,
+   113.5,
+   81.0,
+   -72.0,
+   -28.5,
+   -220.5
+  ]
+ },
+ "pairs": [
+  {
+   "map": "valley",
+   "seed": 54720531.0,
+   "vp": -36.0,
+   "loss": -1365.5,
+   "quality": -54.951,
+   "held": 0.5,
+   "ready": -0.4,
+   "service": -1059.02
+  },
+  {
+   "map": "basin",
+   "seed": 54720638.0,
+   "vp": 18.5,
+   "loss": -1861.5,
+   "quality": 44.7785,
+   "held": 0.5,
+   "ready": 10.905,
+   "service": -629.93
+  },
+  {
+   "map": "west",
+   "seed": 54720745.0,
+   "vp": 180.0,
+   "loss": -1428.5,
+   "quality": 465.7895,
+   "held": 0.0,
+   "ready": 7.41,
+   "service": -1741.23
+  },
+  {
+   "map": "lake",
+   "seed": 54720852.0,
+   "vp": -16.0,
+   "loss": 74.5,
+   "quality": -30.3645,
+   "held": 1.0,
+   "ready": -13.33,
+   "service": 419.005
+  },
+  {
+   "map": "valley",
+   "seed": 54721442.0,
+   "vp": 55.0,
+   "loss": 1171.0,
+   "quality": 230.793,
+   "held": -1.5,
+   "ready": -4.92,
+   "service": -156.02
+  },
+  {
+   "map": "basin",
+   "seed": 54721549.0,
+   "vp": 81.5,
+   "loss": 300.0,
+   "quality": 136.732,
+   "held": 0.0,
+   "ready": -0.07,
+   "service": -124.15
+  },
+  {
+   "map": "west",
+   "seed": 54721656.0,
+   "vp": 277.5,
+   "loss": -2061.5,
+   "quality": 655.919,
+   "held": 3.5,
+   "ready": 12.315,
+   "service": -2020.33
+  },
+  {
+   "map": "lake",
+   "seed": 54721763.0,
+   "vp": 36.0,
+   "loss": 256.5,
+   "quality": 63.7135,
+   "held": 0.5,
+   "ready": -1.705,
+   "service": -644.325
+  },
+  {
+   "map": "valley",
+   "seed": 44787119.0,
+   "vp": 44.5,
+   "loss": -2944.5,
+   "quality": 246.76,
+   "held": 1.0,
+   "ready": 8.965,
+   "service": -2408.89
+  },
+  {
+   "map": "basin",
+   "seed": 44787226.0,
+   "vp": 110.5,
+   "loss": 193.5,
+   "quality": 337.296,
+   "held": 1.0,
+   "ready": -5.79,
+   "service": -458.645
+  },
+  {
+   "map": "west",
+   "seed": 44787333.0,
+   "vp": 61.0,
+   "loss": -1427.0,
+   "quality": 118.764,
+   "held": 1.5,
+   "ready": 6.24,
+   "service": -1249.74
+  },
+  {
+   "map": "lake",
+   "seed": 44787440.0,
+   "vp": 257.5,
+   "loss": -2643.5,
+   "quality": 615.008,
+   "held": 3.0,
+   "ready": 8.54,
+   "service": -2047.855
+  },
+  {
+   "map": "valley",
+   "seed": 44788030.0,
+   "vp": 87.5,
+   "loss": -1528.5,
+   "quality": 186.9905,
+   "held": 6.0,
+   "ready": 7.41,
+   "service": -1713.22
+  },
+  {
+   "map": "basin",
+   "seed": 44788137.0,
+   "vp": -21.0,
+   "loss": -501.0,
+   "quality": -25.039,
+   "held": 1.0,
+   "ready": 6.545,
+   "service": -527.605
+  },
+  {
+   "map": "west",
+   "seed": 44788244.0,
+   "vp": 129.0,
+   "loss": 924.0,
+   "quality": 219.6715,
+   "held": 0.5,
+   "ready": 0.135,
+   "service": -624.635
+  },
+  {
+   "map": "lake",
+   "seed": 44788351.0,
+   "vp": 113.5,
+   "loss": -3273.0,
+   "quality": 234.6405,
+   "held": 2.5,
+   "ready": 22.15,
+   "service": -1758.195
+  },
+  {
+   "map": "valley",
+   "seed": 38481279.0,
+   "vp": 81.0,
+   "loss": -21.5,
+   "quality": 139.294,
+   "held": -1.0,
+   "ready": 6.525,
+   "service": -915.135
+  },
+  {
+   "map": "basin",
+   "seed": 38481386.0,
+   "vp": -72.0,
+   "loss": 616.0,
+   "quality": -282.506,
+   "held": -1.0,
+   "ready": -7.95,
+   "service": 1175.75
+  },
+  {
+   "map": "west",
+   "seed": 38481493.0,
+   "vp": -28.5,
+   "loss": 754.5,
+   "quality": -58.308,
+   "held": 0.0,
+   "ready": -7.8,
+   "service": 259.175
+  },
+  {
+   "map": "lake",
+   "seed": 38481600.0,
+   "vp": -220.5,
+   "loss": 721.0,
+   "quality": -392.4745,
+   "held": -0.5,
+   "ready": -21.485,
+   "service": 1330.51
+  }
+ ],
+ "ticks": 298875,
+ "model": "139bc9109b605a2856c1f61494f5a4d079121dd8a31d21fe5329c16ca7d9b1ae"
+}

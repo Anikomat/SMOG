@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SMOG</title>
+<style>
+:root{color-scheme:dark;--bg:#080f15;--ink:#c8d7dc;--muted:#8da7b3;--c:#72e1dc;--gold:#f5c879;--line:#263b45;--card:#101e27;--mono:Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.84 "Segoe UI","Microsoft YaHei UI",sans-serif;overflow-wrap:anywhere}main{max-width:1300px;margin:auto;display:grid;grid-template-columns:220px minmax(0,1fr);gap:clamp(28px,5vw,76px);padding:0 4vw 15vh}
+aside{height:100dvh;position:sticky;top:0;overflow:auto;padding:36px 12px 24px 0;scrollbar-width:thin}a,button{color:inherit;font:inherit;text-decoration:none;cursor:pointer}button{background:none;border:0;padding:0;text-align:inherit}aside>a{display:flex;align-items:center;gap:10px;font:900 24px var(--mono);letter-spacing:.11em;color:#e9f9f8}
+aside>a:before{content:"";display:block;width:24px;height:18px;transform:skew(-25deg);background:repeating-linear-gradient(90deg,var(--c) 0 5px,transparent 5px 8px)}
+nav{margin:24px 0 18px}nav a{display:block;color:#a4bac4;font-size:14px;padding:6px 12px;border-left:2px solid var(--line)}nav a:hover,nav a.active{border-color:var(--c);background:#142e35;color:#edffff}nav b{font:13px var(--mono);color:var(--muted);padding-right:16px}nav a.active b{color:var(--c)}small,figcaption,.meta{font-size:13px;color:var(--muted)}.navhint{display:block;padding:0 8px 0 14px}
+article{min-width:0}header{margin:32px 0 12px;padding:26px clamp(16px,3vw,38px);position:relative;isolation:isolate;background:linear-gradient(105deg,#102e36,#10212c 75%);border-top:2px solid var(--c);overflow:hidden}header:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#71e5da11 1px,transparent 1px),linear-gradient(90deg,#71e5da11 1px,transparent 1px);background-size:22px 22px;mask-image:linear-gradient(100deg,transparent 30%,black)}
+header h1{font:900 clamp(42px,6vw,72px)/1 var(--mono);color:#f3f9f9;letter-spacing:.055em;margin:0 0 14px;text-shadow:2px 3px #225859}header p{margin:10px 0 0;max-width:45em}header .meta{color:var(--c);letter-spacing:.03em}header .meta strong{color:inherit}
+section{padding-top:32px;scroll-margin-top:12px;--accent:var(--c)}.future{--accent:var(--gold)}.parked{--accent:#d5b5df}h2{color:#f3f7f8;font-size:24px;display:flex;align-items:center;gap:14px;line-height:1.35;padding-bottom:14px;margin:0 0 18px;border-bottom:1px solid var(--line)}h2 span{color:var(--accent);font:18px var(--mono)}h2 em{font:normal 12px/1.6 "Microsoft YaHei",sans-serif;color:var(--accent);border:1px solid currentColor;padding:1px 8px;white-space:nowrap;margin-left:auto}h3{font-size:18px;color:var(--accent);margin:28px 0 10px}p{margin:0 0 14px}strong{color:#f0f6f7}ul,ol{padding-left:1.55em}li{margin:9px 0}li::marker{color:var(--accent)}
+.grid{border:1px solid var(--line);overflow:auto;margin:14px 0 22px;scrollbar-width:thin}table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.75;background:#0d1921}th{text-align:left;background:#192e38;color:#b0dee2;font-weight:600}td,th{border-bottom:1px solid var(--line);padding:10px 14px;vertical-align:top;min-width:110px}td:first-child{color:#deefef;font-weight:600;width:21%;min-width:126px}tr:nth-child(even){background:var(--card)}tr:last-child td{border-bottom:none}td:nth-child(2){min-width:170px}tr:hover{background:#1a303a}
+.src{display:inline;color:var(--c);border-bottom:1px dotted #4e8d90;line-height:1.4;overflow-wrap:anywhere;max-width:100%}.src:hover{color:var(--gold)}code{font-family:var(--mono);font-size:.93em;color:#f2d5a1;background:#222729;padding:2px 4px}pre{overflow:auto;background:var(--card);padding:16px;white-space:pre-wrap}pre code{background:none;white-space:pre-wrap}
+figure{margin:24px 0}.shot{display:block;width:100%;cursor:zoom-in}.shot img{display:block;width:100%;border:1px solid #33505b}figcaption{margin-top:6px}dialog{background:var(--bg);border:1px solid var(--c);padding:10px;max-width:96vw;max-height:95vh}dialog::backdrop{background:#020609df}dialog img{max-width:92vw;max-height:84vh;display:block;cursor:zoom-out}dialog button{color:var(--c);padding:4px 12px}#path{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);width:min(92vw,720px);border:1px solid var(--c);background:#102934;padding:12px 16px;font:15px/1.6 var(--mono);box-shadow:0 4px 18px #0007;z-index:8}#path button{float:right;color:var(--c);margin-left:12px}#ref{user-select:all}#bar{position:fixed;left:0;top:0;background:var(--c);height:2px;z-index:9}
+@media(max-width:860px){main{display:block;padding:0 4vw 70px}aside{height:auto;background:var(--bg);z-index:3;padding:0;overflow:visible}aside>a,.navhint{display:none}nav{display:flex;overflow:auto;margin:0 -4vw;padding:8px 4vw;scrollbar-width:none;border-bottom:1px solid var(--line)}nav a{white-space:nowrap;padding:5px 10px;font-size:13px}nav b{padding-right:6px}section{scroll-margin-top:46px}header{margin-top:12px}h2{font-size:21px}table{font-size:13px}td,th{padding:9px 11px}td:first-child{min-width:96px}td:nth-child(2){min-width:150px}td:nth-child(3){min-width:180px}body{font-size:15px}}
+@media print{aside,#bar,#path{display:none}main{display:block;padding:0}body{font-size:10pt;--ink:#14191b;--accent:#152832;--line:#84949b}body,body *{color:#10191d!important;background:white!important;text-shadow:none!important}h2,h3{break-after:avoid}tr,figure{break-inside:avoid}table{font-size:9pt}td,th{min-width:0!important;padding:4px 6px}.grid{overflow:visible}section{padding-top:14px}figure img{max-height:360px;object-fit:contain}.src:after{content:" (" attr(data-path) ")";font:8pt monospace}}
+</style></head>
+<body><div id="bar"></div><main><aside><a href="#top">SMOG</a><nav>@@nav</nav><small class="navhint">点击青色文件名查看项目路径。<br>按 Ctrl + F 查找正文。</small></aside>
+<article id="top"><header><h1>SMOG</h1><div class="meta">@@meta</div>@@summary</header>@@body</article></main>
+<div hidden id="path"><button id="close">关闭</button><button id="copy">复制</button><small>项目相对路径</small><div id="ref"></div></div>
+<dialog aria-label="实机截图"><button>关闭 ×</button><img alt=""></dialog>
+<script>
+const $=s=>document.querySelector(s), links=[...document.querySelectorAll('nav a')], chapters=[...document.querySelectorAll('section')];
+let last=-1;
+function sync(){
+ let i=Math.max(0,chapters.findLastIndex(el=>el.getBoundingClientRect().top<110));
+ const max=document.documentElement.scrollHeight-innerHeight;
+ if(scrollY>=max-3)i=chapters.length-1;
+ $('#bar').style.width=(100*scrollY/max)+'%';
+ if(i===last)return;
+ if(last>=0)links[last].classList.remove('active');
+ last=i;const a=links[i];a.classList.add('active');
+ if(innerWidth<=860)$('nav').scrollLeft=a.offsetLeft-innerWidth/2+a.clientWidth/2;
+}
+addEventListener('scroll',sync,{passive:true});addEventListener('load',sync);addEventListener('resize',sync);
+document.addEventListener('click',e=>{
+ const src=e.target.closest('.src'),shot=e.target.closest('.shot');
+ if(src){$('#ref').textContent=src.dataset.path;$('#path').hidden=false;$('#copy').textContent='复制'}
+ else if(!e.target.closest('#path'))$('#path').hidden=true;
+ if(shot){$('dialog img').src=shot.firstChild.src;$('dialog img').alt=shot.firstChild.alt;$('dialog').showModal()}
+});
+$('dialog').onclick=()=>$('dialog').close();
+$('#close').onclick=()=>$('#path').hidden=true;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#path').hidden=true});
+$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#ref').textContent);$('#copy').textContent='已复制'}catch{getSelection().selectAllChildren($('#ref'));$('#copy').textContent='请手动复制'}};
+</script></body></html>

@@ -1,0 +1,17 @@
+{
+ "pid": 21532,
+ "workers": 10,
+ "started": "2026-12-29T02:01:09",
+ "until": "2026-12-29T07:58:00",
+ "directory": "20261229_020109",
+ "round": 372,
+ "trained": 89140,
+ "backtests": 19428,
+ "promotions": 4,
+ "errors": 0,
+ "stage": "\u672c\u5730\u4efb\u52a1\u5df2\u5230\u65f6",
+ "updated": "2026-12-29T07:57:15",
+ "last_screen": -1.625,
+ "last_maps": -10.625,
+ "accepted_round": 163
+}
