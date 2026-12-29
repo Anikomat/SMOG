@@ -1,0 +1,115 @@
+extends RefCounted
+# Short-range chassis guidance beneath the shared hex route. Each step is
+# an arc (or its straight limit) along the vehicle's longitudinal axis.
+const Squad=preload("res://sim/squad.gd")
+const Terrain=preload("res://sim/terrain.gd")
+const TRACK_RADIUS:=1.65
+const BACK_SPEED:=.52
+const EPS:=.0001
+
+static func clear_path(u:Squad,map:Terrain,p:Vector2) -> bool:
+	return p.x>=1. and p.y>=1. and p.x<=map.extent-1. and p.y<=map.extent-1. and map.passable(u.pos,p,u.swim,u.clearance)
+
+static func chord(yaw:float,turn:float,arc:float) -> Vector2:
+	var half_angle:=.5*turn
+	return Vector2.from_angle(yaw+half_angle)*(arc if absf(turn)<.0001 else arc*sin(half_angle)/half_angle)
+
+# Return the unused part of the tick only after touching the requested mark.
+static func advance(u:Squad,map:Terrain,dest:Vector2,speed:float,seconds:float,evasion:=false) -> float:
+	var offset:=dest-u.pos
+	var distance:=offset.length()
+	if distance<EPS: return seconds
+	var yaw:=u.heading if is_inf(u.drive_yaw) else u.drive_yaw
+	var heading:=offset.angle()
+	var error:=angle_difference(yaw,heading)
+	var wheel:float=u.model.wheel_radius
+	var radius:=wheel if wheel>0. else TRACK_RADIUS
+	var reverse:=absf(error)>PI*.56 and (evasion or (wheel>0. and distance<radius*3.))
+	if reverse: error=angle_difference(yaw+PI,heading)
+	# Do not mix two unrelated curves in one frame. Collinear waypoints
+	# still consume the remaining time, including dense hand-drawn lines.
+	if u.moving and (absf(error)>.005 or reverse or absf(angle_difference(u.heading,yaw))>.005): return 0.
+	var rate:float=u.model.hull_step/(Squad.DT*u.crew_delay())
+	var budget:=rate*seconds
+	if not is_inf(u.drive_yaw): budget=minf(budget,u.turn_left)
+	# A tracked vehicle may face a new leg in place. A wheeled vehicle
+	# must spend road distance on the same manoeuvre.
+	var pivot_limit:=.63 if u.prev!=u.before else .39
+	if wheel==0. and (absf(error)>pivot_limit or 2.*radius*absf(sin(error))>distance):
+		u.steer(yaw+error,seconds)
+		return 0.
+	# An obstructed steering arc needs room, not a one-tick gear change.
+	# Keep the backing leg until a usable angle, a new destination, or
+	# another obstacle ends it. The same turn and speed budgets apply.
+	if u.shunt_left!=0.:
+		if u.shunt_dest==dest:
+			var gear:=signf(u.shunt_left)
+			var correction:=angle_difference(yaw+(PI if gear>0. else 0.),heading)
+			if absf(correction)>.06:
+				var length:=minf(minf(absf(u.shunt_left),speed*BACK_SPEED*seconds),budget*radius)
+				var sweep:=clampf(correction,-length/radius,length/radius)
+				var point:=u.pos+chord(yaw,sweep,gear*length)
+				if clear_path(u,map,point):
+					u.shunt_left=move_toward(u.shunt_left,0.,length)
+					u.steer(yaw+sweep,seconds)
+					u.moving=true
+					u.pos=point
+					return 0.
+		u.shunt_left=0.
+	var force:=u.steering_force
+	var bias:=0.
+	if force!=Vector2.ZERO and not evasion:
+		var axis:=offset/distance
+		var weight:=smoothstep(4.,15.,distance)
+		bias=axis.cross(force)*.31*weight
+		speed*=1.-.28*maxf(0.,-axis.dot(force))*weight
+	var aim:=clampf(error+bias,-PI,PI)
+	var sine:=sin(aim)
+	var curvature:=0.
+	var arc_limit:=INF
+	var approach:=maxf(2.*radius,.80*speed/rate)
+	var close:=distance<=approach and absf(bias)<.00001
+	# Pure pursuit. Use a bounded look-ahead at cruise, then fit an exact
+	# circle through the final point instead of snapping sideways onto it.
+	if absf(aim)>=PI*.5:
+		curvature=signf(aim)/radius
+	else:
+		curvature=2.*sine/minf(distance,approach)
+		if close: arc_limit=distance*(aim/sine if absf(aim)>.0001 else 1.)
+	if absf(curvature)>1./radius+.00001:
+		# The destination lies inside the turning circle. Make room for
+		# the next forward arc with a short counter-steered backing arc.
+		# A maximum-lock backing arc followed by the equal forward
+		# arc retraces itself to the millimetre at short waypoints.
+		# Use a wider set-up arc so the return arc passes through the mark.
+		reverse=not reverse
+		curvature=signf(error)*.5/radius
+		arc_limit=INF
+	if absf(aim)<.00001 and absf(error)<.00001:
+		curvature=0.
+		arc_limit=distance
+	var cruise:=speed*(BACK_SPEED if reverse else 1.)
+	var arc:=minf(arc_limit,cruise*seconds)
+	if absf(curvature)>.000001: arc=minf(arc,budget/absf(curvature))
+	var turn:=arc*curvature
+	var next:=dest if arc>=arc_limit else u.pos+chord(yaw,turn,-arc if reverse else arc)
+	if not clear_path(u,map,next):
+		# A headland or river bank can deny the turning circle. Tracks
+		# pivot onto a clear bearing. Wheels back away on the other arc.
+		if wheel==0. and absf(error)>.0001:
+			u.steer(yaw+error,seconds)
+			return 0.
+		if wheel>0. and absf(error)>.0001:
+			arc=minf(speed*BACK_SPEED*seconds,budget*radius)
+			turn=signf(error)*arc/radius
+			next=u.pos+chord(yaw,turn,arc if reverse else -arc)
+			if clear_path(u,map,next):
+				u.shunt_dest=dest
+				u.shunt_left=(1. if reverse else -1.)*maxf(0.,radius*.82-arc)
+		if not clear_path(u,map,next):
+			u.route.clear()
+			return 0.
+	u.steer(yaw+turn,seconds)
+	u.moving=u.moving or next!=u.pos
+	u.pos=next
+	return maxf(0.,seconds-arc/cruise) if next==dest else 0.

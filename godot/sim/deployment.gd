@@ -1,0 +1,170 @@
+extends RefCounted
+# Two jointly trained scorers. Candidates are generated from the real catalogue;
+# only legal purchases reach the network. No hidden enemy or opponent funds.
+const Scorer=preload("res://sim/command_policy.gd")
+const PATH:="res://assets/deployment.json"
+const CORE:=[[0,0,0,0,0],[6,6,0,0,7],[0,7,7,8,6],[1,1,1,0,0],[8,8,8,3,0],
+	[9,9,6,6,10],[1,2,2,1,10],[11,11,9,2,1],[3,3,13,12,8],[10,10,8,0,0]]
+const SUPPORT:=[[0,0,0,3,5],[6,7,7,3,5],[1,0,8,12,16],[2,1,10,13,16],
+	[8,3,3,13,17],[0,12,14,14,17],[8,12,4,15,5],[1,0,3,4,5],[6,6,0,10,16]]
+const NAMES:=["步兵","突击","反装甲","机步","摩步","重机步","装甲","重装","侦察","轻装"]
+const WINGS:=["步兵","反坦克","机步","装甲","侦察","轻炮","重炮","炮援","突击"]
+var dispatch:=Scorer.new()
+var mix:=Scorer.new()
+var passed:=[0,0]
+var purchases:=[0,0]
+var expanded:=[0,0]
+var waited:=[0,0]
+var spend:=[0,0]
+var gates:=[[0,0,0],[0,0,0]]
+var log_actions:=false
+var events:=[]
+
+func load_model(path:=PATH) -> bool:
+	if not FileAccess.file_exists(path): return false
+	var model=JSON.parse_string(FileAccess.get_file_as_string(path))
+	return model is Dictionary and model.get("schema")=="mobilization1" and dispatch.load_layers(model.get("dispatch")) and mix.load_layers(model.get("mix"))
+
+func decide(b,s:int,empty):
+	var funds:float=b.money[s]
+	var plan:Dictionary=b.economy.current(b,s)
+	var learned:=not plan.is_empty()
+	var support_floor:int=b.cost(b.economy.cheapest(SUPPORT[0]) if learned else SUPPORT[0])
+	var minimum:int=b.cost(b.economy.cheapest(CORE[0]) if learned else CORE[0])+support_floor
+	if funds<minimum: return
+	var due:=0.
+	var load_by_gate:=[0,0,0]
+	var eligible:=[null,null,null]
+	var roles:=[0,0,0,0,0,0]
+	var total:=0
+	var stock:=0
+	var trapped:=0
+	var contact:=0
+	var lanes:=[]
+	for entry in b.data.entries[s]: lanes.append(Vector2(entry[0],entry[1]))
+	for g in b.groups:
+		if g.team!=s or not g.alive or g.size==0: continue
+		for id in g.losses: due+=b.data.units[id].price
+		var gate:int=lanes.find(g.entry)
+		if gate>=0:
+			load_by_gate[gate]+=g.units.size()+g.queue.size()
+			if g.size==10 and not g.cut and not g.retreat and g.queue.size()<=2 and not g.units.is_empty():
+				eligible[gate]=g
+		for id in g.queue:
+			roles[b.data.units[id].k]+=1
+			total+=1
+		for u in g.units:
+			if g.replenish: due+=b.Rotation.quote(b,u)
+			roles[u.model.k]+=1
+			total+=1
+			if u.isolated: trapped+=1
+			if u.engaged_until>=b.time: contact+=1
+			if u.ammo_level()<30: stock+=1
+	# Reserve up to one service window. Never strand a side with no army.
+	var reserve:=mini(int(plan.get("service",120)),ceili(due)) if total else 0
+	# Share the service floor with an affordable air request. Keep the
+	# service feature on the same scale as the land checkpoint.
+	var budget:=floori(funds)-maxi(reserve,b.air.director.reserve(b,s))
+	if budget<minimum: return
+	if learned and b.economy.hold(s,budget,minimum,total): return
+	var pos:=[[],[],[]]
+	var foe_roles:=[0,0,0,0,0,0]
+	var seen:=0
+	for u in b.living:
+		if u.team==s or u.seen<b.time or u.hp<=0 or u.embarked(): continue
+		seen+=1
+		foe_roles[u.model.k]+=1
+		for j in lanes.size():
+			if absf(u.pos.y-lanes[j].y)<b.map.extent*.22: pos[j].append(u.pos)
+	var balance:=float(b.owner.count(1-s)-b.owner.count(s))/maxi(1,b.points.size())
+	var ready:=minf(1.,budget/900.)
+	var urgency:=minf(1.,total/40.)
+	var risk:=float(trapped)/maxi(1,total)
+	var features:=[]
+	var choices:=[]
+	for j in lanes.size():
+		var entry:Vector2=lanes[j]
+		if not b.front.linked[s][b.front.cell(entry)]: continue
+		var closest:=1.
+		var need:=0.
+		var danger:=0.
+		var cover:=0.
+		for i in b.points.size():
+			var p:Vector2=b.points[i]
+			if b.owner[i]==s: continue
+			var d:float=entry.distance_to(p)/b.map.extent
+			closest=minf(closest,d)
+			if absf(entry.y-p.y)<b.map.extent*.22: need+=.35 if b.owner[i]==1-s else .23
+		for p in pos[j]: danger=maxf(danger,1.-entry.distance_to(p)/b.map.extent)
+		for i in range(1,9):
+			var q:Vector2=entry.lerp(Vector2(b.map.extent*.5,entry.y),i*.125)
+			if b.map.tiles[b.map.index(q)] in [2,3,4,5]: cover+=.125
+		for add in 2:
+			var g=eligible[j] if add else null
+			if add and g==null: continue
+			var crowd:=minf(1.,load_by_gate[j]/30.)
+			features.append(PackedFloat32Array([0,ready,urgency,minf(1.,reserve/120.),balance,risk,b.heat,b.income/3.,
+				closest,minf(1.,need),danger,cover,crowd,add,float(g.org) if g else 0.,
+				float(contact)/maxi(1,total),float(stock)/maxi(1,total),minf(1.,pos[j].size()/8.),0.,0.]))
+			choices.append([j,g,cover])
+	if choices.is_empty(): return
+	if total>0 and passed[s]<3:
+		features.append(PackedFloat32Array([1,ready,urgency,minf(1.,reserve/120.),balance,risk,b.heat,b.income/3.,
+			0,0,0,0,0,0,0,float(contact)/total,float(stock)/total,0,ready,minf(1.,reserve/120.)]))
+	var selected:=dispatch.choose(b.tactics,b.time,s,-1,features)
+	if selected==choices.size():
+		passed[s]+=1
+		waited[s]+=1
+		return
+	passed[s]=0
+	var gate:int=choices[selected][0]
+	var group=choices[selected][1]
+	var rough:float=choices[selected][2]
+	var ids:=[]
+	var picks:=[]
+	var strength:=maxi(1,total)
+	for phase in 2:
+		var pool:Array=CORE if phase==0 else SUPPORT
+		var legal:=[]
+		features=[]
+		var cap:int=budget-b.cost(ids)-(support_floor if phase==0 else 0)
+		for i in pool.size():
+			var kit:Array=pool[i]
+			var price:int=b.cost(b.economy.cheapest(kit) if learned else kit)
+			if price>cap: continue
+			var shape:=[0.,0.,0.,0.,0.,0.]
+			var at:=0.
+			var repeat:=0.
+			for id in kit:
+				var model:Dictionary=b.data.units[id]
+				shape[model.k]+=.2
+				if model.at_capacity: at+=.2
+				if ids.has(b.Eras.sku(id,b.Eras.EARLY) if learned else id): repeat+=.2
+			var armor:float=(foe_roles[1]+foe_roles[2]) / float(maxi(1,seen))
+			var foot:float=foe_roles[0]/float(maxi(1,seen))
+			var mobility:float=shape[1]+shape[3]
+			var overlap:=0.
+			for k in 6: overlap+=shape[k]*roles[k]/strength
+			var heavy:float=shape[2]+at
+			features.append(PackedFloat32Array(shape+[at,price/400.,minf(1.,cap/550.),float(phase),
+				overlap,repeat,armor*heavy,foot*(shape[4]+shape[2]),rough*shape[0],(1.-rough)*mobility,
+				(1.-minf(1.,roles[4]*10./strength))*shape[4],risk*mobility,shape[3]*(1.-minf(1.,roles[3]*7./strength)),balance*mobility]))
+			legal.append(i)
+		var pick:int=legal[mix.choose(b.tactics,b.time,s,phase,features)]
+		picks.append(pick)
+		ids.append_array(b.economy.cheapest(pool[pick]) if learned else pool[pick])
+	var adding:bool=group!=null
+	if not adding:
+		group=empty if empty!=null else b.create(s,"",gate)
+		group.entry=lanes[gate]
+		group.center=group.entry
+		group.label=NAMES[picks[0]]+"·"+WINGS[picks[1]]
+	if b.air.auto_enabled: b.air.director.augment(b,s,ids,budget)
+	if learned: b.economy.equip(b,s,ids,budget,purchases[s])
+	else: b.Eras.fit(b,s,ids,budget,purchases[s])
+	if b.buy(group,ids):
+		gates[s][gate]+=1
+		purchases[s]+=1
+		spend[s]+=b.cost(ids)
+		if adding: expanded[s]+=1
+		if log_actions: events.append([b.time,s,gate,int(adding),picks[0],picks[1],b.cost(ids),reserve,group.id])

@@ -1,0 +1,131 @@
+{
+  "name": "风暴渡口",
+  "hour": 16.55,
+  "clock_rate": 24,
+  "weather": "auto",
+  "wetness": 0.1,
+  "spread": true,
+  "objects": [
+    {
+      "id": "west_tank",
+      "kind": "service",
+      "variant": 0,
+      "at": [
+        452,
+        487
+      ],
+      "hp": 37,
+      "size": [
+        3.9,
+        3.9,
+        5.6
+      ],
+      "on_destroy": [
+        {
+          "action": "damage",
+          "target": "west_barn",
+          "amount": 52,
+          "after": 0.65
+        },
+        {
+          "action": "ignite",
+          "target": "west_barn",
+          "after": 0.9
+        }
+      ]
+    },
+    {
+      "id": "east_mill",
+      "kind": "house",
+      "variant": 24,
+      "at": [
+        555,
+        483
+      ],
+      "size": [
+        8.5,
+        6.5,
+        6.2
+      ],
+      "hp": 110
+    },
+    {
+      "id": "east_tower",
+      "kind": "service",
+      "variant": 1,
+      "at": [
+        560,
+        481
+      ],
+      "size": [
+        4,
+        4,
+        7.4
+      ]
+    },
+    {
+      "id": "stone",
+      "kind": "service",
+      "variant": 4,
+      "at": [
+        564,
+        493
+      ],
+      "size": [
+        6,
+        2,
+        1.8
+      ],
+      "breakable": false
+    }
+  ],
+  "overrides": [
+    {
+      "target_at": [
+        504,
+        499
+      ],
+      "kind": "bridge",
+      "id": "crossing",
+      "tag": "river",
+      "hp": 320,
+      "flammable": false,
+      "on_destroy": [
+        {
+          "action": "impact",
+          "at": [
+            503,
+            499
+          ],
+          "radius": 12,
+          "energy": 45,
+          "after": 0.2
+        },
+        {
+          "action": "repair",
+          "target": "crossing",
+          "after": 21
+        }
+      ]
+    },
+    {
+      "target_at": [
+        460,
+        492
+      ],
+      "kind": "house",
+      "id": "west_barn",
+      "hp": 73
+    },
+    {
+      "target_at": [
+        436,
+        488
+      ],
+      "kind": "house",
+      "id": "foundry",
+      "tag": "factory",
+      "hp": 100
+    }
+  ]
+}

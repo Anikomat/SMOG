@@ -1,0 +1,420 @@
+extends SceneTree
+const Session=preload("res://sim/session.gd")
+const Battle=Session.Battle
+const Air=Battle.Airspace
+const Jet=Air.Jet
+const C=Air.Catalog
+var failures:=0
+var checks:=0
+
+func check(value:bool,description:String):
+	checks+=1
+	if not value:
+		failures+=1
+		printerr("FAIL ",description)
+
+func field(size:=800,seed_value:=71) -> Battle:
+	var cells:=PackedByteArray()
+	cells.resize((size/8)**2)
+	var h:=PackedInt32Array()
+	h.resize(cells.size())
+	var b:=Battle.new(seed_value,{"extent":size,"grid":cells,"elevation":h,"points":[[size/2,size/2,-1]],"entries":[[[1,40],[1,size/2],[1,size-40]],[[size-1,40],[size-1,size/2],[size-1,size-40]]]})
+	b.pilot=[false,false]
+	b.air.auto_enabled=false
+	return b
+
+func add(b:Battle,t:int,model:int,pos:Vector2):
+	var g=b.groups[t]
+	g.replenish=false
+	g.feed=false
+	g.size+=1
+	g.roster.append(model)
+	return b.spawn(g,model,pos)
+
+func order(b:Battle,t:int,model:int,task:int,sector:int) -> Air.Flight:
+	var id:=b.air.buy(b,t,model)
+	check(id>=0 and b.air.assign(b,t,id,task,sector),"flight receives task")
+	return b.air.flights[id]
+
+func test_economy():
+	var s:=Session.new()
+	var b:=s._battle
+	b.pilot=[false,false]
+	check(b.air.flights.is_empty() and b.living.is_empty(),"no initial forces")
+	check(b.air.side==4 and C.sector_count(800)==2 and C.sector_count(3200)==6,"automatic sector count")
+	check(C.sector_name(b.air.region(Vector2(800,800)),4)=="B2","map addresses")
+	check(b.data.units.size()==63 and Battle.new(1,b.data).data.units.size()==63,"catalogue reload")
+	var funds:float=b.money[0]
+	check(b.air.buy(b,-1,1)==-1 and b.air.buy(b,1,-1)==-1 and b.air.buy(b,0,3)==-1,"bounds")
+	s._apply(["air_buy",C.FIGHTER])
+	s._apply(["air_buy",C.STRIKER])
+	check(b.money[0]==funds-470. and s._snapshot(false).air.crews.size()==2,"unified queue, separate land roster")
+	check(not b.air.assign(b,1,0,C.CAP,4) and not b.air.assign(b,0,1,C.CAP,4) and not b.air.assign(b,0,0,C.CAP,16),"illegal orders rejected")
+	b.money[0]=0.
+	check(b.air.buy(b,0,1)<0 and b.air.crews[0].size()==2,"funds check")
+	s._apply(["air_assign",0,C.CAP,4])
+	s._apply(["air_assign",1,C.CAS,4])
+	b.step()
+	var a:Dictionary=s._snapshot(true).air
+	check(a.planes.size()==2 and a.planes[0].pos.x<10. and a.planes[1].pos.y!=a.planes[0].pos.y,"staggered edge launch")
+	b.step()
+	check(a.planes[0].pos!=b.air.flights[0].aircraft[0].pos,"presentation snapshot isolated")
+	check(b.air.flights[1].launches==0,"strike waits for a confirmed clash")
+	s._apply(["air_assign",0,C.NONE,-1])
+	check(b.air.flights[0].aircraft[0].active and b.air.flights[0].status()==Jet.RETURN,"recall keeps aircraft in flight")
+	for i in 530: b.step()
+	check(b.air.stats[0].returned==2 and b.air.flights[0].prepared(),"physical return, workshop, rearmed")
+	b.money[0]=1000.
+	s._apply(["air_assign",0,C.CAP,0])
+	b.step()
+	var p:=b.air.flights[0].aircraft[0]
+	b.air.lose(b,p)
+	var old:float=b.money[0]
+	s._apply(["air_replace",0])
+	check(is_equal_approx(b.money[0],old-130.) and p.state==Jet.SERVICE,"lost aircraft has paid replacement delay")
+	check(not b.air.replace(b,0,0),"no double payment")
+	s._apply(["air_buy",C.FIGHTER])
+	s._apply(["air_assign",2,C.CAP,4])
+	b.step()
+	check(b.air.queue[0]==[2] and b.air.flights[2].launches==0,"runway serialization")
+	s._apply(["air_assign",2,C.NONE,-1])
+	check(b.air.queue[0].is_empty(),"cancel while queued")
+
+func valid_motion(p:Jet,old:Vector2,yaw:float) -> bool:
+	# Derive both limits from the same speed, bank and tactical clock
+	# used for the distance scale. A redirect cannot teleport or pivot.
+	var max_step:float=p.model.dash*Battle.Pace.MAP_PER_MPS*Battle.DT
+	var max_turn:float=9.81*tan(deg_to_rad(p.model.turn))*C.AIR_TIME*Battle.DT/(p.model.speed*.70)
+	return p.pos.distance_to(old)<=max_step+.001 and absf(angle_difference(yaw,p.heading))<=max_turn+.001
+
+func test_flight():
+	var b:=field(1600)
+	var flight:=order(b,0,C.FIGHTER,C.CAP,4)
+	var p:=flight.aircraft[0]
+	var limited:=true
+	var longest:=0
+	var swept:=false
+	var turned:=false
+	var homeward:=false
+	var state_ok:=true
+	var latest:=-1
+	var last:=Jet.READY
+	for i in 1250:
+		b.step()
+		if p.active:
+			if not valid_motion(p,p.prev,p.turn_from) or p.velocity.length()<p.model.speed*.69*Battle.Pace.MAP_PER_MPS: limited=false
+			if latest!=p.first_tick:
+				latest=p.first_tick
+				last=Jet.INBOUND
+			if p.state==Jet.PATROL and p.pos.x>800.: swept=true
+			if p.state==Jet.EXTEND and absf(p.bank)>.5: turned=true
+			if p.state==Jet.RETURN and p.velocity.x<0.: homeward=true
+			if p.state<last or p.attacks()!=0: state_ok=false
+			last=p.state
+			longest=maxi(longest,b.time-p.first_tick)
+	print("longest empty sweep ",longest," ticks, launches ",flight.launches," bounded ",limited)
+	check(limited and swept and turned and homeward,"bounded airspeed, central sweep and banked egress")
+	check(state_ok and longest<128,"no loiter, attack or re-entry on a silent patrol")
+	check(flight.launches>=4 and b.air.stats[0].lost==0 and b.air.stats[0].returned>=6,"physical return, service and repeated duty")
+	var aim:=Air.lead(Vector2.ZERO,Vector2(100,0),Vector2(0,15),25.,10.)
+	check(is_equal_approx(aim.y,75.),"moving interception point")
+	var f:=field(800)
+	var intc:=order(f,0,C.INTERCEPTOR,C.INTERCEPT,0)
+	for i in 20: f.step()
+	check(intc.launches==0,"no blind scramble")
+	var intruder:=order(f,1,C.FIGHTER,C.CAP,0)
+	f.step()
+	check(f.air.snapshot(f).planes.is_empty() and f.air.snapshot(f).crews.size()==1,"unseen enemy sortie and offmap roster hidden")
+	for i in 420: f.step()
+	print("duel ",f.air.stats)
+	check(intc.launches>=1 and f.air.stats[0].interceptions>0,"detected track launches interceptors")
+	check(f.air.stats[0].air_damage+f.air.stats[1].air_damage>0,"moving missile engages")
+	check(intruder.aircraft[0].rounds>=0,"finite magazines")
+
+func test_helicopter():
+	var b:=field()
+	for y in b.map.width:
+		for x in range(31,44): b.map.tiles[x+y*b.map.width]=5
+	var u=add(b,0,C.HIND,Vector2(180,400))
+	b.issue(b.groups[0],Battle.COLUMN,PackedVector2Array([Vector2(270,395),Vector2(400,400)]))
+	for i in 135: b.step()
+	print("Hover ",u.pos," target ",u.goals[-1]," speed ",u.velocity.length()," searches ",b.map.searches)
+	check(u.pos.distance_to(u.goals[-1])<4. and u.velocity.length()<.1 and b.map.searches==0,"hover, no bridge or A*")
+	check(b.owner[0]==-1 and b.presence[0]==0 and Array(b.front.pressure).max()==0 and not u.isolated,"aircraft cannot occupy or supply land")
+	var aa=add(b,1,C.GUN,Vector2(500,400))
+	u.cooldown.fill(100)
+	for i in 60: b.step()
+	check(b.air.stats[1].gun>0 and aa.ammo<100. and u.hp<u.model.hp,"mobile flak against rotorcraft")
+	var c:=field()
+	var sam=add(c,0,C.SAM,Vector2(130,280))
+	var tank=add(c,1,2,Vector2(195,280))
+	tank.cooldown.fill(80)
+	for i in 22: c.step()
+	check(sam.at_rounds==6 and tank.hp==tank.model.hp and not sam.out_of_ammo(),"missiles never target armour")
+	var h=add(c,1,C.HIND,Vector2(150,280))
+	h.cooldown.fill(80)
+	for i in 23: c.step()
+	check(sam.at_rounds==6,"SAM minimum range")
+	h.pos=Vector2(388,280)
+	for i in 16:
+		c.step()
+		if sam.at_rounds<6: break
+	check(sam.at_rounds==5 and c.air.combat.rounds.size()==1 and h.hp==h.model.hp,"lock, expenditure, finite time of flight")
+	for i in 50: c.step()
+	check(c.air.stats[0].sam>0 and c.air.stats[0].air_damage>0,"missile hit")
+	var d:=field()
+	var heli=add(d,0,C.HIND,Vector2(155,150))
+	d.groups[0].feed=true
+	heli.at_rounds=0
+	var old:Vector2=heli.pos
+	d.rotation.request(d,d.groups[0],heli,-1)
+	for i in 350: d.step()
+	check(heli.at_rounds==4 and heli.pos.distance_to(old)<16. and d.rotation.completed==1,"rotary wing logistics and return")
+
+func test_support():
+	var b:=field()
+	var f:=order(b,0,C.STRIKER,C.CAS,0)
+	var enemy=add(b,1,2,Vector2(320,245))
+	enemy.seen=200
+	for i in 24: b.step()
+	check(f.launches==0,"unengaged targets do not trigger support")
+	var ally=add(b,0,2,Vector2(170,245))
+	ally.cooldown.fill(0)
+	for i in 180: b.step()
+	print("CAS ",b.air.stats[0])
+	check(f.launches>0 and b.air.stats[0].strikes>0 and b.air.stats[0].support>0,"autonomous close support deals actual damage")
+	var c:=field()
+	var foe=add(c,1,2,Vector2(321,231))
+	var friend=add(c,0,2,Vector2(323,235))
+	var cas:=order(c,0,C.STRIKER,C.CAS,0)
+	for i in 120:
+		foe.cooldown.fill(100)
+		friend.cooldown.fill(100)
+		foe.last_clash=i
+		foe.seen=i+6
+		c.step()
+	check(cas.launches>0 and c.air.stats[0].strikes==0 and c.air.stats[0].aborted>0,"unsafe release aborted")
+
+func test_alerts():
+	var b:=field()
+	var cap:=order(b,0,C.FIGHTER,C.CAP,2)
+	var strike:=order(b,0,C.STRIKER,C.CAS,0)
+	var target=add(b,1,2,Vector2(345,238))
+	target.last_clash=0
+	target.seen=2
+	b.step()
+	check(cap.launches==1 and b.air.queue[0]==[strike.id],"triggered support queues behind patrol")
+	# Longer patrol sight can re-establish a real track. End the reported
+	# ground clash explicitly so this isolates queue revalidation.
+	target.last_clash=-100
+	for i in 18: b.step()
+	check(strike.launches==0 and b.air.queue[0].is_empty(),"stale request rechecked before launch")
+	var p=cap.aircraft[0]
+	var old:Vector2=p.pos
+	var angle:float=p.heading
+	check(b.air.assign(b,0,cap.id,C.CAP,0) and p.pos==old and p.heading==angle,"mid-flight sector order preserves pose")
+	b.step()
+	check(valid_motion(p,old,angle),"bounded redirect")
+	p.fuel=10.
+	b.step()
+	check(p.state==Jet.RETURN and p.active and p.pos.x>0.,"return reserve forces physical departure")
+	for i in 12: b.step()
+	var d:=field()
+	var sam=add(d,0,C.SAM,Vector2(120,190))
+	var rotor=add(d,1,C.HIND,Vector2(338,215))
+	rotor.cooldown.fill(100.)
+	d.issue(d.groups[0],Battle.MOVE,PackedVector2Array([Vector2(260,315)]))
+	for i in 24: d.step()
+	check(sam.moving and sam.at_rounds==6 and sam.air_lock==0.,"stop required to acquire a SAM track")
+	rotor.seen=d.time+10
+	d.issue(d.groups[0],Battle.HOLD,PackedVector2Array([sam.pos]))
+	for i in 25: d.step()
+	check(d.air.stats[0].sam>0 and sam.at_rounds<6,"stationary SAM recovers lock")
+	var other:=field()
+	var f:=order(other,0,C.FIGHTER,C.CAP,0)
+	other.step()
+	for a in f.aircraft: other.air.lose(other,a)
+	check(f.alive()==0 and f.task==C.NONE and f.sector<0,"annihilated flight releases mission")
+	var money:float=other.money[0]
+	check(other.air.replace(other,0,f.id) and other.air.replace(other,0,f.id) and not other.air.replace(other,0,f.id),"replace slots once each")
+	check(f.alive()==2 and money-other.money[0]==f.aircraft[0].model.price and not f.prepared(),"full replacement price and turnaround")
+
+# Air-to-air orders search known tracks over the whole map. A ground
+# support order still needs a confirmed engagement in its assigned sector.
+func test_director_orders():
+	var b:=field(1600)
+	var a:=b.air
+	b.pilot=[true,true]
+	for t in 2:
+		b.money[t]=2000.
+		for k in [C.FIGHTER,C.INTERCEPTOR,C.STRIKER]:
+			check(a.buy(b,t,k,false)>=0,"AI acquires flight")
+		a.director.decide(b,a,t,false)
+		var cap:Air.Flight=a.crews[t][0]
+		var alert:Air.Flight=a.crews[t][1]
+		var support:Air.Flight=a.crews[t][2]
+		check(cap.task==C.CAP and cap.sector==-1,"AI patrol covers the whole battlefield")
+		check(alert.task==C.INTERCEPT and alert.sector==-1,"AI intercept stays on global alert")
+		check(support.task==C.CAS and support.sector>=0 and support.sector<a.side*a.side,"AI ground support retains its area")
+		check(a.requested(cap) and not a.requested(alert) and not a.requested(support),"only patrol launches on an empty battlefield")
+
+func test_global_orders():
+	var b:=field(1600)
+	var a:=b.air
+	var cap:=order(b,0,C.FIGHTER,C.CAP,-1)
+	var alert:=order(b,0,C.INTERCEPTOR,C.INTERCEPT,0)
+	var cas:=order(b,0,C.STRIKER,C.CAS,0)
+	check(cap.sector==-1 and alert.sector==-1 and cas.sector==0,"only CAS holds a sector")
+	check(not a.assign(b,0,cas.id,C.CAS,-1),"CAS requires an address")
+	check(a.requested(cap) and not a.requested(alert) and not a.requested(cas),"patrol takes off before contact")
+	var enemy:=order(b,1,C.FIGHTER,C.CAP,-1)
+	a.launch(b,enemy)
+	var v:=enemy.aircraft[0]
+	var far:=a.side*a.side-1
+	v.pos=a.center(far)
+	v.seen=-1
+	a.collect(b)
+	check(not a.requested(alert) and not a.intruder(0,a.center(0)),"no omniscient scramble")
+	v.seen=b.time+1
+	a.collect(b)
+	check(a.requested(alert) and a.intruder(0,a.center(0))==v,"far track calls alert fighters")
+	a.launch(b,cap)
+	a.launch(b,alert)
+	for f in [cap,alert]:
+		var interceptor:Jet=f.aircraft[0]
+		check(absf(interceptor.pos.y-v.pos.y)<a.width*.18,"entry lane follows detected track")
+		interceptor.pos=a.center(0)
+		a.fly(b,f,interceptor)
+		check(interceptor.state==Jet.PURSUE and interceptor.target==v.id,"pursuit beyond former sector")
+		interceptor.pos=a.center(far)
+	a.collect(b)
+	a.control(b)
+	check(a.coverage[0][far]>=2. and a.coverage[0][0]==0.,"coverage only where the fighters fly")
+	v.pos=Vector2(-1.,2.)
+	var wing:=enemy.aircraft[1]
+	wing.seen=b.time+2
+	a.collect(b)
+	check(a.intruder(0,Vector2.ZERO,v.id)==wing,"drop out-of-bounds track and pursue the visible wingman")
+	wing.pos=Vector2(2.,-1.)
+	check(not a.intruder(0,Vector2.ZERO,wing.id),"no pursuit when both aircraft leave")
+	var target=add(b,1,2,a.center(far))
+	target.last_clash=b.time
+	target.seen=b.time+3
+	a.collect(b)
+	check(not a.requested(cas),"CAS ignores fighting in another sector")
+	check(a.assign(b,0,cas.id,C.CAS,far) and a.requested(cas),"CAS retasking finds local support request")
+	target.last_clash=-100
+	a.collect(b)
+	check(not a.requested(cas),"no launch for a quiet target")
+	var d:=field()
+	var standby:=order(d,0,C.INTERCEPTOR,C.INTERCEPT,-1)
+	var h=add(d,1,C.HIND,Vector2(770,770))
+	h.seen=2
+	d.air.runway[0]=4
+	d.air.collect(d)
+	d.air.advance_queue(d)
+	check(d.air.queue[0].has(standby.id),"intercept queued with contact")
+	d.time=5
+	d.air.collect(d)
+	d.air.advance_queue(d)
+	check(standby.launches==0 and d.air.queue[0].is_empty(),"expired raid cancels queued launch")
+
+# Lightweight capture sink to verify the strokes submitted by the real
+# renderer without needing a GPU, plane reference or a camera node.
+class TraceSink:
+	var points:=PackedVector2Array()
+	var scale_factor:=2.
+	var ground:={"position":Vector2(640,40)}
+	var volume=null
+	var field:
+		get: return self
+	var map:
+		get: return self
+	var effects:
+		get: return self
+	func lift(_pos): return 0.
+	func shot_offset(_v,_k): return Vector2(6,-4)
+	func screen(p): return Vector2(p.x-p.y,(p.x+p.y)*.5)*scale_factor+ground.position
+	func stamp(_ink,_style,_seed,_pos,_zoom): pass
+	func pixel_trace(_from,to,_color,_thick): points.append(to)
+
+func test_frozen_burst():
+	var b:=field()
+	var a:=b.air
+	var gun=add(b,0,C.GUN,Vector2(150,230))
+	var target=add(b,1,C.HIND,Vector2(320,230))
+	gun.cooldown.fill(0.)
+	target.altitude=80.
+	target.old_alt=76.
+	target.velocity=Vector2(0,40)
+	target.seen=50
+	a.enemies[0].append(target)
+	var c:=a.combat
+	for i in 15:
+		b.time+=1
+		gun.orient(b.time)
+		c.ground_fire(b,a,gun)
+		if not c.flak.is_empty(): break
+	check(c.flak.size()==1 and c.rounds.size()==1,"one simulated burst")
+	if c.flak.is_empty() or c.rounds.is_empty(): return
+	var r=c.rounds[0]
+	var snap:=a.snapshot(b)
+	var burst:Dictionary=snap.flak[0]
+	var rounds:PackedVector4Array=burst.shells
+	check(not r.guidance and snap.rounds.is_empty(),"no duplicate homing streak")
+	check(rounds.size()==7 and burst.gap>0.,"seven individually released shots")
+	var shot:=rounds[0]
+	var intercept:=Vector3(shot.x,shot.y,shot.z)
+	check(intercept.is_equal_approx(r.dest) and shot.y>target.pos.y and shot.z>8.,"horizontal and vertical lead")
+	check(absf(shot.y-target.pos.y-40.*shot.w)<.001,"first shell meets a constant-velocity track")
+	var direction:Vector3=r.velocity
+	var sink:=TraceSink.new()
+	var scene=preload("res://view/air_display.gd")
+	var zero:float=burst.tick-scene.Rhythm.lead(burst.key,burst.tick)/b.DT
+	scene.draw_flak(sink,sink,burst,zero-.01,2.)
+	check(sink.points.is_empty(),"no shot before its muzzle flash")
+	var muzzle:Vector2=sink.screen(burst.origin)+sink.shot_offset(null,null)
+	var aim:=scene.position(sink,Vector2(shot.x,shot.y),shot.z*10.,false)
+	var old_trace:=PackedVector2Array()
+	for k in rounds.size():
+		var shell:=rounds[k]
+		var start:Vector2=burst.origin+burst.drift*burst.gap*k
+		var slant:=Vector3(start.x,start.y,0).distance_to(Vector3(shell.x,shell.y,shell.z))
+		check(absf(slant-shell.w*direction.length())<.001,"independent flight time")
+		if k>0: check(shell!=rounds[k-1],"distinct release direction")
+	for age in [.016,.04,.086,.12,.16,.2]:
+		sink.points.clear()
+		scene.draw_flak(sink,sink,burst,zero+age/b.DT,2.)
+		var expected:=muzzle.lerp(aim,age/shot.w)
+		check(not sink.points.is_empty() and sink.points[0].distance_to(expected)<.002,"straight screen-space tracer")
+		old_trace.append_array(sink.points)
+	b.time+=1
+	target.prev=target.pos
+	target.pos+=Vector2(0,-17)
+	target.velocity=Vector2(0,-85)
+	target.seen=-1
+	gun.pos+=Vector2(20,10)
+	check(c.travel(b,a,r) and r.velocity==direction and r.pos.is_equal_approx(r.origin+direction*b.DT),"projectile ignores a sudden reversal")
+	target.hp=0.
+	c.step(b,a)
+	var after:=a.snapshot(b)
+	check(after.flak.size()==1 and after.flak[0].shells==rounds,"detached burst survives target removal")
+	if not after.flak.is_empty():
+		sink.points.clear()
+		for age in [.016,.04,.086,.12,.16,.2]: scene.draw_flak(sink,sink,after.flak[0],zero+age/b.DT,2.)
+		check(old_trace==sink.points and old_trace.size()>10,"same pixels after shooter moves and target disappears")
+	b.time=burst.expires+1
+	c.step(b,a)
+	check(c.flak.is_empty() and snap.flak.size()==1,"burst expires without mutating old snapshot")
+
+func _init():
+	test_director_orders()
+	test_global_orders()
+	test_frozen_burst()
+	test_alerts()
+	test_economy()
+	test_flight()
+	test_helicopter()
+	test_support()
+	print("AIR checks ",checks," failures ",failures)
+	quit(1 if failures else 0)

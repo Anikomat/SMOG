@@ -1,0 +1,277 @@
+extends RefCounted
+# One small-arms squad per intact house. Claims expire if the squad cannot
+# reach the door. Service buildings, bridges, burning houses and ruins never host.
+const Geometry=preload("res://sim/fire_geometry.gd")
+const COVER_TICKS:=30
+var claims:={}
+var entries:=[0,0]
+var evacuations:=[0,0]
+const COLLAPSE:={"kind":"collapse","indirect":true,"damage":1.,"vs":[1.,1.,1.,1.,1.,1.]}
+
+static func reduction(stage:int,kind:String) -> float:
+	var base:=.27
+	match kind:
+		"cannon","auto","light": base=.19
+		"shell","bomb","rocket","missile": base=.48
+	return lerpf(base,1.,[0.,.2,.55,1.][clampi(stage,0,3)])
+
+func suitable(b,id:int) -> bool:
+	var props=b.environment.props
+	return id>=0 and props.kind[id]==props.HOUSE and props.stage[id]<3 and not b.environment.fires.has(id) and b.map.tiles[props.cells[id]]!=5
+
+func unclaimed(id:int) -> bool:
+	if not claims.has(id): return true
+	var occupant=claims[id].get_ref()
+	if occupant==null or occupant.hp<=0. or (occupant.house_goal!=id and occupant.garrison!=id):
+		claims.erase(id)
+		return true
+	return false
+
+static func door(b,u,id:int) -> Vector2:
+	var r:Rect2=b.map.structures.boxes[id].grow(.92)
+	var c:=r.get_center()
+	var best:=Vector2.INF
+	var cost:=INF
+	for p:Vector2 in [Vector2(c.x,r.position.y),Vector2(r.end.x,c.y),Vector2(c.x,r.end.y),Vector2(r.position.x,c.y)]:
+		if p!=p.clampf(1.,b.map.extent-1.) or not b.map.passable(p,p,false): continue
+		var d:=p.distance_to(u.pos)
+		if not b.map.passable(u.pos,p,u.swim): d+=13.
+		if d<cost:
+			best=p
+			cost=d
+	return best
+
+func destination(b,p:Vector2) -> int:
+	if b.map.structures.bins.is_empty(): return -1
+	var id:=int(b.map.structures.first(p,p).y)
+	return id if suitable(b,id) else -1
+
+static func nearest(g,p:Vector2,id:int):
+	var winner=null
+	var best:=INF
+	for unit in g.units:
+		if not unit.people.foot or unit.hp<=0. or unit.state: continue
+		if unit.garrison==id: return unit
+		var distance:float=unit.pos.distance_squared_to(p)
+		if distance<best:
+			best=distance
+			winner=unit
+	return winner
+
+# Multi-group MOVE normally fans out around slot zero. Give that slot to
+# the nearest available infantry, even when armour was selected first.
+# Pending infantry count only if no deployed squad can take the order.
+func prioritize(b,groups:Array,p:Vector2):
+	var id:=destination(b,p)
+	if id<0: return
+	var lead=null
+	var pending=null
+	var best:=INF
+	for group in groups:
+		var unit=nearest(group,p,id)
+		if unit:
+			var distance:float=-1. if unit.garrison==id else unit.pos.distance_squared_to(p)
+			if distance<best:
+				best=distance
+				lead=group
+		elif not pending:
+			for sku in group.queue:
+				if b.data.units[sku].k==0:
+					pending=group
+					break
+	if not lead: lead=pending
+	if lead and lead!=groups[0]:
+		groups.erase(lead)
+		groups.push_front(lead)
+
+# The slot is an order, never a remote reservation. Only squads near an
+# entrance can claim it, and another team may arrive first.
+func direct(b,g):
+	g.shelter_id=-1
+	g.shelter_squad=-1
+	if g.mode!=b.MOVE or g.line.is_empty(): return
+	var p:Vector2=g.line[-1]
+	g.shelter_id=destination(b,p)
+	if g.shelter_id<0: return
+	var unit=nearest(g,p,g.shelter_id)
+	if unit:
+		g.shelter_squad=unit.id
+		unit.house_after=0
+
+# An ADVANCE can pause at a nearby firing position. Use only the squad's
+# current contact report and weapons carried by living soldiers. Ordinary
+# orders, including a march along a route, keep their own destinations.
+static func supports(b,u,id:int) -> bool:
+	var p:Vector2=b.environment.props.pos[id]
+	var contact:Vector2=u.contact
+	var d:=p.distance_to(contact)
+	var goal:Vector2=u.goals[-1]
+	if p.distance_to(goal)>u.pos.distance_to(goal)+3.: return false
+	var rise:float=b.map.altitude(contact)+1.48-b.map.altitude(p)-3.25
+	for j in u.people.health.size():
+		if u.people.health[j]<=0.: continue
+		for slot in u.model.kits[j]:
+			var w:Dictionary=u.model.weapons[int(slot)]
+			if w.min>d or d>w.range or not u.can_fire(w) or not Geometry.within_arc(u,w,d,rise): continue
+			return b.map.clear(p,contact,true,id,-1,3.25,1.48)
+	return false
+
+func reserve(b,g,u):
+	if b.map.structures.bins.is_empty() or u.house_after>b.time: return
+	var directed:bool=g.mode==b.MOVE and g.shelter_id>=0 and g.shelter_squad==u.id
+	if not directed and u.avoid_until>b.time: return
+	var end:Vector2=u.pos
+	var radius:=15.
+	var temporary:=false
+	if g.mode!=b.HOLD and not u.goals.is_empty():
+		if g.mode==b.COLUMN and u.leg<u.goals.size(): return
+		end=u.goals[-1]
+		radius=13.
+		if u.pos.distance_squared_to(end)>625.:
+			if g.mode!=b.ADVANCE or u.contact_until<b.time or u.leg>=u.goals.size(): return
+			temporary=true
+			end=u.pos
+			radius=18.
+		elif directed: end=g.line[-1]
+	u.house_after=b.time+12
+	var best:=INF
+	var best_id:=-1
+	var gate:=Vector2.INF
+	for id:int in b.map.structures.nearby(end,radius):
+		if id==g.shelter_id and g.shelter_squad>=0 and not directed: continue
+		if not suitable(b,id) or not unclaimed(id): continue
+		var props=b.environment.props
+		var distance:float=props.pos[id].distance_to(end)
+		if distance>radius: continue
+		var score:float=distance+.35*props.pos[id].distance_to(u.pos)+props.stage[id]*3.
+		if directed and id==g.shelter_id: score=-1.
+		if score>=best or (temporary and not supports(b,u,id)): continue
+		var entrance:=door(b,u,id)
+		if not entrance.is_finite(): continue
+		gate=entrance
+		best=score
+		best_id=id
+	if best_id<0: return
+	u.house_goal=best_id
+	u.house_cover_until=0 if temporary else -1
+	u.house_order=g.order_id
+	u.house_gate=gate
+	u.house_timeout=b.time+150
+	claims[best_id]=weakref(u)
+	u.fire_site=null
+	u.fire_window.x=-1
+	u.people.guard.fill(0)
+	u.people.shelter.fill(Vector2.INF)
+	u.route.clear()
+	u.hold_fire=false
+
+func cancel(b,u):
+	if u.house_goal>=0: claims.erase(u.house_goal)
+	u.house_goal=-1
+	u.house_cover_until=-1
+	u.house_after=b.time+12
+	u.route.clear()
+
+func enter(b,u):
+	var id:int=u.house_goal
+	var rect:Rect2=b.map.structures.boxes[id]
+	u.house_goal=-1
+	u.garrison=id
+	u.pos=rect.get_center()
+	u.prev=u.pos
+	u.before=u.pos
+	u.route.clear()
+	if u.house_cover_until>=0: u.house_cover_until=b.time+COVER_TICKS
+	else: u.leg=u.goals.size()
+	u.moving=false
+	u.avoid_until=-1
+	u.search_at=0
+	u.hold_fire=false
+	entries[u.team]+=1
+	var team=u.people
+	for j in team.pos.size():
+		var angle:float=TAU*(j+.5)/team.pos.size()
+		var side:=Vector2.from_angle(angle)
+		var p:Vector2=u.pos+side*rect.size*.42/maxf(absf(side.x),absf(side.y))
+		team.pos[j]=p
+		team.prev[j]=p
+		team.before[j]=p
+		team.facing[j]=angle
+		team.old_face[j]=angle
+		team.last_face[j]=angle
+
+func leave(b,u,fallen:=false,attacker=null,team:=-1):
+	if u.garrison<0: return
+	claims.erase(u.garrison)
+	u.garrison=-1
+	u.house_cover_until=-1
+	u.house_after=b.time+28
+	u.route.clear()
+	u.retry=0
+	u.pos=b.map.safe_point(u.house_gate,false)
+	u.prev=u.pos
+	u.before=u.pos
+	u.search_at=0
+	var squad=u.people
+	for j in squad.pos.size():
+		var p:Vector2=(u.pos+Vector2.from_angle(j*2.4)*(.55+.26*j)).clampf(1.,b.map.extent-1.)
+		if not b.map.passable(u.pos,p,false): p=u.pos
+		squad.pos[j]=p
+		squad.prev[j]=p
+		squad.before[j]=p
+		if fallen and squad.health[j]>0.:
+			var injury:float=squad.max_hp*b.rng.randf_range(.23,.7)
+			b.weapons.damage(b,u,COLLAPSE,attacker,p,injury,j,Vector2.INF,team)
+	if fallen: evacuations[u.team]+=1
+
+func flush(b,attacker=null,team:=-1):
+	for id:int in b.environment.fallen:
+		if unclaimed(id): continue
+		var u=claims[id].get_ref()
+		if u.garrison==id: leave(b,u,true,attacker,team)
+		else: cancel(b,u)
+	b.environment.fallen.clear()
+
+func prepare(b,g,u):
+	if not u.people.foot or u.ride!=null or u.hp<=0.: return
+	var eligible:bool=not g.retreat and u.state==0
+	var id:int=maxi(u.garrison,u.house_goal)
+	if id>=0:
+		var changed:bool=g.order_id!=u.house_order
+		if changed and (g.mode==b.HOLD or (g.mode==b.MOVE and not g.line.is_empty() and b.map.structures.boxes[id].has_point(g.line[-1]))):
+			u.house_order=g.order_id
+			u.house_cover_until=-1
+			changed=false
+		if u.garrison>=0 and u.house_cover_until>=0:
+			# Only an actual exchange, not a shared or stale marker, can
+			# extend a temporary stay. Keep the unfinished leg on departure.
+			u.house_cover_until=maxi(u.house_cover_until,u.last_clash+COVER_TICKS)
+			if b.time>=u.house_cover_until: eligible=false
+		if not eligible or changed or not suitable(b,id) or (u.house_goal>=0 and b.time>u.house_timeout):
+			if u.garrison>=0: leave(b,u,b.environment.props.stage[id]==3)
+			else: cancel(b,u)
+	elif eligible: reserve(b,g,u)
+
+func approach(b,u):
+	if u.pos.distance_to(u.house_gate)<.56:
+		for j in u.people.health.size():
+			if u.people.health[j]>0. and u.people.pos[j].distance_to(u.house_gate)>3.4: return
+		enter(b,u)
+		return
+	if u.route.is_empty():
+		u.route=b.map.route(u.pos,u.house_gate,u.swim,u.clearance)
+		u.waypoint=0
+		if u.route.is_empty():
+			if b.map.budget>0: cancel(b,u)
+			return
+	var dest:Vector2=u.route[u.waypoint]
+	var p:Vector2=u.pos.move_toward(dest,b.Pace.foot_step(b,u,u.pos))
+	if not b.map.passable(u.pos,p,u.swim):
+		u.route.clear()
+		return
+	u.face=(dest-u.pos).angle()
+	u.moving=u.pos!=p
+	u.pos=p
+	if p==dest:
+		u.waypoint+=1
+		if u.waypoint==u.route.size(): u.route.clear()

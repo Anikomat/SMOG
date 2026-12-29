@@ -1,0 +1,192 @@
+extends SceneTree
+const Main=preload("res://view/main.gd")
+const Session=Main.Session
+const C=Main.Battle.Catalog
+const Era=Main.Era
+var ui:Main
+var failures:=0
+var checks:=0
+var out:=ProjectSettings.globalize_path("res://../work/air/")
+var capture:=false
+
+func _init():
+	call_deferred("test")
+
+func check(ok:bool,what:String):
+	checks+=1
+	if not ok:
+		failures+=1
+		printerr("FAIL ",what)
+
+func frame():
+	await process_frame
+	await RenderingServer.frame_post_draw
+
+func flush():
+	for i in 120:
+		await process_frame
+		if ui.pending.is_empty() and not ui.session.busy: break
+	check(ui.pending.is_empty() and not ui.session.busy,"thread sync")
+	await frame()
+
+func photo(name:String):
+	if not capture: return
+	ui.queue_redraw()
+	await frame()
+	root.get_texture().get_image().save_png(out+name+".png")
+
+func click(at:Vector2,key:=MOUSE_BUTTON_LEFT):
+	for press in [true,false]:
+		var e:=InputEventMouseButton.new()
+		e.position=at
+		e.pressed=press
+		e.button_index=key
+		ui._input(e)
+
+func keypress(key:int):
+	var e:=InputEventKey.new()
+	e.keycode=key
+	e.pressed=true
+	ui._input(e)
+
+func button(id:String,val:=0):
+	for item in ui.buttons:
+		if item[1]==id and item[2]==val:
+			click(item[0].get_center())
+			return
+	check(false,"missing button %s %s"%[id,val])
+
+func hover(v:Vector2):
+	var e:=InputEventMouseMotion.new()
+	e.position=v
+	ui._input(e)
+
+func test():
+	capture="--capture" in OS.get_cmdline_user_args()
+	ui=Main.new()
+	root.add_child(ui)
+	await frame()
+	await frame()
+	check(ui.frame.air.crews.is_empty() and ui.frame.pos.is_empty(),"empty start")
+	check(ui.session._battle.air.director.available,"deployed policy loaded")
+	await photo("land")
+	button("era",2)
+	await frame()
+	hover(Vector2(1317,384))
+	await photo("armour")
+	button("card",Era.sku(2,2))
+	await flush()
+	button("era",0)
+	await frame()
+	button("tab",4)
+	await frame()
+	hover(Vector2(1312,381))
+	await photo("flak")
+	button("card",Era.sku(20,0))
+	await flush()
+	button("era",1)
+	await frame()
+	button("card",18)
+	await flush()
+	button("card",19)
+	await flush()
+	var g:=ui.player()
+	check(g.pending[Era.sku(2,2)]==1 and g.pending[Era.sku(20,0)]==1 and g.pending[18]==1 and g.pending[19]==1,"mixed land queue")
+	keypress(KEY_Y)
+	await frame()
+	check(ui.air_mode and ui.mode==0,"air tab")
+	hover(Vector2(1354,330))
+	await photo("purchase")
+	button("jet_buy",0)
+	await flush()
+	var first:int=ui.air_panel.selected
+	check(first>=0 and ui.frame.air.crews.size()==1 and not ui.air_panel.armed,"select purchased pair")
+	button("jet_task",C.CAP)
+	await flush()
+	var f:Dictionary=ui.frame.air.crews[0]
+	check(f.sector==-1 and f.task==C.CAP and not ui.air_panel.armed,"CAP with no map click")
+	await photo("global")
+	var mixed:=f.duplicate(true)
+	for state in [Main.AirPanel.Jet.RETURN,Main.AirPanel.Jet.SERVICE]:
+		mixed.pair[1][0]=state
+		check(ui.air_panel.status(mixed)==Main.AirPanel.Jet.STATUS[state],"no ready label while wingman unavailable")
+	button("era",0)
+	await frame()
+	button("jet_buy",1)
+	await flush()
+	check(ui.frame.air.crews[1].era==0 and ui.air_panel.task==C.INTERCEPT,"early interceptor")
+	button("jet_task",C.INTERCEPT)
+	await flush()
+	check(ui.frame.air.crews[1].sector==-1 and ui.frame.air.crews[1].task==C.INTERCEPT,"interception without a sector")
+	button("era",2)
+	await frame()
+	button("jet_buy",2)
+	await flush()
+	check(ui.air_panel.task==C.CAS,"strike task")
+	hover(Vector2(619,462))
+	await photo("orders")
+	click(ui.field.screen(Vector2.ONE*ui.extent*.625))
+	await flush()
+	check(ui.frame.air.crews[2].task==C.CAS and ui.frame.air.crews[2].sector==10,"strike on call")
+	button("jet_select",first)
+	await frame()
+	button("jet_task",C.INTERCEPT)
+	await frame()
+	click(ui.radar.position+ui.radar.size*Vector2(.125,.875))
+	await flush()
+	check(ui.frame.air.crews[0].sector==-1 and ui.frame.air.crews[0].task==C.INTERCEPT,"radar pans without retasking global pair")
+	button("jet_recall")
+	await flush()
+	check(ui.frame.air.crews[0].task==0 and ui.frame.air.crews[1].task==C.INTERCEPT,"recall single pair")
+	button("jet_task",C.CAP)
+	await frame()
+	click(ui.radar.position+Vector2(79,83))
+	await flush()
+	keypress(KEY_A)
+	check(ui.mode==0,"no land order in air view")
+	keypress(KEY_TAB)
+	await frame()
+	check(ui.big_map,"expanded radar")
+	await photo("radar")
+	keypress(KEY_ESCAPE)
+	await frame()
+	check(ui.air_mode and not ui.big_map,"escape big map")
+	click(Vector2(501,302),MOUSE_BUTTON_RIGHT)
+	check(not ui.air_mode,"right button exits air planner")
+	ui.act("run")
+	for i in 240:
+		if ui.frame.tick>=15: break
+		ui.credit=.2
+		await process_frame
+	ui.act("run")
+	await flush()
+	check(ui.frame.air.planes.size()>=2 and ui.frame.air.crews[0].sorties==2,"unpaused queue launches")
+	check(ui.player().deployed[18]==1,"helicopter in battle group")
+	ui.field.center=ui.field.project(Vector2(40,789))
+	ui.field.scale_factor=3.28
+	ui.field.reframe()
+	ui.refresh()
+	await photo("entry")
+	keypress(KEY_Y)
+	await frame()
+	await photo("airfield")
+	var ledger:Dictionary=ui.frame.ledger
+	check(ledger.land>0 and ledger.air>0 and not ledger.policy,"player spend breakdown")
+	if ui.session._battle.economy.available:
+		keypress(KEY_P)
+		await flush()
+		ui.act("run")
+		for i in 360:
+			if ui.frame.ledger.policy: break
+			ui.credit=.2
+			await process_frame
+		ui.act("run")
+		await flush()
+		hover(Vector2(1299,187))
+		check(ui.frame.pilot and ui.frame.ledger.policy and ui.frame.ledger.reserve>0,"AI budget tooltip")
+		await photo("treasury")
+		keypress(KEY_P)
+		await flush()
+		check(not ui.frame.ledger.policy,"release AI budget immediately")
+	print("AIR HUD checks ",checks," failures ",failures)
+	quit(int(failures>0))

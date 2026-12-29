@@ -1,0 +1,317 @@
+extends RefCounted
+const Stability=preload("res://sim/stability.gd")
+const Pace=preload("res://sim/pace.gd")
+const Catalog=preload("res://sim/air_catalog.gd")
+const Jet=preload("res://sim/airframe.gd")
+const Ballistics=preload("res://sim/ballistics.gd")
+enum { AIR, SAM, BURST, ROCKET }
+# Gameplay probabilities conditional on a confirmed hit, not on launch.
+# A gun burst has a single collision test irrespective of tracer count.
+const LETHAL_ON_HIT:=[.90,.92,.80]
+const STRIKE:={"kind":"shell","vs":[1.05,.98,.69,1.16,1.14,1.22,1.02],"indirect":true,"damage":43.,"blast":18.,"pen":13.,"chemical":false,"era":1}
+const ANTI_AIR:={"vs":[1.,1.,1.,1.,1.,1.,1.],"indirect":true,"damage":1.}
+
+class Round:
+	var kind:int
+	var team:int
+	var pos:Vector3
+	var prev:Vector3
+	var before:Vector3
+	var origin:Vector3
+	var dest:Vector3
+	var velocity:Vector3
+	var target
+	var damage:float
+	var chance:float
+	var lifetime:float
+	var age:=0.
+	var guidance:=true
+	var shown:=false
+	var trail:=PackedVector3Array()
+	var first:int
+
+var rounds:Array[Round]=[]
+var flak:Array[Dictionary]=[]
+var effects:=[]
+# Hold the terminal segment for the interpolated display clock only.
+# Completed rounds are removed from targeting, focus and collision immediately.
+var terminal:=[]
+var focus:={}
+
+static func locate(u) -> Vector3:
+	return Vector3(u.pos.x,u.pos.y,u.altitude*.1)
+
+static func ground(v:Vector3) -> Vector2:
+	return Vector2(v.x,v.y)
+
+func add(b,air,who,target,kind:int,aim:Vector3,speed:float,damage:float,chance:float,duration:float):
+	var r:=Round.new()
+	r.team=who.team
+	r.kind=kind
+	r.guidance=kind==AIR or kind==SAM
+	r.origin=locate(who)
+	r.pos=r.origin
+	r.before=r.pos
+	r.prev=r.pos
+	r.dest=aim
+	r.velocity=r.pos.direction_to(aim)*speed
+	r.damage=damage
+	r.target=target
+	r.chance=chance
+	r.lifetime=duration
+	r.first=b.time
+	r.shown=who.team==0 or who.seen>=b.time
+	r.trail.append(r.pos)
+	rounds.append(r)
+	if kind==ROCKET: return
+	focus[target.id]=int(focus.get(target.id,0))+1
+	if kind!=BURST and target.fixed and air.rng.randf()<.71:
+		target.evade_until=b.time+air.rng.randi_range(2,4)
+		target.break_side=-1. if target.index else 1.
+
+func attack_air(b,air,p:Jet,target):
+	if not p.can_attack(b.time) or p.cooldown>0 or not Catalog.is_inside(p.pos,air.extent): return
+	var range3:=locate(p).distance_to(locate(target))
+	var direction:=Vector2.from_angle(p.heading)
+	var ahead:=direction.dot(p.pos.direction_to(target.pos))
+	var max_range:float=p.model.reach
+	# A tail chase has less usable reach than a closing engagement.
+	var opening:float=target.velocity.dot(p.pos.direction_to(target.pos))/(60.*Catalog.FLIGHT_RATE)
+	var envelope:=max_range*clampf(1.-.28*opening,.65,1.)
+	if range3>envelope*1.22 or ahead<.61 or range3<16. or absf(p.bank)>1.13:
+		p.lock=maxf(0.,p.lock-2.*b.DT*Catalog.FLIGHT_RATE)
+		return
+	p.lock+=b.DT*Catalog.FLIGHT_RATE
+	if p.lock<( .85 if p.kind==Catalog.INTERCEPTOR else 1.10)+p.model.acquire or ahead<.78 or range3>envelope: return
+	if focus.get(target.id,0)>0: return
+	if not target.fixed and not b.map.air_clear(p.pos,p.altitude,target.pos,target.altitude): return
+	var speed:=(147. if p.kind==Catalog.INTERCEPTOR else 132.)*Catalog.FLIGHT_RATE
+	var aim:Vector2=air.lead(p.pos,target.pos,target.velocity,speed,4./Catalog.FLIGHT_RATE)
+	add(b,air,p,target,AIR,Vector3(aim.x,aim.y,target.altitude*.1),speed,86.,clampf(.89-.21*range3/envelope+p.model.guidance,.15,.98),(max_range*1.43)/speed+.48/Catalog.FLIGHT_RATE)
+	p.released(b.time,b.DT,target.id,air.extent,3.8*Pace.RELOAD/Catalog.FLIGHT_RATE)
+	p.seen=maxi(p.seen,b.time+5)
+	air.stats[p.team].air_shots+=1
+	if air.flights[p.flight].task==Catalog.INTERCEPT: air.stats[p.team].interceptions+=1
+
+func attack_ground(b,air,p:Jet,target):
+	if not p.can_attack(b.time) or not Catalog.is_inside(p.pos,air.extent): return
+	var d:=p.pos.distance_to(target.pos)
+	var forward:=Vector2.from_angle(p.heading)
+	var alignment:=forward.dot(p.pos.direction_to(target.pos))
+	if d<29. or (d<75. and alignment<.35):
+		p.break_off(air.extent)
+		return
+	if d>p.model.reach*1.4 or alignment<.80:
+		p.lock=0.
+		return
+	p.lock+=b.DT*Catalog.FLIGHT_RATE
+	if p.lock<.60 or d>p.model.reach or p.cooldown>0. or alignment<.929 or p.altitude>Catalog.RELEASE_LIMIT or absf(p.bank)>.88: return
+	if target.embarked() or not b.map.air_clear(p.pos,p.altitude,target.pos,2.,-1,target.garrison): return
+	# Once committed the rocket packet flies to its predicted impact point.
+	# It cannot change targets, even if the observer loses the contact.
+	var speed:=93.*Catalog.FLIGHT_RATE
+	var duration:=locate(p).distance_to(locate(target))/speed
+	var aim:Vector2=target.pos+(target.pos-target.prev)*(duration/b.DT)*.78
+	aim+=Vector2.from_angle(air.rng.randf()*TAU)*air.rng.randf_range(.7,2.8+.027*d)*p.model.scatter
+	if b.traffic.friendly_at(b,p.team,aim,STRIKE.blast+5.):
+		air.stats[p.team].aborted+=1
+		b.discipline.withheld[p.team]+=1
+		p.break_off(air.extent)
+		return
+	add(b,air,p,null,ROCKET,Vector3(aim.x,aim.y,0),speed,0.,1.,duration)
+	p.released(b.time,b.DT,target.id,air.extent,4.4*Pace.RELOAD/Catalog.FLIGHT_RATE)
+	p.seen=maxi(p.seen,b.time+6)
+	air.stats[p.team].strikes+=1
+
+static func gun_lead(air,origin:Vector3,at:Vector3,velocity:Vector3,speed:float) -> Vector3:
+	var d:=at-origin
+	var t:float=air.flight_time(d.length_squared(),d.dot(velocity),velocity.length_squared(),speed,1.4)
+	return at+velocity*t
+
+# One probability/damage roll per burst. Render its individual shots from
+# the firing solution only. Neither target nor gun is retained by the trail.
+func record_flak(b,air,u,w:Dictionary,v,speed:float,velocity:Vector3):
+	var count:=int(w.trace[0])
+	var gap:=float(w.trace[1])
+	var muzzle:=locate(u)
+	var aim_at:=locate(v)
+	var motion:Vector2=(u.pos-u.prev)/b.DT
+	var shells:=PackedVector4Array()
+	var until:=0.
+	for i in count:
+		var delay:=i*gap
+		var start:=muzzle+Vector3(motion.x,motion.y,0.)*delay
+		var end:=gun_lead(air,start,aim_at+velocity*delay,velocity,speed)
+		var phase:float=(u.id*13+b.time*5+i*31)*.713
+		var scale:=minf(2.4,.013*start.distance_to(end))
+		if i>0: end+=Vector3(sin(phase),cos(phase*.63),sin(phase*1.73))*scale
+		var duration:=maxf(.005,start.distance_to(end)/speed)
+		shells.append(Vector4(end.x,end.y,end.z,duration))
+		until=maxf(until,delay+duration)
+	flak.append({"tick":b.time,"key":8*u.id,"origin":u.pos,"drift":motion,"yaw":u.gun_yaw,"fixed":v.fixed,
+		"gap":gap,"shells":shells,"expires":b.time+ceili((until+.12)/b.DT)+2})
+
+func ground_fire(b,air,u):
+	var sam:bool=u.model.id==Catalog.SAM
+	var spec:Dictionary=u.model.aa
+	var w:Dictionary=u.model.weapons[0]
+	if not u.can_fire(w) or u.hp<=0.:
+		u.air_lock=0.
+		return
+	var candidate=null
+	var best:=-INF
+	var distance:=0.
+	var origin:=locate(u)
+	for v in air.enemies[u.team]:
+		if v.hp<=0 or (v.fixed and not v.active) or v.altitude>spec.ceiling or v.altitude<4.: continue
+		var d:=origin.distance_to(locate(v))
+		if d>spec.range or d<spec.min: continue
+		var rise:float=v.altitude+b.map.altitude(v.pos)-b.map.altitude(u.pos)-3.
+		if rise>u.pos.distance_to(v.pos)*(115. if sam else 57.): continue
+		if not b.map.air_clear(u.pos,3.,v.pos,v.altitude): continue
+		var score:float=1.-d/spec.range
+		if v.id==u.air_target: score+=.37
+		if v.fixed and v.kind==Catalog.STRIKER: score+=.3
+		if not v.fixed and not sam: score+=.26
+		if focus.get(v.id,0)>0: score-=.65
+		if score>best:
+			distance=d
+			candidate=v
+			best=score
+	if not candidate:
+		u.air_lock=0.
+		if not sam: b.weapons.defend_ground(b,u)
+		return
+	u.locked=null
+	if candidate.id!=u.air_target:
+		u.air_target=candidate.id
+		u.air_lock=0.
+	# A launcher can train while in transit. Its launch lock requires
+	# a stationary chassis, even after an in-place turn.
+	var transit:bool=sam and (u.moving or u.slewing)
+	u.air_lock=0. if transit else u.air_lock+b.DT
+	var speed:=(114. if sam else 156.)*Catalog.FLIGHT_RATE
+	var velocity:=Vector3(candidate.velocity.x,candidate.velocity.y,(candidate.altitude-candidate.old_alt)*.1/b.DT)
+	var intercept:=gun_lead(air,origin,locate(candidate),velocity,speed)
+	var aim:=ground(intercept)
+	if not u.track(b.time,candidate.id,0,aim,w) or transit: return
+	if u.air_lock<spec.acquire*u.crew_delay() or u.cooldown[0]>.0001: return
+	if sam and focus.get(candidate.id,0)>0: return
+	var chance:float=(.88 if sam else .85)-.26*distance/spec.range+spec.guidance
+	if not sam: chance*=Stability.retention(w,Stability.load_at(u),distance)
+	if candidate.fixed and not sam: chance*=.81
+	var duration:float=spec.range*1.38/speed+.32/Catalog.FLIGHT_RATE if sam else distance/speed+.45/Catalog.FLIGHT_RATE
+	add(b,air,u,candidate,SAM if sam else BURST,intercept,speed,spec.damage,chance,duration)
+	if not sam and (u.team==0 or u.seen>=b.time):
+		record_flak(b,air,u,w,candidate,speed,velocity)
+	u.last_shot=b.time
+	u.cooldown[0]=spec.cycle*u.crew_delay()
+	u.air_lock=0. if sam else spec.acquire
+	u.engaged_until=b.time+4
+	b.weapons.consume(b,u,w)
+	u.seen=maxi(u.seen,b.time+6)
+	air.stats[u.team]["sam" if sam else "gun"]+=1
+
+func flash(b,pos:Vector3,size:float,hit:bool):
+	effects.append([pos,size,b.time,hit])
+
+func detonate(b,air,r:Round):
+	var dest:=ground(r.dest)
+	var before:=0.
+	var after:=0.
+	for u in b.living:
+		if u.team!=r.team and u.hp>0.: before+=u.hp
+	b.weapons.impact(b,dest,1-r.team,STRIKE)
+	for u in b.living:
+		if u.team!=r.team and u.hp>0.: after+=u.hp
+	air.stats[r.team].support+=maxf(0.,before-after)
+	if before>after: air.stats[r.team].assist+=1
+	if r.shown or before>after: flash(b,r.dest,1.3,true)
+
+func hit_air(b,air,r:Round):
+	var v=r.target
+	var chance:=r.chance
+	if v.fixed:
+		chance-=v.model.countermeasures-.075
+		if v.evade_until>=b.time: chance-=.13
+	else: chance-=[-.045,0.,.085][v.model.era]
+	if not r.guidance and r.kind!=BURST: chance*=.22
+	if air.rng.randf()>=clampf(chance,0.,1.):
+		if r.shown or v.team==0: flash(b,r.pos,.39,false)
+		return
+	var old:float=v.hp
+	var fatal:bool=air.rng.randf()<LETHAL_ON_HIT[r.kind]
+	# Retain a survivable damage band on a fresh airframe. A subsequent
+	# non-critical hit can still finish a damaged aircraft.
+	var loss:float=old if fatal else clampf(r.damage*air.rng.randf_range(.86,1.15),.53*v.model.hp,.68*v.model.hp)
+	if v.fixed:
+		v.hp=maxf(0.,old-loss)
+		if v.hp<=0.: air.lose(b,v)
+		else: v.break_off(air.extent)
+	else:
+		# Preserve crew, cohesion, casualty costs and the normal wreck path.
+		# The ground damage routine includes a small roll of its own.
+		b.weapons.damage(b,v,ANTI_AIR,null,v.pos,old*1.2 if fatal else loss)
+		if v.hp<=0.: air.stats[r.team].kills+=1
+	if r.shown or v.team==0: flash(b,locate(v),1.52 if v.hp<=0. else .76,true)
+	air.stats[r.team].air_damage+=old-v.hp
+
+func travel(b,air,r:Round) -> bool:
+	if r.first==b.time: return true
+	r.before=r.prev
+	r.prev=r.pos
+	r.age+=b.DT
+	if r.kind==ROCKET:
+		r.pos=r.origin.lerp(r.dest,minf(1.,r.age/r.lifetime))
+		if r.age>=r.lifetime:
+			detonate(b,air,r)
+			return false
+	else:
+		var v=r.target
+		if not v or v.hp<=0 or (v.fixed and not v.active): return false
+		if v.seen<b.time-2: r.guidance=false
+		var at:=locate(v)
+		var last:=Vector3(v.prev.x,v.prev.y,v.old_alt*.1)
+		if r.guidance and r.kind!=BURST:
+			var speed:=r.velocity.length()
+			var delta:=last-r.pos
+			var intercept:Vector2=air.lead(ground(r.pos),ground(last),v.velocity,speed,3./Catalog.FLIGHT_RATE)
+			var desired:=Vector3(intercept.x,intercept.y,at.z)-r.pos
+			if delta.dot(r.velocity)<0.: r.guidance=false
+			elif desired.length_squared()>.0001:
+				var angle:=r.velocity.angle_to(desired)
+				var weight:=minf(1.,(1.67*b.DT*Catalog.FLIGHT_RATE)/maxf(.0001,angle))
+				r.velocity=r.velocity.slerp(desired.normalized()*speed,weight)
+		r.pos+=r.velocity*b.DT
+		# Relative segment test avoids tunnelling on the 5 Hz simulation.
+		var start:=r.prev-last
+		var change:=(r.pos-at)-start
+		var t:=clampf(-start.dot(change)/maxf(.00001,change.length_squared()),0.,1.)
+		var closest:=(start+t*change).length_squared()
+		if closest< (8. if r.kind==BURST else 6.)**2:
+			r.pos=r.prev.lerp(r.pos,t)
+			hit_air(b,air,r)
+			return false
+		if r.age>r.lifetime: return false
+	r.trail.append(r.pos)
+	if r.trail.size()>7: r.trail.remove_at(0)
+	return true
+
+func step(b,air):
+	for i in range(flak.size()-1,-1,-1):
+		if flak[i].expires<b.time: flak.remove_at(i)
+	while not terminal.is_empty() and terminal[0][0]<b.time-1: terminal.pop_front()
+	while not effects.is_empty() and effects[0][2]<b.time-5: effects.pop_front()
+	for t in 2:
+		for u in air.defences[t]:
+			ground_fire(b,air,u)
+	for i in range(rounds.size()-1,-1,-1):
+		var r:=rounds[i]
+		if travel(b,air,r): continue
+		if r.kind!=BURST and r.shown and r.pos!=r.prev:
+			r.trail.append(r.pos)
+			terminal.append([b.time,r.kind,r.team,r.trail,r.prev,r.pos,r.before,r.age,r.origin])
+		rounds.remove_at(i)
+	focus.clear()
+	for r in rounds:
+		if r.target: focus[r.target.id]=int(focus.get(r.target.id,0))+1

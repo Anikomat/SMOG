@@ -1,0 +1,125 @@
+extends RefCounted
+
+# Air defence and the helicopter are ordinary group slots. Their armour
+# class stays compatible with the six inputs of the land policy.
+const Pace=preload("res://sim/pace.gd")
+const Ballistics=preload("res://sim/ballistics.gd")
+const BASE:=18
+const HIND:=18
+const GUN:=19
+const SAM:=20
+const FIGHTER:=0
+const INTERCEPTOR:=1
+const STRIKER:=2
+enum { NONE, CAP, INTERCEPT, CAS }
+const TASKS:=["待命","制空","拦截","近地支援"]
+const GROUND:=[HIND,GUN,SAM]
+const JETS:=[
+	{"name":"MiG-29","role":"战斗机","price":260,"tasks":[CAP,INTERCEPT],"hp":76.,"fuel":172.,"ordnance":4,"turn":68.,"speed":245.,"dash":325.,"alt":2600.,"sensor":680.,"reach":430.,"service":27.,"note":"巡逻制空，也可待命拦截"},
+	{"name":"MiG-31","role":"截击机","price":310,"tasks":[INTERCEPT],"hp":89.,"fuel":154.,"ordnance":4,"turn":59.,"speed":270.,"dash":410.,"alt":3400.,"sensor":910.,"reach":590.,"service":35.,"note":"雷达引导，高速迎击来袭目标"},
+	{"name":"Su-25","role":"攻击机","price":210,"tasks":[CAS],"hp":105.,"fuel":166.,"ordnance":3,"turn":58.,"speed":195.,"dash":245.,"alt":1120.,"sensor":270.,"reach":214.,"service":31.,"note":"支援本区交火，投射后转弯脱离"}
+]
+# Tunable tactical envelopes. One horizontal unit represents 10 metres.
+const DEFENCE:={
+	GUN:{"sensor":296.,"range":202.,"min":3.,"ceiling":1620.,"acquire":.65,"damage":19.,"cycle":1.20},
+	SAM:{"sensor":545.,"range":416.,"min":46.,"ceiling":4400.,"acquire":2.25,"damage":81.,"cycle":5.4}
+}
+# Table speeds are true airspeed in m/s. The old air clock was 1.8
+# seconds per turn-second. Keep tracking windows proportional to flight time.
+const AIR_TIME:=Pace.TRAVEL_SECONDS
+const FLIGHT_RATE:=AIR_TIME/1.8
+const LOOKAHEAD:=5.5/FLIGHT_RATE
+const SUBSTEPS:=4
+const HIND_KMH:=[260.,270.,270.]
+const FORMATION:=2
+# Air-to-ground identification range, distinct from the air-search radar.
+# Fighters fly higher, while the strike crew uses a wider ground scan.
+const GROUND_SIGHT:=[226.,182.,290.]
+const MAX_ATTACKS:=2
+# The release envelope still belongs to the weapon. The lower run-in
+# level leaves time to settle the sight before passing the target.
+const STRIKE_RUN:=620.
+const RELEASE_LIMIT:=810.
+
+static func weapon(title:String,kind:String,distance:float,damage:float,cycle:float,accuracy:float,minimum:float,trace:Array,sky:=false) -> Dictionary:
+	return {"name":title,"kind":kind,"range":distance,"min":minimum,"accuracy":accuracy,"moving":.68,
+		"damage":damage,"cycle":cycle,"indirect":false,"vs":Ballistics.MATCHUPS[kind],
+		"cost":Ballistics.COST[kind],"anti_tank":kind=="missile","air_only":sky,"trace":trace}
+
+static func register(data:Dictionary):
+	var entries:=[
+		[HIND,"Mi-24P","武直",148,88.,Pace.from_kmh(HIND_KMH[1]),174,2,7,4,"低空伴随，机炮与反装甲导弹",[
+			weapon("GSh-30K 机炮","auto",178.,15.,1.65,.76,0.,[4,.076,.2]),
+			weapon("9M114 导弹","missile",305.,27.,6.2,.73,32.,[1,0.,.67])]],
+		[GUN,"ZSU-23-4","自行高炮",68,93.,7.8,115,4,4,0,"伴随近防，低空优先，短停自卫",[
+			weapon("四联 23mm 高炮","auto",202.,19.,1.2,.7,3.,[7,.054,.15],true),
+			weapon("23mm 自卫","auto",89.,8.,2.3,.53,0.,[4,.067,.15])]],
+		[SAM,"9K33","防空导弹",118,84.,8.1,99,5,5,6,"驻停搜索和发射，近距有盲区",[
+			weapon("9M33 防空导弹","missile",416.,81.,5.4,.72,46.,[1,0.,1.],true)]]]
+	for e in entries:
+		var m:Dictionary=data.units[1].duplicate(true)
+		m.merge({"id":e[0],"name":e[1],"role":e[2],"price":e[3],"hp":e[4],"speed":e[5],"sight":e[6],
+			"seats":e[7],"wage":e[8],"equipment":e[3]-e[7]*e[8],"at_capacity":e[9],"note":e[10],
+			"weapons":e[11],"org":110 if e[0]==HIND else 140,"protection":3 if e[0]==HIND else 1,
+			"min_cost":3. if e[0]!=SAM else INF,"range":0.,"directRange":0.,"kits":[]},true)
+		if m.id==HIND: m.cruise_kmh=HIND_KMH
+		for w in m.weapons:
+			m.range=maxf(m.range,w.range)
+			if not w.air_only: m.directRange=maxf(m.directRange,w.range)
+		data.units.append(m)
+
+static func global_task(task:int) -> bool:
+	return task==CAP or task==INTERCEPT
+
+static func area_name(task:int,index:int,n:int) -> String:
+	return "全场" if global_task(task) else sector_name(index,n)
+
+static func sector_count(extent:int) -> int:
+	return clampi(roundi(extent/520.),1,6)
+
+static func sector_name(index:int,n:int) -> String:
+	return "—" if index<0 else String.chr(65+index%n)+str(1+index/n)
+
+static func is_inside(p:Vector2,extent:float) -> bool:
+	return p.x>=0. and p.x<=extent and p.y>=0. and p.y<=extent
+
+const JET_NAMES:=[["MiG-23M","MiG-25P","Su-17M2"],["MiG-29","MiG-31","Su-25"],["MiG-29S","MiG-31B","Su-25T"]]
+const LOADS:=[[2,3,2],[4,4,3],[6,6,4]]
+static func jet(kind:int,era:int) -> Dictionary:
+	var model:Dictionary=JETS[kind].duplicate(true)
+	model.name=JET_NAMES[era][kind]
+	model.era=era
+	model.ordnance=LOADS[era][kind]
+	model.price=2*roundi(model.price*.5*[.66,1.,1.54][era])
+	model.hp*= [.87,1.,1.09][era]
+	model.sensor*= [.71,1.,1.32][era]
+	model.ground_sight=GROUND_SIGHT[kind]*[.80,1.,1.18][era]
+	model.reach*= [.73,1.,1.27][era]
+	model.fuel*= [.91,1.,1.08][era]
+	model.turn+= [-5.,0.,2.][era]
+	model.acquire= [.35,0.,-.21][era]
+	model.guidance= [-.125,0.,.075][era]
+	model.countermeasures= [0.,.075,.16][era]
+	model.scatter= [1.72,1.,.68][era]
+	model.service*= [.91,1.,1.13][era]
+	return model
+
+static func update_defence(data:Dictionary):
+	for m in data.units:
+		if m.id not in [GUN,SAM]: continue
+		var cfg:Dictionary=DEFENCE[m.id].duplicate()
+		var e:int=m.era
+		cfg.sensor*= [.71,1.,1.31][e]
+		cfg.range*= [.77,1.,1.23][e]
+		cfg.min*= [1.18,1.,.72][e]
+		cfg.ceiling*= [.9,1.,1.16][e]
+		cfg.acquire*= [1.45,1.,.62][e]
+		cfg.cycle*= [1.19,1.,.84][e]
+		cfg.damage*= [.9,1.,1.12][e]
+		cfg.guidance=[-.12,0.,.085][e]
+		m.aa=cfg
+		m.range=cfg.range
+		m.weapons[0].range=cfg.range
+		m.weapons[0].min=cfg.min
+		m.weapons[0].damage=cfg.damage
+		m.weapons[0].cycle=cfg.cycle

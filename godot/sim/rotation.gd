@@ -1,0 +1,246 @@
+extends RefCounted
+const Ballistics=preload("res://sim/ballistics.gd")
+const Neural=preload("res://sim/neural_policy.gd")
+var net:=Neural.new()
+var available:=false
+
+enum { FRONT, OUTBOUND, WAITING, WORKING, RETURNING }
+const GATE := -1
+# Same candidate order as in training. The network chooses admissions and capacity.
+const RANK := [1.3,1.0,.8,.36,-.22,-.14,-.48]
+var weights:=PackedFloat32Array(RANK)
+var decisions:=0
+var completed:=0
+var blocked:=0
+var returned_by_team:=[0,0]
+var waiting_by_team:=[0,0]
+var effort:=0.0
+var queues:={}
+var trucks:={}
+
+func _init():
+	available=net.load_model()
+	if not available:
+		push_error("Cannot load rotation model: "+Neural.PATH)
+
+static func observe(u,station:Vector2) -> PackedFloat32Array:
+	return PackedFloat32Array([1.0-u.hp/u.model.hp,1.0-float(u.people.alive)/u.model.seats,
+		1.0-u.ammo_level()*.01,1.0-u.people.effective(u),minf(1,station.distance_to(u.pos)/300.0),float(u.model.k==5),1.0])
+
+static func priority(obs:PackedFloat32Array,w:PackedFloat32Array) -> float:
+	var value:=0.0
+	for i in obs.size(): value+=obs[i]*w[i]
+	return value
+
+static func quote(b,u) -> float:
+	var cost:float=(u.model.seats-u.people.alive)*u.model.wage
+	if u.model.k!=0:
+		cost+=(1.0-u.hp/u.model.hp)*u.model.equipment*b.rules.repair_fraction
+	return cost
+
+static func minimum_stock(u) -> float:
+	return Ballistics.AT_SUPPLY if u.at_rounds<u.model.at_capacity else 1.
+
+func station(b,g,u) -> int:
+	var best:float=u.pos.distance_squared_to(g.entry)
+	var choice:=GATE
+	if not b.front.linked[g.team][b.front.cell(g.entry)]: best=INF
+	if u.model.k!=5:
+		for t in g.units:
+			if t.model.k!=5 or t.hp<=0 or t.state!=FRONT or t.cargo<maxf(5.,minimum_stock(u)) or t.engaged_until>=b.time or t.avoid_until>=b.time: continue
+			if not b.front.linked[g.team][b.front.cell(t.pos)]: continue
+			var d:float=t.pos.distance_squared_to(u.pos)
+			if d<best:
+				best=d
+				choice=t.id
+	return choice if is_finite(best) else -2
+
+static func dispatch(b,u,dest:Vector2):
+	var end:=dest.clampf(1,b.map.extent-1)
+	u.goals=PackedVector2Array([end if u.aerial else b.map.dry(end)])
+	u.leg=0
+	u.route.clear()
+	u.retry=0
+	u.waypoint=0
+
+func request(b,g,u,id:int):
+	if u.ride: return
+	if u.garrison>=0: b.quarters.leave(b,u)
+	if u.house_goal>=0: b.quarters.cancel(b,u)
+	u.state=OUTBOUND
+	u.station=id
+	u.started=b.time
+	u.saved=u.pos
+	u.saved_leg=u.leg
+	u.saved_order=g.order_id
+	u.depart_strength=u.people.effective(u)
+	u.engaged_until=-1
+	u.avoid_until=-1
+	u.progress=0
+	dispatch(b,u,g.entry if id==GATE else trucks[id].pos)
+	decisions+=1
+
+func send_back(b,g,u):
+	u.state=RETURNING
+	u.station=GATE
+	u.progress=0
+	var dest:Vector2=u.saved
+	if g.order_id!=u.saved_order:
+		u.saved_order=g.order_id
+		u.saved_leg=0
+		dest=g.center
+	if g.mode!=b.HOLD and not g.line.is_empty():
+		u.state=FRONT
+		b.assign(g,u,g.units.find(u))
+		u.state=RETURNING
+		if not u.goals.is_empty():
+			var j:=mini(u.saved_leg,u.goals.size()-1) if g.order_id==u.saved_order else 0
+			dest=u.goals[j]
+	dispatch(b,u,dest)
+
+func resume(b,g,u):
+	g.record(b.time,0,maxf(0,u.people.effective(u)-u.depart_strength))
+	u.state=FRONT
+	u.retry_service=b.time+40
+	b.assign(g,u,g.units.find(u))
+	if g.order_id==u.saved_order and g.mode==b.COLUMN:
+		u.leg=mini(u.saved_leg,u.goals.size())
+	completed+=1
+	returned_by_team[g.team]+=1
+
+func select(b,g,n:int,away:int,deficit:float):
+	if not available: return
+	var ceiling:=maxi(1,ceili(n*b.rules.rotate_limit))
+	if away>=ceiling: return
+	var candidates:=eligible(b,g,weights)
+	if not candidates.is_empty():
+		net.decide(b,g,candidates,n,away,deficit,ceiling)
+
+func eligible(b,g,w:PackedFloat32Array) -> Array:
+	var candidates:=[]
+	for u in g.units:
+		if u.state!=FRONT or u.ride or u.hp<=0 or u.retry_service>b.time: continue
+		var needs_ammo:bool=(u.model.k==5 and u.cargo<.22*u.model.cargo) or (u.model.k!=5 and u.ammo_level()<=42)
+		var damage:bool=u.people.alive<u.model.seats or u.hp<u.model.hp*.76
+		if not needs_ammo and not (g.replenish and damage): continue
+		if u.engaged_until>=b.time and u.ammo>=10 and not ((u.model.id==7 or u.aerial or u.defence) and u.model.at_capacity>0 and u.at_rounds==0) and u.hp>u.model.hp*.45 and u.people.alive*2>=u.model.seats: continue
+		if not u.aerial and not b.front.linked[g.team][b.front.cell(u.pos)]: continue
+		if not needs_ammo and b.money[g.team]<minf(quote(b,u),u.model.wage): continue
+		if not needs_ammo and u.people.alive<u.model.seats and b.money[g.team]<u.model.wage: continue
+		var id:=station(b,g,u)
+		if id< GATE: continue
+		var obs:=observe(u,g.entry if id==GATE else trucks[id].pos)
+		if u.model.k==5: obs[2]=1.0-u.cargo/u.model.cargo
+		var score:=priority(obs,w)
+		candidates.append([score,u,id])
+	candidates.sort_custom(func(a,c): return a[0]>c[0])
+	return candidates
+
+func step(b):
+	if b.time%5!=0: return
+	queues.clear()
+	trucks.clear()
+	for u in b.living:
+		if u.model.k==5 and u.hp>0: trucks[u.id]=u
+	for g in b.groups:
+		if not g.alive: continue
+		g.prune(b.time-int(b.rules.window_ticks))
+		if g.units.is_empty(): continue
+		var away:=0
+		var deficit:=0.0
+		for u in g.units:
+			if u.hp<=0: continue
+			deficit+=1.0-u.people.effective(u)
+			if u.state==FRONT: continue
+			away+=1
+			if u.state==RETURNING:
+				if g.order_id!=u.saved_order:
+					# A later group order supersedes the old rendezvous.
+					send_back(b,g,u)
+				if u.pos.distance_to(u.goals[-1])<=10 or b.time-u.started>1800:
+					resume(b,g,u)
+				continue
+			if not g.feed or g.cut or g.retreat or b.time-u.started>1200 or (not u.aerial and not b.front.linked[g.team][b.front.cell(u.pos)]):
+				send_back(b,g,u)
+				continue
+			var truck=trucks.get(u.station)
+			if u.station!=GATE and (not truck or truck.state!=FRONT or truck.cargo<minimum_stock(u) or truck.avoid_until>=b.time or not b.front.linked[g.team][b.front.cell(truck.pos)]):
+				u.station=GATE
+				truck=null
+				u.state=OUTBOUND
+				dispatch(b,u,g.entry)
+			if not truck and not b.front.linked[g.team][b.front.cell(g.entry)]:
+				send_back(b,g,u)
+				continue
+			var dest:Vector2=truck.pos if truck else g.entry
+			var radius:float=b.rules.truck_radius if truck else b.rules.gate_radius
+			if u.pos.distance_to(dest)>radius:
+				if u.state!=OUTBOUND or u.goals[-1].distance_to(dest)>12: dispatch(b,u,dest)
+				u.state=OUTBOUND
+				continue
+			if u.state==OUTBOUND:
+				u.state=WAITING
+				u.arrival=b.time
+				u.goals.clear()
+				u.route.clear()
+			var key:=Vector3i(g.team,u.station,0 if truck else int(dest.y))
+			if not queues.has(key): queues[key]=[]
+			queues[key].append(u)
+		if g.feed and not g.cut and not g.retreat:
+			select(b,g,g.units.size(),away,deficit/g.units.size())
+	for key in queues:
+		var line:Array=queues[key]
+		line.sort_custom(func(a,c): return a.arrival<c.arrival or (a.arrival==c.arrival and a.id<c.id))
+		var capacity:int=b.rules.gate_slots if key.y==GATE else b.rules.truck_slots
+		for i in line.size():
+			var u=line[i]
+			if i>=capacity:
+				u.state=WAITING
+				blocked+=1
+				waiting_by_team[u.team]+=1
+				continue
+			service(b,b.groups[u.group],u,trucks.get(u.station))
+
+func service(b,g,u,t):
+	u.state=WORKING
+	u.progress+=1
+	if u.progress<2: return
+	if t and (t.cargo<1 or t.state!=FRONT): return
+	var budget:float=minf(6*t.model.transfer,t.cargo) if t else 18.
+	var supply:=0.
+	if u.at_rounds<u.model.at_capacity and budget>=Ballistics.AT_SUPPLY:
+		u.at_rounds+=1
+		supply=Ballistics.AT_SUPPLY
+	var standard:=minf(100.-u.ammo,budget-supply)
+	u.ammo+=standard
+	supply+=standard
+	if t: t.cargo-=supply
+	if b.monitor and t: b.monitor.service(t,supply,0.0)
+	if u.model.k==5: u.cargo=minf(u.model.cargo,u.cargo+25)
+	if g.replenish:
+		var fee:=0.0
+		if u.people.alive<u.model.seats:
+			if u.progress%2==0 and b.money[g.team]>=u.model.wage and (not t or t.cargo>=1):
+				fee=u.model.wage
+				u.people.replace_one(b,u)
+		elif u.model.k==0:
+			# Surviving wounded are treated in place after missing seats are filled.
+			u.people.health.fill(u.people.max_hp)
+			u.hp=u.model.hp
+		elif u.hp<u.model.hp-.001:
+			var recovery:=minf(u.model.hp-u.hp,(5*t.model.repair if t else 10))
+			var unit_cost:float=u.model.equipment*b.rules.repair_fraction/u.model.hp
+			recovery=minf(recovery,b.money[g.team]/unit_cost)
+			if recovery>0 and (not t or t.cargo>=1):
+				fee=recovery*unit_cost
+				u.hp+=recovery
+		if fee>0:
+			if b.monitor and t: b.monitor.service(t,0.0,fee)
+			b.money[g.team]=maxf(0,b.money[g.team]-fee)
+			g.spent+=fee
+			if t: t.cargo-=1
+	effort+=supply
+	var done:bool=u.at_rounds==u.model.at_capacity and u.ammo>=99.99 and (u.model.k!=5 or u.cargo>=u.model.cargo)
+	if done and g.replenish and quote(b,u)<.001: u.panels=u.model.reactive
+	if done and (not g.replenish or (quote(b,u)<.001 and u.hp>=u.model.hp-.001) or u.progress>=25):
+		send_back(b,g,u)

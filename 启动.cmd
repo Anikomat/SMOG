@@ -1,0 +1,53 @@
+@echo off
+setlocal EnableExtensions DisableDelayedExpansion
+cd /d "%~dp0" || exit /b 1
+set "DRIVER=vulkan"
+set "METHOD=mobile"
+set "CHECK="
+:args
+if "%~1"=="" goto run
+if /i "%~1"=="--status" goto status
+if /i "%~1"=="dx12" set "DRIVER=d3d12"
+if /i "%~1"=="--opengl" set "DRIVER=opengl3"
+if /i "%~1"=="--check-launch" set "CHECK=1"
+shift
+goto args
+
+:run
+if /i "%DRIVER%"=="opengl3" set "METHOD=gl_compatibility"
+set "ENGINE=%CD%\work\engine\Godot_v4.5.1-stable_win64.exe"
+set "GAME=%CD%\work\engine\SMOG.exe"
+if not exist "%ENGINE%" (
+  echo Godot 4.5.1 not found in work\engine.
+  if not defined CHECK pause
+  exit /b 1
+)
+set "NEED_IMPORT="
+for %%A in (army mounts marchers chips portraits air_cards air_chips air_wings air_defence era_cards era_chips era_mounts) do if not exist "godot\.godot\imported\%%A.png-*.ctex" set "NEED_IMPORT=1"
+if defined NEED_IMPORT (
+  start "" /wait "%ENGINE%" --headless --path "%CD%\godot" --import
+  if errorlevel 1 exit /b 1
+)
+if not exist "%GAME%" (
+  copy /b "%ENGINE%" "%GAME%" >nul
+  if errorlevel 1 exit /b 1
+)
+rem The main scene already defaults to 3D. Forward optional game flags unchanged.
+set "OPTIONS=--rendering-method %METHOD% --rendering-driver %DRIVER%"
+if defined CHECK (
+  start "" /wait /b "%GAME%" --path "%CD%\godot" %OPTIONS% --quit-after 60 --log-file "%CD%\work\battlefield\launch-%DRIVER%.log" -- %*
+  if errorlevel 1 exit /b 1
+  exit /b 0
+)
+start "" "%GAME%" --path "%CD%\godot" %OPTIONS% -- %*
+exit /b %errorlevel%
+
+:status
+set "PYTHON=%USERPROFILE%\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe"
+if not exist "%PYTHON%" set "PYTHON=python"
+for %%S in (positions gunnery approach field tempo economy doctrine) do (
+  "%PYTHON%" -X utf8 -B "work\%%S\status.py"
+  if errorlevel 1 exit /b 1
+  echo.
+)
+exit /b 0
