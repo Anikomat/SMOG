@@ -63,10 +63,12 @@ if(require.main===module)(async()=>{
     const dir=path.join(folder,'lod');
     if(winter)await require('../migration/winter.cjs')(page,area);
     if(area==='crossing')await page.evaluate(()=>{amphib=amphib.map(()=>false);prepare(8,52523,1,false,false);reset()});
+    const config=area==='crossing'?require('../../godot/assets/crossing/environment.json'):{};
+    const map=JSON.parse(fs.readFileSync(path.join(folder,area==='home'?'scenario.json':'map.json'),'utf8'));
     await require('../migration/terrain_layers.cjs')(page,winter,rows=>{
      const orig=JSON.parse(fs.readFileSync(path.join(dir,'landscape.json'),'utf8'));
      if(JSON.stringify(orig.objects.filter(p=>p[2]!==4))!==JSON.stringify(rows.objects))throw Error('landscape mismatch '+area)
-    });
+    },map,config);
     await soil(page,dir)
    }finally{await page.close()}
   }

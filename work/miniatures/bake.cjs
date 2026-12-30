@@ -102,7 +102,9 @@ async function cards(){
     put(sheet,{width:W,height:W/2,data},id%6*W,Math.floor(id/6)*H+H-W/2)
    }else put(sheet,cardModel(s,W,H),id%6*W,Math.floor(id/6)*H)
   }
-  save(file(key),sheet);console.log(key,W,H)
+  // The in-game sheets are built in work/portraits. Keep this historical
+  // miniature preview local even on a complete geometry bake.
+  save(path.join(__dirname,'legacy-'+key+'.png'),sheet);console.log(key,W,H)
  }
 }
 async function main(){
@@ -113,7 +115,7 @@ async function main(){
  else{
   writeSpecs();
   const {spawn}=require('child_process');
-  await Promise.all(['hulls','turrets','men','cards'].map(task=>new Promise((resolve,reject)=>{
+  await Promise.all(['hulls','turrets','men'].map(task=>new Promise((resolve,reject)=>{
    const p=spawn(process.execPath,[__filename,task],{stdio:'inherit',windowsHide:true});
    p.on('error',reject);
    p.on('exit',code=>code?reject(Error(task+' failed')):resolve())

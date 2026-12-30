@@ -119,6 +119,7 @@ static func supports(b,u,id:int) -> bool:
 func reserve(b,g,u):
 	if b.map.structures.bins.is_empty() or u.house_after>b.time: return
 	var directed:bool=g.mode==b.MOVE and g.shelter_id>=0 and g.shelter_squad==u.id
+	if u.resume_order and not directed: return
 	if not directed and u.avoid_until>b.time: return
 	var end:Vector2=u.pos
 	var radius:=15.
@@ -152,6 +153,9 @@ func reserve(b,g,u):
 		best=score
 		best_id=id
 	if best_id<0: return
+	claim(b,g,u,best_id,gate,temporary)
+
+func claim(b,g,u,best_id:int,gate:Vector2,temporary:bool):
 	u.house_goal=best_id
 	u.house_cover_until=0 if temporary else -1
 	u.house_order=g.order_id
@@ -237,6 +241,7 @@ func prepare(b,g,u):
 	var eligible:bool=not g.retreat and u.state==0
 	var id:int=maxi(u.garrison,u.house_goal)
 	if id>=0:
+		if u.resume_order and u.house_cover_until>=0: eligible=false
 		var changed:bool=g.order_id!=u.house_order
 		if changed and (g.mode==b.HOLD or (g.mode==b.MOVE and not g.line.is_empty() and b.map.structures.boxes[id].has_point(g.line[-1]))):
 			u.house_order=g.order_id

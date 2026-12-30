@@ -54,7 +54,7 @@ func read_silhouette(z:float):
 	var bright:=0.
 	var dark:=0.
 	var scale:=Vector2(blank.get_size())/Vector2(1440,900)
-	var focus:=Vector2(630,450)*scale
+	var focus:=preload("res://view/hud_layout.gd").FIELD*.5*scale
 	var half:=Vector2(minf(574.,36.+z*44.),minf(381.,43.+z*34.))*scale
 	for y in range(int(focus.y-half.y),int(focus.y+half.y)):
 		for x in range(int(focus.x-half.x),int(focus.x+half.x)):

@@ -125,9 +125,13 @@ function painter(source,cold){
   if(m===2)stroke(m,.33`);
  return source
 }
-module.exports=async function(page,cold,save){
- const data=await page.evaluate(landscape,cold);
+module.exports=async function(page,cold,save,map={},config={}){
+ const raw=await page.evaluate(landscape,cold);
+ const {parameters}=require('../architecture/bake.cjs');
+ if(map.map_id==='freight')require('../ingame/freight.cjs').props(raw);
+ const data=await page.evaluate(require('../architecture/plan.cjs'),{district:raw,...parameters(map,config)});
  save(data);
  const src=painter(await page.evaluate(()=>materialPainter.toString()),cold);
  await page.addScriptTag({content:'materialPainter=('+src+');'});
 };
+module.exports.raw=landscape;

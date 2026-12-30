@@ -93,7 +93,11 @@ static func advance(u:Squad,map:Terrain,dest:Vector2,speed:float,seconds:float,e
 	if absf(curvature)>.000001: arc=minf(arc,budget/absf(curvature))
 	var turn:=arc*curvature
 	var next:=dest if arc>=arc_limit else u.pos+chord(yaw,turn,-arc if reverse else arc)
-	if not clear_path(u,map,next):
+	# Keep a narrow clear tangent when an earlier turn already failed. A
+	# curve may be legal for this tick yet point into the wall on the next.
+	var tangent:=not evasion and u.route_attempt>0 and distance<34. and next!=dest and absf(error)>.002
+	var clips:=tangent and not map.passable(next,dest,u.swim,u.clearance) and map.passable(u.pos,dest,u.swim,u.clearance)
+	if clips or not clear_path(u,map,next):
 		# A headland or river bank can deny the turning circle. Tracks
 		# pivot onto a clear bearing. Wheels back away on the other arc.
 		if wheel==0. and absf(error)>.0001:
@@ -107,6 +111,24 @@ static func advance(u:Squad,map:Terrain,dest:Vector2,speed:float,seconds:float,e
 				u.shunt_dest=dest
 				u.shunt_left=(1. if reverse else -1.)*maxf(0.,radius*.82-arc)
 		if not clear_path(u,map,next):
+			# Standard arcs may both be too long between adjacent corners.
+			# Spend the remaining yaw budget in smaller, fully steered
+			# arcs. A wheel must move to turn, even at walking speed.
+			if wheel>0. and not evasion and u.route_attempt>0:
+				var step:=minf(speed*BACK_SPEED*seconds,budget*radius)
+				var sign_yaw:=1. if error>0. else -1.
+				for trial in 4:
+					if step<=EPS: break
+					for gear in [1.,-1.]:
+						var sweep:float=sign_yaw*step/radius
+						var point:=u.pos+chord(yaw,sweep,gear*step)
+						if not clear_path(u,map,point): continue
+						u.steer(yaw+sweep,seconds)
+						u.pos=point
+						u.moving=true
+						return 0.
+					step*=.5
+			if not evasion: u.route_attempt+=1
 			u.route.clear()
 			return 0.
 	u.steer(yaw+turn,seconds)

@@ -72,7 +72,7 @@ func setup(f):
 		land.materials.append(node.material)
 	for node in [road,scars,hulks,crashes]:
 		if node: land.camera_materials.append(node.material)
-	light_view.size=Vector2i(315,225)
+	light_view.size=Vector2i(field.SIZE*.25)
 	light_view.disable_3d=true
 	light_view.world_2d=World2D.new()
 	light_view.transparent_bg=true

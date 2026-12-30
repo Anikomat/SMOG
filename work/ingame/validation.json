@@ -1,0 +1,5438 @@
+{
+  "schema": "smog-validation-2",
+  "engine": "Godot 4.5.1",
+  "model": {
+    "name": "pack02-x2.25",
+    "sha256": "38eab6860f8c496ca6661308386569c2e58148308883e40df412cbb9d07670e2",
+    "parameters": 324,
+    "crossValidation": {
+      "discount": 18.0,
+      "ridge": 10.0,
+      "mse": 0.350295,
+      "baseline_mse": 0.477571,
+      "corr": 0.51631,
+      "sign": 0.67521
+    },
+    "folds": 5,
+    "inputs": [
+      {
+        "name": "train01",
+        "samples": "b019423d44ecbb588a4b1c7124087e60940a045116e899409b3042b7a20e637d",
+        "game": "16746e8e8786cbce5126d24450d646c1d013afe75d20c8fc85623890a09c2bca",
+        "matches": 1440,
+        "ticks": 633600,
+        "decisions": 17524,
+        "seeds": [
+          11040,
+          11119
+        ]
+      },
+      {
+        "name": "trainfields01",
+        "samples": "dcb55a7cde447cae57576472a0cde370e0d4dcc11b44f4e1231b971ebda7a3e2",
+        "game": "60a493f9e3157a7c2f213fcf7807b351afbf3f627a00c48b756e20148d3faf81",
+        "matches": 432,
+        "ticks": 552960,
+        "decisions": 7362,
+        "seeds": [
+          32016,
+          32039
+        ]
+      }
+    ]
+  },
+  "metricOrder": [
+    "candidate",
+    "opponent",
+    "delta",
+    "paired CI 2.5%",
+    "paired CI 97.5%"
+  ],
+  "randomMaps": {
+    "fir": {
+      "version": 2,
+      "style": 1,
+      "water": 0,
+      "mask": 9,
+      "size": 8,
+      "id": 716245
+    },
+    "farm": {
+      "version": 2,
+      "style": 2,
+      "water": 1,
+      "mask": 9,
+      "size": 8,
+      "id": 451063
+    },
+    "valley": {
+      "version": 2,
+      "style": 0,
+      "water": 0,
+      "mask": 9,
+      "size": 16,
+      "id": 625413
+    },
+    "flat": {
+      "version": 2,
+      "style": 3,
+      "water": 0,
+      "mask": 0,
+      "size": 16,
+      "id": 893054
+    }
+  },
+  "measured": {
+    "march": "moving dismounted infantry with >780 m to final goal / non-staging front infantry samples",
+    "sampling": "every 10 simulation ticks, 5 ticks per second",
+    "scores": "VP at horizon or victory, candidate minus opponent",
+    "loss": "value of ground losses",
+    "tk": "friendly fire cost",
+    "pace": "16 seeds, each side vs coordinated, same roster, 240 s, one order, no forced loss",
+    "solo": "first departures of replacements alone / all replacements departed",
+    "mirror": "seed, ticks, blue VP, red VP, winner (-1 pending, 0 blue, 1 red, 2 draw)"
+  },
+  "development": {
+    "fieldsRules": {
+      "run": "fieldsRules",
+      "model": "rules",
+      "source": "daf5c6b7ae5d08967d9422e678c7a35828caa94cb1a08d74a1aeeae05ee7b257",
+      "data": "87908798bba298224add5497745f32ed70371e5e3be5c46940dcfed82afff812",
+      "against": "5+5",
+      "horizon": 1500,
+      "seeds": [
+        25104,
+        25115
+      ],
+      "games": 24,
+      "ticks": 36000,
+      "completed": 0,
+      "wins": 0,
+      "defeats": 0,
+      "ahead": 19,
+      "level": 1,
+      "behind": 4,
+      "metrics": {
+        "scores": [
+          84.625,
+          62.375,
+          22.25,
+          11.249,
+          35.8333
+        ],
+        "loss": [
+          2566.25,
+          1982.125,
+          584.125,
+          318.4562,
+          895.7979
+        ],
+        "tk": [
+          4.7316,
+          5.9644,
+          -1.2328,
+          -2.7267,
+          0.2418
+        ],
+        "short": [
+          0.0,
+          18.2083,
+          -18.2083,
+          -23.1677,
+          -13.0833
+        ],
+        "picked": [
+          39.375,
+          21.4167,
+          17.9583,
+          12.2917,
+          24.375
+        ],
+        "dropped": [
+          31.9583,
+          14.6667,
+          17.2917,
+          12.4156,
+          22.6667
+        ]
+      },
+      "rates": {
+        "learner": {
+          "footMarch": 0.3216,
+          "aboard": 0.5096,
+          "shortage": 0.0,
+          "friendly": 0.0009
+        },
+        "opponent": {
+          "footMarch": 0.6835,
+          "aboard": 0.2207,
+          "shortage": 0.5668,
+          "friendly": 0.0012
+        }
+      }
+    },
+    "fields02": {
+      "run": "fields02",
+      "model": "pack02-x2.25",
+      "source": "fac740f7d94e89daa73e994404a09f8445b95de798c54ad6a7dcd000a94ce0fb",
+      "data": "9b8b1fbac01fe3f41dfdde6a0db8e241f476b387d3755c717483fb35f7f187e6",
+      "against": "5+5",
+      "horizon": 1500,
+      "seeds": [
+        25104,
+        25115
+      ],
+      "games": 24,
+      "ticks": 36000,
+      "completed": 0,
+      "wins": 0,
+      "defeats": 0,
+      "ahead": 18,
+      "level": 0,
+      "behind": 6,
+      "metrics": {
+        "scores": [
+          80.5,
+          57.25,
+          23.25,
+          9.5,
+          36.6271
+        ],
+        "loss": [
+          2072.0833,
+          2221.5417,
+          -149.4583,
+          -417.1427,
+          113.3156
+        ],
+        "tk": [
+          5.1007,
+          3.5821,
+          1.5186,
+          -0.9564,
+          3.9214
+        ],
+        "short": [
+          0.0,
+          14.4167,
+          -14.4167,
+          -18.6667,
+          -10.1667
+        ],
+        "picked": [
+          33.7917,
+          19.3333,
+          14.4583,
+          9.5417,
+          19.125
+        ],
+        "dropped": [
+          24.5833,
+          14.25,
+          10.3333,
+          6.5833,
+          14.126
+        ]
+      },
+      "rates": {
+        "learner": {
+          "footMarch": 0.2901,
+          "aboard": 0.5611,
+          "shortage": 0.0,
+          "friendly": 0.001
+        },
+        "opponent": {
+          "footMarch": 0.6853,
+          "aboard": 0.2241,
+          "shortage": 0.5492,
+          "friendly": 0.0007
+        }
+      }
+    },
+    "fields03": {
+      "run": "fields03",
+      "model": "fieldOnly-x2.25",
+      "source": "fac740f7d94e89daa73e994404a09f8445b95de798c54ad6a7dcd000a94ce0fb",
+      "data": "84d3a03d02f1c3b2f7abb9f2d5d10ad8763645461f19915d32b6c02c53d8e16c",
+      "against": "5+5",
+      "horizon": 1500,
+      "seeds": [
+        25104,
+        25115
+      ],
+      "games": 24,
+      "ticks": 36000,
+      "completed": 0,
+      "wins": 0,
+      "defeats": 0,
+      "ahead": 17,
+      "level": 0,
+      "behind": 7,
+      "metrics": {
+        "scores": [
+          74.125,
+          59.375,
+          14.75,
+          -2.9177,
+          31.7927
+        ],
+        "loss": [
+          2246.2917,
+          2191.7083,
+          54.5833,
+          -273.0865,
+          374.3854
+        ],
+        "tk": [
+          7.0712,
+          4.1747,
+          2.8965,
+          -2.9379,
+          10.6417
+        ],
+        "short": [
+          0.0,
+          15.4583,
+          -15.4583,
+          -19.7094,
+          -11.124
+        ],
+        "picked": [
+          34.0417,
+          19.875,
+          14.1667,
+          8.7083,
+          19.2917
+        ],
+        "dropped": [
+          24.5833,
+          14.5417,
+          10.0417,
+          6.2083,
+          14.4583
+        ]
+      },
+      "rates": {
+        "learner": {
+          "footMarch": 0.2782,
+          "aboard": 0.5703,
+          "shortage": 0.0,
+          "friendly": 0.0014
+        },
+        "opponent": {
+          "footMarch": 0.6789,
+          "aboard": 0.2292,
+          "shortage": 0.5596,
+          "friendly": 0.0008
+        }
+      }
+    },
+    "fields04": {
+      "run": "fields04",
+      "model": "pack02-x4",
+      "source": "d982287c2423117b860912862f9e087ab1b86b86fc4dfdb33cd49608fca1f370",
+      "data": "70839850ab83ffba39c1784575a51d1e481cdab1b3a064c4d4659a9632e789ab",
+      "against": "5+5",
+      "horizon": 1500,
+      "seeds": [
+        25104,
+        25115
+      ],
+      "games": 24,
+      "ticks": 36000,
+      "completed": 0,
+      "wins": 0,
+      "defeats": 0,
+      "ahead": 14,
+      "level": 0,
+      "behind": 10,
+      "metrics": {
+        "scores": [
+          77.5833,
+          58.5,
+          19.0833,
+          6.999,
+          30.7927
+        ],
+        "loss": [
+          1973.5417,
+          2131.5417,
+          -158.0,
+          -448.2979,
+          124.051
+        ],
+        "tk": [
+          5.3343,
+          3.3385,
+          1.9958,
+          -0.7117,
+          4.4615
+        ],
+        "short": [
+          0.0,
+          14.625,
+          -14.625,
+          -19.25,
+          -10.2083
+        ],
+        "picked": [
+          37.9583,
+          20.0833,
+          17.875,
+          13.5823,
+          22.5417
+        ],
+        "dropped": [
+          27.5,
+          15.2917,
+          12.2083,
+          8.75,
+          16.1667
+        ]
+      },
+      "rates": {
+        "learner": {
+          "footMarch": 0.2742,
+          "aboard": 0.5718,
+          "shortage": 0.0,
+          "friendly": 0.001
+        },
+        "opponent": {
+          "footMarch": 0.6571,
+          "aboard": 0.2469,
+          "shortage": 0.54,
+          "friendly": 0.0006
+        }
+      }
+    },
+    "fields05": {
+      "run": "fields05",
+      "model": "pack02-x1",
+      "source": "d982287c2423117b860912862f9e087ab1b86b86fc4dfdb33cd49608fca1f370",
+      "data": "3c35a04bfbb3d3f42f7a2f8e927329ddb73020545cae6b0663c99355b7db60c9",
+      "against": "5+5",
+      "horizon": 1500,
+      "seeds": [
+        25104,
+        25115
+      ],
+      "games": 24,
+      "ticks": 36000,
+      "completed": 0,
+      "wins": 0,
+      "defeats": 0,
+      "ahead": 20,
+      "level": 0,
+      "behind": 4,
+      "metrics": {
+        "scores": [
+          81.6667,
+          61.7083,
+          19.9583,
+          5.0406,
+          35.2083
+        ],
+        "loss": [
+          2198.2083,
+          2093.5417,
+          104.6667,
+          -155.9656,
+          371.4208
+        ],
+        "tk": [
+          6.1459,
+          4.5541,
+          1.5918,
+          -4.2112,
+          8.013
+        ],
+        "short": [
+          0.0,
+          17.125,
+          -17.125,
+          -20.2917,
+          -13.7083
+        ],
+        "picked": [
+          33.3333,
+          20.6667,
+          12.6667,
+          8.875,
+          16.5
+        ],
+        "dropped": [
+          23.7083,
+          14.7917,
+          8.9167,
+          6.25,
+          11.1677
+        ]
+      },
+      "rates": {
+        "learner": {
+          "footMarch": 0.2776,
+          "aboard": 0.5675,
+          "shortage": 0.0,
+          "friendly": 0.0012
+        },
+        "opponent": {
+          "footMarch": 0.6919,
+          "aboard": 0.2247,
+          "shortage": 0.5764,
+          "friendly": 0.0009
+        }
+      }
+    },
+    "fieldsGuard": {
+      "run": "fieldsGuard",
+      "model": "guard03-x2.25",
+      "source": "b804041eb36f56e881420561f56cc4a0691cf98f21560fc0afa2e794db33b644",
+      "data": "f68e46feb2843a56165631b9d08115969e361ba2553620a9f2bfe1bf6113b23b",
+      "against": "5+5",
+      "horizon": 1500,
+      "seeds": [
+        25104,
+        25115
+      ],
+      "games": 24,
+      "ticks": 36000,
+      "completed": 0,
+      "wins": 0,
+      "defeats": 0,
+      "ahead": 17,
+      "level": 0,
+      "behind": 7,
+      "metrics": {
+        "scores": [
+          81.7083,
+          57.3333,
+          24.375,
+          10.249,
+          37.6677
+        ],
+        "loss": [
+          2097.8333,
+          2253.875,
+          -156.0417,
+          -412.0844,
+          90.8062
+        ],
+        "tk": [
+          6.0748,
+          3.0124,
+          3.0624,
+          -0.0131,
+          6.0365
+        ],
+        "short": [
+          0.0,
+          14.6667,
+          -14.6667,
+          -18.0833,
+          -11.1656
+        ],
+        "picked": [
+          33.4583,
+          19.5833,
+          13.875,
+          9.0417,
+          18.7094
+        ],
+        "dropped": [
+          25.0417,
+          14.8333,
+          10.2083,
+          6.625,
+          14.0833
+        ]
+      },
+      "rates": {
+        "learner": {
+          "footMarch": 0.2961,
+          "aboard": 0.5535,
+          "shortage": 0.0,
+          "friendly": 0.0012
+        },
+        "opponent": {
+          "footMarch": 0.6816,
+          "aboard": 0.2264,
+          "shortage": 0.5578,
+          "friendly": 0.0006
+        }
+      }
+    },
+    "mix02": {
+      "run": "mix02",
+      "model": "pack02-x2.25",
+      "source": "fac740f7d94e89daa73e994404a09f8445b95de798c54ad6a7dcd000a94ce0fb",
+      "data": "647f9038784041f6b206561b2ab5d289f9daa2947065cd9e1961a18cb2561191",
+      "against": "5+5",
+      "horizon": 520,
+      "seeds": [
+        21120,
+        21159
+      ],
+      "games": 80,
+      "ticks": 41600,
+      "completed": 0,
+      "wins": 0,
+      "defeats": 0,
+      "ahead": 46,
+      "level": 5,
+      "behind": 29,
+      "metrics": {
+        "scores": [
+          14.0,
+          9.325,
+          4.675,
+          2.675,
+          6.8625
+        ],
+        "loss": [
+          644.075,
+          716.975,
+          -72.9,
+          -123.3291,
+          -22.8247
+        ],
+        "tk": [
+          12.5332,
+          8.2558,
+          4.2774,
+          0.7189,
+          7.9066
+        ],
+        "short": [
+          0.0,
+          20.375,
+          -20.375,
+          -23.475,
+          -17.275
+        ],
+        "picked": [
+          12.6625,
+          6.025,
+          6.6375,
+          5.125,
+          8.2
+        ],
+        "dropped": [
+          11.3125,
+          5.65,
+          5.6625,
+          4.325,
+          7.0753
+        ]
+      },
+      "rates": {
+        "learner": {
+          "footMarch": 0.5569,
+          "aboard": 0.1816,
+          "shortage": 0.0,
+          "friendly": 0.0055
+        },
+        "opponent": {
+          "footMarch": 0.7788,
+          "aboard": 0.0499,
+          "shortage": 0.7187,
+          "friendly": 0.0036
+        }
+      }
+    },
+    "mixGuard": {
+      "run": "mixGuard",
+      "model": "guard03-x2.25",
+      "source": "b804041eb36f56e881420561f56cc4a0691cf98f21560fc0afa2e794db33b644",
+      "data": "0efa39e83319ae0c1d3b7801880700e781675ad4ef24610aab06b6c3f860524a",
+      "against": "5+5",
+      "horizon": 520,
+      "seeds": [
+        21120,
+        21159
+      ],
+      "games": 80,
+      "ticks": 41600,
+      "completed": 0,
+      "wins": 0,
+      "defeats": 0,
+      "ahead": 47,
+      "level": 6,
+      "behind": 27,
+      "metrics": {
+        "scores": [
+          14.0375,
+          9.2875,
+          4.75,
+          2.8497,
+          6.875
+        ],
+        "loss": [
+          632.25,
+          731.0125,
+          -98.7625,
+          -147.7575,
+          -48.4991
+        ],
+        "tk": [
+          12.9379,
+          7.6016,
+          5.3364,
+          1.6301,
+          9.0172
+        ],
+        "short": [
+          0.0,
+          20.625,
+          -20.625,
+          -23.6753,
+          -17.4997
+        ],
+        "picked": [
+          13.2125,
+          5.7875,
+          7.425,
+          5.8372,
+          8.9625
+        ],
+        "dropped": [
+          11.7,
+          5.4375,
+          6.2625,
+          4.9122,
+          7.6
+        ]
+      },
+      "rates": {
+        "learner": {
+          "footMarch": 0.5491,
+          "aboard": 0.1856,
+          "shortage": 0.0,
+          "friendly": 0.0056
+        },
+        "opponent": {
+          "footMarch": 0.7826,
+          "aboard": 0.0467,
+          "shortage": 0.7253,
+          "friendly": 0.0033
+        }
+      }
+    }
+  },
+  "priorTiming": {
+    "holdField": {
+      "run": "holdField",
+      "model": "pack02-x2.25",
+      "source": "d3c87e7a45ed34a398422aa884f049c98bd307deb5fa7b20c0b4df84b83c6014",
+      "data": "9ffcce2bd6208789de2c6b9ba8ba494f8f3fce85f6ac18863e4c06d79065fd23",
+      "against": "5+5",
+      "horizon": 1500,
+      "seeds": [
+        52716,
+        52745
+      ],
+      "games": 60,
+      "ticks": 90000,
+      "completed": 0,
+      "wins": 0,
+      "defeats": 0,
+      "ahead": 40,
+      "level": 1,
+      "behind": 19,
+      "metrics": {
+        "scores": [
+          74.45,
+          60.75,
+          13.7,
+          7.1833,
+          20.3342
+        ],
+        "loss": [
+          2225.5333,
+          2179.7167,
+          45.8167,
+          -72.0787,
+          163.7875
+        ],
+        "tk": [
+          5.8266,
+          10.0181,
+          -4.1915,
+          -8.4982,
+          -0.0554
+        ],
+        "short": [
+          0.0,
+          20.35,
+          -20.35,
+          -24.6,
+          -16.3663
+        ],
+        "picked": [
+          47.1833,
+          28.45,
+          18.7333,
+          14.8667,
+          22.7171
+        ],
+        "dropped": [
+          34.0667,
+          19.95,
+          14.1167,
+          10.7333,
+          17.5504
+        ]
+      },
+      "rates": {
+        "learner": {
+          "footMarch": 0.2852,
+          "aboard": 0.5736,
+          "shortage": 0.0,
+          "friendly": 0.001
+        },
+        "opponent": {
+          "footMarch": 0.6768,
+          "aboard": 0.2323,
+          "shortage": 0.5227,
+          "friendly": 0.0016
+        }
+      }
+    },
+    "holdRule": {
+      "run": "holdRule",
+      "model": "pack02-x2.25",
+      "source": "5de020d6d3854a8ea05f193c836f471da294ba3899c63d2017a12ef09f772791",
+      "data": "8c3fa41b64c6eb6c4a6f46a41c08f5c38b1db7db9e0f483cfc25da614b9f404a",
+      "against": "rules",
+      "horizon": 1500,
+      "seeds": [
+        52716,
+        52739
+      ],
+      "games": 48,
+      "ticks": 72000,
+      "completed": 0,
+      "wins": 0,
+      "defeats": 0,
+      "ahead": 25,
+      "level": 0,
+      "behind": 23,
+      "metrics": {
+        "scores": [
+          71.875,
+          74.625,
+          -2.75,
+          -13.1047,
+          7.1255
+        ],
+        "loss": [
+          2463.75,
+          2712.6458,
+          -248.8958,
+          -439.2536,
+          -46.8901
+        ],
+        "tk": [
+          6.9728,
+          7.6959,
+          -0.7231,
+          -3.9501,
+          1.9772
+        ],
+        "short": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "picked": [
+          50.6042,
+          54.0208,
+          -3.4167,
+          -8.2505,
+          1.3964
+        ],
+        "dropped": [
+          36.5417,
+          41.6667,
+          -5.125,
+          -9.0417,
+          -1.1667
+        ]
+      },
+      "rates": {
+        "learner": {
+          "footMarch": 0.3344,
+          "aboard": 0.5299,
+          "shortage": 0.0,
+          "friendly": 0.0011
+        },
+        "opponent": {
+          "footMarch": 0.3331,
+          "aboard": 0.5158,
+          "shortage": 0.0,
+          "friendly": 0.0012
+        }
+      }
+    },
+    "holdUnseen": {
+      "run": "holdUnseen",
+      "model": "pack02-x2.25",
+      "source": "e8aa024bf8a44490bb0efcd7920e509474bd4a0ce1caa72ad82820ac0293e66c",
+      "data": "635ced3c9c064a025b51f3b1f3bab71568e2a057b3b6482259747a09bf322cad",
+      "against": "5+5",
+      "horizon": 1500,
+      "seeds": [
+        53824,
+        53839
+      ],
+      "games": 32,
+      "ticks": 48000,
+      "completed": 0,
+      "wins": 0,
+      "defeats": 0,
+      "ahead": 16,
+      "level": 0,
+      "behind": 16,
+      "metrics": {
+        "scores": [
+          48.0312,
+          40.2188,
+          7.8125,
+          -1.875,
+          17.1875
+        ],
+        "loss": [
+          2365.4062,
+          2521.9375,
+          -156.5312,
+          -417.0578,
+          115.543
+        ],
+        "tk": [
+          3.386,
+          2.1584,
+          1.2276,
+          -2.0062,
+          4.4759
+        ],
+        "short": [
+          0.0,
+          7.0938,
+          -7.0938,
+          -10.9375,
+          -3.7492
+        ],
+        "picked": [
+          36.4062,
+          19.7812,
+          16.625,
+          12.718,
+          20.8125
+        ],
+        "dropped": [
+          24.8125,
+          13.4688,
+          11.3438,
+          9.0,
+          13.7812
+        ]
+      },
+      "rates": {
+        "learner": {
+          "footMarch": 0.2736,
+          "aboard": 0.5827,
+          "shortage": 0.0,
+          "friendly": 0.0005
+        },
+        "opponent": {
+          "footMarch": 0.5337,
+          "aboard": 0.3502,
+          "shortage": 0.3314,
+          "friendly": 0.0003
+        }
+      }
+    },
+    "holdArena": {
+      "run": "holdArena",
+      "model": "pack02-x2.25",
+      "source": "d3c87e7a45ed34a398422aa884f049c98bd307deb5fa7b20c0b4df84b83c6014",
+      "data": "3c272490ce9ad684d3b0b726ab6c283e647a968a2e07b4bf5d607488f671e284",
+      "against": "5+5",
+      "horizon": 600,
+      "seeds": [
+        46192,
+        46255
+      ],
+      "games": 128,
+      "ticks": 76800,
+      "completed": 0,
+      "wins": 0,
+      "defeats": 0,
+      "ahead": 80,
+      "level": 3,
+      "behind": 45,
+      "metrics": {
+        "scores": [
+          16.1484,
+          12.4531,
+          3.6953,
+          2.0938,
+          5.2816
+        ],
+        "loss": [
+          831.5938,
+          870.5625,
+          -38.9688,
+          -83.1254,
+          6.5396
+        ],
+        "tk": [
+          14.2586,
+          12.5471,
+          1.7114,
+          -1.4169,
+          4.906
+        ],
+        "short": [
+          0.0,
+          21.9609,
+          -21.9609,
+          -23.9455,
+          -19.9451
+        ],
+        "picked": [
+          15.375,
+          7.0156,
+          8.3594,
+          7.2656,
+          9.4375
+        ],
+        "dropped": [
+          14.0703,
+          6.4922,
+          7.5781,
+          6.5701,
+          8.5939
+        ]
+      },
+      "rates": {
+        "learner": {
+          "footMarch": 0.5695,
+          "aboard": 0.1574,
+          "shortage": 0.0,
+          "friendly": 0.0053
+        },
+        "opponent": {
+          "footMarch": 0.7732,
+          "aboard": 0.0397,
+          "shortage": 0.6937,
+          "friendly": 0.0047
+        }
+      }
+    },
+    "end01": {
+      "run": "end01",
+      "model": "pack02-x2.25",
+      "source": "a39ffb73e232ebc3d1e60e4bace3e9566dd17587f7326c9007edb14809617f49",
+      "data": "2b277e8166b68756bdf7a2bd1da9065c9c46852bc935a5909657c666aab70a37",
+      "against": "5+5",
+      "horizon": 7800,
+      "seeds": [
+        61728,
+        61733
+      ],
+      "games": 12,
+      "ticks": 90000,
+      "completed": 12,
+      "wins": 6,
+      "defeats": 6,
+      "ahead": 6,
+      "level": 0,
+      "behind": 6,
+      "metrics": {
+        "scores": [
+          495.1667,
+          454.75,
+          40.4167,
+          -134.1667,
+          215.0833
+        ],
+        "loss": [
+          23377.3333,
+          24830.5,
+          -1453.1667,
+          -4969.0833,
+          1533.8333
+        ],
+        "tk": [
+          230.7556,
+          191.0874,
+          39.6683,
+          -5.419,
+          79.6469
+        ],
+        "short": [
+          0.0,
+          41.5,
+          -41.5,
+          -64.0,
+          -20.575
+        ],
+        "picked": [
+          391.75,
+          245.75,
+          146.0,
+          88.6667,
+          228.8333
+        ],
+        "dropped": [
+          382.9167,
+          237.3333,
+          145.5833,
+          90.6667,
+          226.4812
+        ]
+      },
+      "rates": {
+        "learner": {
+          "footMarch": 0.5335,
+          "aboard": 0.2635,
+          "shortage": 0.0,
+          "friendly": 0.0073
+        },
+        "opponent": {
+          "footMarch": 0.7009,
+          "aboard": 0.1428,
+          "shortage": 0.4611,
+          "friendly": 0.006
+        }
+      },
+      "records": [
+        {
+          "seed": 61728,
+          "map": "plains",
+          "side": 0,
+          "scores": [
+            608,
+            509
+          ],
+          "ticks": 7500,
+          "winner": 0
+        },
+        {
+          "seed": 61728,
+          "map": "plains",
+          "side": 1,
+          "scores": [
+            556,
+            542
+          ],
+          "ticks": 7500,
+          "winner": 0
+        },
+        {
+          "seed": 61729,
+          "map": "crossing",
+          "side": 0,
+          "scores": [
+            455,
+            147
+          ],
+          "ticks": 7500,
+          "winner": 0
+        },
+        {
+          "seed": 61729,
+          "map": "crossing",
+          "side": 1,
+          "scores": [
+            203,
+            482
+          ],
+          "ticks": 7500,
+          "winner": 1
+        },
+        {
+          "seed": 61730,
+          "map": "basin",
+          "side": 0,
+          "scores": [
+            491,
+            777
+          ],
+          "ticks": 7500,
+          "winner": 1
+        },
+        {
+          "seed": 61730,
+          "map": "basin",
+          "side": 1,
+          "scores": [
+            619,
+            602
+          ],
+          "ticks": 7500,
+          "winner": 0
+        },
+        {
+          "seed": 61731,
+          "map": "west",
+          "side": 0,
+          "scores": [
+            607,
+            281
+          ],
+          "ticks": 7500,
+          "winner": 0
+        },
+        {
+          "seed": 61731,
+          "map": "west",
+          "side": 1,
+          "scores": [
+            278,
+            600
+          ],
+          "ticks": 7500,
+          "winner": 1
+        },
+        {
+          "seed": 61732,
+          "map": "lake",
+          "side": 0,
+          "scores": [
+            485,
+            409
+          ],
+          "ticks": 7500,
+          "winner": 0
+        },
+        {
+          "seed": 61732,
+          "map": "lake",
+          "side": 1,
+          "scores": [
+            508,
+            457
+          ],
+          "ticks": 7500,
+          "winner": 0
+        },
+        {
+          "seed": 61733,
+          "map": "freight",
+          "side": 0,
+          "scores": [
+            226,
+            661
+          ],
+          "ticks": 7500,
+          "winner": 1
+        },
+        {
+          "seed": 61733,
+          "map": "freight",
+          "side": 1,
+          "scores": [
+            509,
+            387
+          ],
+          "ticks": 7500,
+          "winner": 0
+        }
+      ]
+    }
+  },
+  "beforeOrders": {
+    "fieldFinal": {
+      "run": "fieldFinal",
+      "model": "pack02-x2.25",
+      "source": "b1abf9642d76e219036d310e0df9b78b66405f057eb33d45d750a50af852498d",
+      "data": "975ed599a18e9b66cdb50916b033505bfa1f1aca302d31d078d7433a9092053b",
+      "against": "5+5",
+      "horizon": 1500,
+      "seeds": [
+        56304,
+        56339
+      ],
+      "games": 72,
+      "ticks": 108000,
+      "completed": 0,
+      "wins": 0,
+      "defeats": 0,
+      "ahead": 43,
+      "level": 1,
+      "behind": 28,
+      "metrics": {
+        "scores": [
+          76.1667,
+          61.7778,
+          14.3889,
+          5.9722,
+          22.7778
+        ],
+        "loss": [
+          2078.5,
+          2142.5833,
+          -64.0833,
+          -186.3528,
+          49.5962
+        ],
+        "tk": [
+          5.2844,
+          7.2283,
+          -1.9439,
+          -5.1476,
+          0.8061
+        ],
+        "short": [
+          0.0,
+          19.4306,
+          -19.4306,
+          -23.0833,
+          -15.9302
+        ],
+        "picked": [
+          46.1111,
+          27.2639,
+          18.8472,
+          15.1806,
+          22.8611
+        ],
+        "dropped": [
+          33.1389,
+          19.8611,
+          13.2778,
+          10.5556,
+          16.4448
+        ]
+      },
+      "rates": {
+        "learner": {
+          "footMarch": 0.2869,
+          "aboard": 0.5696,
+          "shortage": 0.0,
+          "friendly": 0.0009
+        },
+        "opponent": {
+          "footMarch": 0.676,
+          "aboard": 0.2322,
+          "shortage": 0.5218,
+          "friendly": 0.0012
+        }
+      },
+      "kits": {
+        "0": 114,
+        "1": 25,
+        "2": 116,
+        "4": 102,
+        "6": 93,
+        "8": 27,
+        "10": 43,
+        "11": 28,
+        "12": 9,
+        "13": 80,
+        "16": 13
+      },
+      "openings": {
+        "4": 39,
+        "6": 29,
+        "8": 4
+      },
+      "maps": {
+        "basin": {
+          "games": 12,
+          "score": 16.9167,
+          "loss": -156.0,
+          "tk": 2.2749,
+          "walk": [
+            0.194,
+            0.7071
+          ],
+          "ride": [
+            0.7123,
+            0.2427
+          ]
+        },
+        "crossing": {
+          "games": 12,
+          "score": 6.25,
+          "loss": -145.1667,
+          "tk": -2.2488,
+          "walk": [
+            0.3092,
+            0.5155
+          ],
+          "ride": [
+            0.5362,
+            0.3621
+          ]
+        },
+        "freight": {
+          "games": 12,
+          "score": 15.25,
+          "loss": 43.0833,
+          "tk": -5.7369,
+          "walk": [
+            0.3576,
+            0.6728
+          ],
+          "ride": [
+            0.4746,
+            0.2135
+          ]
+        },
+        "lake": {
+          "games": 12,
+          "score": 19.5,
+          "loss": 111.5,
+          "tk": -7.8985,
+          "walk": [
+            0.3756,
+            0.7053
+          ],
+          "ride": [
+            0.4584,
+            0.1906
+          ]
+        },
+        "plains": {
+          "games": 12,
+          "score": 9.5833,
+          "loss": -2.0833,
+          "tk": -0.9709,
+          "walk": [
+            0.143,
+            0.7162
+          ],
+          "ride": [
+            0.739,
+            0.2329
+          ]
+        },
+        "west": {
+          "games": 12,
+          "score": 18.8333,
+          "loss": -235.8333,
+          "tk": 2.9171,
+          "walk": [
+            0.3467,
+            0.6714
+          ],
+          "ride": [
+            0.4908,
+            0.2209
+          ]
+        }
+      }
+    },
+    "ruleFinal": {
+      "run": "ruleFinal",
+      "model": "pack02-x2.25",
+      "source": "aa236abdbbc54b71c54cac7a2bf2d5087a46072116021205337a9360735521b1",
+      "data": "2d78ea42df8de7b133e06038358cebfd961bab3e3389fbaf0563600b88b18939",
+      "against": "rules",
+      "horizon": 1500,
+      "seeds": [
+        56304,
+        56333
+      ],
+      "games": 60,
+      "ticks": 90000,
+      "completed": 0,
+      "wins": 0,
+      "defeats": 0,
+      "ahead": 33,
+      "level": 1,
+      "behind": 26,
+      "metrics": {
+        "scores": [
+          73.0333,
+          67.0833,
+          5.95,
+          -2.75,
+          14.9004
+        ],
+        "loss": [
+          1939.7167,
+          2557.7,
+          -617.9833,
+          -780.9683,
+          -454.9492
+        ],
+        "tk": [
+          10.063,
+          6.4165,
+          3.6465,
+          0.1524,
+          7.4115
+        ],
+        "short": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "picked": [
+          52.6667,
+          52.9833,
+          -0.3167,
+          -4.4833,
+          3.6333
+        ],
+        "dropped": [
+          37.35,
+          40.75,
+          -3.4,
+          -7.1671,
+          0.1167
+        ]
+      },
+      "rates": {
+        "learner": {
+          "footMarch": 0.3007,
+          "aboard": 0.5584,
+          "shortage": 0.0,
+          "friendly": 0.0016
+        },
+        "opponent": {
+          "footMarch": 0.3064,
+          "aboard": 0.5363,
+          "shortage": 0.0,
+          "friendly": 0.001
+        }
+      },
+      "kits": {
+        "0": 112,
+        "1": 24,
+        "2": 130,
+        "4": 93,
+        "6": 87,
+        "8": 31,
+        "10": 43,
+        "11": 22,
+        "12": 9,
+        "13": 66,
+        "16": 21
+      },
+      "openings": {
+        "4": 33,
+        "6": 24,
+        "8": 3
+      },
+      "maps": {
+        "basin": {
+          "games": 10,
+          "score": 17.9,
+          "loss": -532.5,
+          "tk": 3.8541,
+          "walk": [
+            0.1922,
+            0.1931
+          ],
+          "ride": [
+            0.7243,
+            0.7034
+          ]
+        },
+        "crossing": {
+          "games": 10,
+          "score": 8.3,
+          "loss": -763.4,
+          "tk": 1.9512,
+          "walk": [
+            0.3248,
+            0.296
+          ],
+          "ride": [
+            0.5236,
+            0.5369
+          ]
+        },
+        "freight": {
+          "games": 10,
+          "score": 26.2,
+          "loss": -703.8,
+          "tk": 3.526,
+          "walk": [
+            0.3477,
+            0.3856
+          ],
+          "ride": [
+            0.4759,
+            0.4219
+          ]
+        },
+        "lake": {
+          "games": 10,
+          "score": -7.9,
+          "loss": -947.5,
+          "tk": 6.3411,
+          "walk": [
+            0.3987,
+            0.3989
+          ],
+          "ride": [
+            0.4522,
+            0.4329
+          ]
+        },
+        "plains": {
+          "games": 10,
+          "score": -10.9,
+          "loss": -273.1,
+          "tk": -3.1213,
+          "walk": [
+            0.1677,
+            0.1667
+          ],
+          "ride": [
+            0.7081,
+            0.7241
+          ]
+        },
+        "west": {
+          "games": 10,
+          "score": 2.1,
+          "loss": -487.6,
+          "tk": 9.3282,
+          "walk": [
+            0.3657,
+            0.3597
+          ],
+          "ride": [
+            0.4792,
+            0.4529
+          ]
+        }
+      }
+    },
+    "unseenFinal": {
+      "run": "unseenFinal",
+      "model": "pack02-x2.25",
+      "source": "176b1a7a77e71077d06b5d74c6d778fb4cc275ffd47f1237325aac2a575ac4d9",
+      "data": "ab15724d25eb47d3624c9c9acb2dd60ac0b7fddf93aa3951eaecdc468f7da66d",
+      "against": "5+5",
+      "horizon": 1500,
+      "seeds": [
+        59672,
+        59691
+      ],
+      "games": 40,
+      "ticks": 60000,
+      "completed": 0,
+      "wins": 0,
+      "defeats": 0,
+      "ahead": 22,
+      "level": 2,
+      "behind": 16,
+      "metrics": {
+        "scores": [
+          44.625,
+          40.125,
+          4.5,
+          -4.775,
+          12.9506
+        ],
+        "loss": [
+          2066.05,
+          2285.175,
+          -219.125,
+          -478.7106,
+          61.7344
+        ],
+        "tk": [
+          4.7119,
+          3.7774,
+          0.9346,
+          -2.2077,
+          4.1543
+        ],
+        "short": [
+          0.0,
+          8.85,
+          -8.85,
+          -12.65,
+          -5.6
+        ],
+        "picked": [
+          37.325,
+          21.175,
+          16.15,
+          13.0,
+          20.15
+        ],
+        "dropped": [
+          25.125,
+          14.4,
+          10.725,
+          8.725,
+          12.775
+        ]
+      },
+      "rates": {
+        "learner": {
+          "footMarch": 0.2713,
+          "aboard": 0.5854,
+          "shortage": 0.0,
+          "friendly": 0.0008
+        },
+        "opponent": {
+          "footMarch": 0.5704,
+          "aboard": 0.3112,
+          "shortage": 0.3726,
+          "friendly": 0.0006
+        }
+      },
+      "kits": {
+        "0": 33,
+        "1": 7,
+        "2": 51,
+        "4": 96,
+        "6": 59,
+        "7": 1,
+        "8": 13,
+        "10": 10,
+        "11": 17,
+        "12": 13,
+        "13": 54,
+        "16": 2
+      },
+      "openings": {
+        "4": 21,
+        "6": 19
+      },
+      "maps": {
+        "farm": {
+          "games": 10,
+          "score": 7.9,
+          "loss": -637.7,
+          "tk": 2.8049,
+          "walk": [
+            0.4129,
+            0.5492
+          ],
+          "ride": [
+            0.404,
+            0.2833
+          ]
+        },
+        "fir": {
+          "games": 10,
+          "score": -4.1,
+          "loss": 238.9,
+          "tk": -0.6197,
+          "walk": [
+            0.3895,
+            0.5254
+          ],
+          "ride": [
+            0.4307,
+            0.3076
+          ]
+        },
+        "flat": {
+          "games": 10,
+          "score": 8.8,
+          "loss": -19.9,
+          "tk": 1.257,
+          "walk": [
+            0.1513,
+            0.7085
+          ],
+          "ride": [
+            0.7411,
+            0.2287
+          ]
+        },
+        "valley": {
+          "games": 10,
+          "score": 5.4,
+          "loss": -457.8,
+          "tk": 0.296,
+          "walk": [
+            0.1622,
+            0.3824
+          ],
+          "ride": [
+            0.7261,
+            0.4985
+          ]
+        }
+      }
+    },
+    "arenaFinal": {
+      "run": "arenaFinal",
+      "model": "pack02-x2.25",
+      "source": "aa236abdbbc54b71c54cac7a2bf2d5087a46072116021205337a9360735521b1",
+      "data": "497234c8e0c9bb2fd268b7733b8c79f24b7bb66b437bd46d90fef8532352cc21",
+      "against": "5+5",
+      "horizon": 600,
+      "seeds": [
+        49792,
+        49855
+      ],
+      "games": 128,
+      "ticks": 76800,
+      "completed": 0,
+      "wins": 0,
+      "defeats": 0,
+      "ahead": 79,
+      "level": 7,
+      "behind": 42,
+      "metrics": {
+        "scores": [
+          16.6953,
+          12.375,
+          4.3203,
+          2.4609,
+          6.1408
+        ],
+        "loss": [
+          839.5078,
+          860.9297,
+          -21.4219,
+          -69.9535,
+          28.8205
+        ],
+        "tk": [
+          13.9164,
+          11.3766,
+          2.5398,
+          -0.2322,
+          5.484
+        ],
+        "short": [
+          0.0,
+          22.6094,
+          -22.6094,
+          -24.8984,
+          -20.5312
+        ],
+        "picked": [
+          15.2266,
+          7.1328,
+          8.0938,
+          6.9295,
+          9.3359
+        ],
+        "dropped": [
+          13.7656,
+          6.625,
+          7.1406,
+          6.1094,
+          8.2344
+        ]
+      },
+      "rates": {
+        "learner": {
+          "footMarch": 0.5801,
+          "aboard": 0.155,
+          "shortage": 0.0,
+          "friendly": 0.0051
+        },
+        "opponent": {
+          "footMarch": 0.7742,
+          "aboard": 0.0406,
+          "shortage": 0.7011,
+          "friendly": 0.0043
+        }
+      },
+      "kits": {
+        "0": 144,
+        "1": 5,
+        "2": 116,
+        "4": 160,
+        "5": 3,
+        "6": 5,
+        "8": 48,
+        "10": 70,
+        "11": 15,
+        "12": 60,
+        "13": 92,
+        "16": 76
+      },
+      "openings": {
+        "4": 70,
+        "13": 58
+      },
+      "maps": {}
+    },
+    "endFinal": {
+      "run": "endFinal",
+      "model": "pack02-x2.25",
+      "source": "d170c6a7245549619ddbfb287fc59984df7bd16bffeb85620c833c5658a3c568",
+      "data": "32790cd2913cfc0f0d274026c38a6eaabc2ae594c40cc6e240c9677dc8c3ba07",
+      "against": "5+5",
+      "horizon": 7800,
+      "seeds": [
+        61728,
+        61733
+      ],
+      "games": 12,
+      "ticks": 89225,
+      "completed": 12,
+      "wins": 7,
+      "defeats": 5,
+      "ahead": 7,
+      "level": 0,
+      "behind": 5,
+      "metrics": {
+        "scores": [
+          465.9167,
+          488.6667,
+          -22.75,
+          -232.0,
+          189.8333
+        ],
+        "loss": [
+          24051.0833,
+          22640.1667,
+          1410.9167,
+          -1187.4167,
+          4035.25
+        ],
+        "tk": [
+          208.414,
+          219.8302,
+          -11.4162,
+          -49.5346,
+          30.1999
+        ],
+        "short": [
+          0.0,
+          47.5833,
+          -47.5833,
+          -58.25,
+          -36.6583
+        ],
+        "picked": [
+          349.75,
+          256.9167,
+          92.8333,
+          45.3208,
+          145.8458
+        ],
+        "dropped": [
+          340.0,
+          249.4167,
+          90.5833,
+          43.6604,
+          140.8333
+        ]
+      },
+      "rates": {
+        "learner": {
+          "footMarch": 0.5348,
+          "aboard": 0.2616,
+          "shortage": 0.0,
+          "friendly": 0.0067
+        },
+        "opponent": {
+          "footMarch": 0.6709,
+          "aboard": 0.1299,
+          "shortage": 0.4688,
+          "friendly": 0.007
+        }
+      },
+      "kits": {
+        "0": 54,
+        "1": 13,
+        "2": 53,
+        "4": 30,
+        "6": 33,
+        "8": 2,
+        "10": 18,
+        "11": 8,
+        "13": 34,
+        "16": 1
+      },
+      "openings": {
+        "4": 6,
+        "6": 5,
+        "8": 1
+      },
+      "maps": {
+        "basin": {
+          "games": 2,
+          "score": 378.0,
+          "loss": -3638.5,
+          "tk": -11.3582,
+          "walk": [
+            0.5013,
+            0.6954
+          ],
+          "ride": [
+            0.3652,
+            0.2097
+          ]
+        },
+        "crossing": {
+          "games": 2,
+          "score": -374.0,
+          "loss": 7260.0,
+          "tk": -17.1368,
+          "walk": [
+            0.5671,
+            0.5277
+          ],
+          "ride": [
+            0.2086,
+            0.0949
+          ]
+        },
+        "freight": {
+          "games": 2,
+          "score": 169.5,
+          "loss": 115.5,
+          "tk": -81.5815,
+          "walk": [
+            0.526,
+            0.5388
+          ],
+          "ride": [
+            0.1663,
+            0.0797
+          ]
+        },
+        "lake": {
+          "games": 2,
+          "score": 26.5,
+          "loss": 1053.0,
+          "tk": 18.8655,
+          "walk": [
+            0.6122,
+            0.7602
+          ],
+          "ride": [
+            0.1705,
+            0.0782
+          ]
+        },
+        "plains": {
+          "games": 2,
+          "score": -2.5,
+          "loss": 1158.0,
+          "tk": -52.7749,
+          "walk": [
+            0.5115,
+            0.7183
+          ],
+          "ride": [
+            0.3205,
+            0.1613
+          ]
+        },
+        "west": {
+          "games": 2,
+          "score": -334.0,
+          "loss": 2517.5,
+          "tk": 75.489,
+          "walk": [
+            0.5603,
+            0.7027
+          ],
+          "ride": [
+            0.2031,
+            0.1282
+          ]
+        }
+      },
+      "records": [
+        {
+          "seed": 61728,
+          "map": "plains",
+          "side": 0,
+          "scores": [
+            608,
+            530
+          ],
+          "ticks": 7500,
+          "winner": 0
+        },
+        {
+          "seed": 61728,
+          "map": "plains",
+          "side": 1,
+          "scores": [
+            575,
+            492
+          ],
+          "ticks": 7500,
+          "winner": 0
+        },
+        {
+          "seed": 61729,
+          "map": "crossing",
+          "side": 0,
+          "scores": [
+            248,
+            465
+          ],
+          "ticks": 7500,
+          "winner": 1
+        },
+        {
+          "seed": 61729,
+          "map": "crossing",
+          "side": 1,
+          "scores": [
+            601,
+            70
+          ],
+          "ticks": 7025,
+          "winner": 0
+        },
+        {
+          "seed": 61730,
+          "map": "basin",
+          "side": 0,
+          "scores": [
+            605,
+            535
+          ],
+          "ticks": 7500,
+          "winner": 0
+        },
+        {
+          "seed": 61730,
+          "map": "basin",
+          "side": 1,
+          "scores": [
+            316,
+            1002
+          ],
+          "ticks": 7200,
+          "winner": 1
+        },
+        {
+          "seed": 61731,
+          "map": "west",
+          "side": 0,
+          "scores": [
+            263,
+            787
+          ],
+          "ticks": 7500,
+          "winner": 1
+        },
+        {
+          "seed": 61731,
+          "map": "west",
+          "side": 1,
+          "scores": [
+            489,
+            345
+          ],
+          "ticks": 7500,
+          "winner": 0
+        },
+        {
+          "seed": 61732,
+          "map": "lake",
+          "side": 0,
+          "scores": [
+            523,
+            487
+          ],
+          "ticks": 7500,
+          "winner": 0
+        },
+        {
+          "seed": 61732,
+          "map": "lake",
+          "side": 1,
+          "scores": [
+            487,
+            504
+          ],
+          "ticks": 7500,
+          "winner": 1
+        },
+        {
+          "seed": 61733,
+          "map": "freight",
+          "side": 0,
+          "scores": [
+            428,
+            281
+          ],
+          "ticks": 7500,
+          "winner": 0
+        },
+        {
+          "seed": 61733,
+          "map": "freight",
+          "side": 1,
+          "scores": [
+            311,
+            503
+          ],
+          "ticks": 7500,
+          "winner": 1
+        }
+      ]
+    }
+  },
+  "final": {
+    "fieldRelease": {
+      "run": "fieldRelease",
+      "model": "pack02-x2.25",
+      "source": "41cbad029259000659d891a6b185333ede85184a9613db466449cdc03f05fe08",
+      "data": "f40df7ca8eb80a25af3847f489407b99d6dc5f0fffef42c3e356e4c8d140b769",
+      "against": "5+5",
+      "horizon": 1500,
+      "seeds": [
+        56304,
+        56339
+      ],
+      "games": 72,
+      "ticks": 108000,
+      "completed": 0,
+      "wins": 0,
+      "defeats": 0,
+      "ahead": 46,
+      "level": 1,
+      "behind": 25,
+      "metrics": {
+        "scores": [
+          79.0556,
+          61.5417,
+          17.5139,
+          9.8188,
+          25.167
+        ],
+        "loss": [
+          2271.5694,
+          2339.6667,
+          -68.0972,
+          -194.5174,
+          64.25
+        ],
+        "tk": [
+          8.9148,
+          8.963,
+          -0.0483,
+          -3.7735,
+          3.5782
+        ],
+        "short": [
+          0.0,
+          17.4861,
+          -17.4861,
+          -20.8889,
+          -14.3611
+        ],
+        "picked": [
+          46.3889,
+          26.8611,
+          19.5278,
+          16.3885,
+          22.8476
+        ],
+        "dropped": [
+          34.0417,
+          19.5139,
+          14.5278,
+          12.0,
+          17.1948
+        ]
+      },
+      "rates": {
+        "learner": {
+          "footMarch": 0.3135,
+          "aboard": 0.5503,
+          "shortage": 0.0,
+          "friendly": 0.0015
+        },
+        "opponent": {
+          "footMarch": 0.6654,
+          "aboard": 0.2462,
+          "shortage": 0.5032,
+          "friendly": 0.0015
+        }
+      },
+      "kits": {
+        "0": 124,
+        "1": 14,
+        "2": 115,
+        "4": 99,
+        "6": 99,
+        "8": 21,
+        "10": 43,
+        "11": 27,
+        "12": 7,
+        "13": 74,
+        "16": 14
+      },
+      "openings": {
+        "4": 39,
+        "6": 29,
+        "8": 4
+      },
+      "maps": {
+        "basin": {
+          "games": 12,
+          "score": 19.25,
+          "loss": -107.25,
+          "tk": 7.8907,
+          "walk": [
+            0.193,
+            0.6175
+          ],
+          "ride": [
+            0.7125,
+            0.3253
+          ]
+        },
+        "crossing": {
+          "games": 12,
+          "score": 7.3333,
+          "loss": 137.25,
+          "tk": -4.0859,
+          "walk": [
+            0.341,
+            0.5951
+          ],
+          "ride": [
+            0.5096,
+            0.3026
+          ]
+        },
+        "freight": {
+          "games": 12,
+          "score": 35.9167,
+          "loss": -88.3333,
+          "tk": -5.5458,
+          "walk": [
+            0.3741,
+            0.6757
+          ],
+          "ride": [
+            0.4593,
+            0.2138
+          ]
+        },
+        "lake": {
+          "games": 12,
+          "score": 18.1667,
+          "loss": -241.3333,
+          "tk": 3.8415,
+          "walk": [
+            0.4033,
+            0.7002
+          ],
+          "ride": [
+            0.4546,
+            0.2007
+          ]
+        },
+        "plains": {
+          "games": 12,
+          "score": 15.6667,
+          "loss": -38.75,
+          "tk": -0.7136,
+          "walk": [
+            0.1817,
+            0.6952
+          ],
+          "ride": [
+            0.7153,
+            0.2525
+          ]
+        },
+        "west": {
+          "games": 12,
+          "score": 8.75,
+          "loss": -70.1667,
+          "tk": -1.6766,
+          "walk": [
+            0.3826,
+            0.6745
+          ],
+          "ride": [
+            0.4583,
+            0.2296
+          ]
+        }
+      },
+      "air": {
+        "learner": {
+          "launched": 1673,
+          "returned": 1227,
+          "lost": 325,
+          "refits": 293,
+          "refill_paid": 18462,
+          "strikes": 342,
+          "flak_strikes": 121,
+          "support": 15939.005,
+          "manpads": 382,
+          "gun": 534,
+          "sam": 37,
+          "interceptions": 100
+        },
+        "opponent": {
+          "launched": 1646,
+          "returned": 1251,
+          "lost": 308,
+          "refits": 273,
+          "refill_paid": 17134,
+          "strikes": 339,
+          "flak_strikes": 98,
+          "support": 14275.757,
+          "manpads": 323,
+          "gun": 484,
+          "sam": 19,
+          "interceptions": 97
+        }
+      }
+    },
+    "ruleRelease": {
+      "run": "ruleRelease",
+      "model": "pack02-x2.25",
+      "source": "41cbad029259000659d891a6b185333ede85184a9613db466449cdc03f05fe08",
+      "data": "f03b0f9dce8fc6e833bd5ce31ef0d786765553e72e64024c8d3ab58432b6c250",
+      "against": "rules",
+      "horizon": 1500,
+      "seeds": [
+        56304,
+        56333
+      ],
+      "games": 60,
+      "ticks": 90000,
+      "completed": 0,
+      "wins": 0,
+      "defeats": 0,
+      "ahead": 33,
+      "level": 1,
+      "behind": 26,
+      "metrics": {
+        "scores": [
+          76.2667,
+          70.6,
+          5.6667,
+          -1.3167,
+          12.8833
+        ],
+        "loss": [
+          2078.9833,
+          2556.9333,
+          -477.95,
+          -632.6533,
+          -327.3129
+        ],
+        "tk": [
+          8.7742,
+          6.5117,
+          2.2625,
+          -1.017,
+          5.1725
+        ],
+        "short": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "picked": [
+          55.3667,
+          52.9833,
+          2.3833,
+          -1.0004,
+          5.85
+        ],
+        "dropped": [
+          39.5167,
+          41.1667,
+          -1.65,
+          -4.9,
+          1.6
+        ]
+      },
+      "rates": {
+        "learner": {
+          "footMarch": 0.3104,
+          "aboard": 0.5532,
+          "shortage": 0.0,
+          "friendly": 0.0014
+        },
+        "opponent": {
+          "footMarch": 0.3413,
+          "aboard": 0.5142,
+          "shortage": 0.0,
+          "friendly": 0.001
+        }
+      },
+      "kits": {
+        "0": 116,
+        "1": 29,
+        "2": 146,
+        "4": 95,
+        "6": 70,
+        "8": 31,
+        "10": 43,
+        "11": 20,
+        "12": 8,
+        "13": 57,
+        "16": 14
+      },
+      "openings": {
+        "4": 33,
+        "6": 24,
+        "8": 3
+      },
+      "maps": {
+        "basin": {
+          "games": 10,
+          "score": -7.3,
+          "loss": -261.8,
+          "tk": 1.6235,
+          "walk": [
+            0.2122,
+            0.1942
+          ],
+          "ride": [
+            0.7047,
+            0.7052
+          ]
+        },
+        "crossing": {
+          "games": 10,
+          "score": -3.1,
+          "loss": -518.3,
+          "tk": 0.4569,
+          "walk": [
+            0.3277,
+            0.3598
+          ],
+          "ride": [
+            0.5094,
+            0.4845
+          ]
+        },
+        "freight": {
+          "games": 10,
+          "score": 31.2,
+          "loss": -592.3,
+          "tk": 8.7843,
+          "walk": [
+            0.3301,
+            0.4171
+          ],
+          "ride": [
+            0.5127,
+            0.399
+          ]
+        },
+        "lake": {
+          "games": 10,
+          "score": 1.7,
+          "loss": -717.3,
+          "tk": 2.8509,
+          "walk": [
+            0.4274,
+            0.4206
+          ],
+          "ride": [
+            0.4177,
+            0.4114
+          ]
+        },
+        "plains": {
+          "games": 10,
+          "score": 3.8,
+          "loss": -478.8,
+          "tk": -0.2652,
+          "walk": [
+            0.173,
+            0.2084
+          ],
+          "ride": [
+            0.7348,
+            0.7005
+          ]
+        },
+        "west": {
+          "games": 10,
+          "score": 7.7,
+          "loss": -299.2,
+          "tk": 0.1247,
+          "walk": [
+            0.3715,
+            0.4105
+          ],
+          "ride": [
+            0.463,
+            0.4351
+          ]
+        }
+      },
+      "air": {
+        "learner": {
+          "launched": 1464,
+          "returned": 1071,
+          "lost": 301,
+          "refits": 267,
+          "refill_paid": 16512,
+          "strikes": 335,
+          "flak_strikes": 101,
+          "support": 15260.979,
+          "manpads": 382,
+          "gun": 534,
+          "sam": 30,
+          "interceptions": 77
+        },
+        "opponent": {
+          "launched": 1387,
+          "returned": 1026,
+          "lost": 289,
+          "refits": 265,
+          "refill_paid": 16556,
+          "strikes": 336,
+          "flak_strikes": 126,
+          "support": 14304.554,
+          "manpads": 453,
+          "gun": 438,
+          "sam": 37,
+          "interceptions": 95
+        }
+      }
+    },
+    "unseenRelease": {
+      "run": "unseenRelease",
+      "model": "pack02-x2.25",
+      "source": "5f9898ae276749dffcbe936d694bc9cd8d7f94d5928625609d90f0a8fdc72ad6",
+      "data": "fbe1957f8a24f765687681bf85fde8e51b2171d8cc20d159b032efc9d9d7b317",
+      "against": "5+5",
+      "horizon": 1500,
+      "seeds": [
+        59672,
+        59691
+      ],
+      "games": 40,
+      "ticks": 60000,
+      "completed": 0,
+      "wins": 0,
+      "defeats": 0,
+      "ahead": 18,
+      "level": 0,
+      "behind": 22,
+      "metrics": {
+        "scores": [
+          42.55,
+          43.6,
+          -1.05,
+          -11.6,
+          8.7756
+        ],
+        "loss": [
+          2285.975,
+          2246.325,
+          39.65,
+          -194.48,
+          308.2356
+        ],
+        "tk": [
+          4.0162,
+          6.1545,
+          -2.1383,
+          -4.669,
+          0.0193
+        ],
+        "short": [
+          0.0,
+          9.025,
+          -9.025,
+          -12.5756,
+          -5.95
+        ],
+        "picked": [
+          36.825,
+          21.475,
+          15.35,
+          12.025,
+          18.625
+        ],
+        "dropped": [
+          24.775,
+          14.375,
+          10.4,
+          7.8744,
+          13.05
+        ]
+      },
+      "rates": {
+        "learner": {
+          "footMarch": 0.2741,
+          "aboard": 0.5878,
+          "shortage": 0.0,
+          "friendly": 0.0006
+        },
+        "opponent": {
+          "footMarch": 0.5743,
+          "aboard": 0.3229,
+          "shortage": 0.3768,
+          "friendly": 0.001
+        }
+      },
+      "kits": {
+        "0": 39,
+        "1": 5,
+        "2": 41,
+        "4": 91,
+        "6": 53,
+        "8": 7,
+        "10": 16,
+        "11": 16,
+        "12": 11,
+        "13": 62,
+        "16": 4
+      },
+      "openings": {
+        "4": 21,
+        "6": 19
+      },
+      "maps": {
+        "farm": {
+          "games": 10,
+          "score": -19.4,
+          "loss": 393.9,
+          "tk": -1.7829,
+          "walk": [
+            0.4359,
+            0.5748
+          ],
+          "ride": [
+            0.3709,
+            0.2607
+          ]
+        },
+        "fir": {
+          "games": 10,
+          "score": -8.4,
+          "loss": -72.4,
+          "tk": -4.3524,
+          "walk": [
+            0.3673,
+            0.5878
+          ],
+          "ride": [
+            0.464,
+            0.2783
+          ]
+        },
+        "flat": {
+          "games": 10,
+          "score": 25.6,
+          "loss": -66.8,
+          "tk": -1.7831,
+          "walk": [
+            0.1768,
+            0.6896
+          ],
+          "ride": [
+            0.7153,
+            0.2579
+          ]
+        },
+        "valley": {
+          "games": 10,
+          "score": -2.0,
+          "loss": -96.1,
+          "tk": -0.6346,
+          "walk": [
+            0.1818,
+            0.3395
+          ],
+          "ride": [
+            0.7137,
+            0.5668
+          ]
+        }
+      },
+      "air": {
+        "learner": {
+          "launched": 979,
+          "returned": 718,
+          "lost": 190,
+          "refits": 180,
+          "refill_paid": 11263,
+          "strikes": 229,
+          "flak_strikes": 88,
+          "support": 8908.657,
+          "manpads": 228,
+          "gun": 302,
+          "sam": 20,
+          "interceptions": 58
+        },
+        "opponent": {
+          "launched": 948,
+          "returned": 707,
+          "lost": 200,
+          "refits": 189,
+          "refill_paid": 11702,
+          "strikes": 218,
+          "flak_strikes": 102,
+          "support": 9078.632,
+          "manpads": 139,
+          "gun": 287,
+          "sam": 5,
+          "interceptions": 40
+        }
+      }
+    },
+    "arenaShip": {
+      "run": "arenaShip",
+      "model": "pack02-x2.25",
+      "source": "4973628dbf7d897b10150e1e629547ccef33656da356bde148371a732ff21dcd",
+      "data": "3329acf559fffc25eb44fb288b43d7ed921a02fce8d0f2557fb87010ab13addb",
+      "against": "5+5",
+      "horizon": 600,
+      "seeds": [
+        49792,
+        49855
+      ],
+      "games": 128,
+      "ticks": 76800,
+      "completed": 0,
+      "wins": 0,
+      "defeats": 0,
+      "ahead": 75,
+      "level": 6,
+      "behind": 47,
+      "metrics": {
+        "scores": [
+          15.7734,
+          12.1719,
+          3.6016,
+          1.3592,
+          5.7578
+        ],
+        "loss": [
+          856.4453,
+          877.0156,
+          -20.5703,
+          -78.9559,
+          41.6357
+        ],
+        "tk": [
+          14.8494,
+          12.5026,
+          2.3468,
+          -1.5176,
+          6.2515
+        ],
+        "short": [
+          0.0,
+          21.9922,
+          -21.9922,
+          -24.1955,
+          -19.8982
+        ],
+        "picked": [
+          15.7266,
+          7.3281,
+          8.3984,
+          7.1717,
+          9.5703
+        ],
+        "dropped": [
+          14.2578,
+          6.7422,
+          7.5156,
+          6.4061,
+          8.625
+        ]
+      },
+      "rates": {
+        "learner": {
+          "footMarch": 0.5795,
+          "aboard": 0.1562,
+          "shortage": 0.0,
+          "friendly": 0.0055
+        },
+        "opponent": {
+          "footMarch": 0.7639,
+          "aboard": 0.0427,
+          "shortage": 0.7013,
+          "friendly": 0.0047
+        }
+      },
+      "kits": {
+        "0": 150,
+        "1": 11,
+        "2": 122,
+        "4": 153,
+        "5": 4,
+        "6": 3,
+        "7": 1,
+        "8": 38,
+        "10": 68,
+        "11": 13,
+        "12": 60,
+        "13": 95,
+        "16": 71
+      },
+      "openings": {
+        "4": 70,
+        "13": 58
+      },
+      "maps": {},
+      "air": {
+        "learner": {
+          "launched": 0,
+          "returned": 0,
+          "lost": 0,
+          "refits": 0,
+          "refill_paid": 0,
+          "strikes": 0,
+          "flak_strikes": 0,
+          "support": 0.0,
+          "manpads": 0,
+          "gun": 0,
+          "sam": 0,
+          "interceptions": 0
+        },
+        "opponent": {
+          "launched": 0,
+          "returned": 0,
+          "lost": 0,
+          "refits": 0,
+          "refill_paid": 0,
+          "strikes": 0,
+          "flak_strikes": 0,
+          "support": 0.0,
+          "manpads": 0,
+          "gun": 0,
+          "sam": 0,
+          "interceptions": 0
+        }
+      }
+    },
+    "endShip": {
+      "run": "endShip",
+      "model": "pack02-x2.25",
+      "source": "4973628dbf7d897b10150e1e629547ccef33656da356bde148371a732ff21dcd",
+      "data": "d0e8d3abbf0dc538ac6bc3d3b2c20d6f800e98593aec2288ad450eb259933527",
+      "against": "5+5",
+      "horizon": 7800,
+      "seeds": [
+        61728,
+        61733
+      ],
+      "games": 12,
+      "ticks": 88300,
+      "completed": 12,
+      "wins": 6,
+      "defeats": 6,
+      "ahead": 6,
+      "level": 0,
+      "behind": 6,
+      "metrics": {
+        "scores": [
+          510.6667,
+          501.4167,
+          9.25,
+          -190.25,
+          213.3333
+        ],
+        "loss": [
+          23364.6667,
+          23015.75,
+          348.9167,
+          -2784.4167,
+          3821.0
+        ],
+        "tk": [
+          158.5454,
+          189.1415,
+          -30.5961,
+          -103.1582,
+          33.9772
+        ],
+        "short": [
+          0.0,
+          53.8333,
+          -53.8333,
+          -70.25,
+          -37.75
+        ],
+        "picked": [
+          383.5,
+          292.0,
+          91.5,
+          36.3333,
+          154.8333
+        ],
+        "dropped": [
+          372.5,
+          282.8333,
+          89.6667,
+          37.1667,
+          149.0083
+        ]
+      },
+      "rates": {
+        "learner": {
+          "footMarch": 0.5525,
+          "aboard": 0.2765,
+          "shortage": 0.0,
+          "friendly": 0.0051
+        },
+        "opponent": {
+          "footMarch": 0.7447,
+          "aboard": 0.1377,
+          "shortage": 0.5201,
+          "friendly": 0.0061
+        }
+      },
+      "kits": {
+        "0": 44,
+        "1": 11,
+        "2": 44,
+        "4": 33,
+        "6": 39,
+        "8": 2,
+        "10": 24,
+        "11": 9,
+        "13": 39,
+        "16": 6
+      },
+      "openings": {
+        "4": 6,
+        "6": 5,
+        "8": 1
+      },
+      "maps": {
+        "basin": {
+          "games": 2,
+          "score": -5.5,
+          "loss": -1073.5,
+          "tk": -63.4985,
+          "walk": [
+            0.5179,
+            0.7031
+          ],
+          "ride": [
+            0.3722,
+            0.2157
+          ]
+        },
+        "crossing": {
+          "games": 2,
+          "score": 154.0,
+          "loss": -5644.0,
+          "tk": 22.6034,
+          "walk": [
+            0.5769,
+            0.6853
+          ],
+          "ride": [
+            0.1913,
+            0.1361
+          ]
+        },
+        "freight": {
+          "games": 2,
+          "score": -355.5,
+          "loss": 1873.0,
+          "tk": -36.5978,
+          "walk": [
+            0.5884,
+            0.7217
+          ],
+          "ride": [
+            0.1843,
+            0.123
+          ]
+        },
+        "lake": {
+          "games": 2,
+          "score": -223.5,
+          "loss": 8382.5,
+          "tk": -194.2963,
+          "walk": [
+            0.627,
+            0.7735
+          ],
+          "ride": [
+            0.1912,
+            0.1052
+          ]
+        },
+        "plains": {
+          "games": 2,
+          "score": 421.0,
+          "loss": -574.0,
+          "tk": 4.8346,
+          "walk": [
+            0.5136,
+            0.7617
+          ],
+          "ride": [
+            0.3503,
+            0.1472
+          ]
+        },
+        "west": {
+          "games": 2,
+          "score": 65.0,
+          "loss": -870.5,
+          "tk": 83.3781,
+          "walk": [
+            0.5662,
+            0.7778
+          ],
+          "ride": [
+            0.21,
+            0.0926
+          ]
+        }
+      },
+      "air": {
+        "learner": {
+          "launched": 2696,
+          "returned": 2036,
+          "lost": 634,
+          "refits": 603,
+          "refill_paid": 39527,
+          "strikes": 768,
+          "flak_strikes": 274,
+          "support": 41044.856,
+          "manpads": 763,
+          "gun": 874,
+          "sam": 62,
+          "interceptions": 287
+        },
+        "opponent": {
+          "launched": 2890,
+          "returned": 2217,
+          "lost": 654,
+          "refits": 617,
+          "refill_paid": 41832,
+          "strikes": 859,
+          "flak_strikes": 327,
+          "support": 46531.429,
+          "manpads": 861,
+          "gun": 809,
+          "sam": 12,
+          "interceptions": 289
+        }
+      },
+      "records": [
+        {
+          "seed": 61728,
+          "map": "plains",
+          "side": 0,
+          "scores": [
+            650,
+            496
+          ],
+          "ticks": 7500,
+          "winner": 0
+        },
+        {
+          "seed": 61728,
+          "map": "plains",
+          "side": 1,
+          "scores": [
+            266,
+            954
+          ],
+          "ticks": 7500,
+          "winner": 1
+        },
+        {
+          "seed": 61729,
+          "map": "crossing",
+          "side": 0,
+          "scores": [
+            212,
+            411
+          ],
+          "ticks": 7500,
+          "winner": 1
+        },
+        {
+          "seed": 61729,
+          "map": "crossing",
+          "side": 1,
+          "scores": [
+            95,
+            602
+          ],
+          "ticks": 7050,
+          "winner": 1
+        },
+        {
+          "seed": 61730,
+          "map": "basin",
+          "side": 0,
+          "scores": [
+            407,
+            789
+          ],
+          "ticks": 7500,
+          "winner": 1
+        },
+        {
+          "seed": 61730,
+          "map": "basin",
+          "side": 1,
+          "scores": [
+            451,
+            822
+          ],
+          "ticks": 7500,
+          "winner": 1
+        },
+        {
+          "seed": 61731,
+          "map": "west",
+          "side": 0,
+          "scores": [
+            407,
+            478
+          ],
+          "ticks": 7500,
+          "winner": 1
+        },
+        {
+          "seed": 61731,
+          "map": "west",
+          "side": 1,
+          "scores": [
+            368,
+            569
+          ],
+          "ticks": 7500,
+          "winner": 1
+        },
+        {
+          "seed": 61732,
+          "map": "lake",
+          "side": 0,
+          "scores": [
+            353,
+            712
+          ],
+          "ticks": 7500,
+          "winner": 1
+        },
+        {
+          "seed": 61732,
+          "map": "lake",
+          "side": 1,
+          "scores": [
+            585,
+            497
+          ],
+          "ticks": 7500,
+          "winner": 0
+        },
+        {
+          "seed": 61733,
+          "map": "freight",
+          "side": 0,
+          "scores": [
+            558,
+            363
+          ],
+          "ticks": 7500,
+          "winner": 0
+        },
+        {
+          "seed": 61733,
+          "map": "freight",
+          "side": 1,
+          "scores": [
+            1003,
+            97
+          ],
+          "ticks": 6250,
+          "winner": 0
+        }
+      ]
+    }
+  },
+  "balance": {
+    "freightMirror": {
+      "source": "5de020d6d3854a8ea05f193c836f471da294ba3899c63d2017a12ef09f772791",
+      "data": "11a2d13afc2c6933496981974bb5a264c807a135daffc4cb19a3b263587fd1fe",
+      "games": 10,
+      "blueAhead": 4,
+      "redAhead": 6,
+      "meanGap": 5.8,
+      "records": [
+        [
+          35271,
+          1700,
+          111,
+          107,
+          -1
+        ],
+        [
+          35272,
+          1700,
+          133,
+          65,
+          -1
+        ],
+        [
+          35273,
+          1700,
+          80,
+          102,
+          -1
+        ],
+        [
+          35274,
+          1700,
+          120,
+          53,
+          -1
+        ],
+        [
+          35275,
+          1700,
+          98,
+          108,
+          -1
+        ],
+        [
+          35276,
+          1700,
+          86,
+          113,
+          -1
+        ],
+        [
+          35277,
+          1700,
+          76,
+          104,
+          -1
+        ],
+        [
+          35278,
+          1700,
+          72,
+          88,
+          -1
+        ],
+        [
+          35279,
+          1700,
+          143,
+          53,
+          -1
+        ],
+        [
+          35280,
+          1700,
+          55,
+          123,
+          -1
+        ]
+      ]
+    },
+    "freightFull": {
+      "source": "5de020d6d3854a8ea05f193c836f471da294ba3899c63d2017a12ef09f772791",
+      "data": "6c0e2c41f543e6d680818123f9b00177609f8643f4a77650640b0175d2eccbc7",
+      "games": 4,
+      "blueAhead": 0,
+      "redAhead": 4,
+      "meanGap": -460.25,
+      "records": [
+        [
+          72017,
+          7500,
+          183,
+          789,
+          1
+        ],
+        [
+          72018,
+          7500,
+          355,
+          508,
+          1
+        ],
+        [
+          72019,
+          7500,
+          241,
+          687,
+          1
+        ],
+        [
+          72020,
+          7500,
+          191,
+          827,
+          1
+        ]
+      ]
+    },
+    "freightCheck": {
+      "source": "b1abf9642d76e219036d310e0df9b78b66405f057eb33d45d750a50af852498d",
+      "data": "17bb256efaf20843f628b6477f4c60056a8402279f8ae5bfc2ea207af94c462f",
+      "games": 12,
+      "blueAhead": 8,
+      "redAhead": 4,
+      "meanGap": 197.167,
+      "records": [
+        [
+          72017,
+          7500,
+          361,
+          545,
+          1
+        ],
+        [
+          72018,
+          7500,
+          511,
+          423,
+          0
+        ],
+        [
+          72019,
+          7500,
+          739,
+          286,
+          0
+        ],
+        [
+          72020,
+          7500,
+          276,
+          787,
+          1
+        ],
+        [
+          72021,
+          7500,
+          320,
+          558,
+          1
+        ],
+        [
+          72022,
+          7275,
+          1002,
+          147,
+          0
+        ],
+        [
+          72023,
+          7500,
+          913,
+          171,
+          0
+        ],
+        [
+          72024,
+          7500,
+          323,
+          580,
+          1
+        ],
+        [
+          72025,
+          7500,
+          579,
+          320,
+          0
+        ],
+        [
+          72026,
+          7500,
+          740,
+          244,
+          0
+        ],
+        [
+          72027,
+          7500,
+          535,
+          416,
+          0
+        ],
+        [
+          72028,
+          7500,
+          832,
+          288,
+          0
+        ]
+      ]
+    },
+    "freightShip": {
+      "source": "41cbad029259000659d891a6b185333ede85184a9613db466449cdc03f05fe08",
+      "data": "756fbf79f466dd688ef41afb9ed50c12f3928842eb5616f655048fd47fb678cf",
+      "games": 12,
+      "blueAhead": 6,
+      "redAhead": 6,
+      "meanGap": 175.083,
+      "records": [
+        [
+          72017,
+          7475,
+          1000,
+          227,
+          0
+        ],
+        [
+          72018,
+          7075,
+          1002,
+          209,
+          0
+        ],
+        [
+          72019,
+          7500,
+          248,
+          765,
+          1
+        ],
+        [
+          72020,
+          7500,
+          699,
+          375,
+          0
+        ],
+        [
+          72021,
+          7500,
+          296,
+          710,
+          1
+        ],
+        [
+          72022,
+          6850,
+          1003,
+          126,
+          0
+        ],
+        [
+          72023,
+          7500,
+          335,
+          594,
+          1
+        ],
+        [
+          72024,
+          7500,
+          329,
+          586,
+          1
+        ],
+        [
+          72025,
+          7500,
+          412,
+          589,
+          1
+        ],
+        [
+          72026,
+          6300,
+          1003,
+          107,
+          0
+        ],
+        [
+          72027,
+          7500,
+          181,
+          973,
+          1
+        ],
+        [
+          72028,
+          6700,
+          1002,
+          148,
+          0
+        ]
+      ]
+    }
+  },
+  "pace": {
+    "base": {
+      "data": "fa3a27bac12ee53d2d35644cc4f652bca8312588523a7cfa91833979be2f92b1",
+      "results": [
+        {
+          "games": 32,
+          "replaced": 349,
+          "solo": 139,
+          "soloRate": 0.3983,
+          "arrivalSeconds": 28.975,
+          "first10Seconds": 3.594,
+          "ownedSeconds": 53.175,
+          "contestedSeconds": 119.713,
+          "presence": 2.821,
+          "firedInLast10": 1.912,
+          "loss": 457.469,
+          "spent": 399.343
+        },
+        {
+          "games": 32,
+          "replaced": 357,
+          "solo": 168,
+          "soloRate": 0.4706,
+          "arrivalSeconds": 25.831,
+          "first10Seconds": 3.25,
+          "ownedSeconds": 50.2,
+          "contestedSeconds": 122.45,
+          "presence": 2.707,
+          "firedInLast10": 1.949,
+          "loss": 457.594,
+          "spent": 402.641
+        },
+        {
+          "games": 32,
+          "replaced": 397,
+          "solo": 269,
+          "soloRate": 0.6776,
+          "arrivalSeconds": 21.225,
+          "first10Seconds": 4.469,
+          "ownedSeconds": 83.925,
+          "contestedSeconds": 103.669,
+          "presence": 2.9,
+          "firedInLast10": 1.924,
+          "loss": 504.844,
+          "spent": 445.489
+        }
+      ]
+    },
+    "combat": {
+      "data": "7e0ea22f4cfa59b1f9a7962b835024e6002e01197f76b1597e67dd39c113f10a",
+      "results": [
+        {
+          "games": 32,
+          "replaced": 359,
+          "solo": 125,
+          "soloRate": 0.3482,
+          "arrivalSeconds": 28.8,
+          "first10Seconds": 3.625,
+          "ownedSeconds": 61.513,
+          "contestedSeconds": 112.775,
+          "presence": 2.932,
+          "firedInLast10": 1.943,
+          "loss": 462.719,
+          "spent": 402.93
+        },
+        {
+          "games": 32,
+          "replaced": 366,
+          "solo": 139,
+          "soloRate": 0.3798,
+          "arrivalSeconds": 25.15,
+          "first10Seconds": 3.25,
+          "ownedSeconds": 59.244,
+          "contestedSeconds": 118.425,
+          "presence": 2.822,
+          "firedInLast10": 1.936,
+          "loss": 464.688,
+          "spent": 407.606
+        },
+        {
+          "games": 32,
+          "replaced": 403,
+          "solo": 267,
+          "soloRate": 0.6625,
+          "arrivalSeconds": 21.225,
+          "first10Seconds": 4.469,
+          "ownedSeconds": 74.656,
+          "contestedSeconds": 108.2,
+          "presence": 2.836,
+          "firedInLast10": 1.938,
+          "loss": 503.562,
+          "spent": 447.38
+        }
+      ]
+    },
+    "fixed": {
+      "data": "c95fa2bc6e00932f6675663efb451149c54420db01a8fcafec24bd8cfe842332",
+      "results": [
+        {
+          "games": 32,
+          "replaced": 358,
+          "solo": 131,
+          "soloRate": 0.3659,
+          "arrivalSeconds": 28.8,
+          "first10Seconds": 3.625,
+          "ownedSeconds": 56.781,
+          "contestedSeconds": 114.825,
+          "presence": 2.713,
+          "firedInLast10": 1.9,
+          "loss": 469.25,
+          "spent": 410.776
+        },
+        {
+          "games": 32,
+          "replaced": 380,
+          "solo": 140,
+          "soloRate": 0.3684,
+          "arrivalSeconds": 25.15,
+          "first10Seconds": 3.25,
+          "ownedSeconds": 54.263,
+          "contestedSeconds": 127.062,
+          "presence": 2.738,
+          "firedInLast10": 1.968,
+          "loss": 479.938,
+          "spent": 418.69
+        },
+        {
+          "games": 32,
+          "replaced": 393,
+          "solo": 263,
+          "soloRate": 0.6692,
+          "arrivalSeconds": 21.225,
+          "first10Seconds": 4.469,
+          "ownedSeconds": 77.763,
+          "contestedSeconds": 105.6,
+          "presence": 2.939,
+          "firedInLast10": 1.965,
+          "loss": 496.5,
+          "spent": 441.3
+        }
+      ]
+    },
+    "replay": {
+      "data": "7e0ea22f4cfa59b1f9a7962b835024e6002e01197f76b1597e67dd39c113f10a",
+      "results": [
+        {
+          "games": 32,
+          "replaced": 359,
+          "solo": 125,
+          "soloRate": 0.3482,
+          "arrivalSeconds": 28.8,
+          "first10Seconds": 3.625,
+          "ownedSeconds": 61.513,
+          "contestedSeconds": 112.775,
+          "presence": 2.932,
+          "firedInLast10": 1.943,
+          "loss": 462.719,
+          "spent": 402.93
+        },
+        {
+          "games": 32,
+          "replaced": 366,
+          "solo": 139,
+          "soloRate": 0.3798,
+          "arrivalSeconds": 25.15,
+          "first10Seconds": 3.25,
+          "ownedSeconds": 59.244,
+          "contestedSeconds": 118.425,
+          "presence": 2.822,
+          "firedInLast10": 1.936,
+          "loss": 464.688,
+          "spent": 407.606
+        },
+        {
+          "games": 32,
+          "replaced": 403,
+          "solo": 267,
+          "soloRate": 0.6625,
+          "arrivalSeconds": 21.225,
+          "first10Seconds": 4.469,
+          "ownedSeconds": 74.656,
+          "contestedSeconds": 108.2,
+          "presence": 2.836,
+          "firedInLast10": 1.938,
+          "loss": 503.562,
+          "spent": 447.38
+        }
+      ]
+    }
+  },
+  "missions": {
+    "manifest": {
+      "rules": "4973628dbf7d897b10150e1e629547ccef33656da356bde148371a732ff21dcd",
+      "tests": {
+        "order_field": "76032d753da22cc3a8411d96d8ed4eee3669a2aeb1f5e020c3a9ca2b41ba14c2",
+        "air_study": "da465e3d2ede9688f18e9f242b80eae7e239c2731bbf9f24509d0a994ed58884",
+        "order_contact": "db4e9168f4d5ef81bab60eae6f7f8b5e1cf325c78921d07ac20febd16cddea36"
+      },
+      "records": [
+        [
+          "air",
+          "12",
+          72,
+          "84ec7cc803a1b3b67cafe73380043fb70d1c0181aa4602ceb08f22ee04e5c7b8"
+        ],
+        [
+          "orders",
+          "plains",
+          6,
+          "4675f9cbc0921eead0b7eaba2587938bc7bb3bc881ec24b2dc21f5082853602e"
+        ],
+        [
+          "orders",
+          "crossing",
+          6,
+          "f7405ca29775b41bed2fb0e623f4350e749c927773e230437490cccb60247422"
+        ],
+        [
+          "orders",
+          "basin",
+          6,
+          "b530fcdeaecbab9a434a37e71e8f252d346931992dc992fc2c0c33fd22a2b77a"
+        ],
+        [
+          "orders",
+          "west",
+          6,
+          "ffd9965ca5e14d43a1048f9d2fc75311c21870ec29593a999f55bfc34883a5c5"
+        ],
+        [
+          "orders",
+          "lake",
+          6,
+          "d30ec35e4e7763b769212b74a5ea89400ac9da746c4e86670b612f2554a5e4b1"
+        ],
+        [
+          "orders",
+          "freight",
+          6,
+          "97b7d805f9dfa0659f0119488a706b3b4c143825957890ddc685d25e8a4f6e3e"
+        ],
+        [
+          "finish",
+          "plains",
+          6,
+          "f47cc5045238d4b07dd1a63590b1fa4f44c90ce1dc6616b9ad16266590a973b6"
+        ],
+        [
+          "finish",
+          "crossing",
+          6,
+          "f6f6e1a75dc395c187ec95097639d6e455eb628c05d90f4bd17d561340e4f009"
+        ],
+        [
+          "finish",
+          "basin",
+          6,
+          "fc37cfdbedc56499ce6f719e0b8f2bc0edf0f1c021b156c63ba2d749109b36bc"
+        ],
+        [
+          "finish",
+          "west",
+          6,
+          "cb7a1252944936293a44203e847eaa6afaab80ba5dadccbb5a1b07b4c0c7cd1a"
+        ],
+        [
+          "finish",
+          "lake",
+          6,
+          "fe32e25fb9701c7bb81035c28e8e6644d5547beb275f380eb3c501b24eee8af7"
+        ],
+        [
+          "finish",
+          "freight",
+          6,
+          "efe5dd38027a484042ad4b5a08d82f76ca0392958fc41b75bc5aab2b4aabcde2"
+        ],
+        [
+          "contact",
+          "1",
+          72,
+          "e5c04a980b3d03310207cc646093af7e5264c377f3afb615bcce4438cf3140aa"
+        ],
+        [
+          "contact",
+          "2",
+          72,
+          "9524f14522a74122f7789b405a4ec53c6ea8164d2707194679400421866b1397"
+        ],
+        [
+          "contact",
+          "3",
+          72,
+          "091f94d7ab1ce19b4f9c50bd202540f60a7b4b31f1b9683308da53065af4fbb3"
+        ]
+      ]
+    },
+    "orders": {
+      "previous": {
+        "checksum": "5c05071e542919f5db65527f10e06822f83384a1d071ba38e5a8e02c41c0e997",
+        "trials": 36,
+        "totals": {
+          "all": {
+            "slots": 720.0,
+            "alive": 720.0,
+            "arrived": 679.0,
+            "near": 690.0,
+            "stalled": 3.0,
+            "pickups": 240.0,
+            "actions": 0.0,
+            "losses": 0.0
+          },
+          "basin": {
+            "slots": 120.0,
+            "alive": 120.0,
+            "arrived": 116.0,
+            "near": 116.0,
+            "stalled": 0.0,
+            "pickups": 40.0,
+            "actions": 0.0,
+            "losses": 0.0
+          },
+          "1": {
+            "slots": 240.0,
+            "alive": 240.0,
+            "arrived": 228.0,
+            "near": 232.0,
+            "stalled": 0.0,
+            "pickups": 78.0,
+            "actions": 0.0,
+            "losses": 0.0
+          },
+          "2": {
+            "slots": 240.0,
+            "alive": 240.0,
+            "arrived": 228.0,
+            "near": 229.0,
+            "stalled": 3.0,
+            "pickups": 78.0,
+            "actions": 0.0,
+            "losses": 0.0
+          },
+          "3": {
+            "slots": 240.0,
+            "alive": 240.0,
+            "arrived": 223.0,
+            "near": 229.0,
+            "stalled": 0.0,
+            "pickups": 84.0,
+            "actions": 0.0,
+            "losses": 0.0
+          },
+          "crossing": {
+            "slots": 120.0,
+            "alive": 120.0,
+            "arrived": 112.0,
+            "near": 113.0,
+            "stalled": 2.0,
+            "pickups": 40.0,
+            "actions": 0.0,
+            "losses": 0.0
+          },
+          "freight": {
+            "slots": 120.0,
+            "alive": 120.0,
+            "arrived": 115.0,
+            "near": 115.0,
+            "stalled": 0.0,
+            "pickups": 40.0,
+            "actions": 0.0,
+            "losses": 0.0
+          },
+          "lake": {
+            "slots": 120.0,
+            "alive": 120.0,
+            "arrived": 102.0,
+            "near": 112.0,
+            "stalled": 0.0,
+            "pickups": 40.0,
+            "actions": 0.0,
+            "losses": 0.0
+          },
+          "plains": {
+            "slots": 120.0,
+            "alive": 120.0,
+            "arrived": 116.0,
+            "near": 116.0,
+            "stalled": 1.0,
+            "pickups": 40.0,
+            "actions": 0.0,
+            "losses": 0.0
+          },
+          "west": {
+            "slots": 120.0,
+            "alive": 120.0,
+            "arrived": 118.0,
+            "near": 118.0,
+            "stalled": 0.0,
+            "pickups": 40.0,
+            "actions": 0.0,
+            "losses": 0.0
+          }
+        }
+      },
+      "current": {
+        "checksum": "3672e5957f5b14877fe3ee810c5890fca58036842cceafe30e4d4d3ad4741575",
+        "trials": 36,
+        "totals": {
+          "all": {
+            "slots": 720.0,
+            "alive": 720.0,
+            "arrived": 703.0,
+            "near": 710.0,
+            "stalled": 1.0,
+            "pickups": 253.0,
+            "actions": 0.0,
+            "losses": 3.0
+          },
+          "basin": {
+            "slots": 120.0,
+            "alive": 120.0,
+            "arrived": 120.0,
+            "near": 120.0,
+            "stalled": 0.0,
+            "pickups": 42.0,
+            "actions": 0.0,
+            "losses": 0.0
+          },
+          "1": {
+            "slots": 240.0,
+            "alive": 240.0,
+            "arrived": 238.0,
+            "near": 239.0,
+            "stalled": 0.0,
+            "pickups": 85.0,
+            "actions": 0.0,
+            "losses": 0.0
+          },
+          "2": {
+            "slots": 240.0,
+            "alive": 240.0,
+            "arrived": 236.0,
+            "near": 237.0,
+            "stalled": 1.0,
+            "pickups": 84.0,
+            "actions": 0.0,
+            "losses": 3.0
+          },
+          "3": {
+            "slots": 240.0,
+            "alive": 240.0,
+            "arrived": 229.0,
+            "near": 234.0,
+            "stalled": 0.0,
+            "pickups": 84.0,
+            "actions": 0.0,
+            "losses": 0.0
+          },
+          "crossing": {
+            "slots": 120.0,
+            "alive": 120.0,
+            "arrived": 116.0,
+            "near": 117.0,
+            "stalled": 0.0,
+            "pickups": 42.0,
+            "actions": 0.0,
+            "losses": 3.0
+          },
+          "freight": {
+            "slots": 120.0,
+            "alive": 120.0,
+            "arrived": 120.0,
+            "near": 120.0,
+            "stalled": 0.0,
+            "pickups": 42.0,
+            "actions": 0.0,
+            "losses": 0.0
+          },
+          "lake": {
+            "slots": 120.0,
+            "alive": 120.0,
+            "arrived": 108.0,
+            "near": 114.0,
+            "stalled": 1.0,
+            "pickups": 43.0,
+            "actions": 0.0,
+            "losses": 0.0
+          },
+          "plains": {
+            "slots": 120.0,
+            "alive": 120.0,
+            "arrived": 119.0,
+            "near": 119.0,
+            "stalled": 0.0,
+            "pickups": 42.0,
+            "actions": 0.0,
+            "losses": 0.0
+          },
+          "west": {
+            "slots": 120.0,
+            "alive": 120.0,
+            "arrived": 120.0,
+            "near": 120.0,
+            "stalled": 0.0,
+            "pickups": 42.0,
+            "actions": 0.0,
+            "losses": 0.0
+          }
+        }
+      },
+      "extended": {
+        "checksum": "2f5bc71b0119f35e2863fdaacd41acbbeb48e70540d0cfa4577a5cb959fea7df",
+        "trials": 36,
+        "totals": {
+          "all": {
+            "slots": 720.0,
+            "alive": 720.0,
+            "arrived": 720.0,
+            "near": 720.0,
+            "stalled": 0.0,
+            "pickups": 253.0,
+            "actions": 0.0,
+            "losses": 3.0
+          },
+          "basin": {
+            "slots": 120.0,
+            "alive": 120.0,
+            "arrived": 120.0,
+            "near": 120.0,
+            "stalled": 0.0,
+            "pickups": 42.0,
+            "actions": 0.0,
+            "losses": 0.0
+          },
+          "1": {
+            "slots": 240.0,
+            "alive": 240.0,
+            "arrived": 240.0,
+            "near": 240.0,
+            "stalled": 0.0,
+            "pickups": 85.0,
+            "actions": 0.0,
+            "losses": 0.0
+          },
+          "2": {
+            "slots": 240.0,
+            "alive": 240.0,
+            "arrived": 240.0,
+            "near": 240.0,
+            "stalled": 0.0,
+            "pickups": 84.0,
+            "actions": 0.0,
+            "losses": 3.0
+          },
+          "3": {
+            "slots": 240.0,
+            "alive": 240.0,
+            "arrived": 240.0,
+            "near": 240.0,
+            "stalled": 0.0,
+            "pickups": 84.0,
+            "actions": 0.0,
+            "losses": 0.0
+          },
+          "crossing": {
+            "slots": 120.0,
+            "alive": 120.0,
+            "arrived": 120.0,
+            "near": 120.0,
+            "stalled": 0.0,
+            "pickups": 42.0,
+            "actions": 0.0,
+            "losses": 3.0
+          },
+          "freight": {
+            "slots": 120.0,
+            "alive": 120.0,
+            "arrived": 120.0,
+            "near": 120.0,
+            "stalled": 0.0,
+            "pickups": 42.0,
+            "actions": 0.0,
+            "losses": 0.0
+          },
+          "lake": {
+            "slots": 120.0,
+            "alive": 120.0,
+            "arrived": 120.0,
+            "near": 120.0,
+            "stalled": 0.0,
+            "pickups": 43.0,
+            "actions": 0.0,
+            "losses": 0.0
+          },
+          "plains": {
+            "slots": 120.0,
+            "alive": 120.0,
+            "arrived": 120.0,
+            "near": 120.0,
+            "stalled": 0.0,
+            "pickups": 42.0,
+            "actions": 0.0,
+            "losses": 0.0
+          },
+          "west": {
+            "slots": 120.0,
+            "alive": 120.0,
+            "arrived": 120.0,
+            "near": 120.0,
+            "stalled": 0.0,
+            "pickups": 42.0,
+            "actions": 0.0,
+            "losses": 0.0
+          }
+        }
+      }
+    },
+    "contact": {
+      "previous": {
+        "checksum": "1c03647cba5837894c1343d417a680d3a6921e55ce641d7bcef78a26b27ee11a",
+        "trials": 216,
+        "seeds": [
+          128,
+          151
+        ],
+        "totals": {
+          "all": {
+            "reached": 1072,
+            "slots": 950,
+            "survivors": 649,
+            "near": 143577,
+            "inside": 183402,
+            "open": 616016,
+            "paused": 16860,
+            "cover": 76429,
+            "delay": 5768,
+            "loss": 72087.0,
+            "retreat": 5909,
+            "duty": 1068,
+            "moved": 512528,
+            "pausedRate": 0.027369,
+            "moveRate": 0.832004
+          },
+          "order1": {
+            "reached": 386,
+            "slots": 321,
+            "survivors": 214,
+            "near": 53740,
+            "inside": 63740,
+            "open": 187329,
+            "paused": 6632,
+            "cover": 30827,
+            "delay": 0,
+            "loss": 26171.0,
+            "retreat": 3282,
+            "duty": 385,
+            "moved": 157454,
+            "pausedRate": 0.035403,
+            "moveRate": 0.840521
+          },
+          "tempo0": {
+            "reached": 336,
+            "slots": 300,
+            "survivors": 207,
+            "near": 46037,
+            "inside": 58308,
+            "open": 206667,
+            "paused": 6535,
+            "cover": 30390,
+            "delay": 4799,
+            "loss": 23029.0,
+            "retreat": 1517,
+            "duty": 308,
+            "moved": 168136,
+            "pausedRate": 0.031621,
+            "moveRate": 0.81356
+          },
+          "tempo1": {
+            "reached": 335,
+            "slots": 303,
+            "survivors": 219,
+            "near": 45683,
+            "inside": 58657,
+            "open": 208794,
+            "paused": 7195,
+            "cover": 30732,
+            "delay": 969,
+            "loss": 23767.0,
+            "retreat": 1618,
+            "duty": 269,
+            "moved": 170038,
+            "pausedRate": 0.03446,
+            "moveRate": 0.814382
+          },
+          "tempo2": {
+            "reached": 401,
+            "slots": 347,
+            "survivors": 223,
+            "near": 51857,
+            "inside": 66437,
+            "open": 200555,
+            "paused": 3130,
+            "cover": 15307,
+            "delay": 0,
+            "loss": 25291.0,
+            "retreat": 2774,
+            "duty": 491,
+            "moved": 174354,
+            "pausedRate": 0.015607,
+            "moveRate": 0.869358
+          },
+          "order2": {
+            "reached": 361,
+            "slots": 326,
+            "survivors": 229,
+            "near": 49631,
+            "inside": 66109,
+            "open": 204258,
+            "paused": 5700,
+            "cover": 22773,
+            "delay": 5768,
+            "loss": 23106.0,
+            "retreat": 1550,
+            "duty": 800,
+            "moved": 167570,
+            "pausedRate": 0.027906,
+            "moveRate": 0.820384
+          },
+          "order3": {
+            "reached": 325,
+            "slots": 303,
+            "survivors": 206,
+            "near": 40206,
+            "inside": 53553,
+            "open": 224429,
+            "paused": 4528,
+            "cover": 22829,
+            "delay": 0,
+            "loss": 22810.0,
+            "retreat": 1077,
+            "duty": -117,
+            "moved": 187504,
+            "pausedRate": 0.020176,
+            "moveRate": 0.835471
+          }
+        }
+      },
+      "current": {
+        "checksum": "0cdd7cbef6294e3ea927d449ed0c1e046111d5d9dcabb3dc90c844612871ea92",
+        "trials": 216,
+        "seeds": [
+          128,
+          151
+        ],
+        "totals": {
+          "all": {
+            "reached": 1070,
+            "slots": 959,
+            "survivors": 604,
+            "near": 145007,
+            "inside": 184379,
+            "open": 600374,
+            "paused": 7386,
+            "cover": 63567,
+            "delay": 6307,
+            "loss": 74921.0,
+            "retreat": 8002,
+            "duty": 997,
+            "moved": 511786,
+            "pausedRate": 0.012302,
+            "moveRate": 0.852445
+          },
+          "order1": {
+            "reached": 409,
+            "slots": 346,
+            "survivors": 205,
+            "near": 54463,
+            "inside": 65591,
+            "open": 183058,
+            "paused": 1832,
+            "cover": 22834,
+            "delay": 0,
+            "loss": 27510.0,
+            "retreat": 3728,
+            "duty": 408,
+            "moved": 160393,
+            "pausedRate": 0.010008,
+            "moveRate": 0.876187
+          },
+          "tempo0": {
+            "reached": 319,
+            "slots": 296,
+            "survivors": 175,
+            "near": 44366,
+            "inside": 56203,
+            "open": 202699,
+            "paused": 4400,
+            "cover": 27624,
+            "delay": 5193,
+            "loss": 24135.0,
+            "retreat": 2342,
+            "duty": 273,
+            "moved": 165980,
+            "pausedRate": 0.021707,
+            "moveRate": 0.81885
+          },
+          "tempo1": {
+            "reached": 330,
+            "slots": 301,
+            "survivors": 203,
+            "near": 46460,
+            "inside": 58793,
+            "open": 204857,
+            "paused": 2918,
+            "cover": 27651,
+            "delay": 1114,
+            "loss": 23939.0,
+            "retreat": 1669,
+            "duty": 312,
+            "moved": 171918,
+            "pausedRate": 0.014244,
+            "moveRate": 0.83921
+          },
+          "tempo2": {
+            "reached": 421,
+            "slots": 362,
+            "survivors": 226,
+            "near": 54181,
+            "inside": 69383,
+            "open": 192818,
+            "paused": 68,
+            "cover": 8292,
+            "delay": 0,
+            "loss": 26847.0,
+            "retreat": 3991,
+            "duty": 412,
+            "moved": 173888,
+            "pausedRate": 0.000353,
+            "moveRate": 0.901825
+          },
+          "order2": {
+            "reached": 349,
+            "slots": 319,
+            "survivors": 208,
+            "near": 48806,
+            "inside": 64704,
+            "open": 201953,
+            "paused": 4541,
+            "cover": 21547,
+            "delay": 6307,
+            "loss": 24185.0,
+            "retreat": 2075,
+            "duty": 739,
+            "moved": 166306,
+            "pausedRate": 0.022485,
+            "moveRate": 0.823489
+          },
+          "order3": {
+            "reached": 312,
+            "slots": 294,
+            "survivors": 191,
+            "near": 41738,
+            "inside": 54084,
+            "open": 215363,
+            "paused": 1013,
+            "cover": 19186,
+            "delay": 0,
+            "loss": 23226.0,
+            "retreat": 2199,
+            "duty": -150,
+            "moved": 185087,
+            "pausedRate": 0.004704,
+            "moveRate": 0.859419
+          }
+        }
+      }
+    },
+    "air": {
+      "previous": {
+        "checksum": "912321944cf905df252a16204ea8628a6a879804cafb2ed9134217bdae949b01",
+        "trials": 72,
+        "totals": {
+          "gun": {
+            "trials": 24,
+            "firstTargets": 0,
+            "shotsOn": 0,
+            "firstRelease": 0,
+            "arrivals": 96,
+            "shot": 127,
+            "kills": 0,
+            "lost": 15,
+            "damage": 3224.539,
+            "tk": 0.0
+          },
+          "sam": {
+            "trials": 24,
+            "firstTargets": 0,
+            "shotsOn": 0,
+            "firstRelease": 0,
+            "arrivals": 96,
+            "shot": 124,
+            "kills": 0,
+            "lost": 13,
+            "damage": 3066.841,
+            "tk": 0.0
+          },
+          "tank": {
+            "trials": 24,
+            "firstTargets": 30,
+            "shotsOn": 0,
+            "firstRelease": 0,
+            "arrivals": 96,
+            "shot": 174,
+            "kills": 0,
+            "lost": 0,
+            "damage": 4549.892,
+            "tk": 0.0
+          },
+          "all": {
+            "trials": 72,
+            "firstTargets": 30,
+            "shotsOn": 0,
+            "firstRelease": 0,
+            "arrivals": 288,
+            "shot": 425,
+            "kills": 0,
+            "lost": 28,
+            "damage": 10841.272,
+            "tk": 0.0
+          }
+        },
+        "launchSeconds": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "arrivalSeconds": [
+          0.0,
+          0.331,
+          0.8
+        ],
+        "separationMetres": [
+          260.0,
+          260.0,
+          260.0
+        ],
+        "headingDegrees": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "current": {
+        "checksum": "84ec7cc803a1b3b67cafe73380043fb70d1c0181aa4602ceb08f22ee04e5c7b8",
+        "trials": 72,
+        "totals": {
+          "gun": {
+            "trials": 24,
+            "firstTargets": 96,
+            "shotsOn": 75,
+            "firstRelease": 24,
+            "arrivals": 96,
+            "shot": 130,
+            "kills": 24,
+            "lost": 6,
+            "damage": 4625.24,
+            "tk": 0.0
+          },
+          "sam": {
+            "trials": 24,
+            "firstTargets": 96,
+            "shotsOn": 80,
+            "firstRelease": 24,
+            "arrivals": 96,
+            "shot": 125,
+            "kills": 24,
+            "lost": 9,
+            "damage": 4043.68,
+            "tk": 0.0
+          },
+          "tank": {
+            "trials": 24,
+            "firstTargets": 30,
+            "shotsOn": 23,
+            "firstRelease": 0,
+            "arrivals": 96,
+            "shot": 149,
+            "kills": 5,
+            "lost": 0,
+            "damage": 5870.682,
+            "tk": 0.0
+          },
+          "all": {
+            "trials": 72,
+            "firstTargets": 222,
+            "shotsOn": 178,
+            "firstRelease": 48,
+            "arrivals": 288,
+            "shot": 404,
+            "kills": 53,
+            "lost": 15,
+            "damage": 14539.602,
+            "tk": 0.0
+          }
+        },
+        "launchSeconds": [
+          1.2,
+          3.908,
+          10.2
+        ],
+        "arrivalSeconds": [
+          0.0,
+          0.211,
+          0.4
+        ],
+        "separationMetres": [
+          2578.459,
+          5719.094,
+          12633.839
+        ],
+        "headingDegrees": [
+          78.116,
+          95.079,
+          111.868
+        ]
+      }
+    },
+    "definitions": {
+      "march": "36 unopposed orders. 2 rosters x 3 orders x 6 presets. 20 slots per order. Completed = final personal leg finished or housed, no passenger credit. Near also includes <380 m. Extended doubles the time limit.",
+      "pausedRate": "Fraction of eligible forward-unit ticks moving <=50 m from a checkpoint for >=10 s, outside 620 m, en route and not aboard. Includes tactical stops. Each trial is 110 s.",
+      "slots": "Distinct forward slots reaching within 620 m, summed per scenario. Replacement in the same slot only counts once.",
+      "flight": "Visible contacts in 72 fixed air missions. Gun and SAM cases include closer bait. firstRelease counts missions in which the initial shot targets the designated unit. Arrival is first passage within 2.5 km. Ranges are min, mean and max."
+    }
+  },
+  "shippedPace": {
+    "base": {
+      "data": "ec36fd54a6c4d411e49892124b61720dd80971c7f37c3791310bdb4bf9431a17",
+      "results": [
+        {
+          "games": 32,
+          "replaced": 391,
+          "solo": 162,
+          "soloRate": 0.4143,
+          "arrivalSeconds": 27.425,
+          "first10Seconds": 3.875,
+          "ownedSeconds": 35.144,
+          "contestedSeconds": 110.731,
+          "presence": 2.341,
+          "firedInLast10": 1.774,
+          "loss": 511.312,
+          "spent": 447.065
+        },
+        {
+          "games": 32,
+          "replaced": 372,
+          "solo": 170,
+          "soloRate": 0.457,
+          "arrivalSeconds": 25.831,
+          "first10Seconds": 3.75,
+          "ownedSeconds": 50.788,
+          "contestedSeconds": 118.688,
+          "presence": 2.841,
+          "firedInLast10": 1.92,
+          "loss": 488.688,
+          "spent": 432.614
+        },
+        {
+          "games": 32,
+          "replaced": 404,
+          "solo": 284,
+          "soloRate": 0.703,
+          "arrivalSeconds": 21.156,
+          "first10Seconds": 4.562,
+          "ownedSeconds": 80.119,
+          "contestedSeconds": 107.944,
+          "presence": 3.056,
+          "firedInLast10": 1.934,
+          "loss": 509.0,
+          "spent": 459.223
+        }
+      ],
+      "rules": "19e642c80343d1a6b76528afa2a5122fedb97ddad1db4a831951af10a26332d0"
+    },
+    "combat": {
+      "data": "a7341dba449b361220e6082b96659524934acb5deb50cd076f995870d4516d0d",
+      "results": [
+        {
+          "games": 32,
+          "replaced": 393,
+          "solo": 143,
+          "soloRate": 0.3639,
+          "arrivalSeconds": 27.925,
+          "first10Seconds": 3.938,
+          "ownedSeconds": 39.188,
+          "contestedSeconds": 115.981,
+          "presence": 2.361,
+          "firedInLast10": 1.848,
+          "loss": 503.281,
+          "spent": 442.329
+        },
+        {
+          "games": 32,
+          "replaced": 389,
+          "solo": 172,
+          "soloRate": 0.4422,
+          "arrivalSeconds": 25.806,
+          "first10Seconds": 3.812,
+          "ownedSeconds": 51.2,
+          "contestedSeconds": 117.675,
+          "presence": 2.888,
+          "firedInLast10": 1.947,
+          "loss": 495.5,
+          "spent": 437.194
+        },
+        {
+          "games": 32,
+          "replaced": 400,
+          "solo": 290,
+          "soloRate": 0.725,
+          "arrivalSeconds": 21.156,
+          "first10Seconds": 4.562,
+          "ownedSeconds": 77.675,
+          "contestedSeconds": 108.163,
+          "presence": 2.95,
+          "firedInLast10": 1.955,
+          "loss": 511.719,
+          "spent": 460.702
+        }
+      ],
+      "rules": "cfcc3c5fd843ad93409723bc90de8eda61693b1ec7a4f6510d1c13c25c314e81"
+    },
+    "fixed": {
+      "data": "7a80deb417d0d29f4518363a729e1e9c5c481453e6a8461ebbd5c082c366caff",
+      "results": [
+        {
+          "games": 32,
+          "replaced": 407,
+          "solo": 141,
+          "soloRate": 0.3464,
+          "arrivalSeconds": 27.925,
+          "first10Seconds": 3.938,
+          "ownedSeconds": 34.275,
+          "contestedSeconds": 116.456,
+          "presence": 2.282,
+          "firedInLast10": 1.81,
+          "loss": 520.25,
+          "spent": 453.228
+        },
+        {
+          "games": 32,
+          "replaced": 383,
+          "solo": 161,
+          "soloRate": 0.4204,
+          "arrivalSeconds": 25.806,
+          "first10Seconds": 3.812,
+          "ownedSeconds": 50.669,
+          "contestedSeconds": 118.35,
+          "presence": 2.913,
+          "firedInLast10": 1.95,
+          "loss": 491.375,
+          "spent": 437.789
+        },
+        {
+          "games": 32,
+          "replaced": 410,
+          "solo": 292,
+          "soloRate": 0.7122,
+          "arrivalSeconds": 21.156,
+          "first10Seconds": 4.562,
+          "ownedSeconds": 79.175,
+          "contestedSeconds": 107.819,
+          "presence": 2.989,
+          "firedInLast10": 1.946,
+          "loss": 523.969,
+          "spent": 467.129
+        }
+      ],
+      "rules": "0a766c0bffd007cf44cdc6fee279f598a5d257006fc5179704e8a84d40846298"
+    }
+  },
+  "qa": {
+    "suites": {
+      "checked": [
+        "combined",
+        "air",
+        "sorties",
+        "order_checks",
+        "role_rewards",
+        "contacts",
+        "firepower",
+        "rotation",
+        "environment",
+        "economy",
+        "chassis",
+        "foot_mobility",
+        "march",
+        "neural",
+        "coordination",
+        "deployment",
+        "eras",
+        "frontline",
+        "tactics",
+        "fire_positions",
+        "stability",
+        "traverse",
+        "winter",
+        "approach",
+        "tempo",
+        "persistence",
+        "map_contract",
+        "cover",
+        "air_service",
+        "air_match",
+        "freight",
+        "preferences",
+        "cadence",
+        "reinforcement_waves",
+        "formation",
+        "continuity",
+        "contact_waves"
+      ],
+      "checked2": [
+        "ingame_ui",
+        "air_ui",
+        "hud",
+        "group_roster",
+        "combined_ui",
+        "battlefield_ui",
+        "volume_entry",
+        "preferences",
+        "freight"
+      ],
+      "checked3": [
+        "ingame_ui",
+        "air_ui",
+        "hud",
+        "group_roster",
+        "combined_ui",
+        "battlefield_ui",
+        "volume_entry",
+        "preferences",
+        "freight"
+      ],
+      "heavy": [
+        "suite"
+      ],
+      "orders2": [
+        "field_orders"
+      ],
+      "orders3": [
+        "field_orders"
+      ],
+      "checkedArt": [
+        "card_sheet"
+      ],
+      "checkedArt2": [
+        "card_sheet"
+      ]
+    },
+    "cover": {
+      "before": "b1be276dceef7f982e6dab9573538b397a2fe4bb9cfe0c287c837fa2fb31cf7a",
+      "after": "6539ea0efb31592ea09e8f956aeb77514300a8ec826d0511c001132b136f7d5c",
+      "trace": "d6e63ed770c8172f2a3a402cd3fb9541a83a2808b04cd770a5030bc8db7a5310",
+      "freightSamples": 1500,
+      "sampleStep": 5,
+      "warmup": 5,
+      "units": "ms per tick, alternating order [before, after], whole includes snapshot",
+      "paired": [
+        {
+          "cover": [
+            [
+              2.351,
+              2.758,
+              3.464,
+              3.1,
+              2.487,
+              8.302,
+              5.659,
+              3.47,
+              4.102,
+              3.825,
+              3.992,
+              3.76,
+              5.007,
+              2.685,
+              2.451,
+              5.444,
+              6.356,
+              3.935,
+              5.367,
+              5.22,
+              5.289,
+              5.156,
+              5.515,
+              3.209,
+              3.492,
+              9.962,
+              7.011,
+              6.634,
+              6.699,
+              6.535,
+              8.31,
+              5.129,
+              6.954,
+              4.933,
+              3.091
+            ],
+            [
+              2.426,
+              2.555,
+              2.901,
+              2.719,
+              1.943,
+              7.192,
+              4.233,
+              2.552,
+              3.172,
+              3.758,
+              3.67,
+              3.449,
+              4.473,
+              2.091,
+              1.98,
+              12.679,
+              5.591,
+              3.526,
+              4.758,
+              5.65,
+              4.733,
+              6.563,
+              5.06,
+              2.616,
+              1.848,
+              7.944,
+              5.889,
+              4.884,
+              3.534,
+              5.403,
+              5.773,
+              4.65,
+              5.748,
+              3.611,
+              4.217
+            ]
+          ],
+          "ticks": 40,
+          "units": 200,
+          "whole": [
+            [
+              50.373,
+              29.713,
+              28.43,
+              28.318,
+              46.152,
+              64.476,
+              33.394,
+              28.665,
+              25.452,
+              29.259,
+              54.572,
+              28.916,
+              54.882,
+              32.263,
+              31.139,
+              62.426,
+              40.827,
+              40.154,
+              37.056,
+              42.869,
+              84.541,
+              41.52,
+              50.894,
+              35.092,
+              42.919,
+              95.156,
+              47.684,
+              54.397,
+              86.866,
+              71.901,
+              101.548,
+              60.887,
+              60.295,
+              67.394,
+              50.597
+            ],
+            [
+              50.686,
+              32.304,
+              28.303,
+              30.495,
+              41.468,
+              62.202,
+              29.285,
+              29.052,
+              26.094,
+              31.435,
+              54.071,
+              28.182,
+              54.319,
+              29.944,
+              29.07,
+              110.958,
+              47.821,
+              40.43,
+              38.41,
+              51.385,
+              88.307,
+              54.032,
+              65.558,
+              34.519,
+              30.21,
+              76.833,
+              48.126,
+              48.715,
+              72.634,
+              81.195,
+              85.574,
+              57.497,
+              44.831,
+              64.233,
+              59.045
+            ]
+          ],
+          "wholeMeanDeltaMs": 0.463,
+          "coverMeanDeltaMs": -0.51
+        },
+        {
+          "cover": [
+            [
+              24.064,
+              25.217,
+              21.647,
+              29.069,
+              18.784,
+              50.668,
+              30.725,
+              47.293,
+              46.812,
+              40.928,
+              76.209,
+              60.729,
+              50.659,
+              42.556,
+              45.11,
+              75.218,
+              60.717,
+              59.391,
+              35.595,
+              34.953,
+              44.245,
+              34.362,
+              38.624,
+              36.938,
+              23.743,
+              80.925,
+              63.182,
+              56.184,
+              35.462,
+              34.185,
+              34.309,
+              36.966,
+              32.291,
+              30.259,
+              24.26
+            ],
+            [
+              25.122,
+              22.756,
+              16.347,
+              15.674,
+              14.186,
+              48.818,
+              34.154,
+              37.227,
+              29.11,
+              39.427,
+              54.808,
+              55.537,
+              44.094,
+              28.488,
+              37.212,
+              62.638,
+              46.142,
+              51.683,
+              24.56,
+              31.71,
+              43.441,
+              26.851,
+              30.198,
+              30.33,
+              20.983,
+              75.411,
+              54.567,
+              42.816,
+              24.052,
+              30.646,
+              42.035,
+              33.689,
+              33.072,
+              22.421,
+              30.369
+            ]
+          ],
+          "ticks": 40,
+          "units": 1000,
+          "whole": [
+            [
+              237.792,
+              255.093,
+              252.607,
+              337.13,
+              278.777,
+              339.808,
+              254.948,
+              290.589,
+              302.777,
+              321.083,
+              469.205,
+              425.489,
+              383.022,
+              393.04,
+              380.96,
+              428.075,
+              296.091,
+              355.281,
+              328.734,
+              373.642,
+              395.825,
+              378.219,
+              322.62,
+              335.021,
+              328.283,
+              409.95,
+              417.946,
+              424.532,
+              343.006,
+              387.292,
+              280.353,
+              298.052,
+              289.899,
+              324.562,
+              382.545
+            ],
+            [
+              248.099,
+              276.718,
+              242.342,
+              267.552,
+              282.38,
+              372.614,
+              285.079,
+              286.857,
+              274.274,
+              353.13,
+              397.129,
+              395.815,
+              362.862,
+              388.052,
+              354.762,
+              412.736,
+              275.034,
+              356.554,
+              300.055,
+              343.445,
+              419.923,
+              307.597,
+              269.266,
+              315.656,
+              299.885,
+              431.228,
+              412.09,
+              339.908,
+              290.151,
+              354.092,
+              376.621,
+              337.048,
+              329.033,
+              332.478,
+              416.972
+            ]
+          ],
+          "wholeMeanDeltaMs": -8.995,
+          "coverMeanDeltaMs": -6.334
+        },
+        {
+          "cover": [
+            [
+              58.806,
+              45.76,
+              46.58,
+              46.834,
+              43.845,
+              117.37,
+              80.313,
+              72.605,
+              81.996,
+              75.13,
+              145.232,
+              81.281,
+              75.682,
+              70.708,
+              63.492,
+              96.174,
+              83.481,
+              95.893,
+              83.967,
+              72.359,
+              69.984,
+              76.643,
+              82.45,
+              68.987,
+              46.128,
+              137.296,
+              111.624,
+              99.717,
+              74.853,
+              74.779,
+              102.314,
+              79.562,
+              81.895,
+              74.374,
+              40.515
+            ],
+            [
+              47.868,
+              30.746,
+              25.1,
+              32.511,
+              31.486,
+              87.812,
+              72.955,
+              92.595,
+              51.133,
+              53.762,
+              119.055,
+              56.743,
+              51.447,
+              46.505,
+              39.464,
+              79.067,
+              77.222,
+              87.448,
+              51.302,
+              50.09,
+              56.202,
+              72.697,
+              49.536,
+              38.775,
+              41.887,
+              137.308,
+              69.529,
+              85.772,
+              57.116,
+              66.559,
+              94.833,
+              70.45,
+              60.557,
+              47.733,
+              38.889
+            ]
+          ],
+          "ticks": 40,
+          "units": 2000,
+          "whole": [
+            [
+              670.193,
+              720.59,
+              681.242,
+              687.636,
+              741.388,
+              836.81,
+              908.789,
+              653.315,
+              696.886,
+              754.425,
+              834.798,
+              791.584,
+              758.34,
+              772.343,
+              765.357,
+              826.154,
+              727.645,
+              842.087,
+              781.652,
+              938.919,
+              725.444,
+              908.151,
+              723.331,
+              749.11,
+              752.08,
+              858.214,
+              849.114,
+              1045.21,
+              814.246,
+              943.468,
+              894.437,
+              915.057,
+              880.26,
+              890.118,
+              775.34
+            ],
+            [
+              655.231,
+              640.375,
+              538.367,
+              830.887,
+              726.934,
+              733.91,
+              819.841,
+              785.013,
+              594.29,
+              691.578,
+              845.29,
+              751.562,
+              670.026,
+              724.696,
+              710.027,
+              792.584,
+              725.652,
+              835.82,
+              723.08,
+              798.285,
+              652.246,
+              913.489,
+              646.256,
+              728.826,
+              804.352,
+              821.064,
+              689.076,
+              912.777,
+              824.16,
+              958.286,
+              914.056,
+              901.798,
+              771.501,
+              767.866,
+              829.279
+            ]
+          ],
+          "wholeMeanDeltaMs": -39.579,
+          "coverMeanDeltaMs": -16.756
+        }
+      ],
+      "original": "LIVE freight ticks 7500 result [340, 493] winner 1 contact 204 shots 17640 peak 370 ms median 63.41 p95 95.11"
+    },
+    "launches": {
+      "full": [
+        "scene0",
+        "scene1",
+        "scene2",
+        "scene3",
+        "scene4",
+        "scene5",
+        "custom"
+      ],
+      "gl": [
+        "scene0"
+      ],
+      "smoke": [
+        "boot"
+      ],
+      "stress": [
+        "scene0"
+      ],
+      "play": [
+        "ORDER LINE 1 [(480.7245, 415.2224), (494.5528, 578.9778)] 2300000002000000be5cf043769ccf43c246f74395be1044",
+        "ORDER LINE 2 [(124.0905, 665.5753), (252.8443, 705.5372), (406.8259, 680.4795), (501.0835, 630.6322)] 23000000040000005a2ef842d164264424d87c4361623044b869cb43b01e2a44af8afa4376a81d44",
+        "PLAY STEP 0 [0, 0, 0, 0, 0, 0] scores [0, 0]",
+        "PLAY STEP 300 [8, 6, 3, 1, 2, 0] scores [1, 2]",
+        "PLAY STEP 600 [8, 6, 10, 5, 4, 207] scores [21, 19]",
+        "PLAY STEP 900 [8, 6, 10, 5, 4, 762] scores [27, 52]",
+        "PLAY STEP 1200 [8, 6, 10, 5, 4, 886] scores [27, 101]",
+        "FADED GUN FRAMES 48",
+        "FIELD ORDERS 1350 peaks [staged, riding, in combat, cover, links, rebuild] [8, 6, 10, 5, 4, 1067] scores [27, 136]"
+      ],
+      "match": [
+        "QA_STAGE 400 scores [6, 6] groups 2 visible 55 air 1 rebuilt 233 wall 18.86",
+        "QA_STAGE 1100 scores [49, 64] groups 7 visible 175 air 2 rebuilt 2098 wall 51.904",
+        "QA_TARGET 1825 selected flight 3 AA corners 4",
+        "QA_STAGE 2000 scores [127, 133] groups 11 visible 264 air 2 rebuilt 4165 wall 94.431",
+        "QA_STAGE 3000 scores [170, 203] groups 14 visible 331 air 2 rebuilt 7397 wall 141.58",
+        "QA_STAGE 4000 scores [204, 282] groups 15 visible 386 air 2 rebuilt 10407 wall 188.799",
+        "QA_STAGE 5000 scores [226, 394] groups 16 visible 517 air 2 rebuilt 13566 wall 236.012",
+        "QA_STAGE 6000 scores [274, 451] groups 16 visible 371 air 4 rebuilt 16205 wall 283.145",
+        "QA_STAGE 7000 scores [328, 455] groups 17 visible 473 air 4 rebuilt 19187 wall 330.438",
+        "QA_VICTORY 7500 winner 1 scores [340, 493] peak 676 rebuilt 19832 wall 354.497 median 32.088 p95 41.353"
+      ]
+    },
+    "gameReport": [
+      "LIVE freight ticks 7500 result [340, 493] winner 1 contact 204 shots 17640 peak 370 ms median 48.08 p95 74.81",
+      "WAVES [{ 20: 1, 10: 19, 4: 30, 2: 82, 3: 47, 5: 13, 1: 104, 7: 2, 6: 5 }, { 20: 1, 10: 13, 11: 1, 1: 130, 2: 107, 4: 25, 3: 49, 5: 10, 6: 4, 7: 1 }] new occupants 295 groups refilled from zero 0 / 0 money [112.179350517988, 148.220151419617] rebuilt [19832, 22543]",
+      "FIELD pick up [287, 417] drop [275, 414] shelter [0, 869, 3854, 2007, 11131, 2738, 187, 562] felled 3132 manpads [58, 79] air refits [64, 55]",
+      "AIR OPS [{\"aborted\":4,\"air_damage\":8519.30455257591,\"air_shots\":91,\"assist\":101,\"bought\":4,\"flak_strikes\":42,\"gun\":95,\"interceptions\":14,\"kills\":95,\"launched\":259,\"lost\":64,\"manpads\":58,\"refill_paid\":3883,\"refits\":64,\"returned\":193,\"sam\":3,\"spent\":5579,\"strikes\":101,\"support\":7077.72968155069,\"supremacy\":67.519725311821,\"time\":2482.99999999993},{\"aborted\":1,\"air_damage\":8232.80285645403,\"air_shots\":74,\"assist\":59,\"bought\":2,\"flak_strikes\":27,\"gun\":97,\"interceptions\":20,\"kills\":91,\"launched\":181,\"lost\":56,\"manpads\":79,\"refill_paid\":3301,\"refits\":55,\"returned\":125,\"sam\":2,\"spent\":3921,\"strikes\":64,\"support\":3130.6709225871,\"supremacy\":36.5533628542788,\"time\":1536.40000000021}]",
+      "CONTINUITY checks 889081 failures 0"
+    ],
+    "exe": "d18f66a1f69000ec68e09f69e06367a29b9fab3f98cf5851ece1035a98aa1fd5",
+    "zip": "41ad3ee386a41a249fdec5aabbb8f03d66e20d9960bd02083c1e485442e91274",
+    "benchmark": [
+      "200 simulation + snapshot ms median 47.786 p95 79.659",
+      "200 squads / 5Hz ms median 41.105 p95 75.915 avg phases (0.048143, 23.54683, 21.65243, 0.689686) volleys 457 remaining 199",
+      "1000 simulation + snapshot ms median 323.681 p95 394.008",
+      "1000 squads / 5Hz ms median 297.314 p95 372.317 avg phases (0.082229, 108.7256, 190.2557, 3.3972) volleys 1804 remaining 959",
+      "2000 simulation + snapshot ms median 887.247 p95 1037.998",
+      "2000 squads / 5Hz ms median 837.648 p95 985.656 avg phases (0.144686, 239.4454, 569.7964, 7.050143) volleys 3404 remaining 1944"
+    ],
+    "clip": {
+      "frames": 1260,
+      "distinct": 1260,
+      "width": 1440,
+      "height": 900,
+      "fps": 30,
+      "duration": 42,
+      "size": 232729736,
+      "sha256": "7fb7656801791c99b35dd1ea0e34253668ae005586478bac4524ab985472688f"
+    }
+  },
+  "art": {
+    "total": 72,
+    "sheets": {
+      "portraits.png": "b435f0697b7b21e177e1b2b2b97927072a7ade0eb6c913c1467eeb258ccfc164",
+      "chips.png": "b07c931e05df3a6ccdfd0560686d2cd7d987461390247bae6e196b6bec2cef49"
+    },
+    "captures": {
+      "70s": "df15af9b64ad264a687b2d4b9f3062eab26a3dae567bca6a0043261a25e4e0df",
+      "80s": "eef1c4da2c200677646c90b98818008a5849eb73efbb011c225c95a7f4574740",
+      "90s": "6a059bc033c2d57355326c133e13b4cfeeac5e81bb7aa2fd9de48739023dbaaf"
+    },
+    "selection": "1582a399c2410074f210ffeed7901bef65af77abc3f5599b75e181c45cde6476",
+    "pixelTraining": {
+      "seed": 7831150,
+      "steps": 2200,
+      "examples": 306,
+      "unseen": [
+        3,
+        11,
+        15,
+        22
+      ],
+      "pixels": 2118744,
+      "parameters": 12364,
+      "digest": "707562617f77ba4b7dfb26df45b3d5ed527f0c00e08e3154acfa7b912492e47f",
+      "test": {
+        "views": 72,
+        "gridAccuracy": 0.99697,
+        "iou": [
+          0.99759,
+          0.9226,
+          0.99509
+        ],
+        "mae": [
+          0.043614,
+          0.032369
+        ]
+      }
+    },
+    "editor": {
+      "graphs": 144,
+      "graphDigest": "e5c956201948ecd118c0998ad157372ebe77de61da31f6b1f0b00f1dc53fadd1",
+      "apiDigest": "bb1064aee15bdbfad4753e18f5bb44901bfdbf98b3cdd72e239251f2e851d101",
+      "pixelPass": 72,
+      "fullPass": [
+        "AKM",
+        "T-72B",
+        "ZSU-23M",
+        "MiG-29S"
+      ],
+      "gallery": "e28068849ebc04095cad291d150aa2cdcf7fb9dec94dfb362bd0d816b8c0b165"
+    }
+  }
+}

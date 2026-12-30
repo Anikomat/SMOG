@@ -10,6 +10,8 @@ out=S/'assets'
 for path in (S,out,B/'profile',B/'local',B/'dist'):
     path.mkdir(exist_ok=True)
 files={}
+presets=json.loads((A/'battlefields.json').read_text(encoding='utf8'))
+images=','.join('assets/'+(m['folder']+'/' if m['folder'] else '')+'lod/*.png' for m in presets)
 def write(dest,data):
     if isinstance(data,str): data=data.encode('utf8')
     files[dest.relative_to(S).as_posix()]=hashlib.sha256(data).hexdigest()
@@ -31,7 +33,7 @@ runnable=true
 dedicated_server=false
 custom_features=""
 export_filter="all_resources"
-include_filter="*.json,*.bin,assets/lod/*.png,assets/crossing/*.png,assets/winter/*.png"
+include_filter="*.json,*.bin,{images}"
 exclude_filter=""
 export_path="../dist/Play.exe"
 encryption_include_filters=""
@@ -64,16 +66,19 @@ for tree in ['sim','view']:
             text=re.sub(r'ProjectSettings\.globalize_path\(([^()\n]+)\)',r'\1',text)
             if f.name=='main.gd':
                 text=text.replace('自定义地图由本机 Node 与 Edge 离线生成。','自定义地图由本机浏览器离线生成。')
-                first=text.index('\tvar node := OS.get_environment("USERPROFILE")')
-                last=text.index('func check_generation():',first)
+                text=text.replace('var three:="--world3d" in OS.get_cmdline_user_args() or (world_3d and "--world2d" not in OS.get_cmdline_user_args())','var three:=world_3d')
+                first=text.index('\tvar node := OS.get_environment("SMOG_NODE")')
+                last=text.index('func next_map_path()',first)
+                end=text.index('func generate_map(',last)
+                text=text[:end]+text[text.index('func check_generation():',end):]
                 text=text[:first]+read(B/'portable.inc')+'\n\n'+text[last:]
             if f.name=='field.gd':
                 text=text.replace('spatial_requested="--world3d" in args or (world_3d and "--world2d" not in args)','spatial_requested=world_3d')
-            assert 'codex-runtimes' not in text
+            assert 'codex-runtimes' not in text and 'ProjectSettings.globalize_path(' not in text, f
             write(S/f.relative_to(G),text)
         elif f.suffix in {'.gdshader','.gdshaderinc','.uid'}:
             copy(f)
-for name in ('portraits.png','era_cards.png','era_chips.png','chips.png','air_cards.png','air_chips.png','field.fnt','glyphs.png','air_wings.png'):
+for name in ('portraits.png','chips.png','field.fnt','glyphs.png','air_wings.png'):
     copy(A/name)
     copy(A/(name+'.import'))
 for f in A.glob('*.json'):
@@ -84,7 +89,9 @@ def raw(f):
     copy(f)
     if f.suffix=='.png': write(S/f.relative_to(G).with_name(f.name+'.import'),'[remap]\n\nimporter="keep"\n')
 raw(A/'lod/clouds.png')
-for name in ('','crossing','winter/basin','winter/lake','winter/west'):
+for image in sorted((A/'lod').glob('grain_*.png')): raw(image)
+for item in presets:
+    name=item['folder']
     folder=A/name
     if name:
         copy(folder/'map.json')

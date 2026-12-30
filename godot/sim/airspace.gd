@@ -4,6 +4,7 @@ const Catalog=preload("res://sim/air_catalog.gd")
 const Jet=preload("res://sim/airframe.gd")
 const Combat=preload("res://sim/air_combat.gd")
 const Director=preload("res://sim/air_director.gd")
+const Ingress=preload("res://sim/air_ingress.gd")
 const LAUNCH_INTERVAL:=14
 const REQUEST_INTERVAL:=4
 
@@ -19,11 +20,17 @@ class Flight:
 	var since:=0
 	var requested:=-1
 	var manual:=false
-	var sweep_slope:=0.
+	var departures:Array[Ingress.Leg]=[]
 	var first_slot:=0.
 	var launches:=0
 	var losses:=0
 	var sorties:=0
+	var replace_at:=-1
+	var replenish:=true
+	var priority:=1
+	var replaced:=0
+	var refill_cost:=0
+
 
 	func _init(no:int,side:int,type:int,period:int):
 		era=period
@@ -39,6 +46,7 @@ class Flight:
 		return n
 
 	func prepared() -> bool:
+		if not departures.is_empty(): return false
 		var any:=false
 		for p in aircraft:
 			if p.state==Jet.LOST: continue
@@ -48,11 +56,12 @@ class Flight:
 
 	func status() -> int:
 		var mode:=Jet.LOST
+		var flying:=false
 		for p in aircraft:
 			if p.active:
-				if mode>=Jet.SERVICE: mode=p.state
-				elif p.state!=Jet.RETURN: mode=p.state
-			elif mode>=Jet.SERVICE and p.state!=Jet.LOST: mode=p.state
+				if not flying or p.state!=Jet.RETURN: mode=p.state
+				flying=true
+			elif not flying and p.state!=Jet.LOST: mode=mini(mode,p.state)
 		return mode
 
 var extent:float
@@ -71,12 +80,14 @@ var enemies:=[[],[]]
 var clashes:=[[],[]]
 var active:=[[],[]]
 var defences:=[[],[]]
+var shoulders:=[[],[]]
 var incidents:=[]
 # Downed aircraft leave the target and sensor lists at once. Each immutable
 # fall record drives a short visual descent and exactly one terrain impact.
 var falls:Array[Dictionary]=[]
 var stats:=[]
 var assigned:={}
+var observed_at:=-1
 var air_units:=0
 var auto_enabled:=true
 var route_phase:=0.
@@ -93,8 +104,8 @@ func _init(size:int,seed_value:int):
 	air_control.resize(side*side)
 	for team in 2:
 		coverage[team].resize(side*side)
-		stats.append({"bought":0,"launched":0,"returned":0,"lost":0,"kills":0,"interceptions":0,"strikes":0,
-			"air_shots":0,"gun":0,"sam":0,"air_damage":0.,"support":0.,"time":0.,"supremacy":0.,"assist":0,"aborted":0,"spent":0})
+		stats.append({"bought":0,"launched":0,"returned":0,"lost":0,"kills":0,"interceptions":0,"strikes":0,"flak_strikes":0,
+			"air_shots":0,"gun":0,"sam":0,"manpads":0,"refits":0,"refill_paid":0,"air_damage":0.,"support":0.,"time":0.,"supremacy":0.,"assist":0,"aborted":0,"spent":0})
 
 func region(p:Vector2) -> int:
 	return clampi(floori(p.x/width),0,side-1)+side*clampi(floori(p.y/width),0,side-1)
@@ -130,7 +141,7 @@ func buy(b,team:int,kind:int,manual:=true,period:=1) -> int:
 
 func assign(b,team:int,id:int,task:int,idx:int,manual:=true) -> bool:
 	var f:Flight=find_flight(team,id)
-	if not f or f.alive()==0: return false
+	if not f or (f.alive()==0 and task!=Catalog.NONE): return false
 	if task!=Catalog.NONE:
 		if task not in Catalog.JETS[f.kind].tasks: return false
 		# Accept old in-range addresses, but never bind air-to-air orders to them.
@@ -143,12 +154,20 @@ func assign(b,team:int,id:int,task:int,idx:int,manual:=true) -> bool:
 	f.sector=idx
 	f.task=task
 	f.since=b.time
+	if task==Catalog.NONE:
+		f.departures.clear()
+	else:
+		# The new task takes effect before a delayed wingman enters.
+		for leg in f.departures:
+			leg.aim=station(f)
+			leg.sweep=false
 	for p in f.aircraft:
 		if not p.active or p.leaving(): continue
 		if task==Catalog.NONE:
 			p.recall()
 		else:
 			p.state=Jet.INBOUND
+			p.sweeping=false
 			p.stationed=false
 			p.reset_lock()
 	return true
@@ -156,14 +175,51 @@ func assign(b,team:int,id:int,task:int,idx:int,manual:=true) -> bool:
 func replace(b,team:int,id:int) -> bool:
 	var f:Flight=find_flight(team,id)
 	if not f: return false
-	var fee:int=f.aircraft[0].model.price/Catalog.FORMATION
+	var fee:=Catalog.spare(f.aircraft[0].model)
 	for p in f.aircraft:
 		if p.state==Jet.LOST and b.money[team]>=fee:
 			b.money[team]-=fee
 			stats[team].spent+=fee
+			stats[team].refits+=1
+			stats[team].refill_paid+=fee
+			f.replaced+=1
+			f.refill_cost+=fee
+			f.replace_at=b.time+Catalog.REPLACE_DELAY
 			p.turnaround(true)
+			event(b,team,"%02d 机组补机 1 架  -$%d"%[f.number,fee])
 			return true
 	return false
+
+# Independent of who assigns sorties. Human orders never require the
+# ground autopilot. AI purchases still respect the shared land reserve.
+func replenish(b):
+	if not auto_enabled or b.time%5: return
+	for team in 2:
+		var chosen:Flight
+		for f:Flight in crews[team]:
+			if not f.replenish or f.alive()==Catalog.FORMATION or b.time<f.replace_at: continue
+			if not chosen or f.priority>chosen.priority or (f.priority==chosen.priority and f.replace_at<chosen.replace_at):
+				chosen=f
+		if not chosen: continue
+		var fee:=Catalog.spare(chosen.aircraft[0].model)
+		var reserve:=0
+		for g in b.groups:
+			if g.team!=team or g.cut or g.priority<chosen.priority or not g.replenish or g.losses.is_empty(): continue
+			if b.front.linked[team][b.front.cell(g.entry)]: reserve+=b.Reinforcements.price(b,g.losses[0])
+		if b.pilot[team]:
+			var p:Dictionary=b.economy.current(b,team)
+			reserve=maxi(reserve,int(p.get("floor",Director.LAND_FLOOR)))
+			var resources:float=b.money[team]+stats[team].spent
+			var land:=0
+			for g in b.groups:
+				if g.team!=team: continue
+				resources+=b.cost(g.roster)+g.spent
+				land+=g.units.size()+g.queue.size()
+			var allowance:float=resources*p.get("air",Director.AIR_SHARE)-stats[team].spent
+			if crews[team].size()==1 and chosen.kind!=Catalog.STRIKER and chosen.alive()>=2 and land>=24:
+				allowance-=Catalog.jet(Catalog.STRIKER,0).price
+			if allowance<fee: continue
+		if b.money[team]>=fee+reserve: replace(b,team,chosen.id)
 
 func event(b,team:int,text:String):
 	if team!=0: return
@@ -177,76 +233,19 @@ func station(f:Flight) -> Vector2:
 	return Vector2(extent*.5,extent*lane)
 
 func launch(b,f:Flight):
+	if f.task==Catalog.NONE or not f.prepared(): return
 	var anchor:=station(f)
 	var track=intruder(f.team,anchor) if Catalog.global_task(f.task) else null
 	if track: anchor=track.pos
 	elif f.task==Catalog.CAS:
 		var contact=ground_target(f.team,f.sector,anchor,null)
 		if contact: anchor=contact.pos
-	# A patrol crosses its lane as it goes on station, not after
-	# passing the centre. Avoid a sharp correction immediately at launch.
-	elif f.task==Catalog.CAP: anchor.x=extent*(.40 if not f.team else .60)
-	# Approach the patrol lane, observed raid or support sector from a
-	# friendly perimeter. Each formation commits to a single corridor.
-	var sign_x:=1. if f.team==0 else -1.
-	var rear:=.1 if f.team==0 else extent-.1
-	var depth:=absf(anchor.x-rear)
-	# Initial dispatch time selects a corridor, even on a fixed-seed map.
-	# Later sorties walk through the other corridors without rerolling.
-	if f.launches==0: f.first_slot=fposmod(b.time*.03683,1.)
-	var key:=route_phase+f.number*.438317+f.team*.371+f.first_slot+f.launches*.618034
-	var lateral:=2.*fposmod(key,1.)-1.
-	var phase:=fposmod(key*.73+f.launches*.234,1.)
-	var margin:=extent*.075
-	var flank:bool=phase<.44 and depth>extent*.26
-	if track and (anchor.y<extent*.20 or anchor.y>extent*.80): flank=false
-	var inward:=Vector2(sign_x,0.)
-	var at_center:=Vector2.ZERO
-	if flank:
-		var north:bool=anchor.y<extent*(.5+.24*lateral)
-		if anchor.y<extent*.20: north=false
-		if anchor.y>extent*.80: north=true
-		var run:=clampf(depth*(.32+.16*lateral),margin,.27*extent)
-		at_center=Vector2(rear+run*sign_x,.1 if north else extent-.1)
-		inward=Vector2.DOWN if north else Vector2.UP
-	else:
-		var band:=minf(.39*extent,.92*maxf(.14*extent,depth))
-		if track: band=minf(band,width*.124)
-		var y:=clampf(anchor.y+lateral*band,margin,extent-margin)
-		at_center=Vector2(rear,y)
-	f.sweep_slope=clampf((anchor.y-at_center.y)/maxf(depth,extent*.11),-.65,.65)
-	var departure:=2.*fposmod(route_phase*.51+f.number*.731+f.team*.23+f.first_slot+f.launches*.414214,1.)-1.
-	var sweep:bool=f.task==Catalog.CAP and not track
-	var exit_normal:=Vector2(-sign_x,0.)
-	if sweep and flank:
-		# Continue across the lane and bank toward the friendly quarter of
-		# the opposite edge. Avoid a reversal into an arriving wingman.
-		exit_normal=inward
-	elif absf(departure)>.58: exit_normal=Vector2.UP if departure>0. else Vector2.DOWN
-	for p in f.aircraft:
-		if p.state!=Jet.READY: continue
-		var offset:=(p.index-.5)*minf(29.,.12*width)
-		var wing:=Vector2.DOWN if inward.x!=0. else Vector2.RIGHT
-		var at:=at_center+wing*offset
-		var toward:=anchor+wing*offset
-		if track:
-			toward=lead(at,track.pos,track.velocity,p.model.dash*Catalog.Pace.MAP_PER_MPS,12./Catalog.FLIGHT_RATE)
-			toward=toward.clampf(margin,extent-margin)
-		var dir:=at.direction_to(toward)
-		if dir.dot(inward)<.32:
-			dir=(dir.slide(inward)+inward*.40).normalized()
-			toward=at+dir*extent*.4
-		p.launch(at,toward,b.time,extent,b.DT)
-		p.ingress=inward
-		p.sweeping=sweep
-		p.wing_offset=wing*offset
-		p.outward=exit_normal
-		p.exit_bias=departure*.145+(0. if sweep else (p.index-.5)*.085)
-		stats[f.team].launched+=1
-		f.sorties+=1
+	f.departures=Ingress.plan(b,self,f,anchor,track)
+	if f.departures.is_empty(): return
+	runway[f.team]=maxi(b.time+LAUNCH_INTERVAL,f.departures[-1].tick+2)
+	Ingress.depart(b,self,f)
 	f.requested=-1
 	f.launches+=1
-	runway[f.team]=b.time+LAUNCH_INTERVAL
 	event(b,f.team,"%s  %s进场"%[Catalog.area_name(f.task,f.sector,side),f.aircraft[0].model.name])
 
 func requested(f:Flight) -> bool:
@@ -259,6 +258,7 @@ func requested(f:Flight) -> bool:
 
 func advance_queue(b):
 	for f in flights:
+		if not f.departures.is_empty(): Ingress.depart(b,self,f)
 		for p in f.aircraft:
 			if p.state!=Jet.SERVICE: continue
 			p.service-=b.DT
@@ -300,11 +300,13 @@ static func flight_time(c:float,radial:float,velocity2:float,speed:float,limit:f
 	return clampf(t,0.,limit)
 
 func collect(b):
+	observed_at=b.time
 	assigned.clear()
 	for team in 2:
 		active[team].clear()
 		enemies[team].clear()
 		defences[team].clear()
+		shoulders[team].clear()
 		clashes[team].clear()
 	for f in flights:
 		for p in f.aircraft:
@@ -315,9 +317,14 @@ func collect(b):
 		if u.aerial and u.altitude>3.:
 			active[u.team].append(u)
 			continue
+		if u.can_watch_air(b.groups[u.group].retreat):
+			shoulders[u.team].append(u)
+		elif u.people.foot:
+			u.air_lock=0.
+			u.man_hold=-1
 		if u.defence and u.state==0 and not b.groups[u.group].retreat:
 			defences[u.team].append(u)
-		if u.seen>=b.time and u.last_clash>=b.time-30 and u.state==0 and not u.aerial:
+		if u.seen>=b.time and not u.aerial and (u.defence or u.last_aa_fire>=b.time-30 or (u.last_clash>=b.time-30 and u.state==0)):
 			clashes[1-u.team].append(u)
 	for team in 2:
 		for v in active[1-team]:
@@ -335,6 +342,13 @@ func collect(b):
 						if v.altitude<260. and not b.map.air_clear(u.pos,3.,v.pos,v.altitude): continue
 						contact=true
 						break
+				if not contact and v.altitude<=1570.:
+					for u in shoulders[team]:
+						var spec:Dictionary=u.model.manpads
+						var reach:float=spec.sensor*b.map.visibility
+						if v.altitude<=spec.ceiling and u.pos.distance_squared_to(v.pos)<=reach*reach and b.map.air_clear(u.pos,1.5,v.pos,v.altitude):
+							contact=true
+							break
 				if not contact:
 					for p in active[team]:
 						var fighter:bool=p.fixed
@@ -366,31 +380,64 @@ func intruder(team:int,origin:Vector2,current:=Jet.NO_TARGET,p:Jet=null):
 			result=v
 	return result
 
-func ground_target(team:int,idx:int,origin:Vector2,p):
+# Score only contacts supplied by collect(). Use the observed weapon type,
+# height, geometry and launches. Hidden ammo and readiness never enter here.
+func threat_rank(u,p:Jet,origin:Vector2,b=null) -> float:
+	if not u.defence and not u.people.foot: return 0.
+	var spec:Dictionary=u.model.aa if u.defence else u.model.manpads
+	if u.garrison>=0 or spec.ceiling<Catalog.STRIKE_RUN: return 0.
+	var d:=origin.distance_to(u.pos)
+	var height:float=p.altitude if p else Catalog.STRIKE_RUN
+	var slant:=Vector2(d,height*.1).length()
+	var covered:bool=slant>=spec.min and slant<=spec.range and height<=spec.ceiling
+	if covered and b: covered=b.map.air_clear(u.pos,1.5,origin,height)
+	var feasible:bool=spec.range>Catalog.STRIKE_RUN*.1 and spec.min<spec.range
+	if not feasible: return 0.
+	if not u.defence:
+		# Known infantry can carry a launcher. A reported firing position
+		# deserves more attention than an ordinary small-arms contact.
+		return (4.8 if covered else 2.1) if u.last_aa_fire>=observed_at-30 else (.55 if covered else .18)
+	var value:=4.25 if u.model.id==Catalog.SAM else 3.95
+	if covered: value+=2.3
+	if u.last_aa_fire>=observed_at-30: value+=.9
+	return value
+
+func ground_target(team:int,idx:int,origin:Vector2,p:Jet,b=null):
 	var result=null
 	var best:=-INF
 	for u in clashes[team]:
-		if u.hp<=0. or not within(u.pos,idx): continue
+		if u.hp<=0. or u.seen<observed_at or u.embarked() or not within(u.pos,idx): continue
 		if p and p.attacks()>0 and (u.id==p.last_target or not p.can_follow(u.pos)): continue
 		var distance:=origin.distance_to(u.pos)
 		var score:float=1.+.003*minf(u.model.price,130)-distance/extent
+		var threat:=threat_rank(u,p,origin,b)
+		score+=threat
 		if p:
-			if p.target==u.id: score+=.56
-			score+=.33*Vector2.from_angle(p.heading).dot(origin.direction_to(u.pos))
-		score-=.72*int(assigned.get(u.id,0))
-		if score>best:
+			var facing:=Vector2.from_angle(p.heading).dot(origin.direction_to(u.pos))
+			# Do not throw away a whole pass trying to double back onto
+			# an already missed point. Another aircraft may still have a shot.
+			if distance<29. or (distance<75. and facing<.35): continue
+			if facing<.25 and distance<p.radius()*1.2: score-=7.
+			if p.target==u.id: score+=.48
+			score+=.41*facing
+			if b and distance<p.model.reach*1.5 and b.traffic.friendly_at(b,team,u.pos,Combat.STRIKE.blast+5.): score-=9.
+		score-=.94*int(assigned.get(u.id,0))
+		# A weapon already in flight lowers the value of another pass on
+		# that battery. Keep the shot if no better safe target is in sight.
+		for r in combat.rounds:
+			if r.team==team and r.kind==Combat.ROCKET and r.mark==u.id:
+				score-=2.2 if threat>3. else 1.25
+		if score>best or (is_equal_approx(score,best) and result and u.id<result.id):
 			best=score
 			result=u
 	return result
 
 # A sortie consists of an inbound leg, one sweep or an attack pass, then
 # a banked departure. Only service can make the crew available again.
-func return_leg(b,p:Jet):
+func return_leg(b,p:Jet,forecast:=false):
 	var outward:=p.outward
-	# In a clear sweep the two aircraft share a virtual centreline. Each
-	# still integrates its own bank and airspeed and crosses its own gate.
-	var offset:=p.wing_offset if p.sweeping else Vector2.ZERO
-	var centerline:=p.pos-offset
+	# The exit gate is fixed only after this aircraft's bank develops.
+	var centerline:=p.pos
 	var dir:=Vector2.from_angle(p.heading)
 	if p.state==Jet.EXTEND and dir.dot(outward)>.54: p.recall()
 	# Commit to a gate only after the turn has developed. The exit
@@ -400,29 +447,44 @@ func return_leg(b,p:Jet):
 		if outward.x!=0.:
 			var room:=minf(absf(centerline.x-rear),extent*.72)
 			var outbound:=centerline.y+dir.y*minf(room*.34,p.radius())
-			var y:=lerpf(clampf(p.home.y-offset.y,extent*.21,extent*.79),outbound,.53)+p.exit_bias*room
+			var y:=lerpf(clampf(p.home.y,extent*.21,extent*.79),outbound,.53)+p.exit_bias*room
 			p.exit_gate=Vector2(rear,clampf(y,.06*extent,.94*extent))
 		else:
 			var edge:=.1 if outward.y<0 else extent-.1
 			var x:=extent*(.22+p.exit_bias+.08*dir.x)
 			p.exit_gate=Vector2(x if p.team==0 else extent-x,edge)
-		p.exit_gate+=offset.slide(outward)
 	var aim:Vector2
 	var speed:float=p.model.speed
 	if p.state==Jet.EXTEND:
 		aim=p.pos+Vector2.from_angle(p.heading+p.exit_side*1.32)*width
 		speed*=Jet.BREAK_SPEED
-	else: aim=p.exit_gate+outward*(p.radius()+width*.45+offset.dot(outward))
+	else: aim=p.exit_gate+outward*(p.radius()+width*.45)
 	p.steer(aim,speed,maxf(p.altitude,p.model.alt*.9),b.DT)
 	if p.state==Jet.RETURN and p.exit_gate.is_finite() and (p.pos-p.exit_gate).dot(outward)>.10:
 		p.turnaround()
+		if forecast: return
 		stats[p.team].returned+=1
 		event(b,p.team,"%s 已返航"%p.model.name)
 
-func fly(b,f:Flight,p:Jet):
+# Reuse the real turn limits and egress without touching the world clock,
+# fuel, statistics, sightings or the combat random stream of a live unit.
+func patrol_track(b,f:Flight,leg:Ingress.Leg) -> PackedVector2Array:
+	var shadow:=Jet.new(f.id,f.team,f.kind,leg.plane.index,f.era)
+	var clock:={"time":0,"DT":b.DT}
+	Ingress.begin(shadow,leg,0,extent,b.DT)
+	var path:=PackedVector2Array([shadow.pos])
+	for i in 380:
+		clock.time+=1
+		fly(clock,f,shadow,true)
+		if not shadow.active: break
+		path.append(shadow.pos)
+	return path
+
+func fly(b,f:Flight,p:Jet,forecast:=false):
 	if p.hp<=0.: return
 	if p.fuel<=0.:
-		lose(b,p,false)
+		if forecast: p.active=false
+		else: lose(b,p,false)
 		return
 	var config:=p.model
 	if f.task!=Catalog.CAP or p.evade_until>b.time or p.hp<config.hp: p.sweeping=false
@@ -430,13 +492,12 @@ func fly(b,f:Flight,p:Jet):
 	if not p.can_attack(b.time) or p.hp<config.hp or (p.attacks()>0 and p.evade_until>b.time):
 		p.break_off(extent)
 	if p.leaving():
-		return_leg(b,p)
+		return_leg(b,p,forecast)
 		return
 	var cur:=station(f)
 	var strike:=f.task==Catalog.CAS
 	var forward:=1. if p.team==0 else -1.
-	var center_x:=p.pos.x-(p.wing_offset.x if p.sweeping else 0.)
-	var depth:=center_x if p.team==0 else extent-center_x
+	var depth:=p.pos.x if p.team==0 else extent-p.pos.x
 	var aim:=cur+p.wing_offset
 	var speed:float=config.speed
 	var alt:float=config.alt
@@ -448,7 +509,8 @@ func fly(b,f:Flight,p:Jet):
 	else:
 		if (within(p.pos,f.sector) if strike else depth>=extent*.40): p.stationed=true
 		p.state=Jet.PATROL if p.stationed else Jet.INBOUND
-		var target=ground_target(p.team,f.sector,p.pos,p) if strike else intruder(p.team,p.pos,p.target,p)
+		var target=null
+		if not forecast: target=ground_target(p.team,f.sector,p.pos,p,b) if strike else intruder(p.team,p.pos,p.target,p)
 		if target:
 			p.sweeping=false
 			p.contact_until=b.time+ceili(1.4/b.DT)
@@ -478,9 +540,9 @@ func fly(b,f:Flight,p:Jet):
 			if p.attacks()>0 or (strike and p.stationed) or (f.task==Catalog.INTERCEPT and b.time>=p.contact_until):
 				p.break_off(extent)
 			elif not strike:
-				# Sweep the middle once. Flight pairs use separate lanes.
-				aim.x+=forward*extent*.32
-				aim.y=clampf(cur.y+f.sweep_slope*extent*.42,.085*extent,.915*extent)+p.wing_offset.y
+				# Sweep once. Each approach has its own patrol direction.
+				if p.sweeping: aim=p.sweep_goal
+				else: aim.x+=forward*extent*.32
 				# On compact maps roll in early enough to stay inside the far
 				# boundary even when the outbound leg points across the wing.
 				var turn_at:=clampf(extent-1.37*p.radius(config.speed),extent*.50,extent*.64)
@@ -490,14 +552,15 @@ func fly(b,f:Flight,p:Jet):
 	var ahead:=p.pos+Vector2.from_angle(p.heading)*minf(width*.38,p.radius()*.94)
 	if not Catalog.is_inside(ahead,extent): p.break_off(extent)
 	if p.leaving():
-		return_leg(b,p)
+		return_leg(b,p,forecast)
 		return
 	# Apply formation separation through steering only.
-	var mate:=f.aircraft[1-p.index]
-	if mate.active and not mate.leaving() and not (p.sweeping and mate.sweeping):
+	for mate in f.aircraft:
+		if forecast: break
+		if mate==p or not mate.active or mate.leaving() or (p.sweeping and mate.sweeping): continue
 		var apart:=p.pos-mate.pos
-		if apart.length_squared()<28.*28.:
-			aim+=apart.normalized()*(28.-apart.length())*.9
+		if apart.length_squared()<24.*24.:
+			aim+=apart.normalized()*(24.-apart.length())*.82
 	p.steer(aim,speed,alt,b.DT)
 
 func fall(b,v,model:int,era:int):
@@ -531,9 +594,9 @@ func lose(b,p:Jet,enemy:=true):
 	f.losses+=1
 	stats[p.team].lost+=1
 	if enemy: stats[1-p.team].kills+=1
-	if f.alive()==0:
-		f.task=Catalog.NONE
-		f.sector=-1
+	if f.replace_at<b.time: f.replace_at=b.time+Catalog.REPLACE_DELAY
+	# Preserve the mission and number across a total loss. No aircraft
+	# can launch until a replacement has physically completed service.
 	event(b,p.team,"%s 损失一架"%p.model.name)
 
 # A helicopter uses ground orders and the same service queues. Its flight
@@ -550,7 +613,7 @@ func helicopter(b,g,u):
 	var fighting:bool=front and u.contact_until>=b.time
 	var speed:float=u.model.speed/u.crew_delay()
 	var avoiding:bool=front and u.avoid_until>b.time
-	var stop:bool=fighting and g.mode==b.ADVANCE and u.pos.distance_to(u.contact)<u.model.directRange*.65
+	var stop:bool=fighting and not u.resume_order and g.mode==b.ADVANCE and u.pos.distance_to(u.contact)<u.model.directRange*.65
 	var dt:float=b.DT/Catalog.SUBSTEPS
 	# Coupled heading / forward speed. Braking distance and a tight turn
 	# lower the requested speed before changing course. Hover may yaw in place.
@@ -596,6 +659,7 @@ func helicopter(b,g,u):
 	u.moving=pace>.12
 	var altitude:float=47.+minf(26.,u.velocity.length()*.53)
 	if fighting: altitude=80.
+	if avoiding and u.concealment: altitude=11.
 	if u.state==b.Rotation.OUTBOUND and not u.goals.is_empty() and u.pos.distance_to(u.goals[-1])<48.:
 		altitude=14.
 	u.altitude=move_toward(u.altitude,altitude,14.*b.DT)
@@ -631,6 +695,7 @@ func step(b):
 	var decide:bool=auto_enabled and extent>=600. and (b.pilot[0] or b.pilot[1]) and b.time%REQUEST_INTERVAL==1
 	if not decide and flights.is_empty() and air_units==0 and combat.rounds.is_empty() and combat.effects.is_empty() and combat.flak.is_empty(): return
 	collect(b)
+	replenish(b)
 	if decide:
 		for t in 2:
 			if not b.pilot[t] or b.time<next_react[t]: continue
@@ -653,7 +718,7 @@ func snapshot(b) -> Dictionary:
 	calls.resize(side*side)
 	known.resize(side*side)
 	for v in enemies[0]:
-		if v.hp>0 and (not v.fixed or v.active) and Catalog.is_inside(v.pos,extent):
+		if v.hp>0 and v.seen>=b.time and (not v.fixed or v.active) and Catalog.is_inside(v.pos,extent):
 			contacts[region(v.pos)]+=1
 	for u in clashes[0]:
 		if u.hp>0: calls[region(u.pos)]+=1
@@ -662,19 +727,58 @@ func snapshot(b) -> Dictionary:
 		known[i]=air_control[i] if contacts[i]>0 or air_control[i]>0 else 0.
 	var roster:=[]
 	var planes:=[]
+	var echoes:=[]
 	for f in flights:
 		var elements:=[]
 		for p in f.aircraft:
 			if f.team==0:
-				elements.append([p.state,p.hp/p.model.hp,p.fuel/p.model.fuel,p.rounds,p.service,p.altitude,p.speed])
-			if not p.active or (p.team==1 and p.visible_until<b.time) or not Catalog.is_inside(p.pos,extent): continue
+				var delay:=0
+				var gate:=Vector2.INF
+				var approach:=Vector2.ZERO
+				for leg in f.departures:
+					if leg.plane!=p: continue
+					delay=maxi(0,leg.tick-b.time)
+					gate=leg.gate
+					approach=gate.direction_to(leg.aim)
+				elements.append({"id":p.id,"delay":delay,"gate":gate,"approach":approach,"state":p.state,"health":p.hp/p.model.hp,"fuel":p.fuel/p.model.fuel,
+					"rounds":p.rounds,"service":p.service,"altitude":p.altitude,"speed":p.speed})
+			if not p.active: continue
+			if p.team==1 and p.seen<b.time:
+				# Let the last visible silhouette fade without reporting another
+				# position, heading or hit point after radar contact has ended.
+				if p.visible_until>=b.time and not p.last_report.is_empty() and b.time-p.last_report.tick<=6:
+					var old:=p.last_report.duplicate()
+					old.prev=old.pos
+					old.before=old.pos
+					old.from=old.heading
+					old.old=old.heading
+					old.old_bank=old.bank
+					old.last_bank=old.bank
+					old.old_alt=old.alt
+					old.last_alt=old.alt
+					old.lingering=true
+					echoes.append(old)
+				continue
+			if not Catalog.is_inside(p.pos,extent): continue
 			planes.append({"id":p.id,"team":p.team,"flight":f.id,"kind":f.kind,"era":f.era,"state":p.state,
 				"pos":p.pos,"prev":p.prev,"before":p.before,"heading":p.heading,"from":p.turn_from,"old":p.turn_before,
 				"sight":ground_sight(b,p) if f.team==0 else 0.,"bank":p.bank,"old_bank":p.old_bank,"last_bank":p.last_bank,"last_alt":p.last_alt,"alt":p.altitude,"old_alt":p.old_alt,"hp":p.hp/p.model.hp})
+			if not p.team and p.state==Jet.ATTACK and f.task==Catalog.CAS:
+				# Disclose only a current visible contact, never a durable enemy
+				# reference. A lost track drops from the overlay this very tick.
+				for u in clashes[0]:
+					if u.id!=p.target or u.hp<=0. or u.seen<b.time or u.embarked() or not within(u.pos,f.sector): continue
+					planes[-1].strike=u.pos
+					planes[-1].flak=u.defence or u.last_aa_fire>=b.time-30
+					break
+			if p.team:
+				p.last_report=planes[-1].duplicate()
+				p.last_report.tick=b.time
 		if f.team!=0: continue
 		var pos:int=queue[0].find(f.id)
 		roster.append({"id":f.id,"number":f.number,"kind":f.kind,"era":f.era,"task":f.task,"sector":f.sector,
-			"state":f.status(),"queue":pos+1,"manual":f.manual,"alive":f.alive(),"pair":elements,"sorties":f.sorties,"losses":f.losses})
+			"auto":f.replenish,"priority":f.priority,"spare":Catalog.spare(f.aircraft[0].model),"due":maxi(0,f.replace_at-b.time),"filled":f.replaced,"cost":f.refill_cost,
+			"waiting":f.departures.size(),"state":f.status(),"queue":pos+1,"manual":f.manual,"alive":f.alive(),"aircraft":elements,"sorties":f.sorties,"losses":f.losses})
 	var paths:=[]
 	for r in combat.rounds:
 		if not r.shown or r.kind==Combat.BURST: continue
@@ -688,5 +792,5 @@ func snapshot(b) -> Dictionary:
 	var notices:=[]
 	for item in incidents: notices.append(item[1])
 	return {"side":side,"width":width,"control":known,"contacts":contacts,"calls":calls,
-		"crews":roster,"planes":planes,"falls":descending,"rounds":paths,"flak":combat.flak.duplicate(true),"effects":combat.effects.duplicate(true),"events":notices,
+		"crews":roster,"planes":planes,"echoes":echoes,"falls":descending,"rounds":paths,"flak":combat.flak.duplicate(true),"effects":combat.effects.duplicate(true),"events":notices,
 		"stats":stats[0].duplicate(),"cooldown":maxi(0,runway[0]-b.time)}

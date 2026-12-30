@@ -8,7 +8,7 @@ const Particles=preload("res://view/volume/particles.gd")
 const Actors=preload("res://view/volume/actors.gd")
 const Hex=preload("res://sim/hex_grid.gd")
 const BASIS:=Basis(Vector3(.70710678,0.,-.70710678),Vector3(-.35355339,.866025404,-.35355339),Vector3(.61237244,.5,.61237244))
-const SIZE:=Vector2(1260,900)
+const SIZE:=preload("res://view/hud_layout.gd").FIELD
 var view
 var camera:=Camera3D.new()
 var sun:=DirectionalLight3D.new()
@@ -78,6 +78,10 @@ func attach(f):
 	view.scaler.world.add_child(display)
 	structures.shader=preload("res://view/volume/solid.gdshader")
 	structures.set_shader_parameter("scenery",true)
+	var grain=view.land.get_shader_parameter("brushes")
+	if grain:
+		structures.set_shader_parameter("brushes",grain)
+		structures.set_shader_parameter("grain_ready",true)
 	moving.shader=structures.shader
 	edge.shader=preload("res://view/volume/unit_edge.gdshader")
 	moving.next_pass=edge
@@ -199,7 +203,8 @@ func screen_of(p:Vector3) -> Vector2:
 func statistics() -> String:
 	var faces:=terrain.triangles
 	var draws:=1
-	for entry:Geom in [districts.geometry,actors.moving,actors.wings,actors.burnt]:
+	var street=view.landscape.aftermath
+	for entry:Geom in [districts.geometry,actors.moving,actors.wings,actors.burnt,street.debris,street.stills,street.movement]:
 		faces+=entry.triangles
 		draws+=entry.groups
 	for stream:Geom.Batch in [particles.fire,particles.dust,particles.streaks]:

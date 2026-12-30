@@ -6,12 +6,13 @@ const Rhythm=preload("res://view/rhythm.gd")
 const Geo = preload("res://view/model_geo.gd")
 const DT := preload("res://sim/battle.gd").DT
 const MODEL_SCALE := .79
+const MAX_ZOOM := 24.
 const METRE := 1.095*MODEL_SCALE
 const PERSON_MIN := 3.72*MODEL_SCALE
 const HULL_MIN := 2.21*MODEL_SCALE
 const HUMAN_SPAN := 4.8
 const HULL_SPAN := 18.4
-const SIZE := Vector2(1260,900)
+const SIZE := preload("res://view/hud_layout.gd").FIELD
 var map
 var flight_levels:AirDisplay.FlightLevels
 var floor_map:Altimetry # Surface actors stand on, including intact bridge decks.
@@ -35,6 +36,7 @@ var depth: Texture2D
 const Hex = preload("res://sim/hex_grid.gd")
 var hex: Hex
 var scaler:=preload("res://view/fsr/upscaler.gd").new()
+var ground_art:=preload("res://view/ground_materials.gd").new()
 var landscape:=preload("res://view/landscape.gd").new()
 var frames:=preload("res://view/motion_frames.gd").new()
 var levels := preload("res://view/levels.gd").new()
@@ -170,6 +172,8 @@ func setup(terrain, folder := "", scenery:={}, world_3d:=false):
 	scaler.world.add_child(ground)
 	land.set_shader_parameter("period",Hex.PERIOD)
 	levels.setup(dir,extent,land)
+	ground_art.apply(land,map.source_extent,levels.alignments)
+	levels.alignments={}
 	levels.tile_loaded.connect(scaler.refresh_tiles)
 	scaler.world.add_child(levels)
 	var quad := QuadMesh.new()
@@ -205,10 +209,8 @@ func setup(terrain, folder := "", scenery:={}, world_3d:=false):
 	reframe()
 
 func reframe():
-	if volume:
-		var target:Vector2=volume.terrain.contact(center)
-		if target.x<=1 or target.y<=1 or target.x>=extent-1 or target.y>=extent-1: center=project(target)
-	else: center = map.project(map.unproject(center))
+	var target:Vector2=contact(center)
+	if target.x<=1 or target.y<=1 or target.x>=extent-1 or target.y>=extent-1: center=project(target)
 	ground.position = (SIZE * .5-center*scale_factor).round()
 	if not volume:
 		ground.texture=levels.overview if scale_factor<.88 and levels.overview else detail
@@ -223,16 +225,18 @@ func reframe():
 
 func zoom_at(cursor: Vector2, factor: float):
 	var offset := (cursor - SIZE * 0.5) / scale_factor
-	scale_factor = clampf(scale_factor * factor, 520.0/extent, 14.0)
+	scale_factor = clampf(scale_factor * factor, 520.0/extent, MAX_ZOOM)
 	center += offset - (cursor - SIZE * 0.5) / scale_factor
 	reframe()
 
 func screen(p: Vector2) -> Vector2:
 	return (project(p)*scale_factor+ground.position).round()
 
+func contact(q:Vector2) -> Vector2:
+	return volume.terrain.contact(q) if volume else floor_map.unproject(q)
+
 func world(p: Vector2) -> Vector2:
-	var q := (p-ground.position)/scale_factor
-	return volume.terrain.contact(q) if volume else map.unproject(q)
+	return contact((p-ground.position)/scale_factor)
 
 func hover_pixel(index:int) -> Vector2:
 	return frames.hover(self,index) if frames.intermediate else hover_points[index]
@@ -408,22 +412,7 @@ func present(frame: Dictionary, alpha: float):
 			if soldier:
 				extra=foot_kit(id,gear[i])
 				if poses: progress=Rhythm.stride(progress,key,Geo.STRIDE)
-				if moving:
-					# Keep the exact leg phase through the shoulder transition.
-					# Reverse the stride for a soldier backing away while firing.
-					var fire:=elapsed>=-.12 and elapsed<.56
-					if fire and (b-a).dot(Vector2.from_angle(angle))<0: progress=-progress
-					phase=(16 if fire else 4)+posmod(floori(progress*12./Geo.STRIDE),12)
-				elif action.x>.5 or extra==3:
-					phase=28 if elapsed>=0. and elapsed<.12 else (31 if elapsed>.42 and elapsed<.94 else 3)
-				elif elapsed>=0. and elapsed<.115:
-					phase=2
-				elif action.y>.5 or (elapsed>=-.17 and elapsed<1.12):
-					phase=1
-				elif elapsed<1.33:
-					phase=29
-				elif fposmod(display_tick*DT+progress,5.6)>4.25:
-					phase=30
+				phase=Rhythm.foot_pose(moving,(b-a).dot(Vector2.from_angle(angle))<0.,elapsed,progress,action.x>.5,action.y>.5,extra,display_tick*DT,Geo.STRIDE)
 			else:
 				gun=lerp_angle(action.x,action.y,t) if alpha<0 else lerp_angle(action.y,action.z,t)
 				if not actors: extra=facing_col(gun)
@@ -435,7 +424,7 @@ func present(frame: Dictionary, alpha: float):
 				if elapsed>=0. and elapsed<.27:
 					phase+=8 if elapsed<.106 else 4
 				elif id==4 or id==14 or id==15:
-					var lift:Vector3=carriages[squads[i]]
+					var lift:Vector3=carriages.get(squads[i],Vector3.ZERO)
 					var step:=roundi(lerpf(lift.x,lift.y,t) if alpha<0 else lerpf(lift.y,lift.z,t))
 					if step>0: phase+=4*(2+step)
 			if base>=19:

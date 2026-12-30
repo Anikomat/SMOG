@@ -36,16 +36,19 @@ var last_alt:=0.
 var home:=Vector2.ZERO
 var wing_offset:=Vector2.ZERO
 var sweeping:=false
+var sweep_goal:=Vector2.ZERO
 var ingress:=Vector2.RIGHT
 var outward:=Vector2.LEFT
 var exit_gate:=Vector2.INF
 var exit_bias:=0.
 # Only display persistence is extended. Fire control uses confirmed tracks.
+var last_report:Dictionary={}
 var visible_until:=-1
 var seen:=-1:
 	set(value):
 		seen=value
 		visible_until=value+6 if value>=0 else -1
+		if value<0: last_report={}
 const NO_TARGET:=-2147483647
 var target:=NO_TARGET
 var lock:=0.
@@ -98,6 +101,7 @@ func launch(at:Vector2,dest:Vector2,now:int,extent:float,dt:float):
 	outward=-ingress
 	exit_gate=Vector2.INF
 	sweeping=false
+	sweep_goal=dest
 	exit_bias=0.
 	heading=at.direction_to(dest).angle()
 	turn_from=heading

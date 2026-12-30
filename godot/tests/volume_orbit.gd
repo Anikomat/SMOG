@@ -76,7 +76,7 @@ func run():
 		orbit(float(i)/(COUNT-1))
 		await process_frame
 		await RenderingServer.frame_post_draw
-		var screen:=root.get_texture().get_image().get_region(Rect2i(0,0,1260,900))
+		var screen:=root.get_texture().get_image().get_region(Rect2i(Vector2i.ZERO,Vector2i(preload("res://view/hud_layout.gd").FIELD)))
 		if i in [0,124,210,282,337]: screen.save_png(folder+"angle%d.png"%i)
 		if record: screen.save_jpg(folder+"frames/%04d.jpg"%i,.98)
 		n+=1

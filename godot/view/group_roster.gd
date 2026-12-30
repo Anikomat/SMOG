@@ -47,10 +47,11 @@ func rebuild(f:Dictionary,ids:Array,models:Array):
 	for g in f.groups:
 		if g.team!=0 or not chosen.has(g.id): continue
 		group_count+=1
-		title="编制  %02d  %s"%[g.id+1,g.label]
+		title="编制  %02d  %s"%[g.number,g.label]
 		# Determine service and crew numbers per model. Snapshot rows for the
 		# surviving members of a squad are contiguous, one row for a vehicle.
 		var away:={}
+		var staging:={}
 		var crew:Dictionary=g.get("carried",{}).duplicate()
 		mounted+=g.get("mounted",0)
 		housed+=g.get("housed",0)
@@ -61,6 +62,7 @@ func rebuild(f:Dictionary,ids:Array,models:Array):
 			prev=sid
 			var sku:int=f.equipment[j]/8
 			if f.states[j]!=0: away[sku]=away.get(sku,0)+1
+			elif f.get("staging",{}).has(sid): staging[sku]=staging.get(sku,0)+1
 			crew[sku]=crew.get(sku,0)+f.headcounts[j]
 		var plan:={}
 		for raw in g.roster:
@@ -75,8 +77,8 @@ func rebuild(f:Dictionary,ids:Array,models:Array):
 			var service:int=away.get(sku,0)
 			r.target+=target
 			r.away+=service
-			r.front+=deployed-service
-			r.pending+=pending
+			r.front+=deployed-service-staging.get(sku,0)
+			r.pending+=pending+staging.get(sku,0)
 			r.missing+=target-deployed-pending
 			r.people+=crew.get(sku,0)
 			r.seats+=target*int(models[sku].seats)

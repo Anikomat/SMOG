@@ -68,11 +68,14 @@ func run():
 		# Deterministic simulation on a separate instance, independent of render FPS.
 		var battle := Main.Battle.new(190382,ui.session.data)
 		battle.pilot[0]=true
-		for tick in 700:
+		# The basin spans twice the road distance of the other winter maps.
+		# Include assembly and allow the two columns to meet on the long route.
+		var limit:=maxi(700,roundi(map.extent*.50))
+		for tick in limit:
 			battle.step()
 			if battle.weapons.fired>10: break
 		check(battle.weapons.fired>10,tag+" AI engagement")
-		print(tag," routes ",paths," live ",battle.living.size()," shots ",battle.weapons.fired)
+		print(tag," routes ",paths," live ",battle.living.size()," shots ",battle.weapons.fired," by tick ",battle.time,"/",limit)
 	current_scene.act("launch_map",-1)
 	await process_frame
 	await scene_ready()

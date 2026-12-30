@@ -12,6 +12,7 @@ var geometry:Geometry
 var bins:={}
 var transforms:Array[Transform3D]=[]
 var footprints:Array[AABB]=[]
+var picks:={}
 var last:=Rect2i()
 # Only the buckets crossing their projected size threshold need to be
 # swapped during a zoom. Never rebuild an entire wood or street at once.
@@ -75,10 +76,16 @@ func build(source:Dictionary):
 			ry=float((data.style[j]+j)%2)*PI
 		var pos:=Vector3(p.x*SQ,h*UP,p.y*SQ)
 		var basis:=Basis(Vector3.UP,ry)*Basis.from_scale(Vector3(sx,sy,sz))
+		# Turn the ridge along the long side without rotating the simulation footprint.
+		if k==Props.HOUSE and s.y>s.x:
+			basis=basis*Basis(Vector3.UP,PI*.5)
 		transforms[j]=Transform3D(basis,pos)
 		var dim:=Vector3(sx,sy,sz)
 		if k==Props.BRIDGE: dim.y*=.47
 		if k==Props.SERVICE and data.style[j]==4: dim.x*=1.93
+		# House bounds reject distant rays only. Include tower caps, eaves
+		# and stacks. Exact mesh picking below keeps courtyards clickable.
+		if k==Props.HOUSE: dim*=Vector3(1.25,1.54,1.25)
 		footprints[j]=AABB(pos-Vector3(dim.x*.5,.04,dim.z*.5),dim)
 		var q:=Vector2(p.x-p.y,(p.x+p.y)*.5-h)
 		var bin:=Vector2i((q/STEP).floor())
@@ -177,6 +184,15 @@ func pick(origin:Vector3,dir:Vector3,projected:Vector2,known:PackedByteArray) ->
 				if known[i]==3 and data.kind[i]!=Props.BRIDGE: b.size.y*=.23
 				var hit=b.intersects_ray(origin,dir)
 				if hit==null: continue
+				if data.kind[i]==Props.HOUSE:
+					if not current.has(i): continue
+					var key:String=current[i]
+					if not picks.has(key): picks[key]=Geometry.model(key).generate_triangle_mesh()
+					var mesh:TriangleMesh=picks[key]
+					var inv:=transforms[i].affine_inverse()
+					var surface:=mesh.intersect_ray(inv*origin,(inv.basis*dir).normalized())
+					if surface.is_empty(): continue
+					hit=transforms[i]*surface.position
 				var d:=origin.distance_squared_to(hit)
 				if d<nearest:
 					found=i

@@ -21,6 +21,9 @@ var pending:=[[],[]]
 # after observation, retaining the original unit order for tie-breaking.
 var live_left:=[PackedInt32Array(),PackedInt32Array()]
 var live_right:=[PackedInt32Array(),PackedInt32Array()]
+# Nominal ranges of reported enemies only. A hidden weapon never expands a scan.
+var live_reach:=PackedFloat32Array([0.,0.])
+var sky_reach:=PackedFloat32Array([0.,0.])
 var fog_left:=[PackedInt32Array(),PackedInt32Array()]
 var fog_right:=[PackedInt32Array(),PackedInt32Array()]
 var active:Array[Array]=[]
@@ -66,6 +69,8 @@ func resolve(b):
 	noticed.clear()
 	for team in 2:
 		live_left[team].fill(side)
+		live_reach[team]=0.
+		sky_reach[team]=0.
 		live_right[team].fill(0)
 		fog_left[team].fill(side)
 		fog_right[team].fill(0)
@@ -99,12 +104,16 @@ func resolve(b):
 		if u.embarked() or u.seen<b.time or u.hp<=0: continue
 		var p:=Vector2i(u.pos / CELL).clampi(0,side-1)
 		var bucket:Array=bins[u.team][p.x+p.y*side]
+		live_reach[u.team]=maxf(live_reach[u.team],u.model.directRange)
+		if u.defence or u.people.foot:
+			sky_reach[u.team]=maxf(sky_reach[u.team],u.model.aa.range if u.defence else u.model.manpads.range)
 		if bucket.is_empty():
 			active.append(bucket)
 			live_left[u.team][p.y]=mini(p.x,live_left[u.team][p.y])
 			live_right[u.team][p.y]=maxi(p.x+1,live_right[u.team][p.y])
 		bucket.append(u)
 	for u:Squad in b.living:
+		b.defilade.update(b,u)
 		if u.embarked() or u.hp<=0 or (u.ammo<u.model.min_cost and u.at_rounds==0) or u.cooldown.is_empty(): continue
 		if not u.aerial and b.map.tiles[b.map.index(u.pos)]==5: continue
 		if u.state in [Rotation.WAITING,Rotation.WORKING]: continue
@@ -475,7 +484,10 @@ func damage(b, v, w: Dictionary, attacker=null, point:=Vector2.INF, factor:=1.0,
 	loss=minf(v.hp,loss/v.health_scale())
 	var old:float=v.people.effective(v)
 	var was:int=v.people.alive
-	loss=v.people.hit(b,v,loss,point if point.is_finite() else v.pos,seat)
+	var explosive:bool=v.people.foot and w.get("kind","") in ["shell","bomb","rocket","missile","mortar","grenade","collapse"]
+	var impact:=point if explosive and point.is_finite() else muzzle
+	if not impact.is_finite() and attacker!=null: impact=attacker.pos
+	loss=v.people.hit(b,v,loss,point if point.is_finite() else v.pos,seat,impact,explosive)
 	if loss<=0.: return
 	var team:int=attacker.team if attacker!=null else responsible
 	v.last_hit_team=team
@@ -492,7 +504,7 @@ func damage(b, v, w: Dictionary, attacker=null, point:=Vector2.INF, factor:=1.0,
 	if v.garrison<0 and attacker!=null and not friendly and not w.indirect and v.hp>0 and v.response<b.time:
 		v.response=b.time+8
 		v.search_at=0
-		if v.hp < .35*v.model.hp or v.model.k==5 or v.ammo<.5:
+		if (v.hp < .35*v.model.hp or v.model.k==5 or v.ammo<.5) and not v.concealment:
 			# Keep one escape point under sustained fire. The old seven-tick
 			# reverse expired just before the next hit, causing repeated
 			# forward/reverse changes instead of a withdrawal.
@@ -508,6 +520,7 @@ func damage(b, v, w: Dictionary, attacker=null, point:=Vector2.INF, factor:=1.0,
 static func hit_chance(map,v,w:Dictionary,start:Vector2,end:Vector2,d:float,retained:float) -> float:
 	var chance:=Ballistics.accuracy(w,d)*retained*Stability.target_factor(v,start,end)
 	if v.altitude<=3.: chance*=1.-.12*map.cover_at(map.index(end))
+	if v.prone and not v.moving and not v.aerial: chance*=.61 if v.people.foot else .88
 	return clampf(chance,.035,.97)
 
 func shoot(b,u,v,i:int,person:=-1,aim_point:=Vector2.INF) -> bool:

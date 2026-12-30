@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>SMOG · 近景地表</title>
+<style>
+:root{--page:#101719;--surface:#171f22;--button:#202a2c;--ink:#e8eee7;--ash:#a4b3b2;--rule:#344244;--gold:#fbd889;--green:#8cd2c0;--mono:Consolas,"Courier New",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.55 "Segoe UI","Microsoft YaHei UI","Noto Sans SC",sans-serif}
+button,a{font:inherit;color:inherit;text-decoration:none;cursor:pointer;touch-action:manipulation}
+button{border:0;background:none;padding:0}
+button:focus-visible,a:focus-visible,.stage:has(input:focus-visible){outline:2px solid var(--gold);outline-offset:3px}
+main{max-width:1578px;margin:0 auto;padding:0 28px}
+.brand,.brand>div,.bar,.details,.toolbar,.seg,.actions,footer,footer div{display:flex;align-items:center}
+.brand{justify-content:space-between;border-bottom:1px solid var(--rule);height:72px}
+.logo{font:900 26px/1 Arial,sans-serif;letter-spacing:.085em;color:#eff6ed}
+.mark{display:block;width:30px;height:21px;transform:skewX(-24deg);background:linear-gradient(90deg,var(--gold) 0 25%,transparent 25% 37%,var(--gold) 37% 62%,transparent 62% 74%,var(--gold) 74%);margin:0 13px 0 5px}
+h1{font-size:16px;line-height:1.35;font-weight:550;letter-spacing:.08em;margin:0 0 0 19px;padding-left:18px;border-left:1px solid #5a6667}
+.brand .meta{color:var(--ash);gap:16px;font-size:13px}
+.meta span,.chip,.pos,.num,footer b{font:13px/1 var(--mono);letter-spacing:.035em}
+.meta span{color:var(--green);border:1px solid #44655c;border-radius:3px;padding:6px 9px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 218px;gap:22px;padding:21px 0 16px}
+.layout>section{min-width:0}
+.bar{justify-content:space-between;gap:10px;margin-bottom:14px}
+.details{gap:13px}
+h2{font-weight:600;font-size:22px;line-height:1.35;letter-spacing:.035em;margin:0}
+.chip{color:var(--gold);font-size:17px}
+.site{font-size:13px;color:var(--ash);line-height:1.25}
+.toolbar{gap:10px}
+.seg{border-radius:5px;padding:3px;gap:2px;background:#0a0e0f;border:1px solid #303d3f}
+.seg button,.zoom{height:30px;border-radius:3px;padding:0 14px;font-size:14px;color:var(--ash)}
+.seg button:hover,.zoom:hover,.arrow:hover,.choice:hover{background:#253134;color:var(--ink)}
+.seg button[aria-pressed=true]{background:#374747;color:white}
+.zoom,.arrow{height:36px;min-width:36px;border:1px solid #3c4b4d;color:var(--ink)}
+.zoom[aria-pressed=true]{color:var(--gold);border-color:#998153}
+.stage{--at:40%;--x:50%;--y:50%;--factor:1;position:relative;aspect-ratio:16/9;background:black;touch-action:pan-y;isolation:isolate;user-select:none;overflow:hidden}
+.stage img,.layer,#wipe{position:absolute;inset:0;width:100%;height:100%;margin:0}
+.stage img{object-fit:contain;pointer-events:none;display:block;transform-origin:var(--x) var(--y);transform:scale(var(--factor))}
+.stage.large{--factor:2}
+.stage.large img{image-rendering:pixelated}
+#prior{clip-path:inset(0 calc(100% - var(--at)) 0 0)}
+#wipe{opacity:0;cursor:ew-resize;z-index:4;appearance:none;touch-action:pan-y}
+#wipe::-webkit-slider-thumb{appearance:none;width:2px;height:48px}
+#wipe::-moz-range-thumb{width:2px;height:48px}
+.rule{position:absolute;top:0;bottom:0;left:var(--at);width:2px;background:#fbe1a4;transform:translateX(-1px);box-shadow:0 0 5px #0d131590}
+.knob{display:grid;place-content:center;color:#232322;background:var(--gold);width:38px;height:38px;border-radius:50%;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);box-shadow:0 1px 10px #05050550}
+.badge{position:absolute;top:14px;padding:4px 11px;border-radius:3px;color:#f2f5ee;background:#0b1214d9;font-weight:500;font-size:13px;letter-spacing:.07em}
+.was{left:14px}
+.now{right:14px;color:var(--green)}
+.hide-before .was,.hide-after .now,.single .rule{display:none}
+.caption{margin-top:13px;display:flex;align-items:baseline;gap:14px;justify-content:space-between;min-height:45px}
+.caption p{margin:0;font-size:14px;color:#becac7}
+.caption a{white-space:nowrap;font-size:13px;color:var(--green);text-decoration:underline;text-underline-offset:4px;text-decoration-color:#49756d}
+.actions{justify-content:space-between;margin-bottom:14px;height:38px}
+.pos{color:var(--ash);display:inline-flex;align-items:baseline;gap:7px}
+.pos strong{font-size:18px;color:var(--ink)}
+.arrow{display:inline-grid;place-content:center;border-radius:4px}
+.arrow svg{stroke:currentColor;stroke-width:1.5;fill:none}
+aside{position:relative;min-height:0}
+.choices{position:absolute;inset:52px 0 0;display:flex;flex-direction:column;gap:3px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
+.choice{flex:1;min-height:43px;display:grid;grid-template-columns:67px 1fr auto;align-items:center;gap:11px;position:relative;padding:2px 9px 2px 4px;text-align:left;font-size:14px;color:#b9c6c4;background:var(--surface);border:1px solid transparent;border-radius:3px}
+.choice img{width:67px;height:37px;object-fit:cover;filter:saturate(.76);opacity:.82}
+.choice[aria-current=true]{border-color:#a68d4d;background:#302e25;color:var(--gold)}
+.choice[aria-current=true] img{filter:none;opacity:1}
+.num{color:#899a97;font-size:12px}
+.choice[aria-current=true] .num{color:inherit}
+footer{justify-content:space-between;padding:16px 0 22px;gap:20px;font-size:13px;line-height:1.6;color:var(--ash);border-top:1px solid var(--rule)}
+footer b{color:#c6d3cb}
+kbd{display:inline-block;padding:0 6px;font:12px/1.6 var(--mono);border:1px solid #455454;color:#c9dbd7;border-radius:3px;margin:0 5px}
+@media (max-height:825px) and (min-width:1000px){
+ main{max-width:calc((100svh - 254px)*1.77778 + 300px);min-width:1000px}.brand{height:56px}.layout{padding-top:16px}
+}
+@media(max-width:1080px){
+ .layout{gap:15px;grid-template-columns:minmax(0,1fr) 193px}
+ main{padding:0 18px}.details{gap:9px}.site{font-size:12px}
+ h2{font-size:20px}.seg button,.zoom{padding:0 11px;font-size:13px}.choice{grid-template-columns:61px 1fr auto;gap:7px;padding-right:6px}.choice img{width:61px;height:34px}
+}
+@media(max-width:999px){
+ .layout{display:block}.actions{margin:14px 0 9px}.choices{position:static;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible;gap:4px}.choice{min-height:47px}
+ .num{display:none}.choice{grid-template-columns:61px 1fr}.caption{min-height:0}
+ footer{align-items:flex-start;flex-wrap:wrap;gap:8px}
+}
+@media(max-width:744px){
+ .brand{height:58px}.brand .meta{font-size:0;gap:0}.meta span{font-size:11px;padding:4px 6px}
+ .logo{font-size:21px}.mark{width:25px;height:18px;margin-right:10px}
+ h1{margin-left:10px;padding-left:11px;font-size:14px}
+ main{padding:0 12px}.layout{padding-top:14px}
+ .bar{display:block;margin-bottom:10px}.toolbar{justify-content:space-between;margin-top:12px}
+ .choices{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .site{margin-left:auto;font-size:13px}
+ .badge{top:7px;padding:2px 8px;font-size:11px}.was{left:7px}.now{right:7px}
+ .caption{margin-top:9px;gap:8px}.caption p,.caption a{font-size:12px}.caption a{white-space:nowrap}
+ footer .desktop{display:none}.stage{margin:0 -12px}
+ .knob{width:30px;height:30px}
+}
+@media(max-width:580px){
+ .choice{grid-template-columns:auto 1fr;gap:5px;padding:3px;min-height:41px;font-size:12px}
+ .choice img{width:39px;height:30px}
+ .seg button,.zoom{padding:0 12px}
+}
+@media(max-width:420px){
+ .choices{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .choice img{width:55px;height:32px}.choice{font-size:13px;gap:9px}
+}
+</style>
+<body><main>
+<header class="brand"><div><i class="mark"></i><strong class="logo">SMOG</strong><h1>近景地表</h1></div><div class="meta">同机位实机对照<span>1280 × 720</span></div></header>
+<div class="layout">
+<section>
+ <div class="bar">
+  <div class="details"><span class="chip" id="index"></span><h2 id="title"></h2><span class="site" id="map"></span></div>
+  <div class="toolbar">
+   <div class="seg" aria-label="画面对照" role="group">
+    <button data-split="100">旧版</button><button data-split="40">对照</button><button data-split="0">新版</button>
+   </div>
+   <button class="zoom" type="button" aria-pressed="false">放大细节</button>
+  </div>
+ </div>
+ <div class="stage">
+  <div class="layer"><img id="current" alt="新版地表" draggable="false"></div>
+  <div class="layer" id="prior"><img id="past" alt="旧版地表" draggable="false"></div>
+  <span class="badge was">旧版</span><span class="badge now">新版</span>
+  <div class="rule" aria-hidden="true"><span class="knob"><svg width="22" height="18" viewBox="0 0 22 18"><path d="M8 4 3 9l5 5m6-10 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg></span></div>
+  <input type="range" min="0" max="100" step=".1" value="40" id="wipe" aria-label="左右拖动对比旧版和新版" />
+ </div>
+ <div class="caption"><p id="note" aria-live="polite"></p><a id="save" download>保存新版原图</a></div>
+</section>
+<aside>
+ <div class="actions">
+ <button class="arrow" id="prev" type="button" aria-label="上一景"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M12 4 6 10l6 6"/></svg></button>
+ <span class="pos"><strong id="at"></strong> / <span id="total"></span></span>
+ <button class="arrow" id="next" type="button" aria-label="下一景"><svg width="20" height="20" viewBox="0 0 20 20"><path d="m8 4 6 6-6 6"/></svg></button>
+ </div>
+ <div aria-label="场景" class="choices"></div>
+</aside>
+</div>
+<footer><div>拖动画面上的分界线，比较同一片地面。<span class="desktop"><kbd>A</kbd><kbd>D</kbd>切换机位</span></div>
+<div>游戏内用滚轮拉近，按<kbd>F9</kbd>切换精细地表、光影与降水。</div></footer>
+</main>
+<script>
+'use strict'
+const scenes=/*SCENES*/
+const one=key=>document.querySelector(key)
+const picture=data=>'data:image/webp;base64,'+data
+const stage=one('.stage'),wipe=one('#wipe'),zoom=one('.zoom'),buttons=[...document.querySelectorAll('[data-split]')]
+const fmt=n=>String(n).padStart(2,'0')
+let current=-1
+function split(n){
+ wipe.value=n
+ stage.style.setProperty('--at',n+'%')
+ stage.classList.toggle('hide-before',n<17)
+ stage.classList.toggle('hide-after',n>83)
+ stage.classList.toggle('single',n===0||n===100)
+ wipe.setAttribute('aria-valuetext','旧版 '+Math.round(n)+'%，新版 '+Math.round(100-n)+'%')
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===0?n===100:i===1?n!==0&&n!==100:n===0))
+}
+function select(j){
+ const n=scenes.length
+ j=(j+n)%n
+ const s=scenes[j]
+ if(current===j)return
+ current=j
+ for(const sel of ['#at','#index'])one(sel).textContent=fmt(j+1)
+ one('#title').textContent=s.title
+ one('#note').textContent=s.note
+ one('#map').textContent=s.map+'　'+s.zoom+'×'
+ const old=one('#past'),now=one('#current')
+ old.src=picture(s.imgs[0])
+ now.src=picture(s.imgs.at(-1))
+ old.alt=s.title+'旧版'
+ now.alt=s.title+'新版'
+ one('#save').href=now.src
+ one('#save').download='SMOG-'+s.title+'.webp'
+ stage.style.setProperty('--x',s.fx+'%')
+ stage.style.setProperty('--y',s.fy+'%')
+ let list=one('.choices')
+ for(const [i,e] of [...list.children].entries()){
+  e.setAttribute('aria-current',i===j)
+  if(i===j&&list.scrollHeight>list.clientHeight){
+   if(e.offsetTop<list.scrollTop)list.scrollTop=e.offsetTop
+   if(e.offsetTop+e.offsetHeight>list.scrollTop+list.clientHeight)list.scrollTop=e.offsetTop+e.offsetHeight-list.clientHeight
+  }
+ }
+}
+function magnify(){
+ const enlarged=stage.classList.toggle('large')
+ zoom.setAttribute('aria-pressed',enlarged)
+ zoom.textContent=enlarged?'还原画面':'放大细节'
+}
+one('#total').textContent=fmt(scenes.length)
+for(const [i,s] of scenes.entries()){
+ const entry=document.createElement('button')
+ entry.className='choice'
+ entry.title=s.map+' · '+s.title
+ entry.innerHTML='<img alt="" src="'+picture(s.thumb)+'"><span>'+s.title+'</span><span class="num">'+fmt(i+1)+'</span>'
+ entry.addEventListener('click',()=>select(i))
+ one('.choices').append(entry)
+}
+buttons.forEach(b=>b.addEventListener('click',()=>split(Number(b.dataset.split))))
+one('#prev').addEventListener('click',()=>select(current-1))
+one('#next').addEventListener('click',()=>select(current+1))
+zoom.addEventListener('click',magnify)
+wipe.addEventListener('input',()=>split(Number(wipe.value)))
+document.addEventListener('keydown',e=>{
+ if(e.metaKey||e.altKey||e.ctrlKey)return
+ if(e.code==='KeyA')select(current-1)
+ if(e.code==='KeyD')select(current+1)
+ if(e.code==='KeyZ')magnify()
+})
+select(0);split(40)
+</script>
+</body></html>

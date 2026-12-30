@@ -77,6 +77,7 @@ function lowMan(kit,pose){
  m.tube([-.21,.226,z+.01],[kit===1?1.3:1.03,.22,z-(step?.29:0)],kit>1?.105:.06,M.iron,5);
  return m
 }
+const rigs=[];
 function actors(){
  for(const s of V.specs){
   // Four physical wheel/track positions. Only close-up actors use them.
@@ -93,7 +94,12 @@ function actors(){
   }
  }
  for(let k=0;k<5;k++){
-  for(let pose=0;pose<32;pose++)store('man'+k+'_'+pose,I.soldier(k,pose));
+  for(let pose=0;pose<32;pose++){
+   const live=I.soldier(k,pose),rig=live.tags.rig;
+   if(rig.length!==17||rig.some(p=>p.some(x=>!Number.isFinite(x))))throw Error('rig '+pose);
+   for(const [x,y,z] of rig)rigs.push(x,z,y);
+   store('man'+k+'_'+pose,live)
+  }
   for(let n=0;n<3;n++)store('small_man'+k+'_'+n,lowMan(k,n))
  }
  for(let j=0;j<7;j++){
@@ -106,6 +112,9 @@ function actors(){
  store('heli',a,i=>Math.hypot(...a.v[i].map((x,j)=>x-b.v[i][j]))<.0001?0:(Math.abs(a.v[i][1]+.361)<.03 && a.v[i][0]<-8.5?24:16));
 }
 actors();
+fs.writeFileSync(path.join(dst,'geometry.rigs.bin'),array(36,rigs,3));
+require('./remains.cjs')(store);
+for(let v=0;v<6;v++)store('civil'+v,require('./roadside.cjs').vehicle(v));
 if(fs.existsSync(path.join(__dirname,'props.cjs')))require('./props.cjs')(store);
 fs.writeFileSync(path.join(dst,'geometry.bin'),Buffer.concat(parts));
 fs.writeFileSync(path.join(dst,'geometry.json'),JSON.stringify(index));

@@ -63,7 +63,7 @@ func run():
 			check(v.camera.is_current() and v.camera.projection==Camera3D.PROJECTION_ORTHOGONAL,"one orthographic camera")
 			check(not f.levels.live.is_empty() and v.terrain.count>0,"paged material")
 			check(v.districts.props==ui.session.scenery.positions.size(),"prop instances")
-			for p in [Vector2(300,276),Vector2(630,450),Vector2(755,539)]:
+			for p in [Vector2(300,276),preload("res://view/hud_layout.gd").FIELD*.5,Vector2(755,539)]:
 				var projected:Vector2=v.screen_of(v.spatial_point(f.world(p)))
 				check(projected.distance_to(p)<.2,"input after reload %.3f"%projected.distance_to(p))
 		# Retire this map with work queued for the next area.

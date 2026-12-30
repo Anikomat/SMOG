@@ -12,7 +12,7 @@ const painter=patch.painter(material,false);
 const lighting=read('migration/light_bake.cjs').split('const maps=')[0];
 const soil=read('relief/soil.cjs');
 const tileFn=soil.slice(soil.indexOf('side=>{'),soil.indexOf('},tile);')+1);
-const generator=[generators,patch.landscape.toString().replace('function landscape(','function buildingsForGame('),painter,lighting,'const setupSoil='+tileFn+';',fs.readFileSync(path.join(__dirname,'map3d.js'),'utf8')].join('\n');
+const generator=[generators,require('../ground/chart.cjs').toString(),require('../ground/cover.cjs').toString(),require('../architecture/plan.cjs').toString(),patch.landscape.toString().replace('function landscape(','function buildingsForGame('),painter,lighting,'const setupSoil='+tileFn+';',fs.readFileSync(path.join(__dirname,'map3d.js'),'utf8')].join('\n');
 if(/<\/script>|require\(|http:|https:|node_modules|playwright|fetch\(|\.bat\b/.test(generator))throw Error('unexpected dependencies');
 const source='(function(){"use strict";try{'+generator+'}catch(error){document.body.textContent="ERROR "+error.stack;const fail=new XMLHttpRequest();fail.open("POST","error",false);fail.send(null);}})();';
 new Function(source);

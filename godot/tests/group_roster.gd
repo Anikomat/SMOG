@@ -1,4 +1,5 @@
 extends SceneTree
+const Capture=preload("res://tests/capture.gd")
 const Main=preload("res://view/main.gd")
 const Drill=preload("res://tests/fixtures/approach.gd")
 const Era=Main.Era
@@ -21,8 +22,7 @@ func frame(name:=""):
 	await process_frame
 	await RenderingServer.frame_post_draw
 	if save and name!="":
-		var file:=ProjectSettings.globalize_path("res://../work/approach/"+name+".png")
-		check(root.get_texture().get_image().save_png(file)==OK,"save "+name)
+		check(Capture.save(root,"group_roster",name),"capture "+name)
 
 func position(sim,ids:Array):
 	ui.frame=sim._snapshot(false)
@@ -58,8 +58,8 @@ func counters():
 	for g in ui.frame.groups:
 		if g.team or g.id not in ui.selected: continue
 		front+=g.front
-		pending+=g.queued
-		away+=g.count-g.front
+		pending+=g.queued+g.assembling
+		away+=g.rotating
 		planned+=g.size
 		people+=g.people
 	for r in table.rows:
@@ -68,7 +68,7 @@ func counters():
 	check(table.totals.people==people and table.totals.target==planned,"headcount and establishment")
 
 func run():
-	save="--save" in OS.get_cmdline_user_args()
+	save=Capture.enabled()
 	ui=Main.new()
 	root.add_child(ui)
 	ui.set_process_input(false)
@@ -163,9 +163,9 @@ func run():
 	check(table.group_count==2 and table.totals.target==17 and row(0).pending==4,"multi-select aggregate")
 	check(table.pages==2 and table.page==0,"paging")
 	counters()
-	var rail:=Rect2(0,0,1260,900)
+	var rail:=Rect2(Vector2.ZERO,ui.field.SIZE)
 	for hit in ui.buttons:
-		if hit[1] in ["prev","next","create"] or (hit[1]=="select" and hit[0].position.y==810):
+		if hit[1] in ["prev","next","create"] or (hit[1]=="select" and hit[0].position.y==ui.STRIP_Y):
 			check(rail.encloses(hit[0]) and not table.area.intersects(hit[0]),"group rail unobstructed")
 	var stationary:=table.area
 	pointer(location,MOUSE_BUTTON_WHEEL_DOWN)
@@ -223,6 +223,12 @@ func run():
 		await frame()
 	check(seen.size()==63 and table.page==7,"last wheel stop, no hidden models")
 	for step in 5: bb.step()
+	position(broad,[0])
+	await frame()
+	check(table.totals.front==0 and table.totals.pending==63 and table.totals.away==0,"assembly is not repair")
+	check(ui.player().queued==61 and ui.player().assembling==2,"purchased vs assembled")
+	counters()
+	Main.Battle.Reinforcements.release(bb,bb.groups[0],true)
 	position(broad,[0])
 	await frame()
 	check(table.totals.front==2 and table.totals.pending==61 and table.totals.target==63,"live edge deployment")

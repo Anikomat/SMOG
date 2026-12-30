@@ -1,8 +1,8 @@
 extends SceneTree
+const Capture=preload("res://tests/capture.gd")
 # Drive the real controls and threaded session on a hardware viewport.
 const Main=preload("res://view/main.gd")
 var ui:Main
-var folder:=ProjectSettings.globalize_path("res://../work/battlefield/shots/")
 var checks:=0
 var errors:=0
 var save:=false
@@ -36,7 +36,7 @@ func settle(name:=""):
 		if j>=4 and ui.pending.is_empty() and not ui.session.busy and not ui.field.levels.is_processing(): break
 	await RenderingServer.frame_post_draw
 	if save and name!="":
-		root.get_texture().get_image().save_png(folder+name+".png")
+		check(Capture.save(root,"battlefield_ui",name),"capture "+name)
 
 func load_screen():
 	for j in 300:
@@ -114,9 +114,7 @@ func run():
 	# Sample live gameplay on real time. Uncapped Vulkan can complete the
 	# entire loop before even two 200 ms simulation steps have elapsed.
 	Engine.max_fps=165
-	if "--world3d" in OS.get_cmdline_user_args(): folder=ProjectSettings.globalize_path("res://../work/relief/ui/")
-	save="--save" in OS.get_cmdline_user_args()
-	DirAccess.make_dir_recursive_absolute(folder)
+	save=Capture.enabled()
 	change_scene_to_file("res://main.tscn")
 	await load_screen()
 	check(ui.frame.tick==0 and ui.frame.pos.is_empty() and not ui.live,"normal empty start")
@@ -175,7 +173,8 @@ func run():
 	key(KEY_F7)
 	await settle("sgsr-menu")
 	# The 3D pass always refreshes depth. Only 2D can pair a cached background.
-	if "--world3d" in OS.get_cmdline_user_args():
+	check((ui.field.volume!=null)==("--world2d" not in OS.get_cmdline_user_args() or "--world3d" in OS.get_cmdline_user_args()),"selected renderer")
+	if ui.field.volume:
 		check(ui.field.volume and not scaler.paired and ui.field.frames.enabled,"interpolate geometry without a frozen background")
 		check(ui.field.volume.window.size==scaler.internal and ui.field.volume.camera.is_current(),"resized 3D framebuffer")
 	else:
@@ -207,7 +206,13 @@ func run():
 	key(KEY_N)
 	await settle("theatres")
 	check(ui.popup=="newMap","theatre menu")
-	click(601,701)
+	click(457,296)
+	await settle()
+	check(ui.picker.cards[ui.picker.selected].id=="crossing","crossing preview")
+	click(981,707)
+	await settle()
+	check(ui.picker.confirming and ui.live,"first click preserves active game")
+	click(981,707)
 	await load_screen()
 	check(ui.map_folder==Main.crossing_folder() and not ui.live and ui.paused and ui.frame.pos.is_empty(),"crossing starts empty")
 	if ui.map_folder!=Main.crossing_folder():

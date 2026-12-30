@@ -29,21 +29,33 @@ for(let kit=0;kit<5;kit++){
 let total=0;
 for(const [name,w,h,n,m] of [
  ['army',100,72,40,48],['mounts',120,80,32,48],['marchers',56,48,64,80],
- ['portraits',144,82,6,3],['chips',72,36,6,3]
+ ['portraits',144,82,6,12],['chips',60,34,6,12]
 ]){
  const sheet=read(path.join(asset,name+'.png'));
+ const sprites=!['chips','portraits'].includes(name);
+ const hashes=new Set();
  assert.equal(sheet.width,w*n);assert.equal(sheet.height,h*m);
- if(m>3)assert(shader.includes('vec2('+sheet.width+'.,'+sheet.height+'.)'),name+' shader dimensions');
+ if(sprites)assert(shader.includes('vec2('+sheet.width+'.,'+sheet.height+'.)'),name+' shader dimensions');
  for(let row=0;row<m;row++)for(let col=0;col<n;col++){
   let solid=0;
   for(let y=0;y<h;y++)for(let x=0,i=4*((row*h+y)*sheet.width+col*w);x<w;x++,i+=4){
    if(sheet.data[i+3]<160)continue;
-   if(m>3&&(x===0||y===0||x===w-1||y===h-1))throw Error(name+' clipped '+col+' '+row);
+   if(sprites&&(x===0||y===0||x===w-1||y===h-1))throw Error(name+' clipped '+col+' '+row);
    solid++
   }
   assert(solid>=12,name+' empty '+col+' '+row)
+  if(!sprites){
+   assert.equal(solid,w*h);
+   const hash=require('node:crypto').createHash('sha256');
+   for(let y=0;y<h;y++){
+    const start=4*((row*h+y)*sheet.width+col*w);
+    hash.update(sheet.data.subarray(start,start+4*w));
+   }
+   hashes.add(hash.digest('hex'));
+  }
  }
- if(m>3)total+=n*m;
+ if(sprites)total+=n*m;
+ else assert.equal(hashes.size,72,name+" reused card");
  console.log(name,n*m,'tiles OK');
 }
 assert.equal(total,8576)

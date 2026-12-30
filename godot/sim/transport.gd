@@ -2,6 +2,7 @@ extends RefCounted
 
 # One existing APC/IFV carries one existing foot squad in its own group.
 # No replacement entities, pooled ammunition or extra capture/vision sources.
+const Rotation=preload("res://sim/rotation.gd")
 const CARRIERS:=[1,8,9]
 const LOAD_DISTANCE:=4.6
 const START_DISTANCE:=78.
@@ -39,14 +40,21 @@ static func near_entry(b,g,m:int,default_pos:Vector2) -> Vector2:
 	return best
 
 static func pair_origin(b,g,m:int,default_pos:Vector2) -> Vector2:
-	if not g.mode in [b.MOVE,b.ADVANCE,b.COLUMN]: return default_pos
+	if not g.mode in [b.HOLD,b.MOVE,b.ADVANCE,b.COLUMN]: return default_pos
 	var id:int=b.data.units[m].id
 	var foot:bool=b.data.units[m].k==0
 	if not foot and not id in CARRIERS: return default_pos
-	for v in g.units:
+	# Pack templates alternate carriers and their own passengers.
+	for j in range(g.units.size()-1,-1,-1):
+		var v=g.units[j]
 		if v.state or v.hp<=0. or v.ride or v.rider or v.garrison>=0 or v.house_goal>=0: continue
 		if (foot and not v.model.id in CARRIERS) or (not foot and not v.people.foot): continue
-		if absf(v.pos.x-g.entry.x)>34.: continue
+		# The last carrier of a dense wave may be pushed to the edge of
+		# the deconfliction strip by near_entry (81 + 5 + 7 * 5.5).
+		# Spawn its walkers on the same side before pairing, without
+		# letting each new vehicle extend the entrance down the map.
+		var strip:=125. if foot and v.staging else 81.
+		if absf(v.pos.x-g.entry.x)>34. or absf(v.pos.y-g.entry.y)>strip: continue
 		# Reinforcements always enter on the edge, never beside a distant carrier.
 		return Vector2(default_pos.x,clampf(v.pos.y+(-5. if foot else 5.),2.,b.map.extent-2.))
 	return default_pos
@@ -63,11 +71,17 @@ static func threatened(b,u) -> bool:
 				if v.hp>0. and v.seen>=b.time-1 and not v.embarked() and v.pos.distance_squared_to(u.pos)<reach*reach: return true
 	return false
 
-static func available(b,u) -> bool:
-	return u.hp>0. and u.state==0 and u.house_goal<0 and u.garrison<0 and not u.ride and not u.rider and u.remount_after<=b.time and u.leg<u.goals.size() and u.pos.distance_squared_to(u.goals[-1])>START_DISTANCE*START_DISTANCE
+# New arrivals can have a real travel order even if the rest of the group
+# is holding. Maintenance crews may join a ride only on their return trip.
+# When the order changes, rotation updates the rendezvous on its next step.
+static func en_route(g,u) -> bool:
+	return not u.staging and (u.state==Rotation.FRONT or (u.state==Rotation.RETURNING and u.saved_order==g.order_id)) and u.leg<u.goals.size()
+
+static func available(b,g,u) -> bool:
+	return u.hp>0. and en_route(g,u) and u.house_goal<0 and u.garrison<0 and not u.ride and not u.rider and u.remount_after<=b.time and u.pos.distance_squared_to(u.goals[-1])>START_DISTANCE*START_DISTANCE
 
 func plan(b,g):
-	var pair_now:bool=g.mode!=b.HOLD and not g.retreat and (b.time==1 or b.time%5==0)
+	var pair_now:bool=not g.retreat and (b.time==1 or b.time%5==0)
 	var idle:=[]
 	var walkers:=[]
 	for u in g.units:
@@ -76,10 +90,10 @@ func plan(b,g):
 			if not car or car.hp<=0.:
 				release(b,u,car,true)
 				continue
-			var stop:bool=g.mode==b.HOLD or g.retreat or u.state!=0 or car.state!=0 or car.leg>=car.goals.size() or car.hp<.42*car.model.hp
+			var stop:bool=g.retreat or not en_route(g,u) or not en_route(g,car) or car.hp<.42*car.model.hp
 			if not stop:
 				stop=car.pos.distance_squared_to(car.goals[-1])<DROP_DISTANCE*DROP_DISTANCE or (not u.goals.is_empty() and car.pos.distance_squared_to(u.goals[-1])<DROP_DISTANCE*DROP_DISTANCE)
-			if not stop and not u.boarding and g.mode==b.MOVE:
+			if not stop and not u.boarding and (g.mode in [b.MOVE,b.HOLD] or u.state or car.state):
 				# A valid route can still strand a long vehicle between walls.
 				# Count net movement so repeated shunting cannot trap the riders.
 				if u.ride_origin.distance_squared_to(car.pos)>25.:
@@ -90,7 +104,7 @@ func plan(b,g):
 					stop=true
 			if stop or (u.boarding and (b.time>u.rendezvous_until or threatened(b,u))) or threatened(b,car):
 				release(b,u,car,false)
-		elif pair_now and available(b,u):
+		elif pair_now and available(b,g,u):
 			if u.people.foot: walkers.append(u)
 			elif u.model.id in CARRIERS and u.hp>=.65*u.model.hp and u.failed_lift_order!=g.order_id: idle.append(u)
 	for car in idle:
@@ -101,6 +115,9 @@ func plan(b,g):
 		for u in walkers:
 			var dist:float=car.pos.distance_squared_to(u.pos)
 			if dist>=best or threatened(b,u) or b.map.tiles[b.map.index(u.pos)]==5: continue
+			# A service trip stores one rendezvous point, not the entire
+			# ordered route. Don't skip intermediate column waypoints.
+			if g.mode==b.COLUMN and (car.state or u.state): continue
 			if car.pos.direction_to(car.goals[-1]).dot(u.pos.direction_to(u.goals[-1]))<.40: continue
 			partner=u
 			best=dist
@@ -177,6 +194,11 @@ func drop_route(b,g,car) -> PackedVector2Array:
 			if path.is_empty() or b.map.route(p,u.goals[-1],u.swim,u.clearance).is_empty(): continue
 			car.goals[-1]=p
 			return path
+	# A first search can fail at a narrow gateway even when the next
+	# lateral approach is clear. Keep passengers aboard through two
+	# short retries on a long journey. Stops for danger are independent.
+	if car.route_attempt<3 and not u.goals.is_empty() and car.pos.distance_squared_to(u.goals[-1])>START_DISTANCE*START_DISTANCE:
+		return PackedVector2Array()
 	if b.map.budget>0 and b.map.tiles[b.map.index(car.pos)]!=5:
 		car.failed_lift_order=g.order_id
 		release(b,u,car,false)

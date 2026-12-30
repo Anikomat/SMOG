@@ -106,7 +106,7 @@ func run():
 	b.recover()
 	check(third.losses.size()==1 and third.alive,"full replacement queued")
 	for i in 32: b.step()
-	check(third.spent==20 and third.units.size()==1 and third.units[0].id!=lost.id,"full equipment rebuy")
+	check(third.spent==16 and third.units.size()==1 and third.units[0].id!=lost.id,"full equipment rebuy")
 	check(people.health.size()==6,"fixed slots")
 	if DisplayServer.get_name()!="headless": await preview()
 	print("ROTATION checks ",checks," failures ",failures)

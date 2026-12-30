@@ -1,6 +1,7 @@
 extends Node2D
 
 # All overlays share nearest-sampled bitmap stamps. Cache only bounded sizes.
+const STRIKE_RADIUS:=9
 var _white: ImageTexture
 var _marks := {}
 var _strokes := {}
@@ -11,7 +12,7 @@ func _init():
 	var im := Image.create(1,1,false,Image.FORMAT_RGBA8)
 	im.fill(Color.WHITE)
 	_white = ImageTexture.create_from_image(im)
-	for radius in [2,3,6,19]:
+	for radius in [2,3,6,STRIKE_RADIUS,19]:
 		var n: int = radius*2+1
 		im = Image.create(n,n,false,Image.FORMAT_RGBA8)
 		for y in n:
@@ -26,6 +27,19 @@ func _init():
 					elif edge==16: tone=Color("938b73")
 					elif edge<15 and y%3==1: tone=Color("252c2e")
 					im.set_pixel(x,y,tone)
+				elif radius==STRIKE_RADIUS:
+					# Keep the target itself visible. Dark rims survive both
+					# bright sand and dark terrain under the CRT mask.
+					var outer:=maxi(dx,dy)
+					var inner:=mini(dx,dy)
+					if outer==8 and inner>=4:
+						im.set_pixel(x,y,Color.WHITE)
+					elif outer>=7 and inner>=3:
+						im.set_pixel(x,y,Color("12191e"))
+					elif inner==0 and outer>=4:
+						im.set_pixel(x,y,Color.WHITE)
+					elif inner<=1 and outer>=3:
+						im.set_pixel(x,y,Color("12191e"))
 				elif radius==6:
 					if (dx<=1 and dy>=3) or (dy<=1 and dx>=3) or (dx==3 and dy==3):
 						im.set_pixel(x,y,Color.WHITE)

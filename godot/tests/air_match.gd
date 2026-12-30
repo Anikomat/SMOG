@@ -12,9 +12,11 @@ func check(ok:bool,what:String):
 	if errors<=15: printerr("FAIL ",what)
 
 func play(map_name:String,ticks:int):
-	var cfg:Dictionary={}
-	if map_name!="valley":
-		cfg=JSON.parse_string(FileAccess.get_file_as_string("res://assets/winter/"+map_name+"/map.json"))
+	var key:="plains" if map_name=="valley" else map_name
+	var cfg:=Session.Battle.Maps.load_map(Session.Battle.Maps.folder(key),true,false)
+	if cfg.has("error") or cfg.map_id!=key:
+		check(false,"invalid catalog map "+key)
+		return
 	var sim=Session.new(cfg)
 	var b:Session.Battle=sim._battle
 	var audit:bool="--trace" in OS.get_cmdline_user_args()
@@ -31,6 +33,8 @@ func play(map_name:String,ticks:int):
 	var fought:=[0,0]
 	var orders:=[{},{}]
 	var next_id:=0
+	var reports:={}
+	var echoes:=0
 	for i in ticks:
 		var start:=Time.get_ticks_usec()
 		b.step()
@@ -63,7 +67,16 @@ func play(map_name:String,ticks:int):
 			check(air.crews[t].size()==s.bought,"crew accounting")
 			check(s.launched-s.returned-s.lost>=0,"sortie accounting")
 		for p in frame.air.planes:
-			check(p.team==0 or air.flights[p.flight].aircraft[(-p.id-1)%2].seen>=b.time,"enemy hidden outside radar")
+			check(p.team==0 or air.flights[p.flight].aircraft[(-p.id-1)%C.FORMATION].seen>=b.time,"enemy hidden outside radar")
+			check(not p.get("lingering",false),"no last report in the radar")
+			if p.team: reports[p.id]=[p.pos,p.heading,p.alt,p.hp,b.time]
+		for q in frame.air.echoes:
+			echoes+=1
+			var old:Array=reports.get(q.id,[])
+			check(q.team==1 and q.lingering and q.sight==0. and not old.is_empty(),"echo is a past enemy contact")
+			if old.is_empty(): continue
+			check(q.tick>=b.time-6 and q.tick<b.time and q.tick==old[4],"echo expiry")
+			check(q.pos==q.prev and q.pos==q.before and q.pos==old[0] and q.heading==old[1] and q.alt==old[2] and q.hp==old[3],"echo carries no new intelligence")
 		if audit and b.time%100==1:
 			for t in 2:
 				var plan:Dictionary=b.economy.current(b,t)
@@ -72,7 +85,7 @@ func play(map_name:String,ticks:int):
 					if g.team==t: income+=g.spent
 				var alive:=0
 				for f in air.crews[t]: alive+=f.alive()
-				print("budget ",t," @",b.time/5," cash ",floori(b.money[t])," allowance ",floori(plan.get("air",.22)*income-air.stats[t].spent)," % ",int(plan.get("air",.22)*100)," floor ",plan.get("floor",120)," pairs ",air.crews[t].size()," aircraft ",alive," lost ",air.stats[t].lost," reload ",air.director.next_buy[t]-b.time," order ",air.director.offer(b,air,t))
+				print("budget ",t," @",b.time/5," cash ",floori(b.money[t])," allowance ",floori(plan.get("air",.22)*income-air.stats[t].spent)," % ",int(plan.get("air",.22)*100)," floor ",plan.get("floor",120)," flights ",air.crews[t].size()," aircraft ",alive," lost ",air.stats[t].lost," reload ",air.director.next_buy[t]-b.time," order ",air.director.offer(b,air,t))
 		if b.time%1500==0: print("progress ",map_name," ",b.time," score ",b.scores," squads ",b.living.size()," flights ",air.flights.size())
 		if b.winner>=0: break
 	samples.sort()
@@ -93,10 +106,10 @@ func play(map_name:String,ticks:int):
 			for jet in f.aircraft:
 				if jet.active: active+=1
 		check(x.launched==x.returned+x.lost+active,"planes tracked to end")
-		check(x.spent>=fees,"fees")
-		var replaced:int=alive+x.lost-x.bought*2
+		check(x.spent==fees+x.refill_paid and alive+x.lost==x.bought*C.FORMATION+x.refits,"purchase and replacement ledger")
+		var replaced:int=alive+x.lost-x.bought*C.FORMATION
 		print("side ",t," eras mask ",era_masks[t],"/",air_masks[t]," attachments ",types[t]," missions ",orders[t].keys()," bought ",x.bought," launched ",x.launched," returned ",x.returned," lost ",x.lost," replaced ",replaced," air/AA/CAS ",[x.air_shots,x.gun,x.sam,x.strikes,x.assist])
-	print("MATCH ",map_name," ",b.time," ticks | squads max ",peak," planes max ",peak_planes," score ",b.scores," win ",b.winner," simulation + snapshot ms median %.2f p95 %.2f"%[samples[samples.size()/2],samples[floori(samples.size()*.95)]])
+	print("MATCH echoes ",echoes," ",map_name," ",b.time," ticks | squads max ",peak," planes max ",peak_planes," score ",b.scores," win ",b.winner," simulation + snapshot ms median %.2f p95 %.2f"%[samples[samples.size()/2],samples[floori(samples.size()*.95)]])
 
 func _init():
 	var args:=OS.get_cmdline_user_args()

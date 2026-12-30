@@ -1,5 +1,6 @@
 shader_type canvas_item;
 #include "res://view/weather.gdshaderinc"
+#include "res://view/ground_detail.gdshaderinc"
 uniform sampler2D relief : filter_linear,repeat_disable;
 uniform sampler2D horizons : filter_nearest,repeat_disable;
 uniform bool baked = false;
@@ -14,6 +15,18 @@ uniform vec2 period;
 uniform bool control;
 varying vec2 projected;
 
+// Decode both bytes before filtering. A one-byte carry on an incline must
+// not displace a narrow shoulder or produce stair steps in a rail.
+float brush_height(vec2 st){
+	ivec2 dim=textureSize(depthmap,0);
+	vec2 texel=st*vec2(dim)-.5;
+	ivec2 a=clamp(ivec2(floor(texel)),ivec2(0),dim-ivec2(1));
+	ivec2 b=clamp(ivec2(floor(texel))+ivec2(1),ivec2(0),dim-ivec2(1));
+	vec2 lo=mix(texelFetch(depthmap,a,0).rg,texelFetch(depthmap,ivec2(b.x,a.y),0).rg,fract(texel.x));
+	vec2 hi=mix(texelFetch(depthmap,ivec2(a.x,b.y),0).rg,texelFetch(depthmap,b,0).rg,fract(texel.x));
+	return dot(mix(lo,hi,fract(texel.y)),vec2(65280.,255.))*world_scale/64.;
+}
+
 void vertex(){
 	projected=((MODEL_MATRIX*vec4(VERTEX,0.,1.)).xy-origin)/zoom;
 }
@@ -26,6 +39,16 @@ void fragment(){
 	vec2 p = projected;
 	p = vec2(p.y+p.x*.5,p.y-p.x*.5)+h;
 	vec3 col = texture(TEXTURE,UV).rgb;
+	float pixels=world_scale/max(max(length(dFdx(projected)),length(dFdy(projected))),.0001);
+	float near_ground=ground_fade(pixels);
+	if(near_ground>.001 && baked){
+		// Keep fog addressing on the original nearest height sample.
+		vec2 f=.84*TEXTURE_PIXEL_SIZE;
+		vec3 base=(textureLod(TEXTURE,UV+f,0.).rgb+textureLod(TEXTURE,UV-f,0.).rgb+
+			textureLod(TEXTURE,UV+vec2(f.x,-f.y),0.).rgb+textureLod(TEXTURE,UV+vec2(-f.x,f.y),0.).rgb)*.25;
+		float edge=smoothstep(.084,.29,length(base-col));
+		col=mix(col,base,near_ground*(.79-.61*edge));
+	}
 	if(baked && fine){
 		vec2 addr3=clamp(p/extent,vec2(.0),vec2(1.));
 		vec3 lit=texture(relief,addr3).rgb;
@@ -39,17 +62,29 @@ void fragment(){
 		// Suppress the old painted hill highlight at grazing sun angles.
 		float rock=clamp(length(gradient)*2.7,0.,1.);
 		float contour=dot(gradient,vec2(.62,.37));
-		col*=clamp(1.+light*.85*strength*(1.26-.5*sun.y)-contour*.28,.62,1.39);
-		col*=(.68+.32*lit.b)*(1.-shade*strength);
-		bool water=tile==5.|| (col.b>col.r*1.94&&col.b>col.g*1.12&&col.b>.32);
+		float gain=clamp(1.+light*.85*strength*(1.26-.5*sun.y)-contour*.28,.62,1.39);
+		float ambient=(.68+.32*lit.b)*(1.-shade*strength);
+		vec3 albedo=col*gain*ambient;
+		bool water=tile==5.|| (albedo.b>albedo.r*1.94&&albedo.b>albedo.g*1.12&&albedo.b>.32);
+		float soft_z=near_ground>.001?brush_height(st):h;
+		vec2 xy=p+vec2(abs(soft_z-h)<4.?soft_z-h:0.);
+		vec2 cover=ground_mask(xy/extent,near_ground);
+		bool wet=cover_ready && near_ground>.001 ? cover.y<0. : water;
+		if(!wet && near_ground>.001){
+			albedo=ground_close(col,xy/world_scale,cover,pixels,rock,tile,soft_z/(world_scale*1.28))*gain*ambient;
+		}
+		col=albedo;
 		vec2 st2=floor(projected*5.)/5.;
-		if(water){
+		if(near_ground>.001)st2=mix(st2,projected,near_ground);
+		if(wet||(water && near_ground<1.)){
 			vec2 w=st2*vec2(.006,.038);
 			float k=texture(sky_noise,w-vec2(.022,.057)*seconds).g;
 			float l=texture(sky_noise,w*vec2(.38,.67)+vec2(.041,.036)*seconds).g;
 			float gleam=smoothstep(1.37,1.63,l+k);
 			float ripple=rain_ripples(projected,zoom);
 			col+=vec3(.53,.68,.73)*((k-.48)*.12+gleam*.36*strength+ripple*.32);
+			if(wet)col=wavelets(col,xy/world_scale,projected,pixels,zoom,-cover.y);
+			else col=mix(col,albedo,near_ground);
 		}else if(surface_state.x+surface_state.y>.002){
 			vec3 grit=texture(sky_noise,st2*vec2(.0021,.0033)).rgb;
 			float road=tile==1.||tile==6.?1.:0.;

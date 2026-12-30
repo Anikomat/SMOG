@@ -15,9 +15,9 @@ enum { NONE, CAP, INTERCEPT, CAS }
 const TASKS:=["待命","制空","拦截","近地支援"]
 const GROUND:=[HIND,GUN,SAM]
 const JETS:=[
-	{"name":"MiG-29","role":"战斗机","price":260,"tasks":[CAP,INTERCEPT],"hp":76.,"fuel":172.,"ordnance":4,"turn":68.,"speed":245.,"dash":325.,"alt":2600.,"sensor":680.,"reach":430.,"service":27.,"note":"巡逻制空，也可待命拦截"},
-	{"name":"MiG-31","role":"截击机","price":310,"tasks":[INTERCEPT],"hp":89.,"fuel":154.,"ordnance":4,"turn":59.,"speed":270.,"dash":410.,"alt":3400.,"sensor":910.,"reach":590.,"service":35.,"note":"雷达引导，高速迎击来袭目标"},
-	{"name":"Su-25","role":"攻击机","price":210,"tasks":[CAS],"hp":105.,"fuel":166.,"ordnance":3,"turn":58.,"speed":195.,"dash":245.,"alt":1120.,"sensor":270.,"reach":214.,"service":31.,"note":"支援本区交火，投射后转弯脱离"}
+	{"name":"MiG-29","role":"战斗机","price":520,"tasks":[CAP,INTERCEPT],"hp":76.,"fuel":172.,"ordnance":4,"turn":68.,"speed":245.,"dash":325.,"alt":2600.,"sensor":680.,"reach":430.,"service":27.,"note":"巡逻制空，也可待命拦截"},
+	{"name":"MiG-31","role":"截击机","price":620,"tasks":[INTERCEPT],"hp":89.,"fuel":154.,"ordnance":4,"turn":59.,"speed":270.,"dash":410.,"alt":3400.,"sensor":910.,"reach":590.,"service":35.,"note":"雷达引导，高速迎击来袭目标"},
+	{"name":"Su-25","role":"攻击机","price":420,"tasks":[CAS],"hp":105.,"fuel":166.,"ordnance":3,"turn":58.,"speed":195.,"dash":245.,"alt":1120.,"sensor":270.,"reach":214.,"service":31.,"note":"支援本区交火，投射后转弯脱离"}
 ]
 # Tunable tactical envelopes. One horizontal unit represents 10 metres.
 const DEFENCE:={
@@ -31,7 +31,20 @@ const FLIGHT_RATE:=AIR_TIME/1.8
 const LOOKAHEAD:=5.5/FLIGHT_RATE
 const SUBSTEPS:=4
 const HIND_KMH:=[260.,270.,270.]
-const FORMATION:=2
+const FORMATION:=4
+const REPLACE_DELAY:=20
+const REPLACE_RATE:=.80
+
+static func spare(model:Dictionary) -> int:
+	return ceili(model.price*REPLACE_RATE/FORMATION)
+
+# A dedicated secondary weapon on one living rifleman. It has a separate
+# inventory rather than overloading the four ground-fire weapon slots.
+static func shoulder(era:int) -> Dictionary:
+	return {"name":["Strela-2","Igla-1","Igla"][era],
+		"sensor":[149.,187.,216.][era],"range":[132.,167.,196.][era],
+		"min":12.,"ceiling":[930.,1320.,1570.][era],
+		"acquire":[.90,.66,.47][era],"chance":[.46,.56,.64][era],"rounds":1}
 # Air-to-ground identification range, distinct from the air-search radar.
 # Fighters fly higher, while the strike crew uses a wider ground scan.
 const GROUND_SIGHT:=[226.,182.,290.]
@@ -90,7 +103,7 @@ static func jet(kind:int,era:int) -> Dictionary:
 	model.name=JET_NAMES[era][kind]
 	model.era=era
 	model.ordnance=LOADS[era][kind]
-	model.price=2*roundi(model.price*.5*[.66,1.,1.54][era])
+	model.price=FORMATION*roundi(model.price/float(FORMATION)*[.66,1.,1.54][era])
 	model.hp*= [.87,1.,1.09][era]
 	model.sensor*= [.71,1.,1.32][era]
 	model.ground_sight=GROUND_SIGHT[kind]*[.80,1.,1.18][era]
@@ -106,6 +119,7 @@ static func jet(kind:int,era:int) -> Dictionary:
 
 static func update_defence(data:Dictionary):
 	for m in data.units:
+		if m.k==0: m.manpads=shoulder(m.era)
 		if m.id not in [GUN,SAM]: continue
 		var cfg:Dictionary=DEFENCE[m.id].duplicate()
 		var e:int=m.era

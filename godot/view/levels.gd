@@ -12,6 +12,7 @@ var active := {}
 var jobs := {}
 var pending := []
 var layer: ShaderMaterial
+var alignments:Dictionary={}
 
 class Decode:
 	var image: Image
@@ -25,6 +26,7 @@ func setup(path: String,extent: int,mat: ShaderMaterial):
 	layer=mat
 	if not FileAccess.file_exists(folder+"/levels.json"): return
 	var data: Dictionary=JSON.parse_string(FileAccess.get_file_as_string(folder+"/levels.json"))
+	if data.get("ground") is Dictionary: alignments=data.ground
 	scale_px=float(data.scale)*data.extent/extent
 	side=int(data.tile)
 	overview=ImageTexture.create_from_image(Image.load_from_file(folder+"/iso.png"))

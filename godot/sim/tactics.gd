@@ -158,6 +158,7 @@ func command(b,g,reserved:Dictionary):
 	var distances:=[0.,0.,0.]
 	var mid:Vector2=Vector2.ONE*b.map.extent*.5
 	for i in b.points.size():
+		if not b.point_masks[i]: continue
 		var p:Vector2=b.points[i]
 		var d:float=g.center.distance_to(p)/b.map.extent
 		var penalty:float=(2. if b.owner[i]==g.team else 0.)+(.55 if reserved.has(i) else 0.)

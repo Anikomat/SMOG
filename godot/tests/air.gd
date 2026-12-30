@@ -48,7 +48,7 @@ func test_economy():
 	check(b.air.buy(b,-1,1)==-1 and b.air.buy(b,1,-1)==-1 and b.air.buy(b,0,3)==-1,"bounds")
 	s._apply(["air_buy",C.FIGHTER])
 	s._apply(["air_buy",C.STRIKER])
-	check(b.money[0]==funds-470. and s._snapshot(false).air.crews.size()==2,"unified queue, separate land roster")
+	check(b.money[0]==funds-C.jet(C.FIGHTER,1).price-C.jet(C.STRIKER,1).price and s._snapshot(false).air.crews.size()==2,"unified queue, separate land roster")
 	check(not b.air.assign(b,1,0,C.CAP,4) and not b.air.assign(b,0,1,C.CAP,4) and not b.air.assign(b,0,0,C.CAP,16),"illegal orders rejected")
 	b.money[0]=0.
 	check(b.air.buy(b,0,1)<0 and b.air.crews[0].size()==2,"funds check")
@@ -56,14 +56,15 @@ func test_economy():
 	s._apply(["air_assign",1,C.CAS,4])
 	b.step()
 	var a:Dictionary=s._snapshot(true).air
-	check(a.planes.size()==2 and a.planes[0].pos.x<10. and a.planes[1].pos.y!=a.planes[0].pos.y,"staggered edge launch")
+	check(a.planes.size()==1 and a.crews[0].waiting==C.FORMATION-1 and a.crews[0].aircraft[1].delay>0,"only the lead is visible at first departure")
+	check(a.crews[0].aircraft[1].delay<a.crews[0].aircraft[2].delay and a.crews[0].aircraft[2].delay<a.crews[0].aircraft[3].delay,"ordered countdowns")
 	b.step()
 	check(a.planes[0].pos!=b.air.flights[0].aircraft[0].pos,"presentation snapshot isolated")
 	check(b.air.flights[1].launches==0,"strike waits for a confirmed clash")
 	s._apply(["air_assign",0,C.NONE,-1])
 	check(b.air.flights[0].aircraft[0].active and b.air.flights[0].status()==Jet.RETURN,"recall keeps aircraft in flight")
 	for i in 530: b.step()
-	check(b.air.stats[0].returned==2 and b.air.flights[0].prepared(),"physical return, workshop, rearmed")
+	check(b.air.stats[0].returned==1 and b.air.flights[0].prepared() and b.air.stats[0].launched==1 and b.air.flights[0].departures.is_empty(),"recall cancels pending slots, active aircraft returns and rearms")
 	b.money[0]=1000.
 	s._apply(["air_assign",0,C.CAP,0])
 	b.step()
@@ -71,7 +72,7 @@ func test_economy():
 	b.air.lose(b,p)
 	var old:float=b.money[0]
 	s._apply(["air_replace",0])
-	check(is_equal_approx(b.money[0],old-130.) and p.state==Jet.SERVICE,"lost aircraft has paid replacement delay")
+	check(is_equal_approx(b.money[0],old-C.spare(p.model)) and p.state==Jet.SERVICE,"lost aircraft has paid replacement delay")
 	check(not b.air.replace(b,0,0),"no double payment")
 	s._apply(["air_buy",C.FIGHTER])
 	s._apply(["air_assign",2,C.CAP,4])
@@ -233,11 +234,13 @@ func test_alerts():
 	var other:=field()
 	var f:=order(other,0,C.FIGHTER,C.CAP,0)
 	other.step()
+	while not f.departures.is_empty() and other.time<20: other.step()
 	for a in f.aircraft: other.air.lose(other,a)
-	check(f.alive()==0 and f.task==C.NONE and f.sector<0,"annihilated flight releases mission")
+	check(f.alive()==0 and f.task==C.CAP and f.sector<0 and not other.air.requested(f),"wiped flight keeps task without launching")
 	var money:float=other.money[0]
-	check(other.air.replace(other,0,f.id) and other.air.replace(other,0,f.id) and not other.air.replace(other,0,f.id),"replace slots once each")
-	check(f.alive()==2 and money-other.money[0]==f.aircraft[0].model.price and not f.prepared(),"full replacement price and turnaround")
+	for i in C.FORMATION: check(other.air.replace(other,0,f.id),"replace slot once")
+	check(not other.air.replace(other,0,f.id),"no fifth slot")
+	check(f.alive()==C.FORMATION and money-other.money[0]==C.FORMATION*C.spare(f.aircraft[0].model) and not f.prepared(),"full replacement price and turnaround")
 
 # Air-to-air orders search known tracks over the whole map. A ground
 # support order still needs a confirmed engagement in its assigned sector.
@@ -282,7 +285,7 @@ func test_global_orders():
 	a.launch(b,alert)
 	for f in [cap,alert]:
 		var interceptor:Jet=f.aircraft[0]
-		check(absf(interceptor.pos.y-v.pos.y)<a.width*.18,"entry lane follows detected track")
+		check(Vector2.from_angle(interceptor.heading).dot(interceptor.pos.direction_to(v.pos))>.65,"intercept bearing leads toward detected track")
 		interceptor.pos=a.center(0)
 		a.fly(b,f,interceptor)
 		check(interceptor.state==Jet.PURSUE and interceptor.target==v.id,"pursuit beyond former sector")
@@ -291,12 +294,15 @@ func test_global_orders():
 	a.control(b)
 	check(a.coverage[0][far]>=2. and a.coverage[0][0]==0.,"coverage only where the fighters fly")
 	v.pos=Vector2(-1.,2.)
+	for j in range(2,C.FORMATION): enemy.aircraft[j].pos=Vector2(2.,-1.)
 	var wing:=enemy.aircraft[1]
+	b.time=enemy.departures[0].tick
+	a.Ingress.depart(b,a,enemy)
 	wing.seen=b.time+2
 	a.collect(b)
 	check(a.intruder(0,Vector2.ZERO,v.id)==wing,"drop out-of-bounds track and pursue the visible wingman")
-	wing.pos=Vector2(2.,-1.)
-	check(not a.intruder(0,Vector2.ZERO,wing.id),"no pursuit when both aircraft leave")
+	for i in range(1,C.FORMATION): enemy.aircraft[i].pos=Vector2(2.,-1.)
+	check(not a.intruder(0,Vector2.ZERO,wing.id),"no pursuit when all aircraft leave")
 	var target=add(b,1,2,a.center(far))
 	target.last_clash=b.time
 	target.seen=b.time+3
@@ -407,7 +413,109 @@ func test_frozen_burst():
 	c.step(b,a)
 	check(c.flak.is_empty() and snap.flak.size()==1,"burst expires without mutating old snapshot")
 
+func test_suppression():
+	var b:=field(1600,9936)
+	b.time=200
+	var a:=b.air
+	var f:=order(b,0,C.STRIKER,C.CAS,0)
+	var at:=Vector2(45,158)
+	var lure=add(b,1,5,Vector2(99,158))
+	var gun=add(b,1,C.GUN,Vector2(185,158))
+	var sam=add(b,1,C.SAM,Vector2(275,158))
+	var tube=add(b,1,0,Vector2(149,158))
+	var outside=add(b,1,C.SAM,Vector2(a.width+12,158))
+	lure.last_clash=b.time
+	lure.seen=b.time
+	gun.seen=b.time
+	outside.seen=b.time
+	outside.last_aa_fire=b.time
+	a.collect(b)
+	check(gun.last_clash<b.time-30 and a.ground_target(0,0,at,null)==gun,"visible silent flak before closer soft contact")
+	check(a.ground_target(0,a.region(outside.pos),at,null)==outside,"assigned sector bounds the run")
+	var p:=f.aircraft[0]
+	p.launch(at,gun.pos,b.time,a.extent,b.DT)
+	p.altitude=C.STRIKE_RUN
+	p.target=lure.id
+	check(a.ground_target(0,0,at,p,b)==gun,"acquired truck yields to threatening battery")
+	gun.ammo=0.
+	gun.cooldown.fill(600.)
+	check(a.ground_target(0,0,at,p,b)==gun,"no knowledge of defender's ammo or readiness")
+	sam.seen=b.time
+	sam.last_aa_fire=b.time
+	a.collect(b)
+	check(a.ground_target(0,0,at,p,b)==sam,"active missile site outranks a silent gun")
+	a.assigned[sam.id]=2
+	check(a.ground_target(0,0,at,p,b)==gun,"second pair spreads across an unassigned battery")
+	a.assigned.clear()
+	var friend=add(b,0,2,sam.pos+Vector2.DOWN*4.)
+	b.traffic.rebuild(b)
+	check(a.ground_target(0,0,at,p,b)==gun,"a friendly at the impact point redirects the pass")
+	friend.hp=0.
+	b.traffic.rebuild(b)
+	p.target=gun.id
+	p.state=Jet.ATTACK
+	var snap:=a.snapshot(b)
+	check(snap.planes.size()==1 and snap.planes[0].get("flak",false) and snap.planes[0].strike==gun.pos,"only the friendly aircraft shares its current AA aim")
+	gun.seen=b.time-1
+	sam.seen=b.time-1
+	tube.seen=b.time
+	tube.last_aa_fire=b.time
+	a.collect(b)
+	check(not a.snapshot(b).planes[0].has("strike"),"a fading battery leaves no targeting overlay")
+	check(a.ground_target(0,0,at,p,b)==tube,"observed shoulder launch before a soft target")
+	tube.seen=b.time-1
+	a.collect(b)
+	check(a.ground_target(0,0,at,p,b)==lure,"unobserved and neighbouring-sector launchers never draw fire")
+	lure.seen=b.time-1
+	a.collect(b)
+	check(a.ground_target(0,0,at,p,b)==null,"no fresh contact, no aim")
+
+func test_ingress():
+	for t in 2:
+		var b:=field(1600,344+t)
+		var a:=b.air
+		var loc:=Vector2(920. if not t else 680.,845.)
+		var f:=order(b,t,C.STRIKER,C.CAS,a.region(loc))
+		var gun=add(b,1-t,C.GUN,loc)
+		gun.seen=500
+		a.collect(b)
+		a.advance_queue(b)
+		check(f.sorties==1 and f.departures.size()==3,"three scheduled wingmen")
+		a.launch(b,f)
+		check(f.sorties==1 and f.launches==1 and f.departures.size()==3,"duplicate launch cannot steal an active flight")
+		if not t:
+			var s:=a.snapshot(b)
+			check(s.planes.size()==1 and s.crews[0].aircraft[2].approach.length()>.99 and s.crews[0].aircraft[2].gate.is_finite(),"own planned gates are shown before radar observations")
+		else: check(a.snapshot(b).crews.is_empty(),"enemy departures stay private")
+		var entries:=[f.aircraft[0].pos]
+		var last:=b.time
+		var headings:=[f.aircraft[0].heading]
+		var stagger:=true
+		var separate:=true
+		var spread:=0.
+		for leg in f.departures:
+			if leg.tick-last<2: stagger=false
+			last=leg.tick
+			for home in entries:
+				if home.distance_to(leg.gate)<a.extent*.052: separate=false
+			entries.append(leg.gate)
+			var angle:=leg.gate.direction_to(leg.aim).angle()
+			for other:float in headings: spread=maxf(spread,absf(angle_difference(other,angle)))
+			headings.append(angle)
+		check(stagger and separate and spread>deg_to_rad(24.),"unequal gates, times and headings")
+		var n:=f.departures.size()
+		check(a.assign(b,t,f.id,C.CAS,0) and f.departures.size()==n,"retasking does not duplicate scheduled planes")
+		for leg in f.departures:
+			check(leg.aim==a.center(0) and not leg.sweep,"remaining inbound planes follow the new order")
+		a.assign(b,t,f.id,C.NONE,-1)
+		b.time=last+1
+		a.launch(b,f)
+		a.advance_queue(b)
+		check(f.sorties==1 and f.departures.is_empty(),"no aircraft at an abandoned gate")
+
 func _init():
+	test_suppression()
+	test_ingress()
 	test_director_orders()
 	test_global_orders()
 	test_frozen_burst()

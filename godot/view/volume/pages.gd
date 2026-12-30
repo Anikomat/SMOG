@@ -27,7 +27,9 @@ func setup(path:String,extent:int,mat:ShaderMaterial):
 	var manifest:=path+"/levels.json"
 	if not info.is_empty() and FileAccess.file_exists(manifest):
 		var version=JSON.parse_string(FileAccess.get_file_as_string(manifest))
-		if version is Dictionary and version.get("surface_build")!=info.get("surface_build"): info.clear()
+		if version is Dictionary:
+			if version.get("surface_build")!=info.get("surface_build"): info.clear()
+			elif version.get("ground") is Dictionary: alignments=version.ground
 	if int(info.get("count",0))<=0 or int(info.get("tile",0))<=0:
 		src=ProjectSettings.globalize_path(path+"/top.png")
 		if not FileAccess.file_exists(src): return

@@ -5,7 +5,8 @@ const Geometry=preload("res://sim/fire_geometry.gd")
 const FireReadout=preload("res://view/fire_readout.gd")
 const NONE:=Vector2i(-1,-2)
 const TILE:=["平地","道路","森林","城镇","山地","水域","桥梁"]
-const FIELD:=Rect2(8,46,1241,652)
+const Hud=preload("res://view/hud_layout.gd")
+const FIELD:=Rect2(8,46,Hud.FIELD.x-19,652)
 
 static func pick(ui) -> Vector2i:
 	if ui.field.scale_factor<2.6 or ui.mode or ui.drag>=0 or ui.show_service: return NONE

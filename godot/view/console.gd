@@ -1,4 +1,5 @@
 extends RefCounted
+const Layout=preload("res://view/hud_layout.gd")
 
 # Phosphor palette and three-line scan mask from the HTML console.
 const DARK := Color("02080f")
@@ -41,7 +42,14 @@ var signs := []
 var symbols := {}
 var grain: Texture2D
 var back: Texture2D
-var art: Texture2D
+# Six columns, four rows per era. The first 21 roles use their ground
+# catalogue ID, followed by fighter, interceptor and ground attack.
+const PORTRAITS=preload("res://assets/portraits.png")
+const CHIPS=preload("res://assets/chips.png")
+const LARGE:=Vector2(144,82)
+const SMALL:=Vector2(60,34)
+const COLUMNS:=6
+const PER_ERA:=24
 var keys: Texture2D
 var styles := {}
 
@@ -60,23 +68,16 @@ func _init():
 			for x in 8:
 				if SYMBOLS[key][y]&(128>>x): icon_image.set_pixel(x,y,Color.WHITE)
 		symbols[key]=ImageTexture.create_from_image(icon_image)
-	var img := Image.create(180,900,false,Image.FORMAT_RGB8)
+	var img := Image.create(Layout.BAR,900,false,Image.FORMAT_RGB8)
 	img.fill(PLATE)
 	for y in range(0,900,3):
-		img.fill_rect(Rect2i(0,y,180,1),Color("05141e"))
+		img.fill_rect(Rect2i(0,y,Layout.BAR,1),Color("05141e"))
 	for x in [0,2]:
 		img.fill_rect(Rect2i(x,0,1,900),Color("32657a"))
 	back=ImageTexture.create_from_image(img)
 	var lines := Image.create(3,3,false,Image.FORMAT_RGBA8)
 	lines.fill_rect(Rect2i(0,0,3,1),Color(0,0,0,.14))
 	grain=ImageTexture.create_from_image(lines)
-	img=Image.create(75,46,false,Image.FORMAT_RGB8)
-	for y in 46:
-		for x in 75:
-			var tone := Color("091d2b") if x%9==1 or y%9==1 else Color("061521")
-			if y%3==0: tone=tone.darkened(.15)
-			img.set_pixel(x,y,tone)
-	art=ImageTexture.create_from_image(img)
 	img=Image.create(36,8,false,Image.FORMAT_RGBA8)
 	for k in 4:
 		for y in 8:
@@ -104,15 +105,17 @@ func inset(c: CanvasItem,rect: Rect2):
 	var r := Rect2(rect.position.round(),rect.size.round())
 	c.draw_texture_rect(grain,r.grow(-1),true)
 
-func portrait(c: CanvasItem,r: Rect2,id: int,units: Texture2D):
-	c.draw_texture_rect(art,r,false)
-	# Each size has its own pixel rendering. No arbitrary downscaling of
-	# the portrait inside the 75 x 39 shelf, even with a long gun barrel.
-	var size:=Vector2(144,82) if r.size.x>=144 else Vector2(72,36)
-	var body:=Rect2((r.get_center()-size*.5).floor(),size)
-	var src:=Rect2(Vector2(id%6,id/6)*size,size)
-	c.draw_texture_rect(grain,r,true)
-	c.draw_texture_rect_region(units,body,src)
+static func portrait_source(era:int,role:int,large:bool) -> Rect2:
+	var size:=LARGE if large else SMALL
+	var idx:=era*PER_ERA+role
+	return Rect2(Vector2(idx%COLUMNS,idx/COLUMNS)*size,size)
+
+func portrait(c:CanvasItem,r:Rect2,era:int,role:int):
+	var large:=r.size.x>=LARGE.x and r.size.y>=LARGE.y
+	var src:=portrait_source(era,role,large)
+	# Each image was pixelated on its own native grid, so don't rescale it.
+	var dest:=Rect2((r.get_center()-src.size*.5).floor(),src.size)
+	c.draw_texture_rect_region(PORTRAITS if large else CHIPS,dest,src)
 
 func icon(c: CanvasItem,at: Vector2,idx: int,active: bool):
 	var rect := Rect2(at,Vector2(18,16))

@@ -23,7 +23,7 @@ if not exist "%ENGINE%" (
   exit /b 1
 )
 set "NEED_IMPORT="
-for %%A in (army mounts marchers chips portraits air_cards air_chips air_wings air_defence era_cards era_chips era_mounts) do if not exist "godot\.godot\imported\%%A.png-*.ctex" set "NEED_IMPORT=1"
+for %%A in (army mounts marchers chips portraits air_wings air_defence era_mounts) do if not exist "godot\.godot\imported\%%A.png-*.ctex" set "NEED_IMPORT=1"
 if defined NEED_IMPORT (
   start "" /wait "%ENGINE%" --headless --path "%CD%\godot" --import
   if errorlevel 1 exit /b 1

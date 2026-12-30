@@ -46,6 +46,20 @@ Thumbs.db
 !/work/delivery/map3d.js
 !/work/delivery/version.txt
 !/work/migration/snow_data.json
+!/work/portraits/editor.cmd
+!/work/portraits/ink.safetensors
+!/work/portraits/training.json
+!/work/portraits/selection.json
+!/work/portraits/80s.png
+!/work/ingame/validation.json
+!/work/ingame/field.png
+!/work/ingame/battlefields.png
+!/work/ingame/air-support.png
+!/work/architecture/garage.png
+!/work/architecture/fall.png
+!/work/architecture/fall_mg.png
+!/work/architecture/verification.json
+!/work/ground/verification.json
 !/work/combined/verification.json
 !/work/combined/joint03/
 /work/combined/joint03/*
@@ -66,6 +80,12 @@ Thumbs.db
 # Generated deliverables are local by default. Keep selected documentation.
 /outputs/*
 !/outputs/交接/
+!/outputs/街区与战损/
+/outputs/街区与战损/*
+!/outputs/街区与战损/建筑与车辆图鉴.png
+!/outputs/地表细节/
+/outputs/地表细节/*
+!/outputs/地表细节/近景对照.png
 !/outputs/河谷前线-双线分兵版.html
 !/outputs/*-v*.png
 !/outputs/战场更新/

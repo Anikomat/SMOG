@@ -11,8 +11,8 @@
 	if browser.is_empty():
 		map_status = "找不到 Edge 或 Chrome，请选择预设地图"
 		return
-	pending_map=profile_dir+("/mapB" if map_folder.ends_with("mapA") else "/mapA")
-	var options:=[size_km,int(map_seed),style,int(no_bridge),swim,Time.get_ticks_msec()]
+	pending_map=next_map_path()
+	var options:=[size_km,int(map_seed),style,int(no_bridge and style<3),swim if style!=3 else 0,Time.get_ticks_msec()]
 	generating=builder.start(generate_map.bind(browser,options,pending_map))==OK
 	if not generating: map_status="地图生成失败，已保留原对局"
 

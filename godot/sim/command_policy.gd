@@ -95,6 +95,7 @@ func command(brain,b,g,reserved:Dictionary):
 	var finish:=-1
 	if not g.cut and combat>0 and not deploy:
 		for i in b.points.size():
+			if not b.point_masks[i]: continue
 			if b.owner[i]==s or reserved.has(i) or b.presence[i]&(2-s): continue
 			if g.center.distance_to(b.points[i])>b.CAPTURE_RADIUS and (not active or i!=g.objective): continue
 			for u in g.units:
@@ -106,6 +107,7 @@ func command(brain,b,g,reserved:Dictionary):
 	for u in b.living:
 		if u.team!=s and u.seen>=b.time and u.hp>0 and u.model.k<4: visible.append(u.pos)
 	for i in b.points.size():
+		if not b.point_masks[i]: continue
 		if (deploy and i!=g.objective) or (finish>=0 and i!=finish): continue
 		var p:Vector2=b.points[i]
 		var d:float=g.center.distance_to(p)

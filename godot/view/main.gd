@@ -1,6 +1,7 @@
 extends "res://view/raster.gd"
 const Session = preload("res://sim/session.gd")
 const Props=preload("res://sim/field_objects.gd")
+const Hud=preload("res://view/hud_layout.gd")
 const Field = preload("res://view/field.gd")
 const Battle = preload("res://sim/battle.gd")
 const AirPanel=preload("res://view/air_panel.gd")
@@ -10,12 +11,10 @@ const Armor=Battle.Weapons.Armour
 var era:=Era.MID
 var air_panel:=AirPanel.new()
 var conditions:=preload("res://view/conditions.gd").new()
+var signals:=preload("res://view/group_signals.gd").new()
+var group_panel:=preload("res://view/group_panel.gd").new()
 var group_roster:=preload("res://view/group_roster.gd").new()
 var air_mode:=false
-const ERA_CHIPS=preload("res://assets/era_chips.png")
-const ERA_CARDS=preload("res://assets/era_cards.png")
-const CHIPS = preload("res://assets/chips.png")
-const CARDS = preload("res://assets/portraits.png")
 const INK := Color("071823")
 const PANEL := Color("0b2432")
 const CYAN := Color("85e7ff")
@@ -35,14 +34,14 @@ static func profile_path() -> String:
 
 static var profile_dir:=profile_path()
 static var map_folder := ""
-const WINTER := [
-	["basin","霜脊盆地","中部高地隔开两翼，南侧可绕湖。"],
-	["west","西城街垒","沿斜街突进，穿过街区争夺路口。"],
-	["lake","东湖林线","北岸有密林，南岸通往后方城镇。"]
-]
+const Maps=Battle.Maps
+# Older headless tools address the winter theatres by index.
+static var WINTER:Array=Maps.presets.filter(func(m):return m.folder.begins_with("winter/")).map(func(m):return [m.id,m.title,m.brief])
+var picker:=preload("res://view/map_picker.gd").new()
+static var match_options:={}
+static var cli_applied:=false
 var custom_tab := false
 var winter_index := 0
-var winter_cards := []
 static var size_km := 16
 static var style := 3
 static var map_seed := "74219"
@@ -72,16 +71,17 @@ const SERVICE_TEXT:=["在列","后撤","排队","维护","归队"]
 var deck := [0,1,2,3,4,5]
 var menu := -1
 var popup := ""
-const RADAR_RECT := Rect2(1270,9,160,160)
-const RATE_RECT := Rect2(1270,219,160,16)
-const OPENING_RECT := Rect2(1270,249,160,17)
-const CARD_LIST := Rect2(1270,299,160,520)
+const RADAR_RECT:=Hud.RADAR
+const RATE_RECT:=Hud.RATE
+const OPENING_RECT:=Hud.OPENING
+const CARD_LIST:=Hud.MARKET
 var radar := RADAR_RECT
 var card_row := 0
 var big_map := false
 var slider := ""
 var card_drag := -1
 var card_start := Vector2.ZERO
+const STRIP_Y:=827
 var group_boxes := {}
 var badge_offsets := {}
 var radar_drag := false
@@ -95,6 +95,7 @@ var selected := [0]
 var gate := 1
 var mode := 0
 var drag := -1
+var drag_button := 0
 var start := Vector2.ZERO
 var cursor := Vector2.ZERO
 var line := PackedVector2Array()
@@ -115,17 +116,25 @@ var new_after := -1
 var sim_ms := 0.0
 
 static func crossing_folder() -> String:
-	return ProjectSettings.globalize_path("res://assets/crossing")
+	return Maps.folder("crossing")
 
 func prepare_field():
 	field.setup(session.terrain,map_folder,session.scenery,world_3d)
 
 func _ready():
-	var config := {}
-	if map_folder != "":
-		config = JSON.parse_string(FileAccess.get_file_as_string(map_folder+"/map.json"))
-		config.battlefield=true
+	if not cli_applied:
+		cli_applied=true
+		for arg in OS.get_cmdline_user_args():
+			if arg.begins_with("--map="): map_folder=Maps.folder(arg.trim_prefix("--map="))
+	var three:="--world3d" in OS.get_cmdline_user_args() or (world_3d and "--world2d" not in OS.get_cmdline_user_args())
+	var config:=Maps.load_map(map_folder,three)
+	if config.has("error"):
+		map_folder=""
+		notify(config.error+"，回到旷野平原")
+		config={}
 	session = Session.new(config)
+	session.apply_options(match_options)
+	income=session._battle.income
 	get_window().title=ProjectSettings.get_setting("application/config/name")
 	# The editor binary can append a debug suffix during startup.
 	get_tree().process_frame.connect(_restore_caption,CONNECT_ONE_SHOT)
@@ -133,7 +142,7 @@ func _ready():
 	add_child(field)
 	var glass := ColorRect.new()
 	glass.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	glass.size=Vector2(1440,900)
+	glass.size=Hud.WINDOW
 	glass.material=ShaderMaterial.new()
 	glass.material.shader=preload("res://view/glass.gdshader")
 	add_child(glass)
@@ -187,7 +196,8 @@ func _process(dt):
 	if generating:
 		check_generation()
 		return
-	var elapsed:=Battle.Pace.elapsed(dt,speed)
+	var modal:=not popup.is_empty()
+	var elapsed:=0. if modal else Battle.Pace.elapsed(dt,speed)
 	var changed := false
 	# Age existing effects before inserting fresh volleys so the first muzzle
 	# flash is shown at time zero even on a slow or accelerated frame.
@@ -205,6 +215,11 @@ func _process(dt):
 			frame = result
 			refresh(false)
 			changed = true
+	if modal:
+		if changed:
+			field.present(frame,interp)
+			queue_redraw()
+		return
 	if frame.winner >= 0:
 		paused = true
 		if changed:
@@ -247,13 +262,14 @@ func player() -> Dictionary:
 func act(a: String, value := 0):
 	if conditions.handle(self,a,value): return
 	if air_panel.act(self,a,value): return
+	if group_panel.handle(self,a,value): return
 	var g := player()
 	if selected.is_empty() and (a in ["move","advance","flank","retreat","idle","undo","service","columns"] or (a=="mode" and value!=4)):
 		return
 	if tool_action(a,value):
 		return
 	match a:
-		"pause": paused = not paused
+		"pause": toggle_pause()
 		"speed": speed = 1 if speed == 4 else speed*2
 		"ai": pending.append(["pilot",not frame.pilot])
 		"new":
@@ -362,18 +378,20 @@ func _input(event):
 			field.zoom_at(cursor,1.22 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0/1.22)
 			refresh()
 			return
+		if drag>=0: return
 		select_add = event.shift_pressed
 		start = cursor
+		drag_button=event.button_index
 		if event.button_index == MOUSE_BUTTON_MIDDLE:
 			drag = 5
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
 			if selected.is_empty(): return
-			drag = 1
+			drag = mode if mode in [2,3] else 1
 		elif event.button_index==MOUSE_BUTTON_LEFT:
 			drag = mode
 		else: return
 		line = PackedVector2Array([field.world(cursor)])
-	elif drag != -1:
+	elif drag != -1 and event.button_index==drag_button:
 		if drag == 0:
 			pick_on_map()
 		elif drag == 4:
@@ -389,9 +407,12 @@ func _input(event):
 				var house:int=view.pick(cursor)
 				if house>=0 and view.data.kind[house]==Props.HOUSE and view.known[house]<3:
 					goal=view.data.positions[house]
-			line.append(goal)
-			if drag == 1 or line[0].distance_to(line[-1]) > 4:
-				pending.append(["order",selected.duplicate(),drag,line.duplicate()])
+			# Preserve painted loops. A stationary tap and a tiny mouse
+			# movement both request an automatically oriented order.
+			if line.size()==1 and line[0].distance_to(goal)<=4.: line.clear()
+			if not line.is_empty() and line[-1].distance_to(goal)<2.: line[-1]=goal
+			else: line.append(goal)
+			if not selected.is_empty(): pending.append(["order",selected.duplicate(),drag,line.duplicate()])
 		if drag != 5:
 			mode = 0
 		drag = -1
@@ -511,10 +532,12 @@ func _draw():
 	draw_battle()
 	draw_panel()
 	if air_mode: air_panel.command(self)
-	else: draw_groups()
+	else:
+		draw_groups()
+		signals.tip(self)
 	if popup != "":
 		draw_window()
-	elif not big_map and Rect2(1270,177,160,24).has_point(cursor):
+	elif not big_map and Hud.BALANCE.has_point(cursor):
 		draw_ledger()
 	conditions.draw(self)
 	conditions.inspect_site(self)
@@ -527,10 +550,10 @@ func _draw():
 		label(25,86,"%s   FPS %d   SIM %.1f ms   可见 %d   实例 %d" % [RenderingServer.get_current_rendering_driver_name().to_upper(),Engine.get_frames_per_second(),sim_ms,frame.pos.size(),field.visible_count],GOLD,14)
 	if (message != "" or mode > 0) and not big_map and popup=="":
 		box(Rect2(420,665,350,38),INK,CYAN)
-		label(435,690,message if message != "" else "左键拖绘 · "+MODES[mode]+"     ESC 取消",CYAN)
-	if frame.winner >= 0:
+		label(435,690,message if message != "" else ("左键拖绘 · " if mode==4 else "点击或拖绘 · ")+MODES[mode]+"     ESC 取消",CYAN)
+	if frame.winner >= 0 and popup.is_empty():
 		box(Rect2(428,405,330,80),INK,GOLD)
-		label(473,456,"我方胜利" if frame.winner == 0 else "敌方胜利",GOLD,30)
+		label(473,456,["我方胜利","敌方胜利","平局"][frame.winner],GOLD,30)
 
 func draw_fire():
 	if field.volume: field.volume.particles.begin(effects.atlas)
@@ -592,6 +615,7 @@ func draw_battle():
 		pixel_path(ring,RED,2)
 	draw_fire()
 	if show_service and field.scale_factor>=1.5: draw_service_marks()
+	signals.draw(self)
 	draw_badges()
 	var probing:=false
 	if inspect_actions and drag<0 and not mode and popup=="" and not big_map and not show_service and not air_mode:
@@ -605,7 +629,7 @@ func draw_service_marks():
 	var used:Array[Rect2]=[]
 	for entry in g.service_marks:
 		var p:=field.screen(Vector2(entry.x,entry.y))
-		if not Rect2(0,70,1250,710).has_point(p): continue
+		if not Rect2(0,70,Field.SIZE.x-10,710).has_point(p): continue
 		var state:=int(entry.z)
 		var tint:Color=[CYAN,GOLD,GOLD,GREEN,CYAN][state]
 		var text:String=SERVICE_TEXT[state] if state else "库存 %d"%entry.w
@@ -652,7 +676,7 @@ func intercept(event) -> bool:
 			return true
 		if conditions.keypress(self,event.keycode): return true
 		if air_panel.keypress(self,event.keycode): return true
-		var hot := {KEY_L:"service",KEY_N:"newMap",KEY_V:"control",KEY_M:"move",KEY_R:"retreat",KEY_S:"idle",KEY_Z:"undo",KEY_H:"help",KEY_F:"fit",KEY_TAB:"expand"}
+		var hot := {KEY_B:"formations",KEY_L:"service",KEY_N:"newMap",KEY_V:"control",KEY_M:"move",KEY_R:"retreat",KEY_S:"idle",KEY_Z:"undo",KEY_H:"help",KEY_F:"fit",KEY_TAB:"expand"}
 		if event.keycode == KEY_ESCAPE and (big_map or menu>=0):
 			big_map = false
 			menu = -1
@@ -675,6 +699,13 @@ func intercept(event) -> bool:
 	if conditions.mouse(self,event): return true
 	if air_panel.mouse(self,event): return true
 	if event is InputEventMouseButton and group_roster.handle(self,event): return true
+	if show_service and not air_mode and not big_map and group_panel.rect.has_point(cursor) and event is InputEventMouseButton and event.pressed and drag<0:
+		if event.button_index==MOUSE_BUTTON_LEFT:
+			for action in reversed_buttons():
+				if action[1] in ["priority","tempo","release","replenish","feed","service"] and action[0].has_point(cursor):
+					act(action[1],action[2])
+					break
+		return true
 	if event is InputEventMouseButton and event.pressed and CARD_LIST.has_point(cursor) and page==0 and menu<0 and card_drag<0 and not big_map:
 		if event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			act("cards_scroll",1 if event.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1)
@@ -714,10 +745,10 @@ func intercept(event) -> bool:
 			field.reframe()
 			field.present(frame,interp)
 		elif not live and slider == "opening":
-			var amount:=roundi(clampf((cursor.x-OPENING_RECT.position.x-5)/150.,0.,1.)*Battle.OPENING_LIMIT)
+			var amount:=roundi(Hud.fraction(OPENING_RECT,cursor)*Battle.OPENING_LIMIT)
 			pending.append(["opening",amount])
 		elif not live and slider == "rate":
-			income = clampf(roundf((cursor.x-RATE_RECT.position.x-5)*20/150.0)*0.25,0,5)
+			income = roundf(Hud.fraction(RATE_RECT,cursor)*20.)*.25
 			pending.append(["rate",income])
 		if event is InputEventMouseButton and not event.pressed:
 			radar_drag = false
@@ -726,9 +757,16 @@ func intercept(event) -> bool:
 		return true
 	return false
 
+func toggle_pause():
+	if frame.winner>=0: return
+	if paused and not live and not frame.opening and is_zero_approx(frame.income):
+		notify("初始资金与收入均为零，请先调整")
+		return
+	paused=not paused
+
 func tool_action(a: String, v: int) -> bool:
 	match a:
-		"run": paused = not paused
+		"run": toggle_pause()
 		"pilot": pending.append(["pilot",not frame.pilot])
 		"1","2","5": speed = int(a)
 		"create": act("new")
@@ -741,9 +779,6 @@ func tool_action(a: String, v: int) -> bool:
 			field.scale_factor = 601.0/extent
 			field.reframe()
 		"service": show_service=not show_service
-		"feed","replenish":
-			for id in selected:
-				pending.append([a,id])
 		"control":
 			control=not control
 			field.land.set_shader_parameter("control",control)
@@ -759,27 +794,38 @@ func tool_action(a: String, v: int) -> bool:
 			menu = -1
 		"help","again": popup=a
 		"newMap":
+			conditions.expanded=false
+			drag=-1
+			line.clear()
+			menu=-1
+			card_drag=-1
+			slider=""
+			radar_drag=false
 			popup=a
 			seed_input=false
 			custom_tab=false
-			load_winter_cards()
+			picker.open(self)
 		"map_tab":
 			seed_input=false
 			custom_tab=bool(v)
+		"map_choice": picker.choose(v)
+		"map_start": picker.launch(self)
 		"winter": winter_index=v
 		"launch_map":
 			load_battle(crossing_folder() if v==-2 else ("" if v<0 else winter_folder(v)))
 		"columns":
 			pending.append(["columns",selected.duplicate(),v])
-		"style": style = v
-		"size": size_km = v
+		"style":
+			style=v
+			if style==4: size_km=8
+		"size": size_km=8 if style==4 else v
 		"water": no_bridge = not no_bridge
 		"swim": swim ^= 1 << v
 		"roll": map_seed = str(randi_range(10000,999999999))
 		"seed": seed_input = true; map_seed = ""
 		"generate": start_generation()
 		"close": popup = ""; seed_input=false
-		"reset": get_tree().call_deferred("reload_current_scene")
+		"reset": load_battle(map_folder)
 		_: return false
 	field.present(frame,interp)
 	queue_redraw()
@@ -787,19 +833,20 @@ func tool_action(a: String, v: int) -> bool:
 
 func draw_points():
 	for i in frame.points.size():
+		if not frame.point_masks[i]: continue
 		var at := field.screen(frame.points[i])
 		var color: Color = [BLUE,RED,GOLD][frame.owner[i]]
 		if air_mode:
 			pixel_mark(at,6,color)
-			label(at.x+9,at.y+4,"ABCDEFGHI"[i],color)
+			label(at.x+9,at.y+4,frame.point_ids[i],color)
 			continue
 		pixel_zone(at,Vector2(1.414,.707)*field.scale_factor*Battle.CAPTURE_RADIUS,color)
 		var p := at-Vector2(0,30)
-		if i<5:
+		if frame.point_masks[i]==3:
 			pixel_mark(p,19,color)
 		else:
 			box(Rect2(p-Vector2(15,18),Vector2(30,36)),INK,color)
-		label(p.x-6,p.y+9,"ABCDEFGHI"[i],color,24)
+		label(p.x-6,p.y+9,frame.point_ids[i],color,24)
 		var amount:int=frame.occupation[i]
 		if amount or frame.presence[i]==3:
 			var edge:=GOLD if frame.presence[i]==3 else INK
@@ -843,12 +890,12 @@ func badge_rect(p: Vector2,id: int,enemy: bool,taken: Array[Rect2],gap:=15.) -> 
 				break
 		if reset: saved=Vector2.ZERO
 	for i in range(-1,32):
-		var shift := saved if i<0 else Vector2([0,-56,56][i%3],-31*(i/3))
+		var shift := saved if i<0 else Vector2([0,-56,56][i%3],-(31 if enemy else 53)*(i/3))
 		var rect := Rect2(origin+shift,size)
-		rect.position=rect.position.clamp(Vector2(3,43),Field.SIZE-size-Vector2(3,5))
+		rect.position=rect.position.clamp(Vector2(3,43 if enemy else 65),Field.SIZE-size-Vector2(3,5))
 		var clear := true
 		for other in taken:
-			if rect.intersects(other):
+			if rect.grow_individual(0,0 if enemy else 20,0,0).intersects(other):
 				clear=false
 				break
 		if clear:
@@ -893,7 +940,7 @@ func draw_badges():
 		var gap:=maxf(12.,roundf(field.scale_factor*(2.7 if foot else 4.9)))
 		var r := badge_rect(p,g.id,bool(g.team),taken,gap)
 		visible_badges[g.id]=badge_offsets.get(g.id,Vector2.ZERO)
-		taken.append(r.grow(3))
+		taken.append(r.grow_individual(3,3 if g.team else 22,3,3))
 		var tint := RED if g.team else CYAN
 		var anchor := p.clamp(r.position,r.end)
 		var tip:=p.move_toward(anchor,gap*.78) if gap>=22. else p
@@ -919,12 +966,13 @@ func draw_badges():
 		pixel_block(Rect2(at.x+27,at.y+4,1,10),rim.darkened(.45))
 		label(at.x+32,at.y+14,"%02d"%g.count,tint)
 		if not g.team:
+			signals.badge(self,g,at+Vector2(18,-20),false)
 			meter(at+Vector2(5,17),9,float(g.front)/maxi(1,g.size),GOLD)
 			meter(at+Vector2(5,22),9,g.org,GREEN)
 			if mode==0: buttons.append([r,"select",g.id])
 
 func draw_panel():
-	draw_texture_rect(skin.back,Rect2(Field.SIZE.x,0,180,900),false)
+	draw_texture_rect(skin.back,Rect2(Field.SIZE.x,0,Hud.BAR,Hud.WINDOW.y),false)
 	for item in controls:
 		var key: String = item[0]
 		if not TOOLS.has(key) or ((air_mode or selected.is_empty()) and key in ["move","advance","flank","idle","retreat","undo"]): continue
@@ -941,11 +989,11 @@ func draw_panel():
 	label(16,29,"%02d:%02d"%[frame.tick/300,(frame.tick/5)%60],GOLD)
 	box(Rect2(446,9,326,30),INK)
 	label(458,29,str(frame.scores[0]),CYAN)
-	label(598,29,str(Battle.VICTORY_POINTS),GOLD)
+	label(598,29,str(frame.target),GOLD)
 	label(733,29,str(frame.scores[1]),RED)
 	for s in 2:
 		for j in 12:
-			pixel_block(Rect2(498+j*8+s*137,21,6,6),(RED if s else CYAN) if frame.scores[s]*12>Battle.VICTORY_POINTS*j else Color("234250"))
+			pixel_block(Rect2(498+j*8+s*137,21,6,6),(RED if s else CYAN) if frame.scores[s]*12>frame.target*j else Color("234250"))
 	var ruler := 200*field.scale_factor
 	while ruler>165: ruler*=.5
 	pixel_trace(Vector2(1140-ruler,62),Vector2(1140,62),LIGHT,2)
@@ -953,34 +1001,37 @@ func draw_panel():
 	label(1050,54,("%d km"%(meters/1000)) if meters>=1000 else ("%d m"%meters),LIGHT)
 	pixel_trace(Vector2(1155,87),Vector2(1191,65),GOLD,3)
 	label(1192,66,"N",LIGHT)
-	box(Rect2(1270,177,160,24),Color("071823"))
-	label(1275,194,"$%d"%frame.money,GOLD)
-	label(1353,194,"+$%d/min"%((180+1080*frame.heat)*income),GREEN)
-	box(Rect2(1270,203,160,63),INK)
+	box(Hud.BALANCE,Color("071823"))
+	var left:=Hud.X+5
+	var right:=Hud.X+Hud.WIDTH-5
+	label(left,162,"$%d"%frame.money,GOLD,12,61)
+	var rate_text:="+$%d/min"%((180+1080*frame.heat)*income)
+	label(right-font.get_string_size(rate_text,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x,162,rate_text,GREEN)
+	box(Rect2(Hud.X,171,Hud.WIDTH,63),INK)
 	if not live:
-		label(1275,217,"收入倍率 %.2f×"%income,LIGHT)
-		btn(1389,203,40,18,"默认","startDefault")
-		box(Rect2(1275,224,150,6),PANEL)
-		skin.bevel(self,Rect2(1270+income*30,221,10,12),true)
-		label(1275,247,"初始资金  $%d"%frame.opening,GOLD)
-		box(Rect2(1275,254,150,6),PANEL)
-		var floor_x:=roundi((frame.opening-frame.money)*150./Battle.OPENING_LIMIT)
-		if floor_x>0: pixel_block(Rect2(1275,255,floor_x,4),DIM)
-		skin.bevel(self,Rect2(1270+roundi(150.*frame.opening/Battle.OPENING_LIMIT),251,10,12),true)
+		label(left,185,"收入倍率 %.2f×"%income,LIGHT)
+		btn(right-32,171,35,18,"默认","startDefault")
+		box(Rect2(left,192,Hud.TRACK,6),PANEL)
+		skin.bevel(self,Rect2(Hud.X+roundi(income*Hud.TRACK/5.),189,10,12),true)
+		label(left,215,"初始资金  $%d"%frame.opening,GOLD)
+		box(Rect2(left,222,Hud.TRACK,6),PANEL)
+		var floor_x:=roundi((frame.opening-frame.money)*Hud.TRACK/Battle.OPENING_LIMIT)
+		if floor_x>0: pixel_block(Rect2(left,223,floor_x,4),DIM)
+		skin.bevel(self,Rect2(Hud.X+roundi(float(Hud.TRACK)*frame.opening/Battle.OPENING_LIMIT),219,10,12),true)
 	else:
-		label(1275,222,"收入倍率 %.2f×"%income,DIM)
-		label(1275,248,"战场烈度",LIGHT)
-		label(1363,248,("平静" if frame.heat<.2 else "交战")+" %d%%"%(100*frame.heat),GOLD)
-		for i in 25:
-			pixel_block(Rect2(1275+i*6,253,5,6),(RED if i>=18 else GOLD) if i<25*frame.heat else Color("204152"))
+		label(left,190,"收入倍率 %.2f×"%income,DIM)
+		label(left,216,"战场烈度",LIGHT)
+		label(left+60,216,("平静" if frame.heat<.2 else "交战")+" %d%%"%(100*frame.heat),GOLD)
+		for i in 20:
+			pixel_block(Rect2(left+i*6,221,5,6),(RED if i>=14 else GOLD) if i<20*frame.heat else Color("204152"))
 	if air_mode: air_panel.market(self)
 	else: draw_market()
 	draw_radar()
 
 func draw_ledger():
 	var l:Dictionary=frame.ledger
-	var x:=943
-	var y:=177
+	var x:=Hud.X-322
+	var y:=int(Hud.BALANCE.position.y)
 	var h:=238 if l.policy else 155
 	var d:Dictionary=l.discipline
 	if live: h+=42
@@ -1011,12 +1062,12 @@ func draw_ledger():
 
 func draw_market():
 	for i in 5:
-		var tx := 1270+i*32
-		btn(tx,269,32,27,"AA" if i==4 else "","tab",i,page==i)
-		if i<4: skin.icon(self,Vector2(tx+7,274),i,page==i)
-		if Rect2(tx,269,32,27).has_point(cursor) and popup=="" and menu<0:
-			box(Rect2(1121,269,133,27),INK,GOLD)
-			label(1130,287,["常用  /  全部","步兵  /  机械化","装甲  /  侦察","炮兵  /  补给","武直  /  防空"][i],GOLD)
+		var tx:=Hud.X+i*Hud.TAB_WIDTH
+		btn(tx,Hud.HEAD,Hud.TAB_WIDTH,27,"AA" if i==4 else "","tab",i,page==i)
+		if i<4: skin.icon(self,Vector2(tx+(Hud.TAB_WIDTH-18)/2,Hud.HEAD+5),i,page==i)
+		if Rect2(tx,Hud.HEAD,Hud.TAB_WIDTH,27).has_point(cursor) and popup=="" and menu<0:
+			box(Rect2(Hud.X-145,Hud.HEAD,133,27),INK,GOLD)
+			label(Hud.X-136,Hud.HEAD+18,["常用  /  全部","步兵  /  机械化","装甲  /  侦察","炮兵  /  补给","武直  /  防空"][i],GOLD)
 	var hover := -1
 	var focus_group := player()
 	var ids: Array = PAGES[page]
@@ -1029,70 +1080,91 @@ func draw_market():
 	for i in mini(16,ids.size()-first):
 		var id: int = Era.sku(ids[first+i],era)
 		var t: Dictionary = session.data.units[id]
-		var x := 1270+81*(i%2)
-		var y := 299+65*(i/2)
-		var r := Rect2(x,y,79,64)
+		var r:=Hud.tile(i)
+		var x:=int(r.position.x)
+		var y:=int(r.position.y)
 		var over := r.has_point(cursor)
 		skin.bevel(self,r,false,over)
-		var art := Rect2(x+2,y+10,75,39)
-		portrait(art,t,true)
+		var art:=Rect2(x+2,y+16,Hud.TILE-4,34)
+		portrait(art,t)
 		var have: int = 0 if focus_group.is_empty() else focus_group.deployed[id]
 		var waiting: int = 0 if focus_group.is_empty() else focus_group.pending[id]
 		if frame.money<t.price or focus_group.get("cut",false):
 			pixel_block(art,Color(0.04,0.05,0.05,.49))
-		label(x+5,y+12,t.name,LIGHT,12,56 if page==0 and first+i<6 else 73)
-		pixel_block(Rect2(x+2,y+48,75,1),Color("285368"))
-		label(x+4,y+60,["武直","高炮","地空"][t.id-18] if t.id>=18 else ["步兵","机步","坦克","侦察","炮兵","补给"][t.k],CYAN)
-		label(x+50,y+60,"$%d"%t.price,GOLD if frame.money>=t.price else RED)
+		var slot:=page==0 and first+i<6
+		label(x+2,y+13,t.name,LIGHT,12,Hud.TILE-(10 if slot else 4))
+		pixel_block(Rect2(x+2,y+51,Hud.TILE-4,1),Color("285368"))
+		label(x+3,y+64,["武直","高炮","地空"][t.id-18] if t.id>=18 else ["步兵","机步","坦克","侦察","炮兵","补给"][t.k],CYAN)
+		var cost:="$%d"%t.price
+		label(x+Hud.TILE-4-font.get_string_size(cost,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x,y+64,cost,GOLD if frame.money>=t.price else RED)
 		for j in mini(12,have+waiting):
-			pixel_block(Rect2(x+4+6*j,y+45,5,2),GREEN if j<have else GOLD)
+			pixel_block(Rect2(x+2+5*j,y+48,4,2),GREEN if j<have else GOLD)
 		if have or waiting:
-			var txt := "%d"%have
+			var txt := "%d"%have if have else ""
 			if waiting: txt += "+%d"%waiting
-			var w := txt.length()*6+5
-			pixel_block(Rect2(x+76-w,y+16,w,13),INK)
-			label(x+78-w,y+27,txt,GOLD if waiting else GREEN)
+			var w:=mini(Hud.TILE-4,txt.length()*6+5)
+			var tag_x:=x+Hud.TILE-2-w
+			pixel_block(Rect2(tag_x,y+35,w,13),Color(INK,.88))
+			label(tag_x+2,y+46,txt,GOLD if waiting else GREEN,12,w-3)
 		buttons.append([r,"card",id])
-		if page==0 and first+i<6:
-			btn(x+60,y+1,17,14,"v","drop",first+i)
-		if over:
+		if slot:
+			# Transparent hit box preserves the name and stays off the portrait.
+			var drop:=Rect2(x+Hud.TILE-17,y+1,16,14)
+			buttons.append([drop,"drop",first+i])
+			var color:=GOLD if drop.has_point(cursor) or menu==first+i else CYAN
+			for dot in 3:
+				pixel_block(Rect2(x+Hud.TILE-7+dot,y+7+dot,5-2*dot,1),color)
+		if over and menu<0:
 			pixel_block(r,GOLD,false,2)
 			hover=id
 	if page==0:
-		btn(1270,820,28,21,"-","cards_scroll",-1)
-		btn(1402,820,28,21,"+","cards_scroll",1)
-		box(Rect2(1299,820,102,21),INK)
-		label(1310,835,"%02d - %02d / %02d"%[first+1,mini(ids.size(),first+16),ids.size()],LIGHT)
-	box(Rect2(1270,845,160,50),INK)
+		btn(Hud.X,820,24,21,"-","cards_scroll",-1)
+		btn(Hud.X+Hud.WIDTH-24,820,24,21,"+","cards_scroll",1)
+		box(Rect2(Hud.X+25,820,Hud.WIDTH-50,21),INK)
+		label(Hud.X+35,835,"%02d-%02d / %02d"%[first+1,mini(ids.size(),first+16),ids.size()],LIGHT)
+	box(Rect2(Hud.X,845,Hud.WIDTH,50),INK)
 	if not focus_group.is_empty():
-		label(1275,861,"%02d  %s"%[focus_group.id+1,focus_group.label],GOLD,12,99)
-		label(1375,861,"%d/%d"%[focus_group.count,focus_group.size],LIGHT)
-		label(1275,878,"人 %d/%d  轮换 %d"%[focus_group.people,focus_group.seats,focus_group.count-focus_group.front],CYAN)
-		pixel_block(Rect2(1275,884,150,5),PANEL)
-		pixel_block(Rect2(1275,884,150*focus_group.org if focus_group.count else 0,5),GREEN)
+		var n:="%d/%d"%[focus_group.count,focus_group.size]
+		var span:=font.get_string_size(n,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x
+		label(Hud.X+5,861,"%02d %s"%[focus_group.number,focus_group.label],GOLD,12,int(Hud.WIDTH-span-14.))
+		label(Hud.X+Hud.WIDTH-5-span,861,n,LIGHT)
+		label(Hud.X+5,878,"人 %d/%d  轮换 %d"%[focus_group.people,focus_group.seats,focus_group.rotating],CYAN,12,Hud.TRACK)
+		pixel_block(Rect2(Hud.X+5,884,Hud.TRACK,5),PANEL)
+		pixel_block(Rect2(Hud.X+5,884,Hud.TRACK*focus_group.org if focus_group.count else 0,5),GREEN)
 	if menu>=0:
-		var x := 1270+81*(menu%2)
-		var y := 299+65*(menu/2-card_row)+17
+		var mark:=Hud.tile(menu-first)
+		var y:=int(mark.position.y)+16
+		hover=-1
 		for t in session.data.units:
-			if t.k==menu and t.era==era:
-				btn(x,y,79,25,t.name,"choice",int(t.id))
-				y+=25
-	elif hover>=0 and popup=="" and card_drag<0:
+			if t.k!=menu or t.era!=era: continue
+			var row:=Rect2(Hud.X,y,Hud.WIDTH,40)
+			var current:bool=deck[menu]==t.id
+			var active:=row.has_point(cursor)
+			skin.bevel(self,row,current,active)
+			portrait(Rect2(Hud.X+3,y+3,60,34),t)
+			label(Hud.X+67,y+16,t.name,GOLD if current else LIGHT,12,Hud.WIDTH-70)
+			label(Hud.X+67,y+33,"$%d"%t.price,CYAN if frame.money>=t.price else RED)
+			buttons.append([row,"choice",int(t.id)])
+			if active:
+				hover=Era.sku(t.id,era)
+				pixel_block(row,GOLD,false,2)
+			y+=40
+	if hover>=0 and popup=="" and card_drag<0:
 		var t: Dictionary = session.data.units[hover]
 		var h:int=282+t.weapons.size()*35
 		var y := mini(890-h,int(cursor.y))
 		box(Rect2(905,y,342,h),INK,CYAN)
-		portrait(Rect2(1092,y+7,144,82),t,false)
+		portrait(Rect2(1092,y+7,144,82),t)
 		label(918,y+23,Era.LABELS[t.era]+"  "+t.name+"   "+t.role,GOLD)
 		label(918,y+44,"生命 %d"%t.hp,LIGHT)
 		label(918,y+63,"视野 %dm"%(t.sight*10),DIM)
 		label(918,y+82,("巡航 %d km/h" if t.id==18 else "平地 %d km/h")%roundi(Battle.Pace.kmh(t.speed)),DIM)
 		pixel_block(Rect2(918,y+95,316,1),Color("285368"))
-		label(918,y+112,t.note,LIGHT)
+		label(918,y+112,("肩射 AA    %s    %dm    射高 %dm"%[t.manpads.name,t.manpads.range*10,t.manpads.ceiling]) if t.k==0 else t.note,LIGHT)
 		label(918,y+132,"人员 %d × $%d    装备 $%d    合计 $%d"%[t.seats,t.wage,t.equipment,t.price],GREEN)
 		label(918,y+151,armour_line(t,t.reactive),LIGHT)
 		compare_models(t,y+h-102)
-		label(918,y+h-11,"绿条在场   黄条部署中    点击增编或拖入群牌",GOLD)
+		label(918,y+h-11,"点击更换型号    不会立即购买" if menu>=0 else "绿条在场   黄条部署中    点击增编或拖入群牌",GOLD)
 		for i in t.weapons.size():
 			var w: Dictionary = t.weapons[i]
 			var prop:String="穿深 "+String.num(w.pen,1)
@@ -1101,7 +1173,7 @@ func draw_market():
 			FireReadout.card(self,918,y+186+i*35,w)
 			label(918,y+171+i*35,"%s    %dm   %.2fs    %s"%[w.name+(" ×%d"%t.at_capacity if w.anti_tank else ""),w.range*10,w.cycle,prop],CYAN)
 	if card_drag >= 0:
-		portrait(Rect2(cursor.round()-Vector2(72,41),Vector2(144,82)),session.data.units[card_drag],false)
+		portrait(Rect2(cursor.round()-Vector2(72,41),Vector2(144,82)),session.data.units[card_drag])
 
 func compare_models(t:Dictionary,y:int):
 	var anti_air:bool=t.id in [19,20]
@@ -1136,17 +1208,12 @@ func armour_line(m:Dictionary,panels:int) -> String:
 	if m.reactive: line_text+="   反应 %d"%panels
 	return line_text
 
-func portrait(area:Rect2,m:Dictionary,small:bool):
-	if m.id>=18:
-		skin.portrait(self,area,6*m.era+m.id-18,AirPanel.Chips if small else AirPanel.Cards)
-	elif m.era!=Era.MID and m.k!=0:
-		skin.portrait(self,area,m.id+(18 if m.era==Era.LATE else 0),ERA_CHIPS if small else ERA_CARDS)
-	else:
-		skin.portrait(self,area,m.id,CHIPS if small else CARDS)
+func portrait(area:Rect2,m:Dictionary):
+	skin.portrait(self,area,m.era,m.id)
 
 func draw_radar():
-	radar = Rect2(275,90,650,650) if big_map else RADAR_RECT
-	skin.bevel(self,radar.grow(6))
+	radar = Rect2(Hud.MID-325,90,650,650) if big_map else RADAR_RECT
+	skin.bevel(self,radar.grow(6 if big_map else 4))
 	box(radar.grow(2),INK,Color.BLACK)
 	draw_texture_rect(field.overhead,radar,false,Color(.14,.31,.45,1))
 	for i in range(1,8):
@@ -1156,9 +1223,10 @@ func draw_radar():
 	for y in range(0,int(radar.size.y),3):
 		pixel_trace(radar.position+Vector2(0,y),radar.position+Vector2(radar.size.x,y),Color(0,.03,.06,.25))
 	for i in frame.points.size():
+		if not frame.point_masks[i]: continue
 		var p: Vector2 = radar.position+frame.points[i]*radar.size/extent
 		box(Rect2(p-Vector2(7,9),Vector2(14,17)),INK,INK)
-		label(p.x-3,p.y+4,"ABCDEFGHI"[i],[BLUE,RED,GOLD][frame.owner[i]])
+		label(p.x-3,p.y+4,frame.point_ids[i],[BLUE,RED,GOLD][frame.owner[i]])
 	for g in frame.groups:
 		if g.count: pixel_mark(radar.position+display_center(g)*radar.size/extent,3,RED if g.team else CYAN)
 	for s in 2:
@@ -1175,14 +1243,17 @@ func draw_radar():
 func draw_ammo(j:int,m:Dictionary,x:int,y:int):
 	var ammo:Vector3i=frame.ammunition[frame.squads[j]]
 	label(x+9,y,"弹药 %d%%"%ammo.x,RED if ammo.x<10 else GOLD)
-	if ammo.z: label(x+209,y,"断补",RED)
+	if m.k==0:
+		var aa:Vector3i=frame.launchers[frame.squads[j]]
+		label(x+206,y,"AA "+("伤亡" if not aa.y else ("%d/1"%aa.x)),GREEN if aa.x and aa.y else RED)
+	if ammo.z: label(x+(256 if m.k==0 else 209),y,"断补",RED)
 	if m.at_capacity>0:
 		var tag:="RPG" if m.id==0 else ("SAM" if m.id==20 else "ATGM")
 		label(x+113,y,"%s  %d/%d"%[tag,ammo.y,m.at_capacity],RED if ammo.y==0 else CYAN)
 
 func draw_person():
-	if field.scale_factor<2.6 or drag!=-1 or mode or popup!="" or cursor.x>1240 or cursor.y>740: return
-	if group_roster.area.has_point(cursor): return
+	if field.scale_factor<2.6 or drag!=-1 or mode or popup!="" or cursor.x>Field.SIZE.x-20 or cursor.y>740: return
+	if group_roster.area.has_point(cursor) or (show_service and group_panel.rect.has_point(cursor)): return
 	if conditions.inspect: return
 	var j:=unit_at_cursor()
 	if j<0 or j>=frame.pos.size(): return
@@ -1203,7 +1274,7 @@ func draw_person():
 		return
 	# Keep the hover card clear of a traversing gun on either side.
 	var clearance:=maxi(84,ceili(7.4*field.scale_factor))
-	x=int(cursor.x)+clearance if cursor.x+clearance+274<1256 else int(cursor.x)-clearance-274
+	x=int(cursor.x)+clearance if cursor.x+clearance+274<Field.SIZE.x-4. else int(cursor.x)-clearance-274
 	var height:=175 if not m.weapons.is_empty() else 157
 	y=mini(y,(703 if inspect_actions else 737)-height)
 	if group_roster.area.has_area() and x<group_roster.area.end.x:
@@ -1230,6 +1301,8 @@ func draw_person():
 	var duty:=Coordination.stance(frame,j)
 	var task:String=Coordination.NAMES[duty] if duty else SERVICE_TEXT[frame.states[j]]
 	if frame.site_marks.has(j): task=FireReadout.site_weapon(frame,j,m)+" "+FireReadout.placement(frame,j)
+	if frame.hiding.has(frame.squads[j]): task=Battle.Defilade.NAMES[frame.hiding[frame.squads[j]]]
+	elif frame.staging.has(frame.squads[j]): task="集结待发"
 	label(x+8,y+51,Era.LABELS[m.era]+"   "+m.name+"    "+task,GOLD if frame.site_marks.has(j) else Coordination.TONES[duty])
 	var seats:=["驾驶","武器"] if m.id==18 else ["车长","驾驶","炮手","装填","助手","助手"]
 	for i in m.seats:
@@ -1295,25 +1368,15 @@ func draw_squad_roster(j:int,m:Dictionary,x:int,y:int):
 	var alternate:="无副武器"
 	for other in m.kits[frame.members[j]]:
 		if int(other)!=frame.equipment[j]%8: alternate="备用 "+m.weapons[int(other)].name
+	if frame.members[j]==m.seats-1: alternate="肩射 "+m.manpads.name
+	if frame.hiding.has(frame.squads[j]): alternate=Battle.Defilade.NAMES[frame.hiding[frame.squads[j]]]
 	var preparing:bool=frame.site_marks.has(j) and frame.site_slots[j]!=frame.equipment[j]%8
 	if preparing: alternate=alternate+"  "+FireReadout.placement(frame,j)
 	label(x+9,y+44+18*m.seats,alternate,GOLD if preparing else DIM)
 	label(x+158,y+44+18*m.seats,"修补 $%.1f"%frame.prices[j],GOLD)
 
 func draw_service(g:Dictionary):
-	var x:=22
-	var y:=mini(564,int(group_roster.area.position.y)-170) if group_roster.area.has_area() else 564
-	box(Rect2(x,y,390,164),INK,CYAN)
-	label(x+12,y+20,"%02d  %s   后勤与轮换"%[g.id+1,g.label],CYAN)
-	btn(x+353,y+5,29,22,"X","service")
-	label(x+12,y+43,"后撤 %d    排队 %d    维护 %d    归队 %d"%[g.backlog[1],g.backlog[2],g.backlog[3],g.backlog[4]],LIGHT)
-	label(x+12,y+63,"累计阵亡 %d     已付 $%.1f     待修补 $%.1f"%[g.casualties,g.spent,g.quote],GOLD)
-	var ratio:="无损失" if g.regen<0 else "%.2f"%g.regen
-	label(x+12,y+83,"有效班组 %.1f / %d     近 60 秒再生率 %s"%[g.power,g.size,ratio],GREEN)
-	var isolation:="断补 %d/%d   火力 -%d%%   生命 -%d%%"%[g.trapped,g.front,roundi(100*(1-Battle.ISOLATED_FIRE)),roundi(100*(1-Battle.ISOLATED_HEALTH))]
-	label(x+12,y+103,isolation if g.trapped else "就近补给车或进场口   同群自动归队",RED if g.trapped else DIM)
-	btn(x+10,y+117,182,34,"自动轮换","feed",0,g.feed)
-	btn(x+198,y+117,182,34,"付费修补","replenish",0,g.replenish)
+	group_panel.service(self,g)
 
 func draw_groups():
 	group_boxes.clear()
@@ -1321,92 +1384,102 @@ func draw_groups():
 	var title := "" if selected.is_empty() else "空群 · 点击单位卡部署   + 新建战斗群   P 托管"
 	var g := player()
 	if not g.is_empty() and g.size:
-		title = "%02d  %s  组织度 %d%%   %s   前线 %d/%d   部署 %d"%[g.id+1,g.label,g.org*100,"撤退" if g.retreat else MODES[g.mode],g.front,g.size,g.queued]
+		title = "%02d  %s  组织度 %d%%   %s   前线 %d/%d   部署 %d"%[g.number,g.label,g.org*100,"撤退" if g.retreat else MODES[g.mode],g.front,g.size,g.queued]
 	if mode==3 and not g.is_empty():
 		for i in 3: btn(493+i*80,706,75,27,["单列","双列","三列"][i],"columns",i+1,g.columns==i+1)
 	if not g.is_empty() and g.size:
-		title+="   人员 %d/%d   轮换 %d"%[g.people,g.seats,g.count-g.front]
+		title+="   人员 %d/%d   轮换 %d"%[g.people,g.seats,g.rotating]
+		if g.progress.y: title+="   到位 %d/%d"%[g.progress.x,g.progress.y]
 		if g.objective>=0:
-			title+="  "+("守" if frame.owner[g.objective]==0 else "夺")+"ABCDEFGHI"[g.objective]
+			title+="  "+("守" if frame.owner[g.objective]==0 else "夺")+frame.point_ids[g.objective]
 		if g.trapped: title+="  断补 %d/%d"%[g.trapped,g.front]
+		if g.deferred>=0: title+="   待执行"+MODES[g.deferred]
+		elif g.staged: title+="   集结 %d"%g.staged
+		else: title+="   "+Battle.Reinforcements.TEMPOS[g.tempo]
 	var width := font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x + 22
 	if not title.is_empty():
-		box(Rect2(630-width*.5,748,width,24),INK)
-		label(641-width*.5,765,title,CYAN)
-	if not g.is_empty() and g.size:
-		btn(roundi(635+width*.5),748,71,24,"后勤 L","service",0,show_service)
+		box(Rect2(Hud.MID-width*.5,748,width,24),INK)
+		label(Hud.MID+11-width*.5,765,title,CYAN)
+	group_panel.rect=Rect2()
+	if not g.is_empty():
+		btn(roundi(Hud.MID+5+width*.5),748,71,24,"后勤 L","service",0,show_service)
+		btn(roundi(Hud.MID+81+width*.5),748,78,24,"整编 B","formations")
 		if show_service: draw_service(g)
+	else: btn(Hud.MID-42,748,85,24,"整编 B","formations")
 	var n := mini(9,groups.size())
-	var left := maxi(group_roster.GROUP_LEFT if group_roster.area.has_area() else 38,630 - n*46-19)
+	var left := maxi(group_roster.GROUP_LEFT if group_roster.area.has_area() else 38,Hud.MID - n*46-19)
 	if groups.size()>9:
-		btn(left-35,810,29,69,"<","prev")
-		btn(left+n*92+46,810,29,69,">","next")
+		btn(left-35,STRIP_Y,29,69,"<","prev")
+		btn(left+n*92+46,STRIP_Y,29,69,">","next")
 	for i in n:
 		var item: Dictionary = groups[i+offset]
 		var x := left+i*92
 		var col := GOLD if item.id in selected else CYAN
-		btn(x,810,86,69,"","select",item.id,item.id in selected)
-		group_boxes[item.id]=Rect2(x,810,86,69)
+		btn(x,STRIP_Y,86,69,"","select",item.id,item.id in selected)
+		group_boxes[item.id]=Rect2(x,STRIP_Y,86,69)
 		pixel_block(group_boxes[item.id],col,false)
-		pixel_block(Rect2(x+5,833,76,32),INK)
-		box(Rect2(x+5,814,76,17),INK,Color.BLACK)
-		draw_texture(skin.signs[item.role],Vector2(x+10,818),col)
-		label(x+56,827,"%02d"%(item.id+1),col)
-		label(x+6,845,item.label,col,12,77)
-		label(x+6,861,("空群" if item.size==0 else MODES[item.mode])+"    %d"%item.count,col)
+		pixel_block(Rect2(x+5,STRIP_Y+23,76,32),INK)
+		box(Rect2(x+5,STRIP_Y+4,76,17),INK,Color.BLACK)
+		draw_texture(skin.signs[item.role],Vector2(x+10,STRIP_Y+8),col)
+		label(x+56,STRIP_Y+17,"%02d"%(item.number),col)
+		label(x+6,STRIP_Y+35,item.label,col,12,77)
+		label(x+6,STRIP_Y+51,("空群" if item.size==0 else MODES[item.mode])+"    %d"%item.count,col)
 		if item.size:
-			meter(Vector2(x+6,866),15,float(item.front)/item.size,GOLD)
-			meter(Vector2(x+6,871),15,item.org,GREEN)
-	btn(left+n*92,810,40,69,"+","create")
+			signals.badge(self,item,Vector2(x+16,STRIP_Y-20),true)
+			meter(Vector2(x+6,STRIP_Y+56),15,float(item.front)/item.size,GOLD)
+			meter(Vector2(x+6,STRIP_Y+61),15,item.org,GREEN)
+	btn(left+n*92,STRIP_Y,40,69,"+","create")
 	group_roster.draw(self)
 
 func draw_window():
 	buttons.clear()
-	pixel_block(Rect2(0,0,1440,900),Color(INK,.73))
+	pixel_block(Rect2(Vector2.ZERO,Hud.WINDOW),Color(INK,.73))
 	skin.bevel(self,Rect2(279,136,882,628))
 	box(Rect2(285,142,870,616),INK,CYAN)
-	var titles := {"help":"作战简报","again":"重新开始","newMap":"选择战场"}
+	var titles := {"formations":"整编战斗群","help":"作战简报","again":"重新开始","newMap":"选择战场"}
 	label(313,187,titles[popup],CYAN,24)
 	btn(1090,156,45,34,"X","close")
-	if popup=="newMap":
+	if popup=="formations":
+		group_panel.catalogue(self)
+	elif popup=="newMap":
 		if not generating:
 			btn(551,156,164,34,"预设战场","map_tab",0,not custom_tab)
 			btn(721,156,164,34,"自定义地图","map_tab",1,custom_tab)
 		if custom_tab: draw_generation()
-		else: draw_winter()
+		else: picker.draw(self)
 	elif popup=="help":
 		var notes:=[
 			["01   指挥与行军",[
 				"左键点选或框选，Shift 多选。点空地取消选择。",
 				"右键移动至区域。右键房屋，指定一个步兵班驻楼。",
-				"A  拖出推进线，战斗群沿整条线展开。",
-				"D  拖出穿插路线，战斗群沿线行军。",
+				"A  点击目标展开推进，或拖出自定推进线。",
+				"D  点击目标直达，或拖出穿插路线沿线行军。",
 				"Q  圈选炮击区，Shift + Q 取消炮击。",
 				"S  停止    R  撤退    Z  撤销    P  AI 托管",
 				"按住 C 查看协同，指向友军再移动可测距。"]],
 			["02   部署与轮换",[
 				"开战前可调整双方起始资金、收入倍率。",
-				"点击 + 新建群。点击单位卡或拖到群牌补充编制。",
+				"B 整编，+ 新建群。单位卡可单独增编。",
 				"点击左下编制栏展开，滚轮翻页，指向型号看人员。",
-				"黄条为到场比例，绿条为组织度。L 查看后勤。",
+				"L 调补员优先级、稳进、协同或强攻，可立即放行。",
 				"同群步兵长途行军可自动搭乘步战车或运兵车。",
-				"接敌或接近目标后下车。轮换期间补充反坦克弹。",
-				"采购年代可混编。AA 页提供武装直升机和防空车。"]],
+				"接敌下车。轮换可补反坦克弹和肩射防空弹。",
+				"重整期间保留最新命令，恢复后执行，Z 撤销。"]],
 			["03   接敌与占领",[
 				"房屋能掩护步兵。按住 Alt 查看驻军和减伤。",
-				"起火时撤离，建筑倒塌会造成伤亡。",
-				"地形、墙体和火炮俯仰角限制射界。",
+				"选中后，青箭头为行进方向，橙虚线为当前目标。",
+				"无法穿甲时寻找掩护，载具可推倒树木。",
 				"友军会避让枪线，流弹、爆炸和撞车仍可能误伤。",
 				"装甲分正、侧、后和顶面，动能弹随距离损失穿深。",
 				"单方占点需 10 秒，争夺时暂停，每 5 秒结算一次。",
-				"先到 %d 分或 25 分钟结束时领先的一方获胜。"%Battle.VICTORY_POINTS]],
+				"先到 %d 分或 25 分钟结束时领先的一方获胜。"%frame.target]],
 			["04   空军与视图",[
-				"Y  切换空军。拦截和制空覆盖全场。",
+				"Y 切换空军，四机编队可自动补机或手动补机。",
 				"近援按战区出动。飞机沿途侦察，每架次最多两击。",
 				"中键拖动地图，滚轮缩放。F 全图，Tab 雷达。",
 				"V  切换控制区。悬停资金查看预算和友伤损失。",
 				"空格  暂停或继续    F3  性能    F6  设置",
-				"F7  插帧    F8  超分    F9  光影    F11  全屏",
+				"F7 插帧   F8 超分   F9 地表光影   F11 全屏",
 				"镜头缩放时，地表和单位的像素细节自动调整。"]]]
 		for i in notes.size():
 			var x:=313+416*(i%2)
@@ -1424,54 +1497,18 @@ func reversed_buttons() -> Array:
 	return copy
 
 static func winter_folder(index: int) -> String:
-	return ProjectSettings.globalize_path("res://assets/winter/"+WINTER[index][0])
-
-func load_winter_cards():
-	if not winter_cards.is_empty(): return
-	for i in WINTER.size():
-		var folder := winter_folder(i)
-		if folder==map_folder: winter_index=i
-		var config = JSON.parse_string(FileAccess.get_file_as_string(folder+"/map.json"))
-		Battle.Terrain.expand(config)
-		var preview := Image.load_from_file(folder+"/lod/top.png")
-		preview.resize(240,240,Image.INTERPOLATE_LANCZOS)
-		winter_cards.append([ImageTexture.create_from_image(preview),config.extent,config.points,config.entries])
-
-func draw_winter():
-	for i in WINTER.size():
-		var x := 313+276*i
-		var card: Array = winter_cards[i]
-		var area := Rect2(x,221,262,390)
-		var selected_map := i==winter_index
-		var accent := GOLD if selected_map else (CYAN if area.has_point(cursor) else DIM)
-		box(area,PANEL,accent)
-		buttons.append([area,"winter",i])
-		label(x+12,256,WINTER[i][1],accent,24)
-		label(x+178,253,"%d × %d km"%[card[1]/100,card[1]/100],LIGHT)
-		var origin := Vector2(x+11,274)
-		draw_texture_rect(card[0],Rect2(origin,Vector2(240,240)),false)
-		var scale_px := 239.0/float(card[1])
-		for p in card[2]:
-			var at := origin+Vector2(p[0],p[1])*scale_px
-			pixel_block(Rect2(at-Vector2.ONE*5,Vector2.ONE*11),INK)
-			pixel_block(Rect2(at-Vector2.ONE*3,Vector2.ONE*7),[GOLD,BLUE,RED][int(p[2])+1])
-		for team in 2:
-			for entry in card[3][team]:
-				var at := origin+Vector2(entry[0],entry[1])*scale_px
-				pixel_block(Rect2(at-Vector2(4,6),Vector2(9,13)),INK)
-				pixel_block(Rect2(at-Vector2(2,4),Vector2(5,9)),BLUE if team==0 else RED)
-		label(x+11,546,WINTER[i][2])
-		btn(x+11,565,240,32,"已选定" if selected_map else "选择战场","winter",i,selected_map)
-	label(315,649,"■  我方",BLUE)
-	label(402,649,"■  敌方",RED)
-	label(489,649,"■  中立据点",GOLD)
-	label(614,649,"两侧短条为进场点",DIM)
-	label(315,712,"开始新局会替换当前对局。",DIM)
-	btn(523,686,171,40,"风暴渡口开局","launch_map",-2)
-	btn(704,686,154,40,"默认平原开局","launch_map",-1)
-	btn(868,686,257,40,WINTER[winter_index][1]+"    开始新局","launch_map",winter_index,true)
+	return Maps.folder(WINTER[index][0])
 
 func load_battle(folder:String):
+	var checked:=Maps.load_map(folder,field.volume!=null)
+	if checked.has("error"):
+		picker.last_error=checked.error
+		notify(checked.error)
+		return
+	match_options={"opening":frame.opening,"rate":frame.income}
+	if folder==map_folder:
+		match_options.weather=frame.start_weather
+		match_options.hour=frame.start_hour
 	map_folder=folder
 	get_tree().call_deferred("reload_current_scene")
 
@@ -1482,6 +1519,7 @@ func draw_generation():
 	for i in 4:
 		var n := (i+1)*8
 		var km:=roundi(n*Battle.Terrain.FIELD_SCALE)
+		if style==4 and i>0: continue
 		btn(320+130*i,221,120,32,"%d × %d km"%[km,km],"size",n,n==size_km)
 	for i in 5:
 		btn(320+151*i,270,140,33,["双湖谷","双湖密林","双湖田野","旷野平原","原始雾川"][i],"style",i,i==style)
@@ -1498,22 +1536,34 @@ func draw_generation():
 		else: label(780,y+21,"禁行",DIM)
 	label(320,656,"原始雾川固定为 10 km。自定义地图由本机 Node 与 Edge 离线生成。",DIM)
 	label(320,690,map_status,GOLD)
-	btn(899,690,217,37,"生成并开始新局","generate")
+	btn(899,690,217,37,"生成并预览","generate")
 
 func start_generation():
 	if not map_seed.is_valid_int() or map_seed.length()>9:
 		map_status = "请输入 1 至 9 位数字"
 		return
-	var node := OS.get_environment("USERPROFILE")+"/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe"
+	var node := OS.get_environment("SMOG_NODE")
+	if node.is_empty(): node=OS.get_environment("USERPROFILE")+"/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe"
+	if not FileAccess.file_exists(node):
+		node=OS.get_environment("ProgramFiles").path_join("nodejs/node.exe")
 	var script := ProjectSettings.globalize_path("res://../work/migration/art.cjs").simplify_path()
 	if not FileAccess.file_exists(node) or not FileAccess.file_exists(script):
 		map_status = "找不到本机地图生成工具"
 		return
-	pending_map = profile_dir+("/mapB" if map_folder.ends_with("mapA") else "/mapA")
-	var args := PackedStringArray([script,"--custom",pending_map,str(size_km),map_seed,str(style),str(int(no_bridge)),str(swim)])
-	if field.volume: args.append("--with-3d")
-	generating = true
-	builder.start(generate_map.bind(node,args))
+	pending_map=next_map_path()
+	var args := PackedStringArray([script,"--custom",pending_map,str(size_km),map_seed,str(style),str(int(no_bridge and style<3)),str(swim if style!=3 else 0)])
+	# Both views share these slots. A map generated in the 2D renderer
+	# must be playable after the next launch in the default 3D renderer.
+	args.append("--with-3d")
+	generating=builder.start(generate_map.bind(node,args))==OK
+	if not generating: map_status="地图生成失败，已保留原对局"
+
+func next_map_path() -> String:
+	var a:=profile_dir.path_join(Maps.SLOTS[0])
+	var b:=profile_dir.path_join(Maps.SLOTS[1])
+	if map_folder==a: return b
+	if map_folder==b: return a
+	return a if FileAccess.get_modified_time(a+"/map.json")<=FileAccess.get_modified_time(b+"/map.json") else b
 
 func generate_map(node: String,args: PackedStringArray) -> int:
 	return OS.execute(node,args)
@@ -1521,11 +1571,15 @@ func generate_map(node: String,args: PackedStringArray) -> int:
 func check_generation():
 	if builder.is_alive(): return
 	generating = false
-	if builder.wait_to_finish()==0 and FileAccess.file_exists(pending_map+"/map.json"):
-		load_battle(pending_map)
-	else:
-		map_status="地图生成失败，已保留原对局"
-		queue_redraw()
+	map_status="地图生成失败，已保留原对局"
+	if builder.wait_to_finish()==0:
+		var config:=Maps.load_map(pending_map,field.volume!=null)
+		if not config.has("error"):
+			map_status=""
+			custom_tab=false
+			picker.open(self,pending_map)
+		else: map_status=config.error
+	queue_redraw()
 
 
 

@@ -24,6 +24,8 @@ var watch_focus:=Vector2.ZERO
 var previous_watch:=0
 var handoff:=0
 var shelter:=PackedVector2Array()
+var selected_ids:=PackedInt32Array()
+var selected_ticks:=PackedInt32Array()
 
 func release():
 	watch=0
@@ -67,6 +69,10 @@ func setup(b,u):
 	reload_at.resize(alive*2)
 	guard.resize(alive)
 	relay=b.tactics!=null and b.tactics.enabled[u.team] and b.tactics.approach.relay[u.team]
+	selected_ids.resize(alive)
+	selected_ids.fill(-1)
+	selected_ticks.resize(alive)
+	selected_ticks.fill(-100)
 	shelter.resize(alive)
 	shelter.fill(Vector2.INF)
 	last_shot.resize(alive)
@@ -181,12 +187,17 @@ func follow(b,u):
 		prev[j]=pos[j]
 		last_face[j]=old_face[j]
 		old_face[j]=facing[j]
-		if not u.boarding and u.house_goal<0 and u.state==0 and guard[j]>b.time and not b.groups[u.group].retreat and (relay or pos[j].distance_squared_to(u.pos)<196):
+		if j==health.size()-1 and u.man_hold>=b.time and u.has_launcher() and not u.boarding and u.state==0 and not b.groups[u.group].retreat: continue
+		var hiding:bool=u.concealment>0 and u.state==0 and not u.boarding and u.house_goal<0
+		if hiding and u.prone and u.avoid==u.pos and u.concealment==1:
+			guard[j]=b.time+1
+			continue
+		if not hiding and not u.boarding and u.house_goal<0 and u.state==0 and guard[j]>b.time and not b.groups[u.group].retreat and (relay or pos[j].distance_squared_to(u.pos)<196):
 			if relay and b.time-last_shot[j]>2:
 				facing[j]=rotate_toward(facing[j],pos[j].direction_to(watch_focus).angle(),u.model.hull_step)
 			continue
 		var positioning:bool=u.fire_site!=null and u.fire_site.member==j
-		if not u.boarding and u.house_goal<0 and not positioning and not u.moving and pos[j].is_equal_approx(u.pos+offset[j]):
+		if not hiding and not u.boarding and u.house_goal<0 and not positioning and not u.moving and pos[j].is_equal_approx(u.pos+offset[j]):
 			if relay and b.time-last_shot[j]>2: look_out(u,j,b.time,holding_line,front)
 			continue
 		var dest:Vector2=spot(b.map,u,j)
@@ -194,6 +205,11 @@ func follow(b,u):
 			if u.state!=0 or u.avoid_until>b.time or b.groups[u.group].retreat or u.pos.distance_squared_to(shelter[j])>16.*16. or u.contact_until<b.time: shelter[j]=Vector2.INF
 			else: dest=shelter[j]
 		if positioning: dest=u.fire_site.point
+		if hiding:
+			var row:=j/2
+			var shadow:Vector2=u.cover_axis*(row*1.5)+u.cover_axis.orthogonal()*(-.65 if j%2 else .65)
+			dest=u.pos+shadow
+			if not b.map.passable(u.pos,dest,u.swim): dest=u.pos
 		var stride:=Pace.foot_step(b,u,pos[j])
 		if not u.boarding and u.house_goal<0 and fire_windows[j].x>=b.time and u.state==0 and u.avoid_until<=b.time and not b.groups[u.group].retreat and pos[j].distance_squared_to(u.pos)<=256.:
 			if fire_windows[j].y==FirePace.STOP: continue
@@ -224,7 +240,7 @@ func look_out(u,j:int,now:int,holding_line:bool,front:Vector2):
 	elif holding_line:
 		facing[j]=rotate_toward(facing[j],front.angle()+clampf(offset[j].dot(front.orthogonal())*.024,-.38,.38),u.model.hull_step*.67)
 
-func hit(b,u,amount:float,point:Vector2,seat:=-1) -> float:
+func hit(b,u,amount:float,point:Vector2,seat:=-1,impact:=Vector2.INF,blast:=false) -> float:
 	if amount<=0 or u.hp<=0: return 0
 	var prior:float=u.hp
 	if foot:
@@ -243,6 +259,7 @@ func hit(b,u,amount:float,point:Vector2,seat:=-1) -> float:
 		if health[nearest]<.0001:
 			health[nearest]=0
 			alive-=1
+			b.environment.remains.record(b,u,nearest,impact,blast)
 		u.hp=maxf(0,prior-actual) if alive else 0
 	else:
 		u.hp=maxf(0,prior-amount)
@@ -300,7 +317,7 @@ func ready(u,now:int) -> bool:
 
 func fire(b,u,gun):
 	for j in health.size():
-		if health[j]<=0: continue
+		if health[j]<=0 or (j==health.size()-1 and u.man_hold>=b.time): continue
 		var loadout:Array=u.model.kits[j]
 		var best:=0.0
 		var choice:=-1
@@ -336,6 +353,8 @@ func fire(b,u,gun):
 		var slot:=int(loadout[choice])
 		var w:Dictionary=u.model.weapons[slot]
 		active[j]=slot
+		selected_ids[j]=target.id
+		selected_ticks[j]=b.time
 		# Keep one turn budget when a shot takes priority over marching.
 		var bearing:float=(aim_point-pos[j]).angle()
 		facing[j]=rotate_toward(old_face[j],bearing,u.model.hull_step)

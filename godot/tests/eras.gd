@@ -76,7 +76,7 @@ func _init():
 	b.money[0]=2000.
 	b.time=25
 	b.advance()
-	check(g.units[-1].model.sku==ref and b.money[0]==2000.-b.data.units[ref].price,"paid replacement keeps variant")
+	check(g.units[-1].model.sku==ref and b.money[0]==2000.-b.Reinforcements.price(b,ref),"paid replacement keeps variant")
 	for i in 85: b.step()
 	var guns=Catalog.jet(Catalog.FIGHTER,2)
 	var old=Catalog.jet(Catalog.FIGHTER,0)

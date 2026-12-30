@@ -1,0 +1,27 @@
+{
+  "seed": 7831150,
+  "steps": 2200,
+  "examples": 306,
+  "unseen": [
+    3,
+    11,
+    15,
+    22
+  ],
+  "pixels": 2118744,
+  "parameters": 12364,
+  "digest": "707562617f77ba4b7dfb26df45b3d5ed527f0c00e08e3154acfa7b912492e47f",
+  "test": {
+    "views": 72,
+    "gridAccuracy": 0.99697,
+    "iou": [
+      0.99759,
+      0.9226,
+      0.99509
+    ],
+    "mae": [
+      0.043614,
+      0.032369
+    ]
+  }
+}

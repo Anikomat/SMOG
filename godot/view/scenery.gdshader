@@ -30,7 +30,7 @@ void vertex(){
 	floor_pos=(MODEL_MATRIX[3].xy-origin)/zoom+vec2(0.,span.y*.234375);
 	actual=vec2(obj.y+floor_pos.x*.5,obj.y-floor_pos.x*.5);
 	uv0=vec2(mod(idx,16.),floor(idx/16.));
-	loc=vec2(UV.x,1.-UV.y);
+	loc=vec2(obj.z<0.?1.-UV.x:UV.x,1.-UV.y);
 	bool tree=species<28.;
 	if(tree&&stage<2.&&fine&&pass_id!=2){
 		float phase=seconds*1.35+dot(drift_at_display(),vec2(.29,.48))+actual.x*.62+actual.y*.13;
@@ -70,6 +70,7 @@ void fragment(){
 		vec3 c=pix.rgb;
 		if(fine){
 			vec2 slope=(mat.rg*255.-128.)*.0082;
+			if(obj.z<0.)slope=slope.yx;
 			float facing=dot(slope,sun_axis());
 			float wet=surface_state.x;
 			float frost=surface_state.y;

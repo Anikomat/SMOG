@@ -23,6 +23,7 @@ var rng:=RandomNumberGenerator.new()
 var time:=0
 var scars:={}
 var hulks:={}
+var remains:=preload("res://sim/fallen.gd").new()
 var fires:={}
 var runs:={}
 var pits:={}
@@ -37,6 +38,7 @@ var reactions:=[]
 var event_log:=[]
 var fallen:=PackedInt32Array()
 var total_losses:=0
+var felled:=0
 var impacts:=0
 var last_front:=0
 var clock_hour:=14.
@@ -241,6 +243,22 @@ func change_span(i:int,destroyed:bool):
 				for key in runs[k].duplicate(): remove_hulk(key)
 		topology[k]=true
 
+# A swept trunk test. Dense canopy alone never knocks down a tree.
+# Feed the same stage, cover, visibility and event stream used by blast damage.
+func cross_trees(u):
+	if not u.moving or u.people.foot or u.aerial or u.hp<=0 or u.pos==u.prev or props.bins.is_empty(): return
+	var half:float=u.prev.distance_to(u.pos)*.5
+	var middle:Vector2=(u.pos+u.prev)*.5
+	var radius:=1.14 if u.role==2 else .89
+	for i in props.nearby(middle,half+radius+.6):
+		if props.kind[i]!=Props.TREE or props.stage[i]==3 or props.flags[i]&Props.FIXED: continue
+		var edge:=radius+clampf(props.sizes[i].x*.055,.12,.58)
+		var p:=Geometry2D.get_closest_point_to_segment(props.pos[i],u.prev,u.pos)
+		if props.pos[i].distance_squared_to(p)>edge*edge: continue
+		damage(i,props.hp[i],false)
+		felled+=1
+		u.brush_until=time+(2 if u.tracked else 4)
+
 func damage(i:int,energy:float,ignite_chance:=true):
 	if i<0 or i>=props.hp.size() or props.flags[i]&Props.FIXED or props.hp[i]<=0. or energy<=0.: return
 	props.hp[i]=maxf(0.,props.hp[i]-energy)
@@ -284,6 +302,12 @@ func strike(p:Vector2,radius:float,energy:float):
 	if energy>=9.: mark(p,kind,clampf(radius*.78,2.6,14.))
 	# Footprint distance matters for long bridges and factory corners.
 	var ids:=props.nearby(p,radius+9.*map.world_scale)
+	# A factory wall can be farther than nine source units from its centre.
+	# Use the same exact spatial index that stopped the projectile. Retain
+	# the original order for existing candidates and for all small objects.
+	if props.large_footprints:
+		for j:int in map.structures.nearby(p,radius):
+			if not ids.has(j): ids.append(j)
 	for i:int in props.spans:
 		if not ids.has(i): ids.append(i)
 	for i in ids:
@@ -421,4 +445,4 @@ func snapshot() -> Dictionary:
 		_cached_fire_rev=fire_rev
 		_cached_flames=fires.values()
 	return {"time":time,"ground":_cached_soil,"smoke":map.smoke,"smoke_cells":smoke_cells,"climate":climate.snapshot(),"hour":clock_hour,"revision":props.revision,"changes":_cached_props.changes,
-		"stages":_cached_props.stages,"at":_cached_props.at,"burning":_cached_flames,"marks":_draw_marks}
+		"stages":_cached_props.stages,"at":_cached_props.at,"burning":_cached_flames,"marks":_draw_marks,"remains":remains.snapshot()}

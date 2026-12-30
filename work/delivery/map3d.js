@@ -3,7 +3,8 @@ amphib=amphib.map((_,k)=>!!(mask&(1<<k)));
 prepare(size,id,style===4?0:style,style===4,!!water);
 const grid=[],elevation=[],point=p=>[p.x,p.y];
 for(let y=4;y<N;y+=8)for(let x=4;x<N;x+=8){grid.push(tileAt(P(x,y)));elevation.push(round(isoZ*height(x,y)))}
-const map={extent:N,seed,grid,elevation,bases:bases.map(point),amphib:amphib.map((_,i)=>canSwim(i)),entries:[0,1].map(s=>buildEntries(s).map(point)),points:objectives.map(o=>[o.x,o.y,o.home??-1]),landscape:buildingsForGame(false),battlefield:true};
+const map={extent:N,seed,grid,elevation,generator:{version:2,style,water,mask,size,id},bases:bases.map(point),amphib:amphib.map((_,i)=>canSwim(i)),entries:[0,1].map(s=>buildEntries(s).map(point)),points:objectives.map(o=>[o.x,o.y,o.home??-1]),landscape:buildingsForGame(false),battlefield:true};
+streetPlan({district:map.landscape,points:map.points,entries:map.entries,bases:map.bases});
 const tile=600,count=Math.min(16,Math.round(N/100)),scale=count*tile/N;
 let sequence=0;
 function send(data) {
@@ -21,7 +22,9 @@ const putImage=img=>{
  send(array)
 };
 const putPixels=data=>{const canvas=surface(N+1,N+1);canvas.getContext('2d').putImageData(new ImageData(data,N+1,N+1),0,0);putImage(canvas.toDataURL())};
-putJson(map);putJson({extent:N,scale,tile,surface_build:revision});putJson({extent:N,count,tile,scale,surface_build:revision});
+const profile=groundChart(roads,parcels,N);
+profile.mask=groundCoverMap();
+putJson(map);putJson({extent:N,scale,tile,surface_build:revision,ground:profile});putJson({extent:N,count,tile,scale,surface_build:revision});
 const heightsRGBA=new Uint8ClampedArray(4*(N+1)*(N+1));
 for(let y=0;y<=N;y++)for(let x=0;x<=N;x++){
  const a=(x+off)*Q,b=(y+off)*Q,i=Math.floor(a),j=Math.floor(b),k=j*S+i;

@@ -78,12 +78,16 @@ function soldier(kind,phase){
  const coat=tint(clothColor,1.06),fold=tint(clothColor,.76),web=cloth(0x515841),pouch=cloth(0x727248);
  const hip=run?(firingRun?.843:.882)-(firingRun?.044:.068)*cos(TAU*(2*f-.265)):(kneel?.493:low?.873:.89);
  const pelvis=[kneel?-.103:0,run?.028*sin(f*TAU):0,hip];
+ // Preserve exact joint locations for the falling pose, in model metres.
+ const rig=out.tags.rig=[pelvis];
  for(const k of signs){
   const origin=add(pelvis,[0,.115*k,0]);
   let foot=run?bootPath((f+(k===1?.5:0))%1):[k>0?-.177:.216,.095,0];
   if(kneel)foot=k>0?[-.32,.094,-.7]:[.267,.09,0];
   const ankle=[foot[0],.143*k,foot[1]];
   const knee=kneel&&k>0?[.124,.198,.13]:joint(origin,ankle,.437,.433,[1,k*.15,0]);
+  const side=k<0?0:1;
+  rig[3+side]=origin;rig[7+side]=knee;rig[9+side]=ankle;
   out.tube(origin,knee,.126,clothColor,9,.09);
   out.ball(knee,.106,.093,.105,fold);
   out.tube(knee,ankle,.092,fold,8,.064);
@@ -111,6 +115,7 @@ function soldier(kind,phase){
  out.merge(torso,pelvis,twist,tilt);
  const shoulder=add(pelvis,[-sin(tilt)*.479,0,.474*cos(tilt)]);
  const face=add(shoulder,[.107+(fire?.04:0),fire?.028:0,.227-(fire?.046:0)]);
+ rig[1]=shoulder;rig[2]=face;out.tags.torso=torso;
  out.ball(face,.125,.112,.153,0xf9af7a);
  out.box(face[0]+.119,face[1],face[2]-.033,.065,.064,.055,0xe79a69);
  out.box(face[0]+.102,face[1],face[2]+.022,.044,.158,.034,M.leather);
@@ -126,6 +131,8 @@ function soldier(kind,phase){
   const aiming=kind===3&&kneel;
   let where=add(shoulder,[aiming?.264:.043,.185,aiming?-.004:.088]);
   const angle=aiming?.067:(firingRun?.021:run?.131+.041*sin(f*TAU):low?-.078:.04);
+  rig[15]=add(where,[-.48*cos(angle),0,-.48*sin(angle)]);
+  rig[16]=add(where,[.74*cos(angle),0,.74*sin(angle)]);
   out.merge(launcher(kind===3),where,0,angle);
   if(aiming){
    let pin=add(where,[.095,0,-.281]);
@@ -135,6 +142,8 @@ function soldier(kind,phase){
  }else{
   const butt=add(shoulder,[back?-.058:.018,.149,fire?.019:raise?-.028:low?-.116:-.077]);
   if(back)gunPitch+=.06;
+  rig[15]=butt;
+  rig[16]=add(butt,[cos(gunPitch)*.93,-.079,sin(gunPitch)*.93]);
   out.merge(rifle(kind,kneel),butt,-.084,gunPitch);
   hands=[add(butt,[.329,.015,.336*sin(gunPitch)-.106]),add(butt,[.56,-.095,.57*sin(gunPitch)-.058])]
  }
@@ -142,6 +151,8 @@ function soldier(kind,phase){
   const start=add(shoulder,[k>0?-.036:.076,k*.215,0]);
   const hand=hands[k>0?0:1];
   const elbow=joint(start,hand,.308,.335,[-.15,k*.56,-1]);
+  const side=k<0?0:1;
+  rig[5+side]=start;rig[11+side]=elbow;rig[13+side]=hand;
   out.ball(start,.119,.098,.111,coat);
   out.tube(start,elbow,.097,coat,8,.084);
   out.tube(mix(start,elbow,.37),mix(start,elbow,.576),.107,M.unit,8,.098);

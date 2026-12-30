@@ -8,7 +8,7 @@ enum { AIR, SAM, BURST, ROCKET }
 # Gameplay probabilities conditional on a confirmed hit, not on launch.
 # A gun burst has a single collision test irrespective of tracer count.
 const LETHAL_ON_HIT:=[.90,.92,.80]
-const STRIKE:={"kind":"shell","vs":[1.05,.98,.69,1.16,1.14,1.22,1.02],"indirect":true,"damage":43.,"blast":18.,"pen":13.,"chemical":false,"era":1}
+const STRIKE:={"kind":"shell","vs":[1.05,.98,.78,1.16,1.14,1.22,1.02],"indirect":true,"damage":58.,"blast":20.,"pen":13.,"chemical":false,"era":1}
 const ANTI_AIR:={"vs":[1.,1.,1.,1.,1.,1.,1.],"indirect":true,"damage":1.}
 
 class Round:
@@ -21,11 +21,13 @@ class Round:
 	var dest:Vector3
 	var velocity:Vector3
 	var target
+	var mark:=-1 # Booking only, never a reference for ground guidance.
 	var damage:float
 	var chance:float
 	var lifetime:float
 	var age:=0.
 	var guidance:=true
+	var portable:=false
 	var shown:=false
 	var trail:=PackedVector3Array()
 	var first:int
@@ -44,12 +46,13 @@ static func locate(u) -> Vector3:
 static func ground(v:Vector3) -> Vector2:
 	return Vector2(v.x,v.y)
 
-func add(b,air,who,target,kind:int,aim:Vector3,speed:float,damage:float,chance:float,duration:float):
+func add(b,air,who,target,kind:int,aim:Vector3,speed:float,damage:float,chance:float,duration:float,muzzle:=Vector3.INF):
 	var r:=Round.new()
 	r.team=who.team
 	r.kind=kind
 	r.guidance=kind==AIR or kind==SAM
-	r.origin=locate(who)
+	r.portable=muzzle.is_finite()
+	r.origin=muzzle if r.portable else locate(who)
 	r.pos=r.origin
 	r.before=r.pos
 	r.prev=r.pos
@@ -67,7 +70,7 @@ func add(b,air,who,target,kind:int,aim:Vector3,speed:float,damage:float,chance:f
 	focus[target.id]=int(focus.get(target.id,0))+1
 	if kind!=BURST and target.fixed and air.rng.randf()<.71:
 		target.evade_until=b.time+air.rng.randi_range(2,4)
-		target.break_side=-1. if target.index else 1.
+		target.break_side=-1. if target.index%2 else 1.
 
 func attack_air(b,air,p:Jet,target):
 	if not p.can_attack(b.time) or p.cooldown>0 or not Catalog.is_inside(p.pos,air.extent): return
@@ -119,6 +122,8 @@ func attack_ground(b,air,p:Jet,target):
 		p.break_off(air.extent)
 		return
 	add(b,air,p,null,ROCKET,Vector3(aim.x,aim.y,0),speed,0.,1.,duration)
+	rounds[-1].mark=target.id
+	if target.defence: air.stats[p.team].flak_strikes+=1
 	p.released(b.time,b.DT,target.id,air.extent,4.4*Pace.RELOAD/Catalog.FLIGHT_RATE)
 	p.seen=maxi(p.seen,b.time+6)
 	air.stats[p.team].strikes+=1
@@ -205,12 +210,66 @@ func ground_fire(b,air,u):
 	if not sam and (u.team==0 or u.seen>=b.time):
 		record_flak(b,air,u,w,candidate,speed,velocity)
 	u.last_shot=b.time
+	u.last_aa_fire=b.time
 	u.cooldown[0]=spec.cycle*u.crew_delay()
 	u.air_lock=0. if sam else spec.acquire
 	u.engaged_until=b.time+4
 	b.weapons.consume(b,u,w)
 	u.seen=maxi(u.seen,b.time+6)
 	air.stats[u.team]["sam" if sam else "gun"]+=1
+
+# The last rifleman in each infantry section carries a short-range tube.
+# Target acquisition competes with firing his rifle and uses his actual
+# position. No additional unit, radar picture, capture body or AT round.
+func shoulder_fire(b,air,u):
+	if u.hp<=0. or not u.has_launcher() or u.man_ready>b.time:
+		u.air_lock=0.
+		return
+	var man:int=u.people.health.size()-1
+	var spec:Dictionary=u.model.manpads
+	var p:Vector2=u.people.pos[man]
+	var origin:=Vector3(p.x,p.y,.15)
+	var chosen=null
+	var best:=-INF
+	var distance:=0.
+	for v in air.enemies[u.team]:
+		if v.hp<=0. or (v.fixed and not v.active) or v.seen<b.time or v.altitude>spec.ceiling or v.altitude<4.: continue
+		if focus.get(v.id,0)>0: continue
+		var d:=origin.distance_to(locate(v))
+		if d<spec.min or d>spec.range or not b.map.air_clear(p,1.5,v.pos,v.altitude): continue
+		var score:float=1.-d/spec.range+(.28 if v.id==u.air_target else 0.)+(.22 if not v.fixed else 0.)
+		if score>best:
+			best=score
+			chosen=v
+			distance=d
+	if not chosen:
+		u.air_lock=0.
+		u.man_hold=-1
+		return
+	if chosen.id!=u.air_target or u.man_hold<b.time-1:
+		u.air_lock=0.
+		u.air_target=chosen.id
+	u.man_hold=b.time+1
+	var bearing:float=p.direction_to(chosen.pos).angle()
+	u.people.facing[man]=rotate_toward(u.people.old_face[man],bearing,u.model.hull_step)
+	if p.distance_squared_to(u.people.prev[man])>.04 or u.people.last_shot[man]==b.time or absf(angle_difference(u.people.facing[man],bearing))>.28:
+		u.air_lock=0.
+		return
+	u.air_lock+=b.DT
+	if u.air_lock<spec.acquire: return
+	var speed:=87.*Catalog.FLIGHT_RATE
+	var velocity:=Vector3(chosen.velocity.x,chosen.velocity.y,(chosen.altitude-chosen.old_alt)*.1/b.DT)
+	var aim:=gun_lead(air,origin,locate(chosen),velocity,speed)
+	var chance:float=spec.chance-.19*distance/spec.range+(.12 if not chosen.fixed else 0.)
+	add(b,air,u,chosen,SAM,aim,speed,48.,chance,spec.range*1.48/speed+.25,origin)
+	u.last_aa_fire=b.time
+	u.man_rounds-=1
+	u.man_ready=b.time+30
+	u.air_lock=0.
+	u.people.last_shot[man]=b.time
+	u.engaged_until=b.time+5
+	u.seen=maxi(u.seen,b.time+5)
+	air.stats[u.team].manpads+=1
 
 func flash(b,pos:Vector3,size:float,hit:bool):
 	effects.append([pos,size,b.time,hit])
@@ -240,7 +299,7 @@ func hit_air(b,air,r:Round):
 		if r.shown or v.team==0: flash(b,r.pos,.39,false)
 		return
 	var old:float=v.hp
-	var fatal:bool=air.rng.randf()<LETHAL_ON_HIT[r.kind]
+	var fatal:bool=air.rng.randf()<(.56 if r.portable else LETHAL_ON_HIT[r.kind])
 	# Retain a survivable damage band on a fresh airframe. A subsequent
 	# non-critical hit can still finish a damaged aircraft.
 	var loss:float=old if fatal else clampf(r.damage*air.rng.randf_range(.86,1.15),.53*v.model.hp,.68*v.model.hp)
@@ -305,6 +364,7 @@ func step(b,air):
 	for t in 2:
 		for u in air.defences[t]:
 			ground_fire(b,air,u)
+		for u in air.shoulders[t]: shoulder_fire(b,air,u)
 	for i in range(rounds.size()-1,-1,-1):
 		var r:=rounds[i]
 		if travel(b,air,r): continue

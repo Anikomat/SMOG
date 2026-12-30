@@ -416,7 +416,7 @@ function cards(){
    put(sheet,img,t*w,e*h);
    if(w>90)put(contact,img,t*155+6,e*99+10)
   }
-  save(path.join(dest,title+'.png'),sheet)
+  save(path.join(__dirname,title+'.png'),sheet)
  }
  save(path.join(__dirname,'profiles.png'),contact)
 }
@@ -458,7 +458,7 @@ function atlas(sky){
 module.exports={AA,hind,plane};
 if(require.main===module){
  const mode=process.argv[2];
- if(!mode||mode==='cards')cards();
+ if(mode==='cards')cards();
  if(!mode||mode==='flak')atlas(false);
  if(!mode||mode==='wings')atlas(true);
 }

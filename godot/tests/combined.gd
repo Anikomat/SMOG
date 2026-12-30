@@ -311,10 +311,32 @@ func air_contact():
 	aircraft.pos=Vector2(540,400)
 	aircraft.seen=17
 	enemy.seen=17
+	var last_air:Vector2=aircraft.pos
+	var last_land:Vector2=enemy.pos
+	var shooter=spawn(game,0,1,Vector2(96,120))
+	var launcher=spawn(game,0,0,Vector2(112,125))
+	shooter.sight_id=enemy.id
+	shooter.sight_slot=0
+	launcher.air_target=aircraft.id
+	launcher.man_hold=24
 	for tick in [17,18,22,23,24]:
 		game.time=tick
+		shooter.sight_tick=tick
+		if tick>17:
+			enemy.pos.x+=20.
+			aircraft.pos.y+=40.
+			aircraft.altitude+=212.
 		var snapshot=s._snapshot(false)
-		expect(snapshot.squads.has(enemy.id)==(tick<=23) and snapshot.air.planes.size()==int(tick<=23),"ground and aircraft grace "+str(tick))
+		expect(snapshot.tracks.size()==(2 if tick==17 else 0),"target lines require live eyes "+str(tick))
+		if tick>17 and tick<=23:
+			var idx:int=snapshot.squads.find(enemy.id)
+			expect(idx>=0 and snapshot.lingering.has(enemy.id) and snapshot.pos[idx]==last_land and snapshot.prev[idx]==last_land and snapshot.sight[idx]==0,"freeze ground report")
+			expect(snapshot.air.planes.is_empty() and snapshot.air.echoes.size()==1,"no live radar after loss")
+			var stale=snapshot.air.echoes[0]
+			expect(stale.lingering and stale.pos==last_air and stale.prev==last_air and stale.tick==17,"freeze last silhouette")
+		var shapes=preload("res://view/air_display.gd").silhouettes(snapshot.air)
+		expect(snapshot.squads.has(enemy.id)==(tick<=23) and shapes.size()==int(tick<=23),"ground and aircraft grace "+str(tick))
+		expect(snapshot.air.planes.size()==int(tick==17),"enemy displayed on radar only while visible")
 		if tick>17: expect(enemy.seen<game.time and aircraft.seen<game.time,"no extra targeting time")
 	enemy.seen=25
 	game.time=27
@@ -461,7 +483,123 @@ func collateral():
 	collision.traffic.contacts(collision)
 	expect(supply.hp<supply.model.hp and collision.discipline.cost[1]>0. and collision.groups[1].damage_dealt==0.,"red-on-red traffic damage penalized")
 
+func fading_poses():
+	var s=preload("res://sim/session.gd").new()
+	var game=s._battle
+	var enemies:=[]
+	for id in [4,14,15,Battle.Catalog.HIND,Battle.Catalog.GUN,Battle.Catalog.SAM]:
+		var target=spawn(game,1,id,Vector2(130+enemies.size()*25,143))
+		target.carriage=Vector3(1,2,3)
+		if target.aerial: target.altitude=56.
+		target.seen=120
+		enemies.append(target)
+	game.time=120
+	s._snapshot(false)
+	for target in enemies:
+		target.carriage=Vector3.ZERO
+		target.pos.x+=38.
+		if target.aerial: target.altitude=170.
+	for tick in [121,126,127]:
+		game.time=tick
+		var f:Dictionary=s._snapshot(false)
+		for target in enemies:
+			var row:int=f.squads.find(target.id)
+			if tick==127:
+				expect(row<0 and not f.carriages.has(target.id),"no expired artillery in render snapshot")
+				continue
+			expect(row>=0 and f.lingering.has(target.id) and f.pos[row]==target.last_seen_at,"stationary stale report")
+			if target.model.k==4: expect(f.carriages.get(target.id)==Vector3(3,3,3),"freeze reported carriage")
+			if target.model.id>=Battle.Catalog.BASE:
+				expect(f.special.get(row)==Vector3.ONE*(56. if target.aerial else 0.),"freeze reported altitude")
+	# Deliberately skip the observation frame. Do not read hidden motion.
+	for target in enemies:
+		target.seen=146
+		target.carriage=Vector3(2,3,4)
+		if target.aerial: target.altitude=30.
+	game.time=147
+	var late:Dictionary=s._snapshot(false)
+	for target in enemies:
+		var i:int=late.squads.find(target.id)
+		if target.model.k==4: expect(late.carriages.get(target.id)==Vector3.ZERO,"safe fallback for skipped artillery snapshot")
+		if target.aerial: expect(late.special.get(i)==Vector3.ONE*170.,"skipped altitude stays on last report")
+
+# Paired arrivals to a held position and the last leg of a service trip
+# both have a destination. Neither should move an existing defender.
+func reinforcement_rides():
+	var session:=preload("res://sim/session.gd").new()
+	var b:=arena(false)
+	var g=b.groups[0]
+	session._battle=b
+	session.data=b.data
+	session._apply(["gate",0,0])
+	var waiting=spawn(b,0,1,Vector2(4,47))
+	session._apply(["gate",0,2])
+	var edge:=Vector2(4,204)
+	var at:=b.transport.near_entry(b,g,0,edge)
+	expect(at.distance_to(edge)<=38.6 and at.distance_to(waiting.pos)>100.,"old gate cannot steal new purchases")
+	var defence:=arena(false)
+	var hold=defence.groups[0]
+	var guard=spawn(defence,0,2,Vector2(199,115))
+	defence.issue(hold,defence.HOLD,PackedVector2Array([Vector2(207,125)]))
+	expect(defence.buy(hold,[0,1]),"buy held reinforcements")
+	for n in 215: defence.step()
+	expect(defence.transport.pickups[0]==1 and defence.transport.drops[0]==1,"carry arriving reserves to a held line")
+	expect(hold.mode==defence.HOLD and guard.goals.is_empty() and guard.pos.distance_to(Vector2(199,115))<2.,"defenders stay put")
+	for returning in [1,2,3]:
+		var c:=arena(false)
+		var unit=spawn(c,0,0,Vector2(32,106))
+		var hull=spawn(c,0,1,Vector2(29,120))
+		var group=c.groups[0]
+		c.issue(group,c.MOVE,PackedVector2Array([Vector2(210,120)]))
+		group.tempo=c.Group.Tempo.PRESSURE
+		for v in [unit,hull]:
+			if (returning & (1 if v==unit else 2))==0: continue
+			v.state=c.Rotation.WORKING
+			v.saved_order=group.order_id
+			v.saved_leg=0
+			v.saved=Vector2(201,120)
+			v.started=0
+			v.depart_strength=.75
+			c.rotation.send_back(c,group,v)
+		for n in 330: c.step()
+		expect(c.transport.pickups[0]==1 and c.transport.drops[0]==1,"carry returning crew "+str(returning))
+		expect(not unit.ride and not hull.rider and unit.pos.x>170. and hull.pos.x>170.,"ride terminates near destination")
+		expect(not unit.state and not hull.state and c.rotation.completed==(2 if returning==3 else 1),"resume each exactly once")
+	var stop:=arena(false)
+	var pax=spawn(stop,0,0,Vector2(32,106))
+	var car=spawn(stop,0,1,Vector2(29,120))
+	var team=stop.groups[0]
+	stop.issue(team,stop.MOVE,PackedVector2Array([Vector2(212,120)]))
+	for i in 60:
+		stop.step()
+		if pax.embarked(): break
+	expect(pax.embarked(),"moving before stop")
+	stop.issue(team,stop.HOLD,PackedVector2Array([car.pos]))
+	stop.step()
+	expect(not pax.ride and not car.rider and pax.goals.is_empty() and car.goals.is_empty(),"stop order dismounts and holds both")
+
+func crowded_entry():
+	var b:=arena(false)
+	var g=b.groups[0]
+	g.entry=Vector2(0,120)
+	var car=spawn(b,0,1,Vector2(4,223))
+	b.Reinforcements.stage(b,g,car)
+	var edge:=Vector2(4,75)
+	var pos:=b.transport.near_entry(b,g,0,edge)
+	expect(absf(pos.x-edge.x)<.01 and pos.distance_to(car.pos)<16.,"crowded gate preserves the pair on the edge")
+	var walkers=spawn(b,0,0,pos)
+	b.Reinforcements.stage(b,g,walkers)
+	b.issue(g,b.MOVE,PackedVector2Array([Vector2(188,151)]))
+	b.Reinforcements.release(b,g)
+	for i in 90:
+		b.step()
+		if walkers.embarked(): break
+	expect(walkers.embarked() and b.transport.pickups[0]==1,"staged team really boards the last carrier")
+
 func _init():
+	crowded_entry()
+	reinforcement_rides()
+	fading_poses()
 	funds()
 	geometry()
 	garrisons()

@@ -32,6 +32,15 @@ static func limit_choices(hz:float) -> PackedInt32Array:
 func setup(ui):
 	screen.restore(ui)
 	if startup_limit<0: startup_limit=Engine.max_fps
+	if screen.persistent:
+		var options:=screen.configuration()
+		var mode=options.get_value("display","upscale",0)
+		scale_mode=mode if mode is int and mode>=0 and mode<ui.field.scaler.NAMES.size() else 0
+		rich=options.get_value("display","lighting",true)==true
+		paired=options.get_value("display","interpolate",false)==true
+		var cap=options.get_value("display","limit",-1)
+		limits=limit_choices(DisplayServer.screen_get_refresh_rate(ui.get_window().current_screen))
+		Engine.max_fps=cap if cap is int and cap>0 and limits.has(cap) else startup_limit
 	ui.field.scaler.set_mode(scale_mode)
 	ui.field.frames.configure(ui.field,paired)
 	ui.field.landscape.set_quality(rich)
@@ -72,6 +81,8 @@ func handle(ui,key:String,value:int) -> bool:
 			if not editable(ui): return true
 			ui.pending.append(["hour",CUSTOM_TIMES[value]])
 		_: return false
+	if key in ["graphics","interpolate","lighting","frame_limit"]:
+		screen.save({"upscale":scale_mode,"lighting":rich,"interpolate":paired,"limit":-1 if Engine.max_fps==startup_limit else Engine.max_fps})
 	ui.field.present(ui.frame,ui.interp)
 	ui.queue_redraw()
 	return true
@@ -145,7 +156,7 @@ func draw(ui):
 	ui.btn(70,237,98,24,"NIS 质量","graphics",5,scale_mode==5)
 	ui.btn(169,237,98,24,"NIS 性能","graphics",6,scale_mode==6)
 	ui.btn(18,265,249,24,"战场插帧    F7   "+("开" if paired else "关"),"interpolate",0,paired)
-	ui.btn(18,293,249,24,"精细光影与降水    F9   "+("开" if rich else "关"),"lighting",0,rich)
+	ui.btn(18,293,249,24,"精细地表、光影与降水  F9  "+("开" if rich else "关"),"lighting",0,rich)
 	ui.label(19,337,"帧率上限",ui.CYAN)
 	var selected:int=-1 if Engine.max_fps==startup_limit else Engine.max_fps
 	var width:=int(196./maxi(1,limits.size()))
@@ -160,7 +171,17 @@ func draw(ui):
 	ui.label(19,410,"F3 性能   F6 收起   Alt 指向地物",ui.GOLD)
 
 const SOIL:=["旷野","道路","林地","居民区","山地","水域","桥面"]
-const BUILDINGS:=["木屋","住宅","商店","住宅","谷仓","农舍","厂房","车间","锅炉房"]
+const BUILDINGS:=[
+	"原木小屋","林场木屋","木作坊",
+	"瓦顶民居","山墙排屋","庭院住宅",
+	"供销社","街角商店","集市大厅",
+	"砖楼公寓","板式公寓","钟楼会堂",
+	"双门谷仓","青贮仓","农机棚",
+	"农家院","乡间学校","小站站房",
+	"货运仓库","拱顶大库","双跨厂房",
+	"锯齿车间","装配车间","维修车库",
+	"锅炉房","动力站","筒仓塔",
+]
 const SERVICES:=["油罐","储水塔","干草垛","岗亭","围墙","电线杆"]
 const DAMAGE:=[
 	["完好","树冠受损","断干","倒伏"],
@@ -176,13 +197,13 @@ func object_name(k:int,style:int) -> String:
 			if style<12: return "针叶树"
 			if style<17: return "杨树"
 			return "桦树" if style<21 else "阔叶树"
-		1: return BUILDINGS[style/3]
+		1: return BUILDINGS[style]
 		2: return "公路桥"
 		3: return SERVICES[style]
 	return "岩石"
 
 func inspect_site(ui):
-	if not inspect or ui.cursor.x>1260 or ui.cursor.y<43 or ui.big_map or ui.popup!="": return
+	if not inspect or ui.cursor.x>=ui.field.SIZE.x or ui.cursor.y<43 or ui.big_map or ui.popup!="": return
 	if expanded and AREA.has_point(ui.cursor): return
 	var view=ui.field.landscape
 	var row:int=view.pick(ui.cursor)

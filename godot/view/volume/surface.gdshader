@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, ambient_light_disabled, specular_disabled, fog_disabled;
 #include "res://view/weather.gdshaderinc"
 #include "res://view/volume/pixel.gdshaderinc"
+#include "res://view/ground_detail.gdshaderinc"
 
 uniform sampler2D heights : filter_linear,repeat_disable;
 uniform sampler2D soil : filter_linear_mipmap,repeat_disable;
@@ -34,6 +35,8 @@ void vertex(){
 void fragment(){
 	vec2 uv=clamp(cell/extent,vec2(0.),vec2(.999999));
 	vec3 c=texture(soil,uv).rgb;
+	float pixels=stamp_view.z*pixel_profile.w*world_scale;
+	float near_ground=ground_fade(pixels);
 	if(detailed){
 		vec2 page=uv*page_count;
 		float k=round(texelFetch(slots,ivec2(floor(page)),0).r*255.);
@@ -43,6 +46,18 @@ void fragment(){
 			vec2 q=fract(page)*dim-.5;
 			vec2 snap=(floor(q)+.5+smoothstep(vec2(.19),vec2(.81),fract(q)))/dim;
 			vec3 paint=textureLod(pages,vec3(snap,k-1.),0.).rgb;
+			if(near_ground>.001){
+				// Resolve the low-resolution palette stipple into an albedo.
+				// Keep authored strokes, then add finer world-locked pigment.
+				vec2 t=fract(page);
+				vec2 f=vec2(.84)/dim;
+				vec3 plane_tone=(textureLod(pages,vec3(t+f,k-1.),0.).rgb+
+				                 textureLod(pages,vec3(t-f,k-1.),0.).rgb+
+				                 textureLod(pages,vec3(t+vec2(f.x,-f.y),k-1.),0.).rgb+
+				                 textureLod(pages,vec3(t+vec2(-f.x,f.y),k-1.),0.).rgb)*.25;
+				float edge=smoothstep(.084,.29,length(plane_tone-paint));
+				paint=mix(paint,plane_tone,near_ground*(.79-.61*edge));
+			}
 			c=mix(c,paint,smoothstep(2.72,4.35,stamp_view.z));
 		}
 	}
@@ -59,15 +74,24 @@ void fragment(){
 		float side=mix(ridge.g,ridge.r,sun.x*.5+.5)*.64;
 		float occ=(1.-smoothstep(sun.y*.75-.017,sun.y*.75+.084,side))*.34*sun.z;
 		float rock=clamp(length(grad)*2.7,0.,1.);
+		float gain=1.;
+		float daylight_gain=1.;
 		if(fine){
 			float light=clamp(dot(grad,sun_axis()),-.60,.65);
-			c*=clamp(1.+light*.48*(1.-weather.x*.65)-dot(grad,vec2(.56,.32))*.23,.67,1.32);
-			c*=(.69+.31*irradiance.b)*(1.-occ*(1.-weather.x*.72));
+			gain=clamp(1.+light*.48*(1.-weather.x*.65)-dot(grad,vec2(.56,.32))*.23,.67,1.32);
+			daylight_gain=(.69+.31*irradiance.b)*(1.-occ*(1.-weather.x*.72));
 		}
-		bool river=(c.b>c.r*1.57&&c.b>c.g*1.12&&c.b>.24);
-		bool shore=surface_state.w<.5 && offset<.46 && c.g>c.r*1.43 && c.b>=c.r*.91 && c.b>.154 && c.g>c.b;
-		vec2 st=mix(plane,(floor(plane*5.)+.5)/5.,brush);
-		if((river||shore) && fine){
+		vec3 lit=c*gain*daylight_gain;
+		bool river=(lit.b>lit.r*1.57&&lit.b>lit.g*1.12&&lit.b>.24);
+		bool shore=surface_state.w<.5 && offset<.46 && lit.g>lit.r*1.43 && lit.b>=lit.r*.91 && lit.b>.154 && lit.g>lit.b;
+		vec2 cover=ground_mask(uv,near_ground);
+		bool wet=cover_ready && near_ground>.001 ? cover.y<0. : river||shore;
+		if(!wet && near_ground>.001){
+			lit=ground_close(c,cell/world_scale,cover,pixels,rock,kind,offset/(world_scale*1.28))*gain*daylight_gain;
+		}
+		c=lit;
+		vec2 st=mix(plane,(floor(plane*5.)+.5)/5.,brush*(1.-near_ground));
+		if((wet||((river||shore) && near_ground<1.)) && fine){
 			// Authored water was painted top-down. Suppress diagonal baked
 			// reflections and lay short wind ripples across the camera plane.
 			vec2 w=st*vec2(.006,.038);
@@ -80,7 +104,9 @@ void fragment(){
 			if(river) c=mix(c,vec3(.054,.234,.413)*(.9+.24*l),.69);
 			else c=mix(c,vec3(.088,.34,.37)*(.79+.31*l),.78);
 			c+=vec3(.48,.77,.87)*((k-.46)*.134+crest*.45+rings*.32+(grain-.5)*.071);
-		}else if(!river && surface_state.x+surface_state.y>.002){
+			if(wet)c=wavelets(c,cell/world_scale,plane,pixels,stamp_view.z,-cover.y);
+			else c=mix(c,lit,near_ground);
+		}else if(!wet && surface_state.x+surface_state.y>.002){
 			vec3 grain=texture(sky_noise,st*vec2(.0021,.0033)).rgb;
 			float road=kind==1.||kind==6.?1.:0.;
 			float puddle=smoothstep(.57,.71,grain.g+(grain.r-.5)*.48)*(1.-rock)*surface_state.x;
@@ -101,12 +127,12 @@ void fragment(){
 	float far_view=pixel_profile.y;
 	// Soften terrain noise only, maintaining easy separation of live units.
 	c=mix(c,vec3(tone(c)),.085*far_view);
-	c=stepped_paint(c,mix(30.,42.,pixel_profile.z),.5+(checker(floor(plane*5.))-.5)*(.30-.22*far_view)*brush);
+	c=stepped_paint(c,mix(30.,42.,pixel_profile.z),.5+(checker(floor(plane*5.))-.5)*(.30-.22*far_view)*brush*(1.-near_ground));
 	c=daylight(c,cloud(plane));
 	vec2 stamp_at=plane*stamp_view.z+stamp_view.xy;
 	// Reconstruct a world-ground UV before the camera's height offset.
 	vec2 print_at=vec2(stamp_at.x,(stamp_at.y+offset*stamp_view.z)*stamp_view.w);
-	vec4 print_mark=texture(decals,print_at/vec2(1260.,900.));
+	vec4 print_mark=texture(decals,print_at/vec2(textureSize(decals,0)));
 	c=mix(c,print_mark.rgb,print_mark.a);
 	c=chart_fog(local_light(c,stamp_at),seen,far_view);
 	if(control && seen>.6){

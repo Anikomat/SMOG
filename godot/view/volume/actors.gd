@@ -4,7 +4,7 @@ const Geo=preload("res://view/model_geo.gd")
 const Air=preload("res://view/air_display.gd")
 const SQ:=1.414213562373
 const LIFT:=1.15470053838
-const SCREEN:=Rect2(-170,-170,1600,1240)
+const SCREEN:=Rect2(Vector2(-170,-170),preload("res://view/hud_layout.gd").FIELD+Vector2(340,340))
 const ART:=[4,14,15]
 const SUSPENSION:=[0.,-.010,-.018,-.008]
 var field
@@ -249,7 +249,7 @@ func update_air(frame:Dictionary,alpha:float):
 		if not SCREEN.has_point(Air.project_air(field,pos,high)): continue
 		var amount:float=clampf(zoom*1.095,1.19,11.5)*field.MODEL_SCALE/zoom
 		wings.add("heli",Transform3D(facing(yaw)*amount,Vector3(pos.x*SQ,high,pos.y*SQ)),Color(float(frame.sprites[i]>=576),0.,-clock*13.,0.))
-	for plane in frame.air.planes:
+	for plane in Air.silhouettes(frame.air):
 		var pos:Vector2=plane.prev.lerp(plane.pos,t) if alpha>=0 else plane.before.lerp(plane.prev,t)
 		var h:=lerpf(plane.old_alt,plane.alt,t) if alpha>=0 else lerpf(plane.last_alt,plane.old_alt,t)
 		var high:=Air.elevation(field,pos,h,true)

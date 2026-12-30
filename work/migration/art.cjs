@@ -1,6 +1,7 @@
-const fs=require('fs'),path=require('path'),{chromium}=require(process.env.NODE_PATH?'playwright':path.resolve(process.execPath,'../..','node_modules/playwright')),{pathToFileURL}=require('url'),sharp=process.argv[2]==='--custom'?null:require('sharp');
+const fs=require('fs'),path=require('path'),{chromium}=(()=>{try{return require('playwright')}catch{return require(path.resolve(process.execPath,'../..','node_modules/playwright'))}})(),{pathToFileURL}=require('url'),sharp=['--custom','--font'].includes(process.argv[2])?null:require('sharp');
 const winter=process.argv[2]==='--winter',fontOnly=process.argv[2]==='--font';
-const custom=process.argv[2]==='--custom'||winter;
+const freight=process.argv[2]==='--freight'?require('../ingame/freight.cjs'):null;
+const custom=process.argv[2]==='--custom'||winter||!!freight;
 const bare=process.argv[2]==='--earth';
 const dest=(custom||bare)?process.argv[3]:path.resolve(__dirname,'../../godot/assets/');
 fs.mkdirSync(dest,{recursive:true});
@@ -22,8 +23,8 @@ try{
  }))
  if(process.argv.includes('--effects'))return;
 }
-if(winter){
- const map=await require('./winter.cjs')(page,process.argv[4]);
+if(winter||freight){
+ const map=freight?await freight.install(page):await require('./winter.cjs')(page,process.argv[4]);
  fs.writeFileSync(path.join(dest,'map.json'),JSON.stringify(map));
  console.log(map.extent,map.scenery);
 }else if(custom){
@@ -35,7 +36,7 @@ const grid=[],elevation=[],point=p=>[p.x,p.y];
 for(let y=4;y<N;y+=8)for(let x=4;x<N;x+=8){
 grid.push(tileAt(P(x,y)));elevation.push(round(isoZ*height(x,y)))
 }
-return {extent:N,seed,grid,elevation,bases:bases.map(point),amphib:amphib.map((_,i)=>canSwim(i)),entries:sim.sides.map(s=>s.entries.map(point)),points:objectives.map(o=>[o.x,o.y,o.owner??-1])}
+return {extent:N,seed,grid,elevation,generator:{version:2,style,water,mask,size,id},bases:bases.map(point),amphib:amphib.map((_,i)=>canSwim(i)),entries:sim.sides.map(s=>s.entries.map(point)),points:objectives.map(o=>[o.x,o.y,o.owner??-1])}
 },{size,id,style,water,mask});
 fs.writeFileSync(path.join(dest,'map.json'),JSON.stringify(map));
 }
@@ -58,6 +59,9 @@ if(!custom&&!bare&&!process.argv.includes('--maps')&&!process.argv.includes('--l
  for(const f of fs.readdirSync(dir).filter(f=>/\.(js|gd|md|html)$/.test(f)&&!f.includes('沙盘测试'))){
  for(const s of fs.readFileSync(path.join(dir,f),'utf8').match(/[^\x00-\x7F]/gu)||[])chars.add(s)
  }}
+ for(const file of ['battlefields','scenario']){
+  for(const c of fs.readFileSync(path.resolve(__dirname,'../../godot/assets/'+file+'.json'),'utf8').match(/[^\x00-\x7F]/gu)||[])chars.add(c);
+ }
  const glyphs=[...chars].filter(s=>s.codePointAt(0)<65536);
  const font=await page.evaluate(async list=>{
  await document.fonts.load('12px Field12','河谷前线');
@@ -86,6 +90,10 @@ if(!custom&&!bare&&!process.argv.includes('--maps')&&!process.argv.includes('--l
  const dir=path.join(dest,'lod');
  fs.mkdirSync(dir,{recursive:true});
  fs.writeFileSync(path.join(dir,'.gdignore'),'');
+ const planning=JSON.parse(fs.readFileSync(custom?path.join(dest,'map.json'):path.resolve(__dirname,'../../godot/assets/scenario.json'),'utf8'));
+ const crossing=custom&&planning.seed===52523&&planning.extent===800;
+ const config=crossing?require('../../godot/assets/crossing/environment.json'):{};
+ if(crossing)planning.points[1]=[522,336,-1];
  await require('./terrain_layers.cjs')(page,winter,terrain=>{
   console.log('landscape',terrain.extent,terrain.climate,terrain.counts);
   fs.writeFileSync(path.join(dir,'landscape.json'),JSON.stringify(terrain));
@@ -93,7 +101,7 @@ if(!custom&&!bare&&!process.argv.includes('--maps')&&!process.argv.includes('--l
    const fn=path.join(dest,'map.json'),cfg=JSON.parse(fs.readFileSync(fn,'utf8'));
    cfg.landscape=terrain;cfg.battlefield=true;fs.writeFileSync(fn,JSON.stringify(cfg));
   }
- });
+ },planning,config);
  const meta=await page.evaluate(()=>{
   const side=N+1,im=surface(side,side),g=im.getContext('2d'),d=g.createImageData(side,side);
   for(let y=0;y<=N;y++)for(let x=0;x<=N;x++){
@@ -143,7 +151,10 @@ if(!custom&&!bare&&!process.argv.includes('--maps')&&!process.argv.includes('--l
   }
  }
  // Reusing mapA/mapB from either renderer must invalidate an older 3D bake.
- if(custom)meta.surface_build=process.pid+'-'+Date.now();
+ if(custom)meta.surface_build=freight?'quays-1':process.pid+'-'+Date.now();
+ const alignments=await page.evaluate(()=>({roads,parcels}));
+ meta.ground=require('../ground/chart.cjs')(alignments.roads,alignments.parcels,meta.extent,freight?freight.rails:[]);
+ meta.ground.mask=await page.evaluate(require('../ground/cover.cjs'));
  fs.writeFileSync(path.join(dir,'levels.json'),JSON.stringify(meta));
  if(process.argv.includes('--with-3d'))await require('../relief/soil.cjs')(page,dir);
  if(process.argv.includes('--lod'))return;

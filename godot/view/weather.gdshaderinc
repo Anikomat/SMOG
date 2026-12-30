@@ -76,7 +76,7 @@ uniform sampler2D heat_map : filter_linear, repeat_disable;
 uniform bool lit_fires = false;
 vec3 local_light(vec3 color,vec2 pixel){
 	if(!lit_fires || !fine) return color;
-	vec3 glow=texture(heat_map,pixel/vec2(1260.,900.)).rgb;
+	vec3 glow=texture(heat_map,pixel/(vec2(textureSize(heat_map,0))*4.)).rgb;
 	float amount=1.24-.48*sun.z;
 	return color+amount*(vec3(.77,.291,.068)*glow.r*(.38+color)+vec3(.16,.17,.04)*glow.g);
 }

@@ -10,6 +10,7 @@ const MAP_ASSETS:="res://assets/lod/"
 const PROGRAM=preload("res://view/scenery.gdshader")
 var field
 var traces=preload("res://view/battle_traces.gd").new()
+var aftermath=preload("res://view/aftermath.gd").new()
 var data:Dictionary
 var quad:=QuadMesh.new()
 var instances:=MultiMesh.new()
@@ -75,6 +76,8 @@ func setup(f,catalogue:Dictionary,folder:String):
 		field.land.set_shader_parameter("horizons",read_map(folder+"/horizon.png"))
 		field.land.set_shader_parameter("baked",true)
 	traces.setup(field)
+	aftermath.setup(field,data)
+	add_child(aftermath)
 	if field.volume:
 		field.volume.districts.build(data)
 		props_count=field.volume.districts.props
@@ -191,12 +194,14 @@ func write_prop(j:int,stage:int,tick:int):
 	if data.kind[j]==Props.ROCK: return
 	var p:Vector2=data.positions[j]
 	var tile:int=ATLAS_PREFIX[data.kind[j]]+data.style[j]+LAYER_SIZE*stage
-	instances.set_instance_custom_data(ordering[j],Color(tile,(p.x+p.y)*.5,float(j),tick))
+	var flip:bool=data.kind[j]==Props.HOUSE and data.dimensions[j].y>data.dimensions[j].x
+	instances.set_instance_custom_data(ordering[j],Color(tile,(p.x+p.y)*.5,float(-j-1 if flip else j),tick))
 	known[j]=stage
 	dirty=true
 
 func reframe():
 	traces.reframe()
+	aftermath.reframe()
 	# Atmospheric particles live in display pixels. Integrate the camera's
 	# translation only. Zooming in place must not move them half a map.
 	if air_center.is_finite():
@@ -302,6 +307,7 @@ func present(frame:Dictionary,alpha:float):
 			mat.set_shader_parameter("climate_seconds",tick*.2)
 		atmosphere.visible=enhanced and (air.y>.12 or air.z+air.w>.005)
 	if new_tick or dirty: traces.present(frame,env,now)
+	aftermath.present(frame,now)
 	if sim_clock!=now or new_tick:
 		sim_clock=now
 		if traces.on: traces.lamps.material.set_shader_parameter("seconds",now)
@@ -328,6 +334,8 @@ func pick(screen:Vector2) -> int:
 			if bridge_mask.get_bitv(texel): return i
 			continue
 		var slot:int=ATLAS_PREFIX[data.kind[i]]+data.style[i]+LAYER_SIZE*known[i]
-		var pixel:=Vector2i(uv*128.)+Vector2i(slot%16,slot/16)*128
+		var texel:=Vector2i(uv*128.)
+		if data.kind[i]==Props.HOUSE and data.dimensions[i].y>data.dimensions[i].x: texel.x=127-texel.x
+		var pixel:=texel+Vector2i(slot%16,slot/16)*128
 		if silhouette.get_bitv(pixel): return i
 	return -1

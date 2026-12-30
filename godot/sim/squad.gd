@@ -4,6 +4,18 @@ const FireSite=preload("res://sim/fire_site.gd")
 const Personnel=preload("res://sim/personnel.gd")
 const DT:=.2
 const ISOLATED_HEALTH:=.92
+var slot:=-1
+var staging:=false
+var brush_until:=-1
+# No owning link to the threat or to a friendly screen.
+var concealment:=0
+var cover_probe:=-1
+var covered_from:=-1
+var last_escape:=-100
+var prone:=false
+var cover_axis:=Vector2.RIGHT
+var wait_since:=-1
+var regroup:=false
 var panels:=0
 var last_face:=-1
 var last_pen:=0.
@@ -18,7 +30,20 @@ var old_alt:=0.
 var last_alt:=0.
 var velocity:=Vector2.ZERO
 var air_lock:=0.
-var air_target:=0
+var air_target:=-2147483648
+var last_aa_fire:=-100000
+var man_rounds:=0
+var man_hold:=-1
+var man_ready:=-1
+
+func has_launcher() -> bool:
+	return people.foot and man_rounds>0 and people.health[-1]>0.
+
+# Units waiting at the gate can defend it. Units moving to a door,
+# inside a vehicle or structure, or recovering from a retreat cannot.
+func can_watch_air(retreat:bool) -> bool:
+	return has_launcher() and not ride and garrison<0 and house_goal<0 and state==0 and not retreat
+
 var last_clash:=-100
 var posture:=PackedFloat32Array()
 # Local fire control and driving use the last visible contact sample only.
@@ -234,8 +259,10 @@ func can_fire(w:Dictionary) -> bool:
 	return at_rounds>0 if w.anti_tank else ammo>=w.cost
 
 func ammo_level() -> float:
-	if model.at_capacity==0: return ammo
-	return minf(ammo,100.*at_rounds/model.at_capacity)
+	var percent:=ammo
+	if model.at_capacity>0: percent=minf(percent,100.*at_rounds/model.at_capacity)
+	if people.foot and man_rounds<model.manpads.rounds: percent=minf(percent,40.)
+	return percent
 
 func out_of_ammo() -> bool:
 	return model.k!=5 and ((is_finite(model.min_cost) and ammo<model.min_cost) or (model.at_capacity>0 and at_rounds==0))
@@ -244,16 +271,31 @@ var cargo: float
 var cooldown := PackedFloat32Array()
 var round_index := PackedInt32Array()
 var goals := PackedVector2Array()
+var column_wait:=-1
+var march_leg:=-1
+var march_since:=-1
+var march_best:=INF
+var march_origin:=Vector2.ZERO
+var march_waypoint:=0
+var next_detour:=0
+var route_attempt:=0
+var force_move_until:=-1
+var resume_order:=false
 var leg := 0
 var route := PackedVector2Array()
 var waypoint := 0
 var retry := 0
 # Only display persistence is extended. Fire control uses confirmed tracks.
+var last_seen_at:=Vector2.ZERO
+var last_seen_alt:=0.
 var visible_until:=-1
 var seen:=-1:
 	set(value):
 		seen=value
 		visible_until=value+6 if value>=0 else -1
+		if value>=0:
+			last_seen_at=pos
+			if aerial: last_seen_alt=altitude
 var engaged_until := -1
 var avoid_until := -1
 var avoid := Vector2.ZERO

@@ -1,6 +1,7 @@
 extends RefCounted
 # Inspect only friendly snapshots. No simulation requests, enemy coordinates,
 # persistent waypoints or new orders are created by this display.
+const Hud=preload("res://view/hud_layout.gd")
 const SightProbe=preload("res://view/sight_probe.gd")
 const NAMES:=["待命","机动","掩护","开火","绕行","支援"]
 const TONES:=[Color("82acb7"),Color("85f4ee"),Color("ffd06b"),Color("fff1be"),Color("79e7b2"),Color("ffca71")]
@@ -53,7 +54,7 @@ static func seat_tag(ui,at:Vector2,member:int,focus:int):
 	var hot:=member==focus
 	var p:Vector2=(at+Vector2(-22,-7)).round()
 	if p.x<10.: p.x+=31.
-	if p.y<47 or p.y>682 or p.x>1233: return
+	if p.y<47 or p.y>682 or p.x>Hud.FIELD.x-27: return
 	ui.pixel_block(Rect2(p,Vector2(13,15)),ui.INK)
 	ui.pixel_block(Rect2(p,Vector2(13,15)),ui.GOLD if hot else ui.CYAN,false)
 	ui.label(p.x+3,p.y+11,str(member+1),ui.GOLD if hot else ui.LIGHT)
@@ -67,7 +68,7 @@ static func roster_origin(ui,j:int,preferred:Vector2,height:float) -> Vector2:
 		if ui.frame.squads[field.hover_ids[n]]==id: points.append(field.hover_pixel(n))
 	var best:=preferred
 	var least:=points.size()+1
-	var side:=12. if ui.cursor.x>630. else 950.
+	var side:=12. if ui.cursor.x>ui.field.SIZE.x*.5 else 950.
 	for origin:Vector2 in [preferred,Vector2(side,preferred.y),Vector2(962.-side,preferred.y),
 			Vector2(side,52),Vector2(962.-side,52),Vector2(side,696.-height),Vector2(962.-side,696.-height)]:
 		var rect:=Rect2(origin,Vector2(292.,height)).grow(26.)
@@ -83,7 +84,7 @@ static func roster_origin(ui,j:int,preferred:Vector2,height:float) -> Vector2:
 
 static func site_marker(ui,at:Vector2,site:Vector4,j:int,captions:Array):
 	var goal:Vector2=ui.field.screen(Vector2(site.x,site.y)).round()
-	if not Rect2(11,54,1233,646).has_point(goal): return
+	if not Rect2(11,54,Hud.FIELD.x-27,646).has_point(goal): return
 	var color:Color=ui.CYAN if site.z==1. else ui.GOLD
 	if goal.distance_squared_to(at)>26.*26.:
 		ui.pixel_trace(at.move_toward(goal,11.),goal.move_toward(at,8.),Color(color,.83),1,4)
@@ -106,7 +107,7 @@ static func site_marker(ui,at:Vector2,site:Vector4,j:int,captions:Array):
 	var width:=ceili(ui.font.get_string_size(desc,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x)+10
 	var y:=goal.y+14. if goal.y+6.>=at.y else goal.y-34.
 	var rect:=Rect2(goal.x-roundf(width*.5),y,width,19.)
-	if not Rect2(8,60,1236,639).encloses(rect) or rect.has_point(ui.cursor): return
+	if not Rect2(8,60,Hud.FIELD.x-24,639).encloses(rect) or rect.has_point(ui.cursor): return
 	for tag:Rect2 in captions:
 		if tag.intersects(rect.grow(3.)): return
 	captions.append(rect)
@@ -140,7 +141,7 @@ static func draw(ui):
 			var j:int=field.hover_ids[index]
 			if f.members[j]<0 or f.states[j]!=0: continue
 			var at:Vector2=field.hover_pixel(index)
-			if not Rect2(10,54,1235,648).has_point(at): continue
+			if not Rect2(10,54,Hud.FIELD.x-25,648).has_point(at): continue
 			var id:int=f.squads[j]
 			if not linked.has(id): linked[id]=[]
 			linked[id].append(at)
@@ -153,7 +154,7 @@ static func draw(ui):
 				break
 		if not show or f.special.has(j) or f.states[j]!=0: continue
 		var at:Vector2=field.hover_pixel(index)
-		if not Rect2(10,54,1235,648).has_point(at): continue
+		if not Rect2(10,54,Hud.FIELD.x-25,648).has_point(at): continue
 		var state:=tally(counts,f,j)
 		if close and f.site_marks.has(j): site_marker(ui,at,f.site_marks[j],j,captions)
 		if focus.y>=0 and f.squads[j]==focus.x and f.members[j]>=0:
@@ -164,7 +165,7 @@ static func draw(ui):
 		var id:int=f.squads[j]
 		if state==4 and not traced.has(id):
 			var next:Vector2=field.screen(f.turns[id])
-			if Rect2(10,54,1235,650).has_point(next):
+			if Rect2(10,54,Hud.FIELD.x-25,650).has_point(next):
 				ui.pixel_trace(p,next,Color(TONES[4],.72),1,6)
 				ui.pixel_mark(next,6,TONES[4])
 			traced[id]=true

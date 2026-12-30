@@ -1,0 +1,340 @@
+{
+  "date": "2026-12-30",
+  "engine": "Godot 4.5.1 • Windows x64",
+  "windows": {
+    "zip": {
+      "bytes": 373014896,
+      "sha256": "e39f565ccd47b06bc4feee168d78a6c8d3deb5ff8c4c55c43de49b528c742451"
+    },
+    "exe": {
+      "bytes": 445127408,
+      "sha256": "8865320b264d0e80ff79f5355e6734198153cc7d460f6880b001eba466e41ce1"
+    },
+    "previous": {
+      "bytes": 355263581,
+      "sha256": "de536640a7b88637c1919f1a5587216de15cc7f9dd0dbca8a77ab65691c27c58"
+    },
+    "previousExe": {
+      "bytes": 426316720,
+      "sha256": "e7999420df0dd2bc9f378541929dc301e7f5e185e64b51d2f29416771b974966"
+    },
+    "extraZipBytes": 17751315
+  },
+  "ground": {
+    "mippedLayers": 9,
+    "sharedRGBA8Bytes": 50331636,
+    "maps": {
+      "freight": {
+        "paths": 218,
+        "plots": 0,
+        "entries": 4827,
+        "peak": 6,
+        "clipped": 0,
+        "bytes": 5447680
+      },
+      "plains": {
+        "paths": 150,
+        "plots": 5480,
+        "entries": 98675,
+        "peak": 17,
+        "clipped": 0,
+        "bytes": 24281088
+      },
+      "crossing": {
+        "paths": 86,
+        "plots": 683,
+        "entries": 13217,
+        "peak": 8,
+        "clipped": 0,
+        "bytes": 5709824
+      },
+      "basin": {
+        "paths": 36,
+        "plots": 0,
+        "entries": 3411,
+        "peak": 2,
+        "clipped": 0,
+        "bytes": 21233664
+      },
+      "lake": {
+        "paths": 6,
+        "plots": 0,
+        "entries": 350,
+        "peak": 2,
+        "clipped": 0,
+        "bytes": 5300224
+      },
+      "west": {
+        "paths": 11,
+        "plots": 0,
+        "entries": 1320,
+        "peak": 2,
+        "clipped": 0,
+        "bytes": 5332992
+      }
+    }
+  },
+  "layoutTest": {
+    "checks": 57862,
+    "additionalTables": [
+      {
+        "displayKm": 40,
+        "sourceExtent": 3200,
+        "seed": 74219,
+        "paths": 150,
+        "plots": 21500,
+        "entries": 372876,
+        "peak": 19,
+        "clipped": 0
+      },
+      {
+        "displayKm": 40,
+        "sourceExtent": 3200,
+        "seed": 93452,
+        "paths": 86,
+        "plots": 21637,
+        "entries": 366837,
+        "peak": 16,
+        "clipped": 0
+      },
+      {
+        "displayKm": 30,
+        "sourceExtent": 2400,
+        "seed": 52523,
+        "paths": 86,
+        "plots": 5971,
+        "entries": 102525,
+        "peak": 12,
+        "clipped": 0
+      },
+      {
+        "displayKm": 10,
+        "sourceExtent": 800,
+        "seed": 3821,
+        "paths": 1059,
+        "plots": 603,
+        "entries": 16169,
+        "peak": 11,
+        "clipped": 0
+      }
+    ]
+  },
+  "suites": {
+    "ground3_v1": [
+      "ingame_ui",
+      "air_ui",
+      "hud",
+      "group_roster",
+      "combined_ui",
+      "battlefield_ui",
+      "volume_entry",
+      "preferences",
+      "freight",
+      "volume_view",
+      "volume_models",
+      "architecture",
+      "field_losses",
+      "neighborhood",
+      "field_orders",
+      "ground_detail",
+      "landscape_view"
+    ],
+    "ground2_v1": [
+      "ingame_ui",
+      "air_ui",
+      "hud",
+      "group_roster",
+      "combined_ui",
+      "battlefield_ui",
+      "volume_entry",
+      "preferences",
+      "freight",
+      "architecture",
+      "field_losses",
+      "field_orders",
+      "ground_detail",
+      "landscape_view"
+    ],
+    "ground_gl3": [
+      "ground_detail",
+      "field_losses",
+      "architecture",
+      "neighborhood",
+      "volume_view",
+      "ingame_ui",
+      "landscape_view"
+    ],
+    "ground_gl2": [
+      "ground_detail",
+      "field_losses",
+      "architecture",
+      "ingame_ui",
+      "landscape_view"
+    ],
+    "ground_head": [
+      "ground_layout",
+      "map_contract",
+      "environment",
+      "environment_visibility",
+      "street",
+      "height_parity",
+      "formation",
+      "preferences",
+      "order_checks",
+      "frontline",
+      "air_service",
+      "field_detours",
+      "ragdoll"
+    ]
+  },
+  "camera": {
+    "scenes": 24,
+    "checks": {
+      "vk3d": 192,
+      "vk2d": 177,
+      "gl3d": 192,
+      "gl2d": 177,
+      "releaseVulkan": 192,
+      "releaseGL": 192,
+      "reference": 90
+    },
+    "meanAbsoluteRGB8Difference": {
+      "yard": 7.80994,
+      "turn": 9.41422,
+      "garage": 5.98938,
+      "highway": 12.84958,
+      "junction": 10.79257,
+      "sidings": 12.62705,
+      "tracks": 6.02193,
+      "far": 0,
+      "forest": 5.23322,
+      "quay": 18.45623,
+      "marsh": 18.84089,
+      "canal": 18.94066,
+      "wheat": 10.99682,
+      "dirt": 12.0115,
+      "grove": 7.8234,
+      "village": 5.54424,
+      "river": 18.09156,
+      "westbank": 12.53822,
+      "wood": 10.20522,
+      "taiga": 6.60412,
+      "rough": 8.82203,
+      "ridge": 19.63753,
+      "snow": 6.41738,
+      "clock": 6.07536
+    }
+  },
+  "pan": {
+    "device": "RTX 5060 Laptop GPU",
+    "backend": "Vulkan mobile",
+    "field": [
+      1300,
+      900
+    ],
+    "framesPerPass": 108,
+    "medianFrameMs": {
+      "yard": {
+        "off": [
+          0.49,
+          0.502
+        ],
+        "on": [
+          0.619,
+          0.632
+        ]
+      },
+      "tracks": {
+        "off": [
+          0.622,
+          0.621
+        ],
+        "on": [
+          0.797,
+          0.796
+        ]
+      },
+      "far": {
+        "off": [
+          0.911,
+          0.891
+        ],
+        "on": [
+          0.957,
+          0.897
+        ]
+      }
+    }
+  },
+  "releaseTests": {
+    "modes": [
+      "smoke",
+      "stress",
+      "full",
+      "large",
+      "gl",
+      "play",
+      "losses",
+      "losses-gl",
+      "match"
+    ],
+    "maximum": {
+      "displayKm": 40,
+      "sourceExtent": 3200,
+      "seed": 93452,
+      "plots": 21637,
+      "identicalToGenerator": true,
+      "sampledViews": 3
+    },
+    "generated": {
+      "displayKm": 10,
+      "seed": 74219,
+      "paths": 150,
+      "plots": 1564,
+      "peak": 14,
+      "clipped": 0,
+      "identicalToGenerator": true,
+      "legacyLoadChecks": {
+        "vulkan3d": 26,
+        "vulkan2d": 26,
+        "gl3d": 26,
+        "gl2d": 26
+      }
+    },
+    "opening": {
+      "ticks": 1350,
+      "records": 8,
+      "sha256": "c6b8a91aab08256e938b01d56626d208493360fbac374cedca8efdb5acafb9d1",
+      "final": "FIELD ORDERS 1350 peaks [staged, riding, in combat, cover, links, rebuild] [8, 6, 9, 7, 4, 928] scores [34, 159]"
+    },
+    "freight": {
+      "ticks": 7500,
+      "winner": 1,
+      "scores": [
+        265,
+        661
+      ],
+      "fallen": 1568,
+      "retained": 1568,
+      "targetStep": 982
+    }
+  },
+  "outputs": {
+    "film": {
+      "seconds": 27,
+      "frames": 810,
+      "fps": 30,
+      "distinct": 810,
+      "bytes": 123709329,
+      "sha256": "711e6d18f0119a9138f36ce017f9f4bb785d36666caefe6e048ad37d8d5122cf"
+    },
+    "viewer": {
+      "bytes": 24415697,
+      "sha256": "827e0b3ca91fdf73692444b8e239b2d6676b092acb1b2fce3e2ae9b6ea70da46"
+    },
+    "plate": {
+      "bytes": 1454527,
+      "sha256": "ca4200ef6799b505efabc2eda7c3fba7f831ea11c687b3707053d6ad4ebaeb69"
+    }
+  }
+}

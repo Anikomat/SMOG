@@ -1,0 +1,2022 @@
+{
+  "version": 1,
+  "network": "707562617f77ba4b7dfb26df45b3d5ed527f0c00e08e3154acfa7b912492e47f",
+  "cards": [
+    {
+      "name": "AKM",
+      "key": "0_0",
+      "passes": [
+        {
+          "pos": "Close portrait photo of one adult Soviet rifleman in an matte khaki helmet carrying a Kalashnikov rifle with a wooden stock, intent gaze to the right. warm khaki tunic, autumn colors. weathered face, leather chinstrap, individual hair and authentic uniform canvas texture. Background: a blurred line of birch trees and pale sky. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3100033,
+          "strength": 0.71,
+          "denoise": 0.94,
+          "end": 0.73,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1970s. Retain the exact silhouette, scale and placement of this one adult Soviet rifleman in an matte khaki helmet carrying a Kalashnikov rifle with a wooden stock, intent gaze to the right. Render authentic weathered face, leather chinstrap, individual hair and authentic uniform canvas texture, warm khaki tunic, autumn colors. Softly defocused background with a blurred line of birch trees and pale sky. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3132090,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "52672b1e6a3a6615b0906ff056a571f0aa93155894e7486ee54773e165422cce",
+        "source": "8d29076d7426980128e1d555b04553f785661f337b9f240c7823b5d7662adc48",
+        "grids": [
+          "1782ada7684a3c503ebbfcd80cf4d4ff8920381bb8e0481c86972d0ba2fe200c",
+          "da92b8cb105f1cb7c5b8d92a758238db4ba7f7e114bc9caf86e650d6242fa7f3"
+        ]
+      }
+    },
+    {
+      "name": "BMP-1",
+      "key": "0_1",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet BMP-1 BMP-1 tracked armored infantry carrier, pointed glacis, very small conical turret with a short cannon. olive drab paint, early autumn, dry golden grass and a hazy warm sky. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: a dry forest track with pine trees behind. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3100094,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1970s. Retain the exact silhouette, scale and placement of this one Soviet BMP-1 BMP-1 tracked armored infantry carrier, pointed glacis, very small conical turret with a short cannon. Render authentic real weathered metal, fine detail, dusty steel tracks and road wheels, olive drab paint, early autumn, dry golden grass and a hazy warm sky. Softly defocused background with a dry forest track with pine trees behind. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3132151,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "acb7e70cb5fe5e5c8f6d874cbc88552df92d4a98ef0a33b7afa0b2d1ed4dd865",
+        "source": "b6090a1a8aae348a1696c4b21d9b85f242c2b35f9675d91c67072abca06cb61c",
+        "grids": [
+          "f984da2d362bb191cb973dc5ae9bd41b3f2c3b8c421d27f9b90edaa940d2d1da",
+          "a550c6e20c227b5b43a391dd9cae60db9ebf1c49a5c897f9520c6975e32ac15a"
+        ]
+      }
+    },
+    {
+      "name": "T-72A",
+      "key": "0_2",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet T-72A main battle tank on six wheels with a smooth rounded cast turret, long straight barrel pointing right, rubber side skirts. olive drab paint, early autumn, dry golden grass and a hazy warm sky. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: a plain with drifting dust and a distant tree line. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3180199,
+          "strength": 0.9299999999999999,
+          "denoise": 0.91,
+          "end": 0.84,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1970s. Retain the exact silhouette, scale and placement of this one Soviet T-72A main battle tank on six wheels with a smooth rounded cast turret, long straight barrel pointing right, rubber side skirts. Render authentic real weathered metal, fine detail, dusty steel tracks and road wheels, olive drab paint, early autumn, dry golden grass and a hazy warm sky. Softly defocused background with a plain with drifting dust and a distant tree line. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3212256,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "ba7093691948c71a3f3415107c663c662f5dd245854b372a36c2f996502c4b6a",
+        "source": "9b2c91bf7d0f71e7170398225115e5f36b51659ab14ea74c67d11882ce6fd3c4",
+        "grids": [
+          "8d8875f1ddae76d5e52fd6c9cc02f5bbf4d37a9e773d89e880dd9deedad0d552",
+          "972c8f43b097c3d3c104909e8bb49ed56b29434a0c01c326d7bf26ec563dea8a"
+        ]
+      }
+    },
+    {
+      "name": "BRDM-2",
+      "key": "0_3",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet BRDM-2 light 4x4 amphibious scout car, two big black offroad wheels on this side, sloped front with armored windshields, small conical machine gun turret. olive drab paint, early autumn, dry golden grass and a hazy warm sky. real weathered metal, precise mechanical details, tires and dust. Background: a narrow gravel track through tall grass. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3100216,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1970s. Retain the exact silhouette, scale and placement of this one Soviet BRDM-2 light 4x4 amphibious scout car, two big black offroad wheels on this side, sloped front with armored windshields, small conical machine gun turret. Render authentic real weathered metal, precise mechanical details, tires and dust, olive drab paint, early autumn, dry golden grass and a hazy warm sky. Softly defocused background with a narrow gravel track through tall grass. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3132273,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "7b171e2b8b4e905998a156b16b93ca5263d753eb448c05d276e8833581281921",
+        "source": "7fb23afa03ea06ba6b35c5f40ab58b5cca1b3c4199cf795a05fbc042eb15aafc",
+        "grids": [
+          "804a6cc7dd652fd24a4fa14de7cb174d149b51ac21fc2c89eeaf355036736a01",
+          "2acf2cb427ce90592604b03d63b0c83e3c8bcda5b20201a4b84e73a1f3f492d7"
+        ]
+      }
+    },
+    {
+      "name": "2S3",
+      "key": "0_4",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet 2S3 large tracked self propelled howitzer with high angular boxy turret, long thick cannon rising to the right, large muzzle brake. olive drab paint, early autumn, dry golden grass and a hazy warm sky. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: a meadow at dawn, hazy hills. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3100277,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1970s. Retain the exact silhouette, scale and placement of this one Soviet 2S3 large tracked self propelled howitzer with high angular boxy turret, long thick cannon rising to the right, large muzzle brake. Render authentic real weathered metal, fine detail, dusty steel tracks and road wheels, olive drab paint, early autumn, dry golden grass and a hazy warm sky. Softly defocused background with a meadow at dawn, hazy hills. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3132334,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "ae4b1d7e2cdd5efd8ccf912f1ac33989a401a799a22674eef7f5bfe6f90679f4",
+        "source": "62706ab1c229400307a117d709a3df4b5463732209fd38198a4cb7323deaee2c",
+        "grids": [
+          "0818e9c03021ffb5a30638cfca30b0d4464cb2ef7ba571601a6163673639ebc2",
+          "451b3f1aed213ab5e0ef2a67ec8d20ba1268fd2ceb686e2ca318573deeeb866b"
+        ]
+      }
+    },
+    {
+      "name": "Ural-375",
+      "key": "0_5",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet Ural-375 heavy three axle 6x6 military cargo truck, tall rectangular grille, round headlights and khaki canvas canopy with tiedowns over the cargo. olive drab paint, early autumn, dry golden grass and a hazy warm sky. real weathered metal, precise mechanical details, tires and dust. Background: a dusty country road with pines in the distance. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3100338,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1970s. Retain the exact silhouette, scale and placement of this one Soviet Ural-375 heavy three axle 6x6 military cargo truck, tall rectangular grille, round headlights and khaki canvas canopy with tiedowns over the cargo. Render authentic real weathered metal, precise mechanical details, tires and dust, olive drab paint, early autumn, dry golden grass and a hazy warm sky. Softly defocused background with a dusty country road with pines in the distance. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3132395,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "8eeaebf53ff10111ec97093b748f96f7ce4d323e6de6c982706cd08cee0f1bbd",
+        "source": "27ef2656ad46ee7e6b215d706ff0eebb547969db146c892a8961c5c1fd988735",
+        "grids": [
+          "a0efa4d6a136d55ab4e279495a48c66579d88734b5ef7400a56dab94868dd307",
+          "aec686cb4b6e4bd35e3f667c4abaeaf4b0b62da4367db29f82a03acba9830ac8"
+        ]
+      }
+    },
+    {
+      "name": "RPK",
+      "key": "0_6",
+      "passes": [
+        {
+          "pos": "Close portrait photo of one adult veteran Soviet machine gunner with a mustache in a field cap, aiming an RPK light machine gun with bipod. warm khaki tunic, autumn colors. weathered face, leather chinstrap, individual hair and authentic uniform canvas texture. Background: a blurred woodland clearing. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3100399,
+          "strength": 0.71,
+          "denoise": 0.94,
+          "end": 0.73,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1970s. Retain the exact silhouette, scale and placement of this one adult veteran Soviet machine gunner with a mustache in a field cap, aiming an RPK light machine gun with bipod. Render authentic weathered face, leather chinstrap, individual hair and authentic uniform canvas texture, warm khaki tunic, autumn colors. Softly defocused background with a blurred woodland clearing. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3132456,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "ae8393737645a27aa058c8fa7f21048beb7d6b4546eee0347261d01b8aa09732",
+        "source": "cb3a71d81a8812fb896bece59d3303d514c27ffddf1bbaee5f8d4381ce68ce8e",
+        "grids": [
+          "5ddb7ae3950dc96397f21134034eb3bdc14ec384285f574d6fd63d15bf8d9238",
+          "89d1a81159636affe8d8c819d68064db9b53f18b85bbaa02299061547125bb8a"
+        ]
+      }
+    },
+    {
+      "name": "9K111",
+      "key": "0_7",
+      "passes": [
+        {
+          "pos": "Close portrait photo of one adult Soviet soldier in matte khaki helmet looking into the sight of a tripod mounted army anti-tank missile launcher, long round green launch tube. warm khaki tunic, autumn colors. weathered face, leather chinstrap, individual hair and authentic uniform canvas texture. Background: a softly blurred golden meadow. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3100460,
+          "strength": 0.71,
+          "denoise": 0.94,
+          "end": 0.73,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1970s. Retain the exact silhouette, scale and placement of this one adult Soviet soldier in matte khaki helmet looking into the sight of a tripod mounted army anti-tank missile launcher, long round green launch tube. Render authentic weathered face, leather chinstrap, individual hair and authentic uniform canvas texture, warm khaki tunic, autumn colors. Softly defocused background with a softly blurred golden meadow. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3132517,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "41b12eb52009819ed25769e4d307c9cd4c89e69cea196ea27e2ed8ee86acda78",
+        "source": "9230190ec0e5af78081793354efc4d1e3c4e5d9c6a34295760322f023e85a0a9",
+        "grids": [
+          "03d53f46629c5dcea68991895f634bda68ed4e769455fb3683c6df9a56092cd1",
+          "35d0e0a4517d04f5658c42c9f537d76aa7d8e1075d5f9fa1671556bc3ba97584"
+        ]
+      }
+    },
+    {
+      "name": "BTR-70",
+      "key": "0_8",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet BTR-70 eight wheeled armored personnel carrier, low boat shaped bow, four huge off road tires on this side, with a small gun turret. olive drab paint, early autumn, dry golden grass and a hazy warm sky. real weathered metal, precise mechanical details, tires and dust. Background: a sunlit valley road with dry grass at the roadside. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3120532,
+          "strength": 0.9299999999999999,
+          "denoise": 0.91,
+          "end": 0.84,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1970s. Retain the exact silhouette, scale and placement of this one Soviet BTR-70 eight wheeled armored personnel carrier, low boat shaped bow, four huge off road tires on this side, with a small gun turret. Render authentic real weathered metal, precise mechanical details, tires and dust, olive drab paint, early autumn, dry golden grass and a hazy warm sky. Softly defocused background with a sunlit valley road with dry grass at the roadside. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3152589,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "e65787e000b2c676d83d808694b197712a23909d141520833f06b5a4b453cc23",
+        "source": "98643672e0e2a21be9db2af5c0d747bde9a81f824bb27b3c42901ede253788a7",
+        "grids": [
+          "76858577503b5ad93734b09b02dd86275fb0640baca7722f9bebef25eded469c",
+          "9116efc0e3c8628df9100f7da52b2a0e2dac9f4b318c3ec2f0786131c0dd56ee"
+        ]
+      }
+    },
+    {
+      "name": "BMP-1P",
+      "key": "0_9",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet BMP-1P amphibious tracked infantry fighting vehicle, stocky turret, short cannon with a single small missile on top, sloped bow. olive drab paint, early autumn, dry golden grass and a hazy warm sky. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: a shallow river crossing with water spray. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3100582,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "A true to life archival color photograph, Soviet BMP-1P infantry fighting vehicle, same position and viewing angle, driving along a dry gravel road in a rush-lined valley, golden sunlight through the autumn reeds. Preserve the hull, turret with missile on a rail over its short cannon and whip antenna. Correct the wheels and tracks so we can clearly see a full continuous row of SIX closely spaced small steel road wheels of the same size, internally dark circular steel wheels without any missing, tyres covered with authentic thick dust, track wrapped around them. A soft shadow on the ground. No water spray covering the tracks. Naturally lit green metal. No labels, insignia or text.",
+          "seed": 792697,
+          "steps": 24,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "a1518f91385f7d97560d1963147811aca343bb94ad3f932fc0c9a627b6f31cd6",
+        "source": "1807011bbb7b5fcd21f5ada4277151b4cbb7f175ab9efe0d679af77b9e8c09cf",
+        "grids": [
+          "b18d36d0a14cdecaa77ba2673a3d21aeae8058331bba01384dfdf3413f517988",
+          "1842dd40a9cf76925571668c7d58cf5fe283e06ceeb384dd508d14743b0614a6"
+        ]
+      }
+    },
+    {
+      "name": "T-62",
+      "key": "0_10",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet T-62 older medium tank with five large road wheels, exposed tracks, smooth low domed turret and a long straight gun. olive drab paint, early autumn, dry golden grass and a hazy warm sky. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: a dry field with grass and a distant hill. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3100643,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1970s. Retain the exact silhouette, scale and placement of this one Soviet T-62 older medium tank with five large road wheels, exposed tracks, smooth low domed turret and a long straight gun. Render authentic real weathered metal, fine detail, dusty steel tracks and road wheels, olive drab paint, early autumn, dry golden grass and a hazy warm sky. Softly defocused background with a dry field with grass and a distant hill. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3132700,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "d6c89b49b85ace96365f14dd4df93a45dab9368cc6e969ca59c7dc7f5d689032",
+        "source": "3145b8b9e57aa834d144b7754314cdd620da6bac8f8a6aa7fd9c7130ca6ec4f9",
+        "grids": [
+          "79d48209d52d4c74b5f821398294bc1b82f7e02bdbaba1cd5a9931b9cfb27dda",
+          "461390d71a011efa9095de4f09d74ac9721b23eecadee35857ef48cdf942bce0"
+        ]
+      }
+    },
+    {
+      "name": "T-80",
+      "key": "0_11",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet T-80 main battle tank with broad skirts, compact thick turret, rooftop machine gun, long smooth gun extending towards the right, six road wheels. olive drab paint, early autumn, dry golden grass and a hazy warm sky. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: a gravel road near a dark forest. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3100704,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1970s. Retain the exact silhouette, scale and placement of this one Soviet T-80 main battle tank with broad skirts, compact thick turret, rooftop machine gun, long smooth gun extending towards the right, six road wheels. Render authentic real weathered metal, fine detail, dusty steel tracks and road wheels, olive drab paint, early autumn, dry golden grass and a hazy warm sky. Softly defocused background with a gravel road near a dark forest. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3132761,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "87c9a3c095dbcb1be2121b445b6869f8cc4f81100c70cb20d71f3d0e793dd3af",
+        "source": "7d8372165e1863edfb1f841fb04efdc4a903cb0e617ee93c924a772eea234aef",
+        "grids": [
+          "bf9a4e5e660c2098e873dff8819b958d466d8be6f5bd694852bbd59e6e65acf3",
+          "af15b9f69fa874d98a978b9e0aa80806eadc44f3c178c9df435bddfe666de2c1"
+        ]
+      }
+    },
+    {
+      "name": "BRM-1",
+      "key": "0_12",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet BRM-1 small tracked armored reconnaissance vehicle, low silhouette with two thin tall whip antennas, upright raised radar sensor behind a short turret. olive drab paint, early autumn, dry golden grass and a hazy warm sky. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: light mist over a wooded valley. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3100765,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1970s. Retain the exact silhouette, scale and placement of this one Soviet BRM-1 small tracked armored reconnaissance vehicle, low silhouette with two thin tall whip antennas, upright raised radar sensor behind a short turret. Render authentic real weathered metal, fine detail, dusty steel tracks and road wheels, olive drab paint, early autumn, dry golden grass and a hazy warm sky. Softly defocused background with light mist over a wooded valley. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3132822,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "4bb09d2055bd6e2dfaf22ecff97d362a34792fb0ca2558f7fc83edf0c42c0db3",
+        "source": "aa1b7cf82d98861278b33b97993e6634ec42ef4bd5c2f2d071edef357005940a",
+        "grids": [
+          "cf40f05ca809e6bda7f6e8fc9f9c0ad921407703a32eb1af9bfe8d8fa24d3d60",
+          "ffbd9935bb089de16fcfaab361b7db341b5055afb6b1f4f0ae51164087e1743c"
+        ]
+      }
+    },
+    {
+      "name": "PT-76",
+      "key": "0_13",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet PT-76 amphibious light tank, flat boat-shaped hull with small round mushroom turret, thin elevated cannon with muzzle brake. olive drab paint, early autumn, dry golden grass and a hazy warm sky. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: the muddy bank of a river with water splashing. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3100826,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1970s. Retain the exact silhouette, scale and placement of this one Soviet PT-76 amphibious light tank, flat boat-shaped hull with small round mushroom turret, thin elevated cannon with muzzle brake. Render authentic real weathered metal, fine detail, dusty steel tracks and road wheels, olive drab paint, early autumn, dry golden grass and a hazy warm sky. Softly defocused background with the muddy bank of a river with water splashing. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3132883,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "9108ca89fec4699fe688c5e73905ec6b54e5971ab2e4554e5923c039b6b3368b",
+        "source": "f7ced90d5992936397544c4a731d524842b7e1572ac2263edbb64046a38a0c8b",
+        "grids": [
+          "2aecf58bff80c60fe937c7beb5c2652e6d4284bf8024be29bf37c15b91084162",
+          "a3f355f0d3b43fa5c434e30c007bfd05ade856e9415db2b0cc033a0f47ef4a13"
+        ]
+      }
+    },
+    {
+      "name": "2S1",
+      "key": "0_14",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet 2S1 tracked self propelled howitzer, low flat hull, round turret at the rear, large raised artillery barrel with perforated muzzle brake. olive drab paint, early autumn, dry golden grass and a hazy warm sky. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: an open field with distant smoke against a pale sky. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3120898,
+          "strength": 0.9299999999999999,
+          "denoise": 0.91,
+          "end": 0.84,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1970s. Retain the exact silhouette, scale and placement of this one Soviet 2S1 tracked self propelled howitzer, low flat hull, round turret at the rear, large raised artillery barrel with perforated muzzle brake. Render authentic real weathered metal, fine detail, dusty steel tracks and road wheels, olive drab paint, early autumn, dry golden grass and a hazy warm sky. Softly defocused background with an open field with distant smoke against a pale sky. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3152955,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "7b7c637375f156b42bc59f07aac9a8bdb84963e1a41c69bab871a47fbb392256",
+        "source": "18a5a93df68cdfc0c87071c4ebafd8348bf1938d6a271a92ad615c89c14e65dd",
+        "grids": [
+          "692412a2a55491c771dc6510da0b9e34ccdb2459feffc0a6ce6aaba530cb7bd0",
+          "5a43209071d0d7c4aff5dcf5c9b06155d432d73e06c88ac6ce2ccc5cec8a3262"
+        ]
+      }
+    },
+    {
+      "name": "2S7",
+      "key": "0_15",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet 2S7 heavy self propelled artillery, enormous sloping exposed long cannon from rear, no turret, tracked chassis, low angular front cabin. olive drab paint, early autumn, dry golden grass and a hazy warm sky. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: dry grassland with faint dust and gun smoke. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3100948,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1970s. Retain the exact silhouette, scale and placement of this one Soviet 2S7 heavy self propelled artillery, enormous sloping exposed long cannon from rear, no turret, tracked chassis, low angular front cabin. Render authentic real weathered metal, fine detail, dusty steel tracks and road wheels, olive drab paint, early autumn, dry golden grass and a hazy warm sky. Softly defocused background with dry grassland with faint dust and gun smoke. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3133005,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "61226d261ec35cf31398420ddfb159025e7cc7a614953d01f254f97701f7c453",
+        "source": "6e4ca1836563652d036e11edd5af7cad4475d7a75420db62533cd184daab77f9",
+        "grids": [
+          "03baaaeb04c474ff23b77bd64ffbf64f2b8f7cd9334429e0a00346d0605b8033",
+          "9ab08b39d3a6ad8c8d2545525b776a68d73f665d85e24e2069c001e8c1cbb300"
+        ]
+      }
+    },
+    {
+      "name": "MT-LB",
+      "key": "0_16",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet MT-LB compact unarmed tracked utility tractor and armored carrier, angular tapered nose, low long flat roof with a small round hatch, exposed wheels. olive drab paint, early autumn, dry golden grass and a hazy warm sky. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: rough grassy slopes, distant mountains. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3101009,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1970s. Retain the exact silhouette, scale and placement of this one Soviet MT-LB compact unarmed tracked utility tractor and armored carrier, angular tapered nose, low long flat roof with a small round hatch, exposed wheels. Render authentic real weathered metal, fine detail, dusty steel tracks and road wheels, olive drab paint, early autumn, dry golden grass and a hazy warm sky. Softly defocused background with rough grassy slopes, distant mountains. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3133066,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "6362e8377ebf359e6475cee217cbc8fbc3a00bf9689421fd533c6ab617089c11",
+        "source": "119723d32ded7c0671eea8676c9aebd7a76b2af3487a9d90b73d1559b3bbabe8",
+        "grids": [
+          "f62d9e2b8c22468a3e94d5b8c63b0270428caffa80fc340e33e9b4c305bdb2e4",
+          "559cce6ee96e72d3f06f2084a8487cbd557748e81ea95ca193537ac6244ab2d4"
+        ]
+      }
+    },
+    {
+      "name": "ZiL-131",
+      "key": "0_17",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet ZiL-131 vintage military 6x6 radio truck, big rigid boxy army workshop shelter with inset windows on the back, vented bonnet, separate curved cab, three chunky tires on this side. olive drab paint, early autumn, dry golden grass and a hazy warm sky. real weathered metal, precise mechanical details, tires and dust. Background: a gravel road beside tall poplars. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3101070,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the same image as a highly detailed, believable 1970s photograph of one vintage Soviet ZiL 131 army maintenance truck. A weathered olive green closed field workshop cabin with three little glass windows on the side. Retain this exact silhouette with three large dark rubber wheels on this side, same placement. All metal surfaces are olive drab without pale streaks. Warm late afternoon autumn sunshine, dusty unpaved track, softly blurred birches behind. Clear focal subject, authentic army surplus photograph. Plain paint without logos, no words or emblems.",
+          "seed": 137419,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "4085839ca509351596ae802aa3242bb9b6d87a0a9f82c8c544375574c07cbb4d",
+        "source": "fd8723d105b0e48bf40e93a5c29c66f8d241f9eccdfbfe6c5bb60cf66b57cc3a",
+        "grids": [
+          "87185bbe6fea70f3fa84bd5a70a0ee15d4d092e0e285d7974fb04d2ad04e8d48",
+          "39c8dff04a67f76b40346b3c35dd8e9df4e5d141879873f02881815cb7c836cb"
+        ]
+      }
+    },
+    {
+      "name": "Mi-24D",
+      "key": "0_18",
+      "passes": [
+        {
+          "pos": "Professional air to air photograph of a single Soviet Mi-24D Mi-24 attack helicopter flying low in profile to the right with a tandem bubble canopy, long tail boom and spinning main rotor, two stub wings with rocket pods. khaki green. precise wing shape and a cockpit glint, panel lines, dark details and highlights on metal. Background: a soft forested hillside below and blue sky behind. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3101131,
+          "strength": 0.88,
+          "denoise": 0.92,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1970s. Retain the exact silhouette, scale and placement of this one Soviet Mi-24D Mi-24 attack helicopter flying low in profile to the right with a tandem bubble canopy, long tail boom and spinning main rotor, two stub wings with rocket pods. Render authentic precise wing shape and a cockpit glint, panel lines, dark details and highlights on metal, khaki green. Softly defocused background with a soft forested hillside below and blue sky behind. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3133188,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "f318377172cfa14670eaca16357708dcc73f52082847d103de2ec4b0ef32ea42",
+        "source": "b546841fc80230f1a71be44df3370db5ac9591270b817681524de47e0ca3f1d8",
+        "grids": [
+          "0f510a47e9a6418954a32925a0e125203a053c768961a4ff82c353f314297be4",
+          "f55e0e3cdd6002da8414524a1ba9f4229e357ee8615ff2c21d17d0b152df31bd"
+        ]
+      }
+    },
+    {
+      "name": "ZSU-23",
+      "key": "0_19",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet ZSU-23 Shilka tracked anti-aircraft vehicle with round radar dish folded up behind the turret and four slender parallel autocannon barrels pointing up at the right. olive drab paint, early autumn, dry golden grass and a hazy warm sky. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: an open grassy valley and hazy wooded slopes. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3101192,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "A colour photograph of a real Soviet ZSU-23-4 Shilka self propelled anti aircraft vehicle in dry yellow grassland in the early 1970s. Keep the vehicle's pose, hull, round mesh radar above its flat turret and six tracked road wheels exactly in place. Correct the guns specifically: a very distinct compact bundle of four slender individually visible long parallel autocannons pointing slightly up to the right. Clear narrow gaps along the barrels. Vivid warm late day sun catches the worn olive paint, with cool shadows. Bright dry yellow grass and softly blurred blue hills behind. Genuine news photography with convincing details, no lettering.",
+          "seed": 8131981,
+          "steps": 24,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "e982bf0c3b44430aa83af10117eafce6e64c87c477467136d27d8c5ab92bc05c",
+        "source": "18bad89bff50b064967e97f52ad35cf35e5f57a87cd99cf021390ffb3da84dc0",
+        "grids": [
+          "402e73fb08ec610a4a485cf48d1310f0f8c2bb2d4cc503c9554288dd71f3f753",
+          "efa256054d60e499c91711bf4c3691f02dd0b983be167e0415a8ddcffba6b7fd"
+        ]
+      }
+    },
+    {
+      "name": "9K33",
+      "key": "0_20",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet 9K33 mobile surface to air missile system on an amphibious six-wheel chassis, raised round radar dish, rectangular closed launcher pods and angular cabin. olive drab paint, early autumn, dry golden grass and a hazy warm sky. real weathered metal, precise mechanical details, tires and dust. Background: an open field near distant woods. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3181297,
+          "strength": 0.9299999999999999,
+          "denoise": 0.91,
+          "end": 0.84,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1970s. Retain the exact silhouette, scale and placement of this one Soviet 9K33 mobile surface to air missile system on an amphibious six-wheel chassis, raised round radar dish, rectangular closed launcher pods and angular cabin. Render authentic real weathered metal, precise mechanical details, tires and dust, olive drab paint, early autumn, dry golden grass and a hazy warm sky. Softly defocused background with an open field near distant woods. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3213354,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "d74c705e52ee1699da1e4a3057dc88a34b091da595f0b6b757d3bf32bf03c56c",
+        "source": "37a6a78c0569c20865fc42a87f12f4840d465ec4ce5cc08816d9cdc0304c86d2",
+        "grids": [
+          "3183e7c731f3d93acbe70ce2ea130f030ecb6ef1a9f1ca3560724fe62b061d81",
+          "432cc16f131c411fefc8b9a0e833e093a5a61937112fa0e0d4957f1df0408413"
+        ]
+      }
+    },
+    {
+      "name": "MiG-23M",
+      "key": "0_21",
+      "passes": [
+        {
+          "pos": "Professional air to air photograph of a single Soviet MiG-23M airborne single engine fighter jet in pale silver finish with swept back wings and single tall tail, slender dark grey nose cone. silver aluminum. precise wing shape and a cockpit glint, panel lines, dark details and highlights on metal. Background: a deep blue sky above sunlit white cumulus clouds. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3101314,
+          "strength": 0.88,
+          "denoise": 0.92,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1970s. Retain the exact silhouette, scale and placement of this one Soviet MiG-23M airborne single engine fighter jet in pale silver finish with swept back wings and single tall tail, slender dark grey nose cone. Render authentic precise wing shape and a cockpit glint, panel lines, dark details and highlights on metal, silver aluminum. Softly defocused background with a deep blue sky above sunlit white cumulus clouds. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3133371,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "044ca6a95831b6d4e8d303c7025296dfc06670f6082406bcd7d8f64d852fdf1f",
+        "source": "179d43691ff77813f88d6c3727bb19b09b6146cb6ecb6b0939855fd84d931fb2",
+        "grids": [
+          "54b4394d58f10fac1ce7515547edb33e500c087139079bc65381bd0218f852b9",
+          "f996ac6febe61816c06c1a0c28992fbe4a335ecf2bb82fcf7f9bcc713dfda12d"
+        ]
+      }
+    },
+    {
+      "name": "MiG-25P",
+      "key": "0_22",
+      "passes": [
+        {
+          "pos": "Professional air to air photograph of a single Soviet MiG-25P big interceptor jet with twin tall vertical fins, angular swept wings, two rectangular intakes and a long pointed black nose cone, in flight. silver aluminum. precise wing shape and a cockpit glint, panel lines, dark details and highlights on metal. Background: a pale high altitude blue sky and wispy white clouds. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3101375,
+          "strength": 0.88,
+          "denoise": 0.92,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1970s. Retain the exact silhouette, scale and placement of this one Soviet MiG-25P big interceptor jet with twin tall vertical fins, angular swept wings, two rectangular intakes and a long pointed black nose cone, in flight. Render authentic precise wing shape and a cockpit glint, panel lines, dark details and highlights on metal, silver aluminum. Softly defocused background with a pale high altitude blue sky and wispy white clouds. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3133432,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "ab6f9e832a19be96ad14c063ed621586cd8330d439a2f5813ce8f98133bd35c8",
+        "source": "86d1ec66469eb1f17dc71e7e4306795140924f8f843cf4976a3b9da850f46c58",
+        "grids": [
+          "dca0d81ea5928d4d5999764641b669c75654c84699015847936d79e249318736",
+          "ae075712a758feaedfc84f3bc5a4033ea6c9f81c1a11041d98a7c28317cfb50f"
+        ]
+      }
+    },
+    {
+      "name": "Su-17M2",
+      "key": "0_23",
+      "passes": [
+        {
+          "pos": "Professional air to air photograph of a single Soviet Su-17M2 single engine fighter bomber with swept back wings, air intake in the nose, one tail fin and brown and green camouflage. ochre and green camouflage. precise wing shape and a cockpit glint, panel lines, dark details and highlights on metal. Background: soft hills far below, bright sky behind. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3101436,
+          "strength": 0.88,
+          "denoise": 0.92,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "A realistic Cold War aerial photograph of a single Sukhoi Su-17 Soviet ground-attack aircraft banking over pale hills in the 1970s. Keep the exact composition, sweep angle and scale of the aircraft. Clean up the wings: two smoothly tapered continuous symmetrical swept-back wings with a clean top surface, nothing sticking out above, paired horizontal stabilizers and a single vertical tail fin. One circular jet exhaust at rear, single dark framed cockpit, air intake in the nose with a central cone. Olive and sand camouflage with natural paint wear and panel lines, sun glinting on metal. Blue sky fading to a hazy yellow horizon. No text, flags, numbers or insignia.",
+          "seed": 891622,
+          "steps": 24,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "d59744b002eef57441db805b8406f14662a1b6e8fc64d7a5d1c6ce84c112cf5d",
+        "source": "595a28da5574cecfd7450b1a58613380989814fb9513734ac16e4b7860325289",
+        "grids": [
+          "9ca55cb5659585fd4e6450a3165ea4e01307a447bdd469e1364cd3255f3e4d55",
+          "89a5a23c9a14c2b7d53cb60fb1c05fbb6795c990c9584a6326f66769498a1d5a"
+        ]
+      }
+    },
+    {
+      "name": "AK-74",
+      "key": "1_0",
+      "passes": [
+        {
+          "pos": "Close up photo of a young adult Soviet rifleman in a dark olive steel helmet, carrying a vintage AK-74 assault rifle with a wooden stock, looking towards the right, weathered face, sharp focus on brown eyes, army fatigues. Warm sunlight on the left side of the face, cold blue shadows, a blurred forest in the background, cinematic photojournalism, 1980s kodachrome film, authentic war photograph",
+          "seed": 510977,
+          "strength": 0.69,
+          "denoise": 0.93,
+          "end": 0.7,
+          "steps": 25
+        },
+        {
+          "prompt": "Turn this source into a sharply focused, lifelike 1980s documentary color photograph. Keep the same pose and scale of this one adult Soviet soldier in an olive steel helmet, olive canvas uniform, carrying an AK-74 rifle with varnished red wooden furniture. Calm piercing eyes focused to the right, dirt, fabric weave and skin texture. His left hand grips the wooden handguard of the gun, and the right hand holds the grip. Blurred woodlands behind him. Preserve the composition and silhouette. Emphasize tactile materials, subtle surface wear, touches of dust, cool deep shadows and golden glancing light. Softly defocused distant background, pale sky, cinematic contrast, realistic 35 mm film color. No text, flags, symbols or logos.",
+          "seed": 193291,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "e8a0f951645a8132a9c50ceb9407536fb1ca95cde2ccab366c8e618cf1b43fc1",
+        "source": "b69c1961125e9346f7d959a9c5d9eb58f3506819d4a9f2c470d9ba8df697a61e",
+        "grids": [
+          "192aec543a055efdbe50d8373e4fab80c78b8249545257ce9657c158311bac7a",
+          "c7bc43e6855e6435183d7aaaea82c4dc83fc1237899045cdb68c64623dfc43a1"
+        ]
+      }
+    },
+    {
+      "name": "BMP-2",
+      "key": "1_1",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet BMP-2 tracked infantry fighting vehicle with a wedge front, six road wheels, small round turret and a slim cannon pointing right. army green finish, summer, directional sunlight with cool shadows. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: a dry forest track with pine trees behind. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3120242,
+          "strength": 0.9299999999999999,
+          "denoise": 0.91,
+          "end": 0.84,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1980s. Retain the exact silhouette, scale and placement of this one Soviet BMP-2 tracked infantry fighting vehicle with a wedge front, six road wheels, small round turret and a slim cannon pointing right. Render authentic real weathered metal, fine detail, dusty steel tracks and road wheels, army green finish, summer, directional sunlight with cool shadows. Softly defocused background with a dry forest track with pine trees behind. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3152299,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "73c5add9eb64ad55ca25637ecbcd2c57eb9e5cf536f5f8f940a87559399aaee1",
+        "source": "ce87936bc2b364fbc66e42fb0d200d97d6da01a0c3fb9f977454d47a199c8e09",
+        "grids": [
+          "0c342237fb670d562f6ecbd64a10d06c6a2d382398b23657caedd867ccde1421",
+          "75468bd1a2e3fbe1971d1dba58f7bcc70a5ac7acd850dfec98875c10e4ac0899"
+        ]
+      }
+    },
+    {
+      "name": "T-72B",
+      "key": "1_2",
+      "passes": [
+        {
+          "pos": "Photograph of a single Soviet T-72B main battle tank in the foreground, olive drab weathered mud-streaked cast armor with rectangular reactive armor blocks, distinctive long cannon pointing right, three-quarter action shot, moving through a dry golden grass field throwing up dust, distant dark pine trees, hazy bright sky, low camera, dramatic golden hour rim light, cool shadows, 1980s analog Kodachrome photojournalism, sharp focus, realistic, detailed metal",
+          "seed": 754197,
+          "strength": 0.9,
+          "denoise": 0.83,
+          "end": 0.87,
+          "steps": 25
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed professional color action photograph of a real Soviet T-72B main battle tank in the late 1980s. Keep the exact framing, the silhouette, the six road wheels under side skirts, and the single long straight cannon extending to the right. Restore all realistic hardware: weathered dark olive green paint, tightly packed small explosive-reactive armor bricks on its cast turret, a small anti-aircraft machine gun, rows of steel track links, worn rubber, cables, faint traces of dirt and specks of dust. This full-size tank is speeding through a sunlit meadow below a mountain ridge, clouds of dust blowing back to the left, with a distant line of dark pines against a pale blue sky. Strong warm sunlight glancing across the armor, cool dark shadows, dramatic contrast and authentic 35mm documentary colors. One vehicle. No inscriptions, text or logos.",
+          "seed": 731601,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "e160e98883d118264310e532ca44e8ce4eb0ace854bbc4eaced3f503785564ba",
+        "source": "3e5e6e9e895e5aae8f0a0ec3dbdcc1c89bb1d45fc384deb04c30020349e1e118",
+        "grids": [
+          "ccb8365ea965875f51fe50f7a7fe0878a37ecd357fe3d908e9869f7ea4baaf9a",
+          "8898a9017f8953b0d9a04c941015192b44a1eb46790c900440011b82355d693e"
+        ]
+      }
+    },
+    {
+      "name": "BRDM-2M",
+      "key": "1_3",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet BRDM-2M light 4x4 amphibious scout car, two big black offroad wheels on this side, sloped front with armored windshields, small conical machine gun turret. army green finish, summer, directional sunlight with cool shadows. real weathered metal, precise mechanical details, tires and dust. Background: a narrow gravel track through tall grass. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3100353,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1980s. Retain the exact silhouette, scale and placement of this one Soviet BRDM-2M light 4x4 amphibious scout car, two big black offroad wheels on this side, sloped front with armored windshields, small conical machine gun turret. Render authentic real weathered metal, precise mechanical details, tires and dust, army green finish, summer, directional sunlight with cool shadows. Softly defocused background with a narrow gravel track through tall grass. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3132410,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "7d65565910360b6a159e0256cfdd006187233e84fffb297bd758ba8ddd3ff7e8",
+        "source": "0628c47df1f6db42cc243377eac0d05d766a28de0418b948a75ca88be2a8b550",
+        "grids": [
+          "0fadbe041dab17879af13a6b1721e45029cea65d01c4e622a5d53bf89ea140c8",
+          "30a39a05ae00db7117c7f0f2306cd8b87172ad7e0aabd2fed9c78b5c870ed6f8"
+        ]
+      }
+    },
+    {
+      "name": "2S3M",
+      "key": "1_4",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet 2S3M large tracked self propelled howitzer with high angular boxy turret, long thick cannon rising to the right, large muzzle brake. army green finish, summer, directional sunlight with cool shadows. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: a meadow at dawn, hazy hills. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3100414,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1980s. Retain the exact silhouette, scale and placement of this one Soviet 2S3M large tracked self propelled howitzer with high angular boxy turret, long thick cannon rising to the right, large muzzle brake. Render authentic real weathered metal, fine detail, dusty steel tracks and road wheels, army green finish, summer, directional sunlight with cool shadows. Softly defocused background with a meadow at dawn, hazy hills. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3132471,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "b7553918c4bad32f2638f6b42099a5eca12fe1602cc6691b27c1d6cc0c2835d1",
+        "source": "1ddf0c625da5f9ec3010751daf30310fd36950b4dbae648054ecab30f1c73c97",
+        "grids": [
+          "c1bd30401edc4318a0adbab9fc0a8e5469d6ef465098d5320fddb522f28624e2",
+          "b852dfde5d7f49ec65f5b0849a2837f5f1e0e83a7b5dbca08f0a9e16a0755213"
+        ]
+      }
+    },
+    {
+      "name": "Ural-4320",
+      "key": "1_5",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet Ural-4320 heavy three axle 6x6 military cargo truck, tall rectangular grille, round headlights and khaki canvas canopy with tiedowns over the cargo. army green finish, summer, directional sunlight with cool shadows. real weathered metal, precise mechanical details, tires and dust. Background: a dusty country road with pines in the distance. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3100475,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1980s. Retain the exact silhouette, scale and placement of this one Soviet Ural-4320 heavy three axle 6x6 military cargo truck, tall rectangular grille, round headlights and khaki canvas canopy with tiedowns over the cargo. Render authentic real weathered metal, precise mechanical details, tires and dust, army green finish, summer, directional sunlight with cool shadows. Softly defocused background with a dusty country road with pines in the distance. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3132532,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "d27cbd9e1594d3b39708d18a1be59a47f99a8c17fce682b25d6eecee9691275a",
+        "source": "8464253a0f3bf1f574d2938d6c21873065ece2e513f22021cc288fc1a580f81d",
+        "grids": [
+          "4bdfd4386ea5f24bc1c2782aed5b3893dc778a31e3337f70efb99736d849dc35",
+          "3164ca6a193b0592c7eb2d94c7d0ec98371b49a4c64b01e93ebcac26f4db5954"
+        ]
+      }
+    },
+    {
+      "name": "RPK-74",
+      "key": "1_6",
+      "passes": [
+        {
+          "pos": "Close portrait photo of one adult veteran Soviet machine gunner with a mustache in a camouflage helmet with leafy scrim, aiming an RPK light machine gun with bipod. olive drab fatigues, strong sunlight. weathered face, leather chinstrap, individual hair and authentic uniform canvas texture. Background: a blurred woodland clearing. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3120547,
+          "strength": 0.82,
+          "denoise": 0.91,
+          "end": 0.84,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1980s. Retain the exact silhouette, scale and placement of this one adult veteran Soviet machine gunner with a mustache in a camouflage helmet with leafy scrim, aiming an RPK light machine gun with bipod. Render authentic weathered face, leather chinstrap, individual hair and authentic uniform canvas texture, olive drab fatigues, strong sunlight. Softly defocused background with a blurred woodland clearing. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3152604,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "c5e7d9a5c4f7aa5244c74a65141cb406069131c5678da99c3203818e5baf30ee",
+        "source": "3a4c408ae088f1bcda66bb3ca9f2f1161e8b3ef83bad965de405034456f73412",
+        "grids": [
+          "755358ef109d4884e284b161134a631dc68e7818745bbae98339e8eb047e7bcb",
+          "93f932db1802aa6de99a02a63027d997846a25df638b381338eb8ab6f628e562"
+        ]
+      }
+    },
+    {
+      "name": "9K111M",
+      "key": "1_7",
+      "passes": [
+        {
+          "pos": "Close portrait photo of one adult Soviet soldier in olive steel helmet looking into the sight of a tripod mounted army anti-tank missile launcher, long round green launch tube. olive drab fatigues, strong sunlight. weathered face, leather chinstrap, individual hair and authentic uniform canvas texture. Background: a softly blurred golden meadow. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3100597,
+          "strength": 0.71,
+          "denoise": 0.94,
+          "end": 0.73,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1980s. Retain the exact silhouette, scale and placement of this one adult Soviet soldier in olive steel helmet looking into the sight of a tripod mounted army anti-tank missile launcher, long round green launch tube. Render authentic weathered face, leather chinstrap, individual hair and authentic uniform canvas texture, olive drab fatigues, strong sunlight. Softly defocused background with a softly blurred golden meadow. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3132654,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "dd22e2254496d010f9361be8486558b137dac857aa900d073ce496659584888e",
+        "source": "2385d7b54a542f02ff2859c1bc1e92d5baa7a8b90182997d87e79c7b2935a9a9",
+        "grids": [
+          "b315389607be7ff5df9713619eda5eae9c81ea0853911c25ba10333d15af3f6c",
+          "09ec602f6a5c5b7d18e2c0170712379491a2e652ba54a377ebe316057b188ab0"
+        ]
+      }
+    },
+    {
+      "name": "BTR-80",
+      "key": "1_8",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet BTR-80 eight wheeled armored personnel carrier, low boat shaped bow, four huge off road tires on this side, with a small gun turret. army green finish, summer, directional sunlight with cool shadows. real weathered metal, precise mechanical details, tires and dust. Background: a sunlit valley road with dry grass at the roadside. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3100658,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1980s. Retain the exact silhouette, scale and placement of this one Soviet BTR-80 eight wheeled armored personnel carrier, low boat shaped bow, four huge off road tires on this side, with a small gun turret. Render authentic real weathered metal, precise mechanical details, tires and dust, army green finish, summer, directional sunlight with cool shadows. Softly defocused background with a sunlit valley road with dry grass at the roadside. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3132715,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "f8a7b38598b0b7b1a001ee2ecd5bb23ccaa5de5509b5ea3d5b10d247db38f758",
+        "source": "2f505ad85a2f92e8fd8eabc2dcb24068b63f0018a51a5ca7ee602ed8fce04efe",
+        "grids": [
+          "070898f5204bdcf813be551b69495bc9f4d041d3695492e166c971cfc383001f",
+          "81d7cdbce5c5e93851cfb5ed6043fcfeeda5b1ab4329e04eff7859dd5a13de79"
+        ]
+      }
+    },
+    {
+      "name": "BMP-3",
+      "key": "1_9",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet BMP-3 low, streamlined tracked amphibious infantry fighting vehicle, compact turret with a long cannon and coaxial gun, six road wheels. army green finish, summer, directional sunlight with cool shadows. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: a shallow river crossing with water spray. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3100719,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1980s. Retain the exact silhouette, scale and placement of this one Soviet BMP-3 low, streamlined tracked amphibious infantry fighting vehicle, compact turret with a long cannon and coaxial gun, six road wheels. Render authentic real weathered metal, fine detail, dusty steel tracks and road wheels, army green finish, summer, directional sunlight with cool shadows. Softly defocused background with a shallow river crossing with water spray. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3132776,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "c8d8486c6e212008acf9c97d3f878b708c6d1faa09ee3dc4e0a6079b9ebbcdae",
+        "source": "951965f86e13eef303203ae2bf6b1e1bb7b8d5be9fb89b6e54d965fb98a02ea1",
+        "grids": [
+          "f0be8b129e3a93c17e8158c73e367ec7ea0e6614b3e5df3c7056e90fa426b267",
+          "32b5f442cb0d02e2f54d820773fc11cdf1d5ed5b330db9736d97f589a75846da"
+        ]
+      }
+    },
+    {
+      "name": "T-62M",
+      "key": "1_10",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet T-62M older medium tank with five large road wheels, exposed tracks, smooth low domed turret and a long straight gun. army green finish, summer, directional sunlight with cool shadows. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: a dry field with grass and a distant hill. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3100780,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the tank as a detailed authentic 1980s photograph of a single Soviet T-62M on a dusty dirt path. Keep the five wheels, low round cast steel turret, angle and full tank in frame. Correct the gun to a long slender straight dark green steel tube with a simple open cylindrical muzzle at the far right. Continuous steel tracks in contact with the ground. Realistic army olive, lightly worn, visible welds. Bright afternoon sun and cool shadows, dust in the air, tank backlit against out of focus hazy dry yellow grass, wooded hills and bright blue sky. No insignia, words, numbers or letters.",
+          "seed": 4124021,
+          "steps": 24,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "5acdf17e99261f91c10262d5608eb35d70ee5cb55ca37198108ee5f9410a9767",
+        "source": "651934d8f87ebd54f6346264bc3ab388150027f2e4080a3bd9244ca92d93825b",
+        "grids": [
+          "aa8d4613f346a56a5458e91b5ccc8fed19312da2d4959d55d06be9905cd8369d",
+          "7022df8459ad5eb214ca929ba1fe02ac7229d6bf5af3830760044fdc44650f49"
+        ]
+      }
+    },
+    {
+      "name": "T-80U",
+      "key": "1_11",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet T-80U main battle tank with broad skirts, compact thick turret, rooftop machine gun, long smooth gun extending towards the right, six road wheels. army green finish, summer, directional sunlight with cool shadows. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: a gravel road near a dark forest. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3120852,
+          "strength": 0.9299999999999999,
+          "denoise": 0.91,
+          "end": 0.84,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1980s. Retain the exact silhouette, scale and placement of this one Soviet T-80U main battle tank with broad skirts, compact thick turret, rooftop machine gun, long smooth gun extending towards the right, six road wheels. Render authentic real weathered metal, fine detail, dusty steel tracks and road wheels, army green finish, summer, directional sunlight with cool shadows. Softly defocused background with a gravel road near a dark forest. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3152909,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "b40ac2d2039ea6174cf5f8da28d85331b539220e4b5ac5cdd810064efebc38fa",
+        "source": "017fa46be90f74fe2a4acc2fa0ab9bfe2a27ffb068395c202f8f7958e29a0fad",
+        "grids": [
+          "4573e4441d8395fa875e396928af43b138d6bd098d20782de8aa7dac7e616a9b",
+          "38076bd6eec71190ce67cd12c1ae57c75a4460bf44e5199e3ca6e2d8ea8dc4c5"
+        ]
+      }
+    },
+    {
+      "name": "BRM-1K",
+      "key": "1_12",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet BRM-1K small tracked armored reconnaissance vehicle, low silhouette with two thin tall whip antennas, upright raised radar sensor behind a short turret. army green finish, summer, directional sunlight with cool shadows. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: light mist over a wooded valley. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3100902,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1980s. Retain the exact silhouette, scale and placement of this one Soviet BRM-1K small tracked armored reconnaissance vehicle, low silhouette with two thin tall whip antennas, upright raised radar sensor behind a short turret. Render authentic real weathered metal, fine detail, dusty steel tracks and road wheels, army green finish, summer, directional sunlight with cool shadows. Softly defocused background with light mist over a wooded valley. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3132959,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "1ff18c68814da91ef137f387fe2a32d7952f0503f4f9dd68d732361840d50b3b",
+        "source": "d42bd66d330a1f2dc4b5f48f138e7164d4039200264aae2292e1db77408f484c",
+        "grids": [
+          "fb4231312c7ce1e9494c848308e922102a4c8ca1239850aeca13ef5ecdb13fdb",
+          "8b04eaeec0455189878e409c22f4bd71e408c14ff9275de04d603ea03f192ad9"
+        ]
+      }
+    },
+    {
+      "name": "PT-76B",
+      "key": "1_13",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet PT-76B amphibious light tank, flat boat-shaped hull with small round mushroom turret, thin elevated cannon with muzzle brake. army green finish, summer, directional sunlight with cool shadows. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: the muddy bank of a river with water splashing. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3100963,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1980s. Retain the exact silhouette, scale and placement of this one Soviet PT-76B amphibious light tank, flat boat-shaped hull with small round mushroom turret, thin elevated cannon with muzzle brake. Render authentic real weathered metal, fine detail, dusty steel tracks and road wheels, army green finish, summer, directional sunlight with cool shadows. Softly defocused background with the muddy bank of a river with water splashing. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3133020,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "3c49a0601120f6ee58765643aafb329a7bf50ca78e9ae563a38f8d887af557b3",
+        "source": "c259e3913e5681927ebb219058b5acd052fad8613bf60af371f5147cb5555349",
+        "grids": [
+          "62ab81b109ce2deb03e0fdfdbefea42ef391a9e829d3cef6ebf04e3c82944dd5",
+          "a809cde7f9c2516b4f32d97a2f17e803f200886e9a43f37b3ee21e181a7c4705"
+        ]
+      }
+    },
+    {
+      "name": "2S1M",
+      "key": "1_14",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet 2S1M tracked self propelled howitzer, low flat hull, round turret at the rear, large raised artillery barrel with perforated muzzle brake. army green finish, summer, directional sunlight with cool shadows. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: an open field with distant smoke against a pale sky. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3101024,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1980s. Retain the exact silhouette, scale and placement of this one Soviet 2S1M tracked self propelled howitzer, low flat hull, round turret at the rear, large raised artillery barrel with perforated muzzle brake. Render authentic real weathered metal, fine detail, dusty steel tracks and road wheels, army green finish, summer, directional sunlight with cool shadows. Softly defocused background with an open field with distant smoke against a pale sky. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3133081,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "0cbd04fce74e9076952a2e7fc98e5e008f4230ba945835584a4336c61ae71966",
+        "source": "bdb9d9bae70dcece2f7b091c1d2f70cec8753ec8264e61af749843b42d177fc3",
+        "grids": [
+          "3d11ab490493771c505a345e1788db9e5db036a54d02413835246d073609ac80",
+          "920eacbd3efa2abbd1d9e016c92e563a21168ecf4a1ab0de8a2231eb3b15c585"
+        ]
+      }
+    },
+    {
+      "name": "2S7M",
+      "key": "1_15",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet 2S7M heavy self propelled artillery, enormous sloping exposed long cannon from rear, no turret, tracked chassis, low angular front cabin. army green finish, summer, directional sunlight with cool shadows. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: dry grassland with faint dust and gun smoke. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3101085,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1980s. Retain the exact silhouette, scale and placement of this one Soviet 2S7M heavy self propelled artillery, enormous sloping exposed long cannon from rear, no turret, tracked chassis, low angular front cabin. Render authentic real weathered metal, fine detail, dusty steel tracks and road wheels, army green finish, summer, directional sunlight with cool shadows. Softly defocused background with dry grassland with faint dust and gun smoke. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3133142,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "baf77e320e2e0673fa3f4a791ab544532107fd1e946cadf27dc670a1a80c3e7d",
+        "source": "65f8a5950c7d8eda0c25ae07d4eaed37539f8136525bee3702116628815235ba",
+        "grids": [
+          "e6e98779f85e6956a2a77b85950e66eaf3f273dc77f473113e47ef3aca734fc4",
+          "091ba312ee53a383600d70c4dabb10cbe4eeef83a9010745563992c450662c4a"
+        ]
+      }
+    },
+    {
+      "name": "MT-LBV",
+      "key": "1_16",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet MT-LBV compact unarmed tracked utility tractor and armored carrier, angular tapered nose, low long flat roof with a small round hatch, exposed wheels. army green finish, summer, directional sunlight with cool shadows. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: rough grassy slopes, distant mountains. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3101146,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1980s. Retain the exact silhouette, scale and placement of this one Soviet MT-LBV compact unarmed tracked utility tractor and armored carrier, angular tapered nose, low long flat roof with a small round hatch, exposed wheels. Render authentic real weathered metal, fine detail, dusty steel tracks and road wheels, army green finish, summer, directional sunlight with cool shadows. Softly defocused background with rough grassy slopes, distant mountains. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3133203,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "5ab58953e1320a6bc86780cbdfa84ded0d04c87243128f7bfa23c0eead47efce",
+        "source": "3894a6e1f9b2881e669990a9a43d47f757fd529505352c5d9f7c71adedc82deb",
+        "grids": [
+          "fbc429b0fc4c4570f2fdaaa36366c2182109f7796455f512fb581b9cd3fb413a",
+          "e83ce491a19f89f57b3160c56a343c9051fc1d628e6454484e45d5cc44cd1279"
+        ]
+      }
+    },
+    {
+      "name": "ZiL-131N",
+      "key": "1_17",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet ZiL-131N vintage military 6x6 radio truck, big rigid boxy army workshop shelter with inset windows on the back, vented bonnet, separate curved cab, three chunky tires on this side. army green finish, summer, directional sunlight with cool shadows. real weathered metal, precise mechanical details, tires and dust. Background: a gravel road beside tall poplars. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3101207,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1980s. Retain the exact silhouette, scale and placement of this one Soviet ZiL-131N vintage military 6x6 radio truck, big rigid boxy army workshop shelter with inset windows on the back, vented bonnet, separate curved cab, three chunky tires on this side. Render authentic real weathered metal, precise mechanical details, tires and dust, army green finish, summer, directional sunlight with cool shadows. Softly defocused background with a gravel road beside tall poplars. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3133264,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "5a4423c65e41920767259e8b423bfe5ac017f47b8eb6463f633b5918803004f5",
+        "source": "8d7d2199e2ecb6c156e6f987edfa0133eb0ce88beffc2a724858ee742af2b95d",
+        "grids": [
+          "4e6fd0dad286a500b7607d4070d6d09ecaef067ffb3d46c5dbdd69d648322b85",
+          "7bf6162948de6c4e5d5d1a81ca1a943b6491a913a50abef3a7466c372868e9be"
+        ]
+      }
+    },
+    {
+      "name": "Mi-24P",
+      "key": "1_18",
+      "passes": [
+        {
+          "pos": "Professional air to air photograph of a single Soviet Mi-24P Mi-24 attack helicopter flying low in profile to the right with a tandem bubble canopy, long tail boom and spinning main rotor, two stub wings with rocket pods. muted forest green and tan camo. precise wing shape and a cockpit glint, panel lines, dark details and highlights on metal. Background: a soft forested hillside below and blue sky behind. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3181312,
+          "strength": 0.99,
+          "denoise": 0.91,
+          "end": 0.84,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1980s. Retain the exact silhouette, scale and placement of this one Soviet Mi-24P Mi-24 attack helicopter flying low in profile to the right with a tandem bubble canopy, long tail boom and spinning main rotor, two stub wings with rocket pods. Render authentic precise wing shape and a cockpit glint, panel lines, dark details and highlights on metal, muted forest green and tan camo. Softly defocused background with a soft forested hillside below and blue sky behind. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3213369,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "c4acc16f28767d9ba5bd884407dc3fe6632de2f3ae2c540c29880a63a57d8fd2",
+        "source": "fe4ca5ff6e82f05292076c5b096539fad96bb4e70376836fdf297771a3e57a29",
+        "grids": [
+          "11d34da9c2345231d6c10f7c14dbcf761e68b207bcc1042ed4024c2d7a8df811",
+          "107416d2ce4736410018772fcb187d59dffc14cc3219d08c14d119b77fd86ad5"
+        ]
+      }
+    },
+    {
+      "name": "ZSU-23M",
+      "key": "1_19",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet ZSU-23M Shilka tracked anti-aircraft vehicle with round radar dish folded up behind the turret and four slender parallel autocannon barrels pointing up at the right. army green finish, summer, directional sunlight with cool shadows. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: an open grassy valley and hazy wooded slopes. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3101329,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "A colour photograph of a real Soviet ZSU-23-4 Shilka self propelled anti aircraft vehicle in a summer meadow. Keep the vehicle's pose, hull, round mesh radar above its flat turret and six tracked road wheels exactly in place. Correct the guns specifically: a very distinct compact bundle of FOUR straight slim parallel cannons pointing slightly up to the right. Clear narrow gaps along the barrels. Vivid warm late day sun catches the worn olive paint, with cool shadows. Bright dry yellow grass and softly blurred smoky hills behind. Genuine news photography with convincing details, no lettering.",
+          "seed": 4687177,
+          "steps": 24,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "b32565f2da7df864519305c6e357163509eb9d44db6e4894bf7e42d6435a3e69",
+        "source": "ca70675029253bafde41aab4ecc45895937b9b4bea0ac895d004a53b4dfbf23c",
+        "grids": [
+          "b64fc8ea9f4868de86c62adfa1b262b0092964cb0debb15778faa8552c058152",
+          "69c2c919adafbfa6677556f15349bae29663cea476e46fdba72d9b3580014641"
+        ]
+      }
+    },
+    {
+      "name": "9K33M3",
+      "key": "1_20",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet 9K33M3 mobile surface to air missile system on an amphibious six-wheel chassis, raised round radar dish, rectangular closed launcher pods and angular cabin. army green finish, summer, directional sunlight with cool shadows. real weathered metal, precise mechanical details, tires and dust. Background: an open field near distant woods. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3121401,
+          "strength": 0.9299999999999999,
+          "denoise": 0.91,
+          "end": 0.84,
+          "steps": 26
+        },
+        {
+          "prompt": "Turn this simple render into a crisp natural colour photograph of the Soviet 9K33 Osa surface to air missile vehicle. Retain the reference camera angle and proportions of the six wheeled armored truck. Replace the sphere with a real raised round army radar dish edged in metal, and beneath it add two banks of long rectangular missile launch containers in olive drab with dark square end panels facing to the right. Detailed wide black tires, dusty army paint, angular cabin windows, professional field photograph in late afternoon sun. Distant wooded hills, muted dry grass and blue-grey sky. No labels or lettering.",
+          "seed": 698303,
+          "steps": 24,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "79b923f7e32e6e719d871e30beaf827fe65f1ff047f3428dbfa3ef616c3e0819",
+        "source": "0b0f4090ade2d996544f568f433eb7bba6d1f28462934576387c3242acb9d4c7",
+        "grids": [
+          "279b748fb15b7cdd966b9ccb54c0c534ad71a4c0b0beb08e076268a4ab448c62",
+          "47b9c6e77f1a0fb7486274ee34c5e9cd9bcc62289fb04202ee712926882b02ca"
+        ]
+      }
+    },
+    {
+      "name": "MiG-29",
+      "key": "1_21",
+      "passes": [
+        {
+          "pos": "Sharp realistic air to air photograph of a Soviet Mikoyan MiG-29 fighter jet, flying above a distant landscape with cumulus clouds, vivid blue sky, silver grey and light blue camouflage with twin stabilizers, dark glass cockpit and dark grey nose cone, warm sun reflections, close-up view, dramatic contrast, professional aviation photography, crisp detailed aircraft, kodachrome",
+          "seed": 51719,
+          "strength": 0.91,
+          "denoise": 0.91,
+          "end": 0.75,
+          "steps": 25
+        },
+        {
+          "prompt": "Turn this source into a sharply focused, lifelike 1980s documentary color photograph. Keep the same pose and scale of a real Soviet MiG-29 fighter jet, in a graceful bank above white clouds. Twin vertical tails, aerodynamically accurate wings, light blue grey camouflage with fine panel lines and rivets, a single cockpit and canopy glinting in sunlight, dark grey nose cone and twin air intakes. Blue sky and fluffy clouds below. Preserve the composition and silhouette. Emphasize tactile materials, subtle surface wear, touches of dust, cool deep shadows and golden glancing light. Softly defocused distant background, pale sky, cinematic contrast, realistic 35 mm film color. No text, flags, symbols or logos.",
+          "seed": 193293,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "62077f46433892caf8d2106a337c0c7cc8feade975e6a074f68fa983d4f205a7",
+        "source": "ad3cd6fda4cab9bd0ee658d94e463937f57d1fc26d560e6c11d6ae8598be39c4",
+        "grids": [
+          "5779762585307eb72a68826e0139801342ee8bf5929d836be8263f884468215d",
+          "e67aa42b2723d704608eb9a54eb3acb544debd54df92da812afb7ce8f4953fea"
+        ]
+      }
+    },
+    {
+      "name": "MiG-31",
+      "key": "1_22",
+      "passes": [
+        {
+          "pos": "Professional air to air photograph of a single Soviet MiG-31 big interceptor jet with twin tall vertical fins, angular swept wings, two rectangular intakes and a long pointed black nose cone, in flight. light blue grey paint. precise wing shape and a cockpit glint, panel lines, dark details and highlights on metal. Background: a pale high altitude blue sky and wispy white clouds. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3101512,
+          "strength": 0.88,
+          "denoise": 0.92,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Convert this reference into a crisp air-to-air telephoto photo of a Soviet MiG-31 flying high above a broken white cloud deck. Keep the silhouette, pose, two vertical stabilizers, long black nose cone at right, dark glossy two-seat canopy. Unmarked dark blue grey metal tail fins, plain gray wings without emblems, realistic sunlight glints off the polished spine. Rich steel blue in the shade on the fuselage, sharp metal heat shields and panel details. Cloud background in soft focus, pale cyan sky. No flags, no ornamentation or writing anywhere. Color slide film, high contrast.",
+          "seed": 4114665,
+          "steps": 24,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "77b307fb854c5fcb0d1872df6cd8ee3a159cdcf7ef37c2cc52ba64885ed07cef",
+        "source": "5b6de65d5a1094902af1a1d25e92120160d3f66226ebf20686766deb09ef6751",
+        "grids": [
+          "c946cdc34ca4fbb8106daad1638dc2214d0ab9b39e56f199f5fe7806a4675a08",
+          "fc09040eacbb7cd5c4cbe70aeb52e70ca6b0ef2c76f1038640fc5afa6a6a2a5d"
+        ]
+      }
+    },
+    {
+      "name": "Su-25",
+      "key": "1_23",
+      "passes": [
+        {
+          "pos": "Professional air to air photograph of a single Soviet Su-25 low-flying ground attack jet with broad wings, weathered green brown camouflage, a single tail fin and underwing rocket pods. woodland olive and brown camouflage. precise wing shape and a cockpit glint, panel lines, dark details and highlights on metal. Background: soft hills far below, bright sky behind. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3101573,
+          "strength": 0.88,
+          "denoise": 0.92,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1980s. Retain the exact silhouette, scale and placement of this one Soviet Su-25 low-flying ground attack jet with broad wings, weathered green brown camouflage, a single tail fin and underwing rocket pods. Render authentic precise wing shape and a cockpit glint, panel lines, dark details and highlights on metal, woodland olive and brown camouflage. Softly defocused background with soft hills far below, bright sky behind. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3133630,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "61db178c73d1bff94ecf1d3cdc7d3ccfe2b885d26d73b364741ab07a7f50034f",
+        "source": "c53c352f11a2c7661e65cc3249158e989d9f9354fda554b087ccd3f2423665ea",
+        "grids": [
+          "39918f4ca2238025419701befe58410dcfc6d3ce33b338de0a718ff20d993b26",
+          "e7147baef6f7a7bb2f730869ec1fbc37ce7d4bcc5a7a6815a16a85cfe3c481b6"
+        ]
+      }
+    },
+    {
+      "name": "AK-74M",
+      "key": "2_0",
+      "passes": [
+        {
+          "pos": "Close portrait photo of one adult Soviet rifleman in an olive camouflaged helmet carrying a Kalashnikov rifle with a black polymer stock, intent gaze to the right. dark woodland camouflage uniform, cool daylight. weathered face, leather chinstrap, individual hair and authentic uniform canvas texture. Background: a blurred line of birch trees and pale sky. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3100307,
+          "strength": 0.71,
+          "denoise": 0.94,
+          "end": 0.73,
+          "steps": 26
+        },
+        {
+          "prompt": "Photorealistic close portrait of a focused adult 1990s Russian rifleman in the exact same pose. His helmet is completely covered in wrinkled green woodland camouflage cloth and a khaki fabric strap, not bare metal. He wears a dark green camouflage jacket. Replace EVERY wooden part of his AK-74M (including the curved magazine, buttstock and handguard) with matte BLACK polymer. Natural adult face with a little dark stubble, eyes alert towards the right. Cool forest blue background, daylight, snowy woodland blurred in the distance with rim of sunlight on the helmet. A natural late 1990s press photograph with authentic detail, no lettering or insignia.",
+          "seed": 4216096,
+          "steps": 24,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "606bda774c722ab13881ff4572410fb1accf1326e0d744e235da9d556bb58bbb",
+        "source": "5464049118d19c7cf26046f87847866a757ae230edbff01e121e888eff43c00c",
+        "grids": [
+          "70543bbc83f2c8aa61075f860f6796ab2b8cd238160b9c0d7366b9c3b8502bc8",
+          "464967595b3518acef7390c23325f4123e75e4b45f23c608b45b8e80ff5bc6a3"
+        ]
+      }
+    },
+    {
+      "name": "BMP-2D+",
+      "key": "2_1",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet BMP-2D+ tracked infantry fighting vehicle with long thin autocannon, spaced side armour and applique plates, angular front. two-tone green and brown camouflage paint, cool light, distant snowy ridges. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: a dry forest track with pine trees behind. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3140390,
+          "strength": 0.725,
+          "denoise": 1.0,
+          "end": 0.68,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1990s. Retain the exact silhouette, scale and placement of this one Soviet BMP-2D+ tracked infantry fighting vehicle with long thin autocannon, spaced side armour and applique plates, angular front. Render authentic real weathered metal, fine detail, dusty steel tracks and road wheels, two-tone green and brown camouflage paint, cool light, distant snowy ridges. Softly defocused background with a dry forest track with pine trees behind. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3172447,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "8ecaecea506264fd3d4c36e0099201220465b36e3c546662f5145258252c8558",
+        "source": "6b9ce2fb93d1dca85ae11b884bb0076134aa95d728f4ae94f7c6afa18667697f",
+        "grids": [
+          "7c4d0f1a720a9d6c389f346820c762f8e8bc35bac59191651bdc7c28c854e94c",
+          "5d3eb16763f07a75b52837cb7a9e6b6852600975bab659ade8b63ee6c90eefcb"
+        ]
+      }
+    },
+    {
+      "name": "T-90",
+      "key": "2_2",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet T-90 main battle tank with dark angular face, compact turret, wedge shaped explosive armor tiles, long straight cannon, rooftop machine gun. two-tone green and brown camouflage paint, cool light, distant snowy ridges. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: a plain with drifting dust and a distant tree line. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3100429,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1990s. Retain the exact silhouette, scale and placement of this one Soviet T-90 main battle tank with dark angular face, compact turret, wedge shaped explosive armor tiles, long straight cannon, rooftop machine gun. Render authentic real weathered metal, fine detail, dusty steel tracks and road wheels, two-tone green and brown camouflage paint, cool light, distant snowy ridges. Softly defocused background with a plain with drifting dust and a distant tree line. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3132486,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "05783abd289507ea0c355da8365a0a25eb51ac784bf09c52db9d5a30a712447b",
+        "source": "45c0103d44a546960447bbdbaecefc2ab7e97528f2fe6ee1fa4df4b33ecde749",
+        "grids": [
+          "6971b2b1b1638d5ac766d3cc117319788f787fbcba9d1bb8c48744c56e10c3c3",
+          "77031be35a1a6bd38468e74c65681aefa042f4e7a3e4575277d04f0f47bc457d"
+        ]
+      }
+    },
+    {
+      "name": "BRDM-R",
+      "key": "2_3",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet BRDM-R light 4x4 amphibious scout car, two big black offroad wheels on this side, sloped front with armored windshields, small conical machine gun turret. two-tone green and brown camouflage paint, cool light, distant snowy ridges. real weathered metal, precise mechanical details, tires and dust. Background: a narrow gravel track through tall grass. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3100490,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1990s. Retain the exact silhouette, scale and placement of this one Soviet BRDM-R light 4x4 amphibious scout car, two big black offroad wheels on this side, sloped front with armored windshields, small conical machine gun turret. Render authentic real weathered metal, precise mechanical details, tires and dust, two-tone green and brown camouflage paint, cool light, distant snowy ridges. Softly defocused background with a narrow gravel track through tall grass. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3132547,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "9fd553663ab3f9cedefe56e6799c8638d7ada7bda3e0d3ec8051dec5e298baa1",
+        "source": "c1599929198d0f4070efb180b03cbfb32976ec55061c21c8ff8ebefb2780ef17",
+        "grids": [
+          "e14e45ff3684b1191a9c1b2a6625304fb115c4180ce7113e984d4f1eb8b3069d",
+          "1b1e58948a2e4210c182f564c0d8a178cdf2486a1af6c05acfb8ef30d9d23980"
+        ]
+      }
+    },
+    {
+      "name": "2S19",
+      "key": "2_4",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet 2S19 large tracked self propelled howitzer with high angular boxy turret, long thick cannon rising to the right, large muzzle brake. two-tone green and brown camouflage paint, cool light, distant snowy ridges. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: a meadow at dawn, hazy hills. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3140573,
+          "strength": 0.725,
+          "denoise": 1.0,
+          "end": 0.68,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1990s. Retain the exact silhouette, scale and placement of this one Soviet 2S19 large tracked self propelled howitzer with high angular boxy turret, long thick cannon rising to the right, large muzzle brake. Render authentic real weathered metal, fine detail, dusty steel tracks and road wheels, two-tone green and brown camouflage paint, cool light, distant snowy ridges. Softly defocused background with a meadow at dawn, hazy hills. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3172630,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "161a485315bf5f38ba022db154b4fd16ea188152de60db648776b7e28c6040d2",
+        "source": "9df261466990dd6994a87d8ceb4eeebc2977c2b6c59c9684f4f40cea3e9ae12e",
+        "grids": [
+          "c41ab04451430ca4602b8af0d41faf0dd3c62d544b3486dfda67a16e0d39ba31",
+          "2e9e6fb2dd4ec44288254536a97f28908ea4450476961b1f88f949720016f59c"
+        ]
+      }
+    },
+    {
+      "name": "Ural-43M",
+      "key": "2_5",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet Ural-43M heavy three axle 6x6 military cargo truck, tall rectangular grille, round headlights and khaki canvas canopy with tiedowns over the cargo. two-tone green and brown camouflage paint, cool light, distant snowy ridges. real weathered metal, precise mechanical details, tires and dust. Background: a dusty country road with pines in the distance. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3100612,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1990s. Retain the exact silhouette, scale and placement of this one Soviet Ural-43M heavy three axle 6x6 military cargo truck, tall rectangular grille, round headlights and khaki canvas canopy with tiedowns over the cargo. Render authentic real weathered metal, precise mechanical details, tires and dust, two-tone green and brown camouflage paint, cool light, distant snowy ridges. Softly defocused background with a dusty country road with pines in the distance. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3132669,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "d93228d59b93e2f218b47bca6e6f24e4795264de723842959735a882f4878373",
+        "source": "4330befe22d4738eb382e704ebaca3090086582aa9926b82d4c8f4fc0b4104a8",
+        "grids": [
+          "7f79e176bebb8da819ee58a0a1b82da4fbae629b8bcb7381e98cf95d507b07ef",
+          "c39e5ac71b401d4af06ee1f646c7ed169d149bf9a2cdd718160444aa10b24e00"
+        ]
+      }
+    },
+    {
+      "name": "RPK-74M",
+      "key": "2_6",
+      "passes": [
+        {
+          "pos": "Close portrait photo of one adult veteran Soviet machine gunner with a mustache in a camouflage helmet with leafy scrim, aiming an RPK light machine gun with bipod. dark woodland camouflage uniform, cool daylight. weathered face, leather chinstrap, individual hair and authentic uniform canvas texture. Background: a blurred woodland clearing. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3140695,
+          "strength": 0.615,
+          "denoise": 1.0,
+          "end": 0.68,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1990s. Retain the exact silhouette, scale and placement of this one adult veteran Soviet machine gunner with a mustache in a camouflage helmet with leafy scrim, aiming an RPK light machine gun with bipod. Render authentic weathered face, leather chinstrap, individual hair and authentic uniform canvas texture, dark woodland camouflage uniform, cool daylight. Softly defocused background with a blurred woodland clearing. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3172752,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "25268fc906caa2b34cd430fe983349ccdc882553295a90ef40588d01ff2a8098",
+        "source": "510fde7130bdd656268d0b2b0fac710f5027ca26a2a6acff8ad3f54f511b565d",
+        "grids": [
+          "1ba3efdee9313a7a455cbc55e3d1cb520b055a809d36453543119070d5b40594",
+          "4ccce5b87121e1297391550118de94c8b8697a8d67bfad2ab350d4aaf10d0f9c"
+        ]
+      }
+    },
+    {
+      "name": "9K135",
+      "key": "2_7",
+      "passes": [
+        {
+          "pos": "Close portrait photo of one adult Soviet soldier in olive camouflaged helmet looking into the sight of a tripod mounted army anti-tank missile launcher, long round green launch tube. dark woodland camouflage uniform, cool daylight. weathered face, leather chinstrap, individual hair and authentic uniform canvas texture. Background: a softly blurred golden meadow. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3100734,
+          "strength": 0.71,
+          "denoise": 0.94,
+          "end": 0.73,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1990s. Retain the exact silhouette, scale and placement of this one adult Soviet soldier in olive camouflaged helmet looking into the sight of a tripod mounted army anti-tank missile launcher, long round green launch tube. Render authentic weathered face, leather chinstrap, individual hair and authentic uniform canvas texture, dark woodland camouflage uniform, cool daylight. Softly defocused background with a softly blurred golden meadow. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3132791,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "fe4c9c387227a6c811bf973ee97a3e02039c862a8d5573213f1a154faf056a9c",
+        "source": "b1421d34aaf5f994e06e559301429f47499022bce73e102789802988cddf6c7f",
+        "grids": [
+          "d0d9c68dcd9a33a90aa15320b795bc0b912d6538b9b581522472485e5fc121a8",
+          "5a48a9aa7291043ada86b8bf49225b33047b8d758a48581005a5d64dcff546ea"
+        ]
+      }
+    },
+    {
+      "name": "BTR-80A",
+      "key": "2_8",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet BTR-80A eight wheeled armored personnel carrier, low boat shaped bow, four huge off road tires on this side, with a small gun turret. two-tone green and brown camouflage paint, cool light, distant snowy ridges. real weathered metal, precise mechanical details, tires and dust. Background: a sunlit valley road with dry grass at the roadside. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3100795,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1990s. Retain the exact silhouette, scale and placement of this one Soviet BTR-80A eight wheeled armored personnel carrier, low boat shaped bow, four huge off road tires on this side, with a small gun turret. Render authentic real weathered metal, precise mechanical details, tires and dust, two-tone green and brown camouflage paint, cool light, distant snowy ridges. Softly defocused background with a sunlit valley road with dry grass at the roadside. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3132852,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "5309f568222f795c38230f6112fd52f109383e69576200c5a273394f49d6a207",
+        "source": "8c34763e98db3d68b8c68da2e1802728451fff0f21ed31ef09081e1677333e8b",
+        "grids": [
+          "f4abbb599ff1ef2123a5de2e5408d2247bb63447cb76db83bb3059efde652b65",
+          "ff93c974a9b612cbe18ac487923c34cbb78b3ebfb404c773552fcb59902c04bd"
+        ]
+      }
+    },
+    {
+      "name": "BMP-3M",
+      "key": "2_9",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet BMP-3M low, streamlined tracked amphibious infantry fighting vehicle, compact turret with a long cannon and coaxial gun, six road wheels. two-tone green and brown camouflage paint, cool light, distant snowy ridges. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: a shallow river crossing with water spray. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3100856,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1990s. Retain the exact silhouette, scale and placement of this one Soviet BMP-3M low, streamlined tracked amphibious infantry fighting vehicle, compact turret with a long cannon and coaxial gun, six road wheels. Render authentic real weathered metal, fine detail, dusty steel tracks and road wheels, two-tone green and brown camouflage paint, cool light, distant snowy ridges. Softly defocused background with a shallow river crossing with water spray. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3132913,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "daf0c8bff4a45e659a20f7e92b7165b674451f949faa35c34484dd23450326ec",
+        "source": "a6d6276963f5180f4cbe3a44ba44e8ccf7e1fb9a3aa605be39677965a74adc58",
+        "grids": [
+          "1144985be3c2b45dc2f0d0fa41dc1d2bd669d03b5a184ed56c091fe6861be77e",
+          "06ad4092115d0d86cb18612ef61f56c041a1c58b9c88955669dd3d6c9c31259d"
+        ]
+      }
+    },
+    {
+      "name": "T-62MV+",
+      "key": "2_10",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet T-62MV+ older tank with five large wheels and small rectangular armour tiles surrounding a compact turret, long straight gun pointing to the right. two-tone green and brown camouflage paint, cool light, distant snowy ridges. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: a dry field with grass and a distant hill. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3100917,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1990s. Retain the exact silhouette, scale and placement of this one Soviet T-62MV+ older tank with five large wheels and small rectangular armour tiles surrounding a compact turret, long straight gun pointing to the right. Render authentic real weathered metal, fine detail, dusty steel tracks and road wheels, two-tone green and brown camouflage paint, cool light, distant snowy ridges. Softly defocused background with a dry field with grass and a distant hill. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3132974,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "a41be9e1a91cf8c9c7de22903ff9d3ec8b561085ee1b5505b77d45d456818c77",
+        "source": "0d0be77d5f1e6facc5d96565b9511e9397f866819efc50d4818b58043b8ba7c5",
+        "grids": [
+          "d9921ce3ebf56931b6797b5a73c4cbcd7951c9ed527a630beb11d28ca19b7958",
+          "6f02cc74d9943f1da9bf5e4d2280e8c82bf61136fc85c702f669d6f85f517078"
+        ]
+      }
+    },
+    {
+      "name": "T-80UK",
+      "key": "2_11",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet T-80UK main battle tank with broad skirts, compact thick turret, rooftop machine gun, long smooth gun extending towards the right, six road wheels. two-tone green and brown camouflage paint, cool light, distant snowy ridges. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: a gravel road near a dark forest. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3100978,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1990s. Retain the exact silhouette, scale and placement of this one Soviet T-80UK main battle tank with broad skirts, compact thick turret, rooftop machine gun, long smooth gun extending towards the right, six road wheels. Render authentic real weathered metal, fine detail, dusty steel tracks and road wheels, two-tone green and brown camouflage paint, cool light, distant snowy ridges. Softly defocused background with a gravel road near a dark forest. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3133035,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "a527c1630cff435d984a754922f4a826e0523b20824aa36e3b0c3d80d300bd3c",
+        "source": "a25a2ed82282a870d569fb4d9fb3359c567cab028839a71cb46c3d0768609e37",
+        "grids": [
+          "f41a7c48d5fd116a7232031e586012df61fc3f9165a11ccad26b36a0bbca6fbb",
+          "d7a160cd6f57b25ca8e6de2d65a05a237656a52dd5316a3afdff9f5a3cc99a97"
+        ]
+      }
+    },
+    {
+      "name": "BRM-3K",
+      "key": "2_12",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet BRM-3K small tracked armored reconnaissance vehicle, low silhouette with two thin tall whip antennas, upright raised radar sensor behind a short turret. two-tone green and brown camouflage paint, cool light, distant snowy ridges. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: light mist over a wooded valley. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3141061,
+          "strength": 0.725,
+          "denoise": 1.0,
+          "end": 0.68,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1990s. Retain the exact silhouette, scale and placement of this one Soviet BRM-3K small tracked armored reconnaissance vehicle, low silhouette with two thin tall whip antennas, upright raised radar sensor behind a short turret. Render authentic real weathered metal, fine detail, dusty steel tracks and road wheels, two-tone green and brown camouflage paint, cool light, distant snowy ridges. Softly defocused background with light mist over a wooded valley. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3173118,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "948586daf255a8d000029ce0c8fdda4cb13a26fe06be76418bb3983733cc9c7a",
+        "source": "96c55d8c17ce8a12ae5ccafa18b6256f66cba77ff8e538fbcf09ff472c12d75c",
+        "grids": [
+          "662ba5dea90c2788e47fb3ebf6ca6117b21fb832dbc73035fa363b029c57a65b",
+          "47bb1abb5a78fb839fef46b44f1bcc1873c188fd8444a55c959b534cad6ebfe8"
+        ]
+      }
+    },
+    {
+      "name": "PT-76B+",
+      "key": "2_13",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet PT-76B+ amphibious light tank, flat boat-shaped hull with small round mushroom turret, thin elevated cannon with muzzle brake. two-tone green and brown camouflage paint, cool light, distant snowy ridges. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: the muddy bank of a river with water splashing. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3101100,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1990s. Retain the exact silhouette, scale and placement of this one Soviet PT-76B+ amphibious light tank, flat boat-shaped hull with small round mushroom turret, thin elevated cannon with muzzle brake. Render authentic real weathered metal, fine detail, dusty steel tracks and road wheels, two-tone green and brown camouflage paint, cool light, distant snowy ridges. Softly defocused background with the muddy bank of a river with water splashing. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3133157,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "6b0eb402c7b79c78ce1235a39832b7438ab2bd82530c7fc825daba76e273347f",
+        "source": "390cf2417679fd43e990601b4dd5153ee705da330f6373ac08a797f635238242",
+        "grids": [
+          "de0be90b8153db6a9093e8ac9b791037b6c9d5da0ea04d5c6b96134af8594553",
+          "e39b6763422ea56f62111c7e5caafb2a4b3277109cccf75cf092d87303e26bc4"
+        ]
+      }
+    },
+    {
+      "name": "2S1+",
+      "key": "2_14",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet 2S1+ tracked self propelled howitzer, low flat hull, round turret at the rear, large raised artillery barrel with perforated muzzle brake. two-tone green and brown camouflage paint, cool light, distant snowy ridges. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: an open field with distant smoke against a pale sky. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3141183,
+          "strength": 0.725,
+          "denoise": 1.0,
+          "end": 0.68,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1990s. Retain the exact silhouette, scale and placement of this one Soviet 2S1+ tracked self propelled howitzer, low flat hull, round turret at the rear, large raised artillery barrel with perforated muzzle brake. Render authentic real weathered metal, fine detail, dusty steel tracks and road wheels, two-tone green and brown camouflage paint, cool light, distant snowy ridges. Softly defocused background with an open field with distant smoke against a pale sky. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3173240,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "9f13dcded74fc38f95a109671749b5b4b5737d633ead06898ec0c65b3d30652e",
+        "source": "5faebdb2a052b00dd5f315243f8d96c73708cb484c14b887980eddf9eea20098",
+        "grids": [
+          "ce15c2c9842375a693bde7041bbf92b91332108088f3182cb403a7a8974bff78",
+          "016b7a1847f4335a944682a97f830714aaf441c00bb20d27b1bb321120ce32cf"
+        ]
+      }
+    },
+    {
+      "name": "2S7M+",
+      "key": "2_15",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet 2S7M+ heavy self propelled artillery, enormous sloping exposed long cannon from rear, no turret, tracked chassis, low angular front cabin. two-tone green and brown camouflage paint, cool light, distant snowy ridges. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: dry grassland with faint dust and gun smoke. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3101222,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1990s. Retain the exact silhouette, scale and placement of this one Soviet 2S7M+ heavy self propelled artillery, enormous sloping exposed long cannon from rear, no turret, tracked chassis, low angular front cabin. Render authentic real weathered metal, fine detail, dusty steel tracks and road wheels, two-tone green and brown camouflage paint, cool light, distant snowy ridges. Softly defocused background with dry grassland with faint dust and gun smoke. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3133279,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "a059178e601b06c1b238c22651923012a5f3075f39b364646a03e476444e604d",
+        "source": "152858e19bb217fc6ac73d68b8758f7b2e8215f11b3613aaafed279d4e2c9a31",
+        "grids": [
+          "e9a1c680ee13979ac73458e1ce4b1e41d4363ae76ea0a0da6de3210d66a9a6a9",
+          "44791006056ec668963bb1afa4b677a7c50c060727309defb4786768d438d547"
+        ]
+      }
+    },
+    {
+      "name": "MT-LB+",
+      "key": "2_16",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet MT-LB+ compact unarmed tracked utility tractor and armored carrier, angular tapered nose, low long flat roof with a small round hatch, exposed wheels. two-tone green and brown camouflage paint, cool light, distant snowy ridges. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: rough grassy slopes, distant mountains. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3101283,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1990s. Retain the exact silhouette, scale and placement of this one Soviet MT-LB+ compact unarmed tracked utility tractor and armored carrier, angular tapered nose, low long flat roof with a small round hatch, exposed wheels. Render authentic real weathered metal, fine detail, dusty steel tracks and road wheels, two-tone green and brown camouflage paint, cool light, distant snowy ridges. Softly defocused background with rough grassy slopes, distant mountains. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3133340,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "40dca7265d24f7cb6f6e240f1efc3810c6ae9e43833ffb1ddd215a17c1820519",
+        "source": "bb2058c1caf75ffcec2e515fde7d9cb6e38037ef5ff3d1998733f7c09e0e37fa",
+        "grids": [
+          "ee1d3ff6fbc1ecaa62d52664cfd416dfac550eac9c187e8f03fc09c146e9b19c",
+          "a88eb1e414a4c3d02d4827154998ee01b7ebcb00922d8fd3155f5f55b337edb1"
+        ]
+      }
+    },
+    {
+      "name": "ZiL-131+",
+      "key": "2_17",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet ZiL-131+ vintage military 6x6 radio truck, big rigid boxy army workshop shelter with inset windows on the back, vented bonnet, separate curved cab, three chunky tires on this side. two-tone green and brown camouflage paint, cool light, distant snowy ridges. real weathered metal, precise mechanical details, tires and dust. Background: a gravel road beside tall poplars. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3101344,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1990s. Retain the exact silhouette, scale and placement of this one Soviet ZiL-131+ vintage military 6x6 radio truck, big rigid boxy army workshop shelter with inset windows on the back, vented bonnet, separate curved cab, three chunky tires on this side. Render authentic real weathered metal, precise mechanical details, tires and dust, two-tone green and brown camouflage paint, cool light, distant snowy ridges. Softly defocused background with a gravel road beside tall poplars. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3133401,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "f69566b48314519fcf48465e240cc9fde733a6bb16138663251ac6e615008b5c",
+        "source": "652759b480a66ae7ab34b14fa3d617546505e65fa65065febea222db3ad5c9b5",
+        "grids": [
+          "b942e51795a7c0ad8614a0a27affa154d0d517bcb8a7f311a06c6e68dee8f459",
+          "db9ed6dd053ec213ced9dac33cc817ec17d5223032f93da116995086dc8c6092"
+        ]
+      }
+    },
+    {
+      "name": "Mi-24VP",
+      "key": "2_18",
+      "passes": [
+        {
+          "pos": "Professional air to air photograph of a single Soviet Mi-24VP Mi-24 attack helicopter flying low in profile to the right with a tandem bubble canopy, long tail boom and spinning main rotor, two stub wings with rocket pods. dark green and grey camo. precise wing shape and a cockpit glint, panel lines, dark details and highlights on metal. Background: a soft forested hillside below and blue sky behind. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3101405,
+          "strength": 0.88,
+          "denoise": 0.92,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1990s. Retain the exact silhouette, scale and placement of this one Soviet Mi-24VP Mi-24 attack helicopter flying low in profile to the right with a tandem bubble canopy, long tail boom and spinning main rotor, two stub wings with rocket pods. Render authentic precise wing shape and a cockpit glint, panel lines, dark details and highlights on metal, dark green and grey camo. Softly defocused background with a soft forested hillside below and blue sky behind. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3133462,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "1abb9bb87be92d9e898bfda5f9eeef79de1bc10600c4fc757ae47f29b4bd1110",
+        "source": "b213f3d3cf50a6b4fa18bee4204a1677cc4bdde3eac2fee905e8cc7da13bc8d5",
+        "grids": [
+          "a31ca93dcf4da682ee55bc4895b334d69de051a6803785be9300f4216ae87c82",
+          "c9c6c4060ba4a5c85d4bb96813eb3e5db2484bd33417f7d1bf9665d2cfa7159e"
+        ]
+      }
+    },
+    {
+      "name": "ZSU-23M4",
+      "key": "2_19",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet ZSU-23M4 Shilka tracked anti-aircraft vehicle with round radar dish folded up behind the turret and four slender parallel autocannon barrels pointing up at the right. two-tone green and brown camouflage paint, cool light, distant snowy ridges. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: an open grassy valley and hazy wooded slopes. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3101466,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "A colour photograph of a real Soviet ZSU-23-4 Shilka self propelled anti aircraft vehicle in a winter steppe in cold clear morning light. Keep the vehicle's pose, hull, round mesh radar above its flat turret and six tracked road wheels exactly in place. Correct the guns specifically: a very distinct compact bundle of FOUR straight slim parallel cannons pointing slightly up to the right. Clear narrow gaps along the barrels. Sun glinting on a dark two-tone camouflage hull, blowing snow and softly blurred dark fir trees behind. Bright late morning sky. Genuine news photography with convincing details, no lettering.",
+          "seed": 9121431,
+          "steps": 24,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "12e3e778f16199cc335103a5721131ee245c7461d7f8b2bab437f881e700af8a",
+        "source": "5c1347476d535cfd75f052bd8a88b3925fc0bfc24faff81183c966bc2a0f04e0",
+        "grids": [
+          "e59db4b6ff7ae4ad21254e51f94c46a157efccaf04211f7bade4f0b1cd3f9180",
+          "4d6c24d5c589d6937659d51dd9df688440559bc736c66f9119ffd19597fe735f"
+        ]
+      }
+    },
+    {
+      "name": "9K330",
+      "key": "2_20",
+      "passes": [
+        {
+          "pos": "Close low angle action photo of a single Soviet 9K330 Tor tracked surface to air missile vehicle, a large tall cuboid electronics tower with upright rectangular flat radar scanner on top, broad tracks. two-tone green and brown camouflage paint, cool light, distant snowy ridges. real weathered metal, fine detail, dusty steel tracks and road wheels. Background: an open field near distant woods. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3101527,
+          "strength": 0.82,
+          "denoise": 1.0,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Preserve this tracked Tor vehicle with a raised flat rectangular radar and square turret. Repaint as a sharp, realistic archival photo of a single Soviet 9K330 mobile air defense vehicle in the 1990s, plain dark forest green steel panels with no text at all. A warm low winter sun glints from the front, dark metal tracks and six small wheels on this side, driver cab windows on the right. Crisp realistic metal details, worn paint and thin layers of muddy dust on this tracked vehicle. Behind it a defocused snowy field with distant pines. No markings, no writing, no symbols, just blank plain green armor.",
+          "seed": 4458811,
+          "steps": 24,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "96743186e5acc682c916a8b2d1a3f05daf7e8c9202f818fd5f035a236e5fde6a",
+        "source": "6d142f7c988ff73454fa438c3a8bbb8ed03d2c820757eca09f51913817c6dfaf",
+        "grids": [
+          "9a674b27601a22770520c960994eaea77240afb23834914d9eb22a4a313f7f1c",
+          "776d7a259e11e5c66057c86e209621d83f7a83e7a664c8e5b5d399456882f4ea"
+        ]
+      }
+    },
+    {
+      "name": "MiG-29S",
+      "key": "2_21",
+      "passes": [
+        {
+          "pos": "Professional air to air photograph of a single Soviet MiG-29S fighter jet with tapered swept wings, dark radome and single glass cockpit, banked in flight against the sky. blue grey camouflage pattern. precise wing shape and a cockpit glint, panel lines, dark details and highlights on metal. Background: a deep blue sky above sunlit white cumulus clouds. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3101588,
+          "strength": 0.88,
+          "denoise": 0.92,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1990s. Retain the exact silhouette, scale and placement of this one Soviet MiG-29S fighter jet with tapered swept wings, dark radome and single glass cockpit, banked in flight against the sky. Render authentic precise wing shape and a cockpit glint, panel lines, dark details and highlights on metal, blue grey camouflage pattern. Softly defocused background with a deep blue sky above sunlit white cumulus clouds. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3133645,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "0683bdce7465369f64739d82a890e3417fdcdc0a5d002f517d0a26e35de3c27a",
+        "source": "a7827f0d09765c9c2817926972c2bf949c39d940fbd77d8b5d348f59a2d0ecaa",
+        "grids": [
+          "1d1df153378cbcba1abf0969104e4b19cf54dd09f1a350e229b99c71bd7dfaaa",
+          "ae3d2dfe540f80cf894f768a72a590521e0a9342bda382fa807d0b9b9d19a8d7"
+        ]
+      }
+    },
+    {
+      "name": "MiG-31B",
+      "key": "2_22",
+      "passes": [
+        {
+          "pos": "Professional air to air photograph of a single Soviet MiG-31B big interceptor jet with twin tall vertical fins, angular swept wings, two rectangular intakes and a long pointed black nose cone, in flight. blue grey camouflage pattern. precise wing shape and a cockpit glint, panel lines, dark details and highlights on metal. Background: a pale high altitude blue sky and wispy white clouds. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3101649,
+          "strength": 0.88,
+          "denoise": 0.92,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1990s. Retain the exact silhouette, scale and placement of this one Soviet MiG-31B big interceptor jet with twin tall vertical fins, angular swept wings, two rectangular intakes and a long pointed black nose cone, in flight. Render authentic precise wing shape and a cockpit glint, panel lines, dark details and highlights on metal, blue grey camouflage pattern. Softly defocused background with a pale high altitude blue sky and wispy white clouds. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3133706,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "2f9e08d29b28d643a700b90e3c6a95b36622d1d5bec9cdaf1b90600f21f0754e",
+        "source": "559488fc385ab7a515c6305d0089c806b654c70f33d3a46dd3ed91afecf5a2e9",
+        "grids": [
+          "6157b263f70f5bee9615fb2567b67318b9445c681aeccb8fd010aabbdfb3fe72",
+          "3e46f7ba7424827a6f28e6baab4885cc44e5b80e2059c83c66bc49ba77841942"
+        ]
+      }
+    },
+    {
+      "name": "Su-25T",
+      "key": "2_23",
+      "passes": [
+        {
+          "pos": "Professional air to air photograph of a single Soviet Su-25T low-flying ground attack jet with broad wings, weathered green brown camouflage, a single tail fin and underwing rocket pods. pale blue and moss green camouflage. precise wing shape and a cockpit glint, panel lines, dark details and highlights on metal. Background: soft hills far below, bright sky behind. Warm side lighting, deep blue shadows, cinematic contrast, vintage 35mm photograph, sharp detail.",
+          "seed": 3101710,
+          "strength": 0.88,
+          "denoise": 0.92,
+          "end": 0.79,
+          "steps": 26
+        },
+        {
+          "prompt": "Recreate the reference as a sharply detailed, true to life documentary color photograph from the 1990s. Retain the exact silhouette, scale and placement of this one Soviet Su-25T low-flying ground attack jet with broad wings, weathered green brown camouflage, a single tail fin and underwing rocket pods. Render authentic precise wing shape and a cockpit glint, panel lines, dark details and highlights on metal, pale blue and moss green camouflage. Softly defocused background with soft hills far below, bright sky behind. Bright natural sunlight glances from the upper left. Cool deep shadows with warm rim lighting. Crisp focal detail, natural color, dramatic contrast. No text, numbers, badges, insignia, borders or logos.",
+          "seed": 3133767,
+          "steps": 22,
+          "resolution": 0
+        }
+      ],
+      "hashes": {
+        "layout": "e30a68d8a02051cd9e0419019c0dcfc466ce3a14527c384e0c535467a5a43e09",
+        "source": "77f68073ef56eaf099d0c733c14912affd2ddbd3243778d9fb5d5d832ad87748",
+        "grids": [
+          "aeeff8b82405c423dca9209e9a59b74a5beb755854b94c7328139f8b90145283",
+          "51c61282d49bde1f5e78f6ba1a86cae69276d9e293494e66da7c2022b84af06a"
+        ]
+      }
+    }
+  ]
+}

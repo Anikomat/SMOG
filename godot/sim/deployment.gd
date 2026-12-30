@@ -11,6 +11,8 @@ const NAMES:=["步兵","突击","反装甲","机步","摩步","重机步","装�
 const WINGS:=["步兵","反坦克","机步","装甲","侦察","轻炮","重炮","炮援","突击"]
 var dispatch:=Scorer.new()
 var mix:=Scorer.new()
+const Formation=preload("res://sim/formation_policy.gd")
+var formation:=Formation.new()
 var passed:=[0,0]
 var purchases:=[0,0]
 var expanded:=[0,0]
@@ -31,6 +33,10 @@ func decide(b,s:int,empty):
 	var learned:=not plan.is_empty()
 	var support_floor:int=b.cost(b.economy.cheapest(SUPPORT[0]) if learned else SUPPORT[0])
 	var minimum:int=b.cost(b.economy.cheapest(CORE[0]) if learned else CORE[0])+support_floor
+	var modern:bool=formation.modes[s]!=Formation.LEGACY
+	if modern:
+		formation.prepare(b)
+		minimum=formation.min_price
 	if funds<minimum: return
 	var due:=0.
 	var load_by_gate:=[0,0,0]
@@ -44,7 +50,7 @@ func decide(b,s:int,empty):
 	for entry in b.data.entries[s]: lanes.append(Vector2(entry[0],entry[1]))
 	for g in b.groups:
 		if g.team!=s or not g.alive or g.size==0: continue
-		for id in g.losses: due+=b.data.units[id].price
+		if g.replenish: due+=b.Reinforcements.debt(b,g)
 		var gate:int=lanes.find(g.entry)
 		if gate>=0:
 			load_by_gate[gate]+=g.units.size()+g.queue.size()
@@ -90,6 +96,7 @@ func decide(b,s:int,empty):
 		var danger:=0.
 		var cover:=0.
 		for i in b.points.size():
+			if not b.point_masks[i]: continue
 			var p:Vector2=b.points[i]
 			if b.owner[i]==s: continue
 			var d:float=entry.distance_to(p)/b.map.extent
@@ -122,45 +129,55 @@ func decide(b,s:int,empty):
 	var rough:float=choices[selected][2]
 	var ids:=[]
 	var picks:=[]
-	var strength:=maxi(1,total)
-	for phase in 2:
-		var pool:Array=CORE if phase==0 else SUPPORT
-		var legal:=[]
-		features=[]
-		var cap:int=budget-b.cost(ids)-(support_floor if phase==0 else 0)
-		for i in pool.size():
-			var kit:Array=pool[i]
-			var price:int=b.cost(b.economy.cheapest(kit) if learned else kit)
-			if price>cap: continue
-			var shape:=[0.,0.,0.,0.,0.,0.]
-			var at:=0.
-			var repeat:=0.
-			for id in kit:
-				var model:Dictionary=b.data.units[id]
-				shape[model.k]+=.2
-				if model.at_capacity: at+=.2
-				if ids.has(b.Eras.sku(id,b.Eras.EARLY) if learned else id): repeat+=.2
-			var armor:float=(foe_roles[1]+foe_roles[2]) / float(maxi(1,seen))
-			var foot:float=foe_roles[0]/float(maxi(1,seen))
-			var mobility:float=shape[1]+shape[3]
-			var overlap:=0.
-			for k in 6: overlap+=shape[k]*roles[k]/strength
-			var heavy:float=shape[2]+at
-			features.append(PackedFloat32Array(shape+[at,price/400.,minf(1.,cap/550.),float(phase),
-				overlap,repeat,armor*heavy,foot*(shape[4]+shape[2]),rough*shape[0],(1.-rough)*mobility,
-				(1.-minf(1.,roles[4]*10./strength))*shape[4],risk*mobility,shape[3]*(1.-minf(1.,roles[3]*7./strength)),balance*mobility]))
-			legal.append(i)
-		var pick:int=legal[mix.choose(b.tactics,b.time,s,phase,features)]
-		picks.append(pick)
-		ids.append_array(b.economy.cheapest(pool[pick]) if learned else pool[pick])
+	var title:=""
+	if modern:
+		var choice:=formation.select(b,s,budget,roles,foe_roles,contact,rough,gate)
+		if choice<0: return
+		ids=formation.base[choice].duplicate()
+		title=b.data.formations[choice/2].name
+		picks=[choice/2,choice%2]
+	else:
+		var strength:=maxi(1,total)
+		for phase in 2:
+			var pool:Array=CORE if phase==0 else SUPPORT
+			var legal:=[]
+			features=[]
+			var cap:int=budget-b.cost(ids)-(support_floor if phase==0 else 0)
+			for i in pool.size():
+				var kit:Array=pool[i]
+				var price:int=b.cost(b.economy.cheapest(kit) if learned else kit)
+				if price>cap: continue
+				var shape:=[0.,0.,0.,0.,0.,0.]
+				var at:=0.
+				var repeat:=0.
+				for id in kit:
+					var model:Dictionary=b.data.units[id]
+					shape[model.k]+=.2
+					if model.at_capacity: at+=.2
+					if ids.has(b.Eras.sku(id,b.Eras.EARLY) if learned else id): repeat+=.2
+				var armor:float=(foe_roles[1]+foe_roles[2]) / float(maxi(1,seen))
+				var foot:float=foe_roles[0]/float(maxi(1,seen))
+				var mobility:float=shape[1]+shape[3]
+				var overlap:=0.
+				for k in 6: overlap+=shape[k]*roles[k]/strength
+				var heavy:float=shape[2]+at
+				features.append(PackedFloat32Array(shape+[at,price/400.,minf(1.,cap/550.),float(phase),
+					overlap,repeat,armor*heavy,foot*(shape[4]+shape[2]),rough*shape[0],(1.-rough)*mobility,
+					(1.-minf(1.,roles[4]*10./strength))*shape[4],risk*mobility,shape[3]*(1.-minf(1.,roles[3]*7./strength)),balance*mobility]))
+				legal.append(i)
+			var pick:int=legal[mix.choose(b.tactics,b.time,s,phase,features)]
+			picks.append(pick)
+			ids.append_array(b.economy.cheapest(pool[pick]) if learned else pool[pick])
+		title=NAMES[picks[0]]+"·"+WINGS[picks[1]]
 	var adding:bool=group!=null
 	if not adding:
 		group=empty if empty!=null else b.create(s,"",gate)
 		group.entry=lanes[gate]
 		group.center=group.entry
-		group.label=NAMES[picks[0]]+"·"+WINGS[picks[1]]
-	if b.air.auto_enabled: b.air.director.augment(b,s,ids,budget)
+		group.label=title
+	if b.air.auto_enabled: b.air.director.augment(b,s,ids,budget,modern)
 	if learned: b.economy.equip(b,s,ids,budget,purchases[s])
+	elif modern: formation.equip(b,s,ids,budget,purchases[s])
 	else: b.Eras.fit(b,s,ids,budget,purchases[s])
 	if b.buy(group,ids):
 		gates[s][gate]+=1

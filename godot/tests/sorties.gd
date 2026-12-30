@@ -130,7 +130,7 @@ func test_flight_observers():
 			b.air.scout(b)
 			check(near.seen<b.time and b.air.snapshot(b).planes.is_empty(),"unlaunched crew gives no sight")
 			b.air.launch(b,f)
-			f.aircraft[1].turnaround()
+			for i in range(1,C.FORMATION): f.aircraft[i].turnaround()
 			p.pos=base
 			b.air.scout(b)
 			var planes:Array=b.air.snapshot(b).planes
@@ -159,7 +159,7 @@ func test_obstacles():
 	var p:=f.aircraft[0]
 	p.pos=Vector2(690,800)
 	p.altitude=70.
-	f.aircraft[1].pos=Vector2(300,500)
+	for i in range(1,C.FORMATION): f.aircraft[i].pos=Vector2(300,500)
 	var ridge:=b.map.index(Vector2(760,800))
 	b.map.heights[ridge]=150
 	b.time=10
@@ -180,7 +180,7 @@ func test_obstacles():
 	b.air.scout(b)
 	check(t.seen<0,"wreck cannot provide vision")
 	var old:=b.air.snapshot(b)
-	check(old.falls.size()==1 and old.planes.size()==1,"lost airframe is visual only")
+	check(old.falls.size()==1 and old.planes.is_empty() and f.departures.size()==C.FORMATION-1,"lost leader is visual only, pending aircraft not rendered")
 	var impact:int=b.air.falls[0].end
 	for tick in range(b.time+1,impact+4):
 		b.time=tick
@@ -198,9 +198,13 @@ func test_salvo():
 	var f:=task(b,0,C.STRIKER,C.CAS,4,2)
 	var targets:=[]
 	for x in [640.,830.,1000.]:
-		targets.append(spawn(b,1,2,Vector2(x,786)))
-	var fired:=[0,0]
-	var inbound:=[true,true]
+		# A full flight needs targets across the two element lanes.
+		for y in [747.,817.]: targets.append(spawn(b,1,2,Vector2(x,y)))
+	var fired:=[]
+	var inbound:=[]
+	for j in C.FORMATION:
+		fired.append(0)
+		inbound.append(true)
 	var clean:=true
 	var retasked:=false
 	var took_off:=false
@@ -227,11 +231,11 @@ func test_salvo():
 			run_height=minf(run_height,p.altitude)
 			fired[p.index]=maxi(fired[p.index],p.attacks())
 			if p.attacks()>2: clean=false
-		if took_off and b.air.stats[0].returned==2: break
+		if took_off and b.air.stats[0].returned==C.FORMATION: break
 	print("PASS attacks ",fired," flight ticks ",max_time," returns ",b.air.stats[0].returned)
 	check(run_height>=C.STRIKE_RUN-.01 and run_height<=C.RELEASE_LIMIT,"CAS never dives below the run-in")
 	check(fired.max()==2 and fired.min()>=1,"two forward opportunities used, third skipped")
-	check(clean and retasked and b.air.stats[0].returned==2,"task changes cannot revive an egressing aircraft")
+	check(clean and retasked and b.air.stats[0].returned==C.FORMATION,"task changes cannot revive an egressing aircraft")
 
 func test_hits():
 	var sim:=arena()
@@ -310,8 +314,9 @@ func test_routes():
 						var continuous:=true
 						for tick in range(1,limit):
 							b.time=tick
+							a.Ingress.depart(b,a,f)
 							for p in f.aircraft:
-								if not p.active: continue
+								if not p.active or p.first_tick==b.time: continue
 								var old:=p.pos
 								var prior:=p.heading
 								a.fly(b,f,p)
@@ -322,10 +327,10 @@ func test_routes():
 								var gap:=f.aircraft[0].pos.distance_to(f.aircraft[1].pos)
 								min_sep=minf(min_sep,gap)
 								edge_gap=minf(edge_gap,minf(f.aircraft[0].pos.y,size-f.aircraft[1].pos.y))
-							if a.stats[t].returned==2: break
+							if a.stats[t].returned==C.FORMATION: break
 						worst=maxi(worst,b.time)
 						total+=1
-						check(continuous and a.stats[t].returned==2 and a.stats[t].lost==0,"departure size %d side %d era %d mission %d lane %d"%[size,t,era,mission,lane])
+						check(continuous and a.stats[t].returned==C.FORMATION and a.stats[t].lost==0,"departure size %d side %d era %d mission %d lane %d"%[size,t,era,mission,lane])
 	print("ROUTES ",total," max ticks ",worst," closest pair ",min_sep," edge ",edge_gap)
 	check(min_sep>10. and edge_gap>0.,"mid-map patrols separate without leaving the side of the map")
 
@@ -349,14 +354,15 @@ func test_first_sweeps():
 			var inside:=true
 			for tick in 150:
 				b.time+=1
+				b.air.Ingress.depart(b,b.air,f)
 				for p in f.aircraft:
-					if not p.active: continue
+					if not p.active or p.first_tick==b.time: continue
 					b.air.fly(b,f,p)
 					if p.active and not C.is_inside(p.pos,800.): inside=false
-				if not lead.active and not wing.active: break
+				if f.departures.is_empty() and f.aircraft.all(func(q): return not q.active): break
 				deepest=maxf(deepest,lead.pos.x if not team else 800.-lead.pos.x)
 				if lead.active and wing.active: gap=minf(gap,lead.pos.distance_to(wing.pos))
-			check(inside and deepest>=400. and gap>10. and b.air.stats[team].returned==2,"first CAP swept both lanes safely "+str([team,start]))
+			check(inside and deepest>=400. and gap>10. and b.air.stats[team].returned==C.FORMATION,"first CAP swept both lanes safely "+str([team,start,inside,deepest,gap,b.air.stats[team].returned]))
 		check(edges.size()>=2,"first launch varies across friendly edges")
 
 func test_corridors():
@@ -386,12 +392,13 @@ func test_corridors():
 			var fixed:=true
 			for k in 200:
 				b.time+=1
+				a.Ingress.depart(b,a,f)
 				for p in f.aircraft:
-					if p.active: a.fly(b,f,p)
+					if p.active and p.first_tick<b.time: a.fly(b,f,p)
 				if lead.exit_gate.is_finite():
 					if not gate.is_finite(): gate=lead.exit_gate
 					elif gate!=lead.exit_gate: fixed=false
-				if not lead.active and not f.aircraft[1].active: break
+				if f.departures.is_empty() and f.aircraft.all(func(q): return not q.active): break
 			check(fixed and gate.is_finite(),"committed egress, no reroll")
 			check(lead.state==Jet.SERVICE and not C.is_inside(lead.pos,1600.) and (lead.pos-gate).dot(lead.outward)>0.,"physical crossing before service")
 			departure.append(lead.pos.y)

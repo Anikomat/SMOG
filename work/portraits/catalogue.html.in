@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>SMOG · 单位兵牌</title>
+<style>
+:root{--bg:#091119;--line:#2a404c;--pale:#cbdbe1;--sky:#85c9d7;--soft:#92aab5;--warm:#f3bd6e;--ink:#0d1c26;--display:"Microsoft YaHei UI","Microsoft YaHei",sans-serif;--mono:Consolas,"Cascadia Mono",monospace}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--pale);margin:0;font:14px/1.5 var(--display)}
+button,a{color:inherit;font:inherit;cursor:pointer;outline-offset:3px;text-decoration:none}
+button{appearance:none;background:transparent;border:0;padding:0}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--warm)}
+button:not([aria-pressed=true]):hover{background:#192e3c;color:#fff}a:hover{color:var(--warm)}
+header,main,footer{max-width:1552px;margin:0 auto;padding:0 36px}
+.top{display:flex;gap:20px;align-items:center;border-bottom:1px solid var(--line);min-height:80px}
+.brand{font:900 32px/.9 var(--mono);letter-spacing:.04em;color:#e6f0f1}
+.slash{width:4px;transform:skewX(-32deg);height:20px;background:var(--warm);box-shadow:7px 0 #80552e}
+h1{font-size:16px;font-weight:500;letter-spacing:.14em;margin:0}
+.range{margin-left:auto;display:flex;gap:3px;align-items:center}
+.range button{color:var(--soft);width:72px;line-height:36px;font-family:var(--mono);font-size:16px;border:1px solid var(--line)}
+.range [aria-pressed=true]{color:var(--warm);background:#2b261f;border-color:#986535}
+main{display:grid;grid-template-columns: minmax(380px, 45%) 1fr;gap:clamp(22px,3.4vw,60px);margin-top:26px;align-items:start}
+.head,.heading,.viewbar,footer>div,.under,.sample,.num{display:flex;align-items:center}
+.head{height:28px;justify-content:space-between;margin-bottom:14px;color:var(--sky)}
+small,.num,.count,.counter,.size{font:13px/1.4 var(--mono);color:var(--soft)}
+.head b{letter-spacing:.1em;font-weight:600}
+#rack{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.card{min-width:0;background:#10212d;position:relative;box-shadow:0 0 0 1px #203542;text-align:left}
+.card[aria-pressed=true]{color:var(--warm);background:#342a1f;box-shadow:0 0 0 2px var(--warm)}
+.card img{width:100%;display:block;aspect-ratio:144/82;image-rendering:pixelated}
+.num{height:28px;padding:0 8px;justify-content:space-between;gap:4px;color:inherit}
+.num span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.num small{font-size:11px;opacity:.65}
+.details{min-width:0;position:sticky;top:18px}
+.heading{min-height:52px;gap:13px;margin:0 0 14px}
+h2{font:600 clamp(24px,2.5vw,36px)/1 var(--mono);color:#ecf4f4;letter-spacing:-.02em;margin:0}
+#role{color:var(--sky);margin-top:4px;white-space:nowrap}
+.counter{margin-left:auto;white-space:nowrap}
+.nav{display:flex;gap:2px}.nav button{font-size:20px;border:1px solid var(--line);width:40px;height:36px;line-height:24px}
+.viewbar{gap:0;justify-content:start;background:#0b1720;border:1px solid var(--line);border-bottom:0}
+.viewbar button{height:40px;flex:1;line-height:1;white-space:nowrap;font-size:13px;color:var(--soft)}
+.viewbar button[aria-pressed=true]{color:var(--warm);font-weight:600;background:#21303a;box-shadow:inset 0 2px var(--warm)}
+#stage{position:relative;overflow:hidden;aspect-ratio:16/9;width:100%;margin:0;background:repeating-conic-gradient(#172936 0% 25%,#13232e 0% 50%) 0/18px 18px;--cut:51%}
+#stage img{display:block;width:100%;height:100%;object-fit:fill;position:absolute;top:0;left:0}
+#stage .pixel{image-rendering:pixelated}
+#right{clip-path:inset(0 0 0 var(--cut))}
+#scrubber{width:100%;height:100%;position:absolute;inset:0;margin:0;opacity:0;cursor:ew-resize}
+#stage:focus-within{outline:2px solid var(--warm);outline-offset:3px}
+#stroke{position:absolute;left:var(--cut);top:0;width:1px;height:100%;background:var(--warm);pointer-events:none}
+#stroke::after{content:"↔";position:absolute;top:46%;left:-17px;display:grid;place-items:center;font:20px/1 Arial;color:#fff;background:#12212bd9;border:1px solid var(--warm);border-radius:50%;width:32px;height:32px}
+[hidden],#stage [hidden]{display:none!important}
+.under{justify-content:space-between;gap:14px;margin-top:10px;min-height:28px;color:var(--soft);font-size:13px}
+#open{white-space:nowrap;color:var(--sky)}
+.images{display:flex;align-items:center;gap:22px;margin-top:18px;padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.sample{flex-direction:column;align-items:flex-start;justify-content:space-between;gap:8px;height:109px}
+.sample img{box-shadow:0 0 0 1px #3e5260;image-rendering:pixelated;display:block}
+.sample>div{height:82px;display:flex;align-items:center}
+.sample span{font:12px/1.5 var(--mono);color:var(--soft)}
+.sample:hover span{color:var(--warm)}.sample:hover img{box-shadow:0 0 0 1px var(--warm)}
+.files{margin-left:auto;display:flex;flex-direction:column;align-items:end;gap:10px;white-space:nowrap}
+.files a{display:block;padding:7px 11px;background:var(--ink);border:1px solid #375260;color:var(--sky);min-width:145px;text-align:center}
+.files a:first-child{background:#18313b;color:#cae8ee;border-color:#4b737e}
+.files a:hover{color:var(--warm);border-color:var(--warm)}
+.recipes{margin-top:12px;display:flex;gap:14px 24px;align-items:center;font-size:13px;color:var(--sky);flex-wrap:wrap}
+.recipes button{display:flex;align-items:center;gap:10px;color:var(--pale);font:inherit}
+.recipes button::before{content:'+';display:inline-grid;place-items:center;font:17px/1 var(--mono);color:var(--warm);border:1px solid #705632;width:18px;height:18px}
+.recipes button[aria-expanded=true]::before{content:'−'}
+.recipes a:first-of-type{margin-left:auto}
+#usage{padding:8px 14px 9px;margin-top:13px;background:#0e1f2a;border-left:2px solid #609bae;color:var(--pale);font-size:13px;line-height:1.8;overflow-wrap:anywhere}
+#usage code{color:var(--warm);font-family:var(--mono);font-size:13px}
+#usage p{margin:6px 0}
+@media(max-width:600px){.recipes{gap:10px 14px;font-size:12px}.recipes button{gap:6px}}
+@media(max-width:380px){.recipes button{flex-basis:100%}.recipes a:first-of-type{margin-left:0}}
+.hint{margin-top:14px;font-size:12px;color:var(--soft);text-wrap:pretty}
+footer>div{margin:28px 0 20px;gap:20px;padding-top:13px;border-top:1px solid var(--line);color:var(--soft);flex-wrap:wrap;font-size:13px}
+footer .caption{margin-right:auto;color:var(--sky)}
+@media(min-width:1400px){#rack{gap:12px}.num{font-size:14px}}
+@media(max-width:1150px){header,main,footer{padding:0 20px}#rack{gap:8px}.num{padding:0 5px;height:25px}.num small{display:none}.images{gap:14px}.viewbar button{font-size:12px}}
+@media(max-width:915px){main{grid-template-columns:1fr;margin-top:17px;gap:20px}.details{grid-row:1;position:static}.top{min-height:68px}.range button{width:52px}.heading{margin-bottom:9px;min-height:35px}.hint{display:none}.images{padding:10px 0;margin-top:12px}.files a{min-width:120px}#rack{gap:12px}.head{margin-bottom:7px}}
+@media(max-width:545px){header,main,footer{padding:0 12px}.top{gap:12px;min-height:56px}.brand{font-size:24px}.slash{width:3px;height:14px;box-shadow:5px 0 #80552e}h1{font-size:13px;letter-spacing:1px}.range button{width:43px;font-size:14px;line-height:30px}.heading{gap:8px}.counter{font-size:12px}#role{font-size:12px}.nav button{width:29px;height:30px;font-size:15px}.viewbar button{height:34px;font-size:11px}.images{gap:10px}.files a{min-width:0;padding:7px 8px;font-size:12px}.sample span{font-size:11px}.under{font-size:12px;gap:4px}.head{font-size:12px}.num{font-size:12px}.size{font-size:11px}#rack{gap:7px;grid-template-columns:repeat(3,minmax(0,1fr))}footer>div{gap:10px}.caption{flex-basis:100%}}
+@media(max-width:367px){.images{flex-wrap:wrap}.files{flex-direction:row;margin-left:0}.counter{display:none}.nav{margin-left:auto}.slash{display:none}h1{font-size:12px}.range button{width:39px}}
+</style>
+<body>
+<header><div class="top"><div class="brand">SMOG</div><div class="slash"></div><h1>兵牌图册</h1>
+<div class="range" role="group" aria-label="年代"><button>70s</button><button>80s</button><button>90s</button></div></div></header>
+<main>
+<section class="inventory">
+<div class="head"><b id="series">1980 年代</b><span class="count">24 / 72</span></div>
+<div id="rack" role="group" aria-label="单位型号"></div>
+</section>
+<section class="details">
+<div class="heading"><h2 id="name" aria-live="polite"></h2><span id="role"></span><span class="counter" id="index"></span>
+<div class="nav"><button id="prev" aria-label="上一张">←</button><button id="next" aria-label="下一张">→</button></div></div>
+<div class="viewbar" role="group" aria-label="制图阶段">
+<button>摆姿</button><button>构图</button><button>原画</button><button>主体</button><button>兵牌</button><button>侧栏</button><button>对照</button>
+</div>
+<figure id="stage">
+<img id="left" alt="">
+<img id="right" class="pixel" alt="像素兵牌">
+<span id="stroke"></span>
+<input id="scrubber" type="range" min="0" max="100" value="51" aria-label="查看原画与兵牌的分界">
+</figure>
+<div class="under"><span id="mode"></span><a id="open" target="_blank" rel="noopener">查看原图 ↗</a></div>
+<div class="images">
+<a class="sample" id="large" target="_blank" rel="noopener"><div><img width="144" height="82" alt="悬停原尺寸"></div><span>144 × 82</span></a>
+<a class="sample" id="tiny" target="_blank" rel="noopener"><div><img width="60" height="34" alt="侧栏原尺寸"></div><span>60 × 34</span></a>
+<div class="files"><a id="get" download>分层原稿 ↓</a><a id="subject" target="_blank" rel="noopener">透明主体 ↗</a></div>
+</div>
+<div id="tools" hidden>
+<div class="recipes"><button id="guide" aria-expanded="false" aria-controls="usage">ComfyUI 工作流</button>
+<a download id="workflow">完整重绘 ↓</a><a download id="ink">只调像素 ↓</a></div>
+<div hidden id="usage">
+<p>在这台电脑上，双击图册旁的 <code>启动制图.cmd</code>。浏览器打开后，在「工作流 → SMOG」里按年代和型号找 <code id="slot"></code>，或把下载的 JSON 拖入画布。</p>
+<p>选「完整重绘」可修改轮廓、种子和拟真提示词。「只调像素」从原画起步，直接改墨线、曝光、对比和饱和度。点击运行后，右侧分别保存 144 × 82 和 60 × 34 两张图。</p>
+<p>新图另存在 <code id="savepath"></code>，游戏图集保持原样。制图结束时可在命令窗口按 Ctrl+C。</p>
+</div></div>
+<p class="hint">方向键换图，切换年代保留同一兵种。点击任一原尺寸小图可另存。</p>
+</section>
+</main>
+<footer><div><span class="caption">SMOG　 /　 全部 72 张</span><a href="portraits.psd" download>大图集 PSD ↓</a><a href="chips.psd" download>侧栏图集 PSD ↓</a><a href="portraits.png" target="_blank" rel="noopener">大图集 PNG ↗</a><a href="chips.png" target="_blank" rel="noopener">侧栏图集 PNG ↗</a></div></footer>
+<script>
+const cards=__CATALOG__;
+const sources=__WORKFLOWS__;
+const workflows=!!sources;
+const order=[0,6,7,1,9,8,3,12,13,10,2,11,5,17,16,14,4,15,19,20,18,21,22,23]
+const descriptions=['步枪班','步兵战车','主战坦克','轮式侦察','自行榴弹炮','补给卡车','机枪班','反坦克班','轮式输送车','重型步战车','中型坦克','突击坦克','履带侦察','轻型坦克','轻型自行炮','重型自行炮','装甲补给','弹药车','武装直升机','自行高炮','地空导弹','战斗机','截击机','攻击机']
+const stageNames=['摆姿与取景','SDXL · Canny ControlNet','拟真原画','透明主体','悬停兵牌 · 144 × 82','侧栏 · 60 × 34','拖动分界线比较原画与兵牌']
+const filenames=['guide','control','photo','subject','144','60','photo']
+const get=id=>document.getElementById(id),rack=get('rack'),screenView=get('stage')
+const eras=[...document.querySelectorAll('.range button')],modes=[...document.querySelectorAll('.viewbar button')]
+const pad=n=>('0'+n).slice(-2)
+let era=1,index=order.indexOf(2),mode=6
+const url=new URLSearchParams(location.hash.slice(1))
+if(/^[0-2]$/.test(url.get('era')))era=Number(url.get('era'))
+if(url.has('role')&&order.includes(Number(url.get('role'))))index=order.indexOf(Number(url.get('role')))
+if(/^[0-6]$/.test(url.get('view')))mode=Number(url.get('view'))
+function mark(tabs,chosen){
+ tabs.forEach((t,i)=>t.setAttribute('aria-pressed',i===chosen?'true':'false'))
+}
+function openTab(v){
+ mode=v;paint()
+}
+function chooseCard(n){
+ index=(n+order.length)%order.length
+ paint()
+}
+function setEra(e){
+ era=e
+ get('series').textContent=(1970+e*10)+' 年代'
+ mark(eras,e)
+ rack.replaceChildren()
+ order.forEach((role,i)=>{
+  const data=cards[24*era+role],item=document.createElement('button')
+  item.className='card'
+  item.type='button'
+  item.setAttribute('aria-label',data.name+' '+descriptions[role])
+  const image=new Image()
+  image.alt=''
+  image.src=data.path+'144.png'
+  item.append(image)
+  const caption=document.createElement('div')
+  caption.className='num'
+  const text=document.createElement('span')
+  text.textContent=data.name
+  const num=document.createElement('small')
+  num.textContent=pad(i+1)
+  caption.append(text,num);item.append(caption)
+  item.onclick=()=>{chooseCard(i);if(matchMedia('(max-width:915px)').matches)document.querySelector('.details').scrollIntoView({block:'start'})}
+  rack.append(item)
+ })
+ paint()
+}
+function paint(){
+ const data=cards[24*era+order[index]], d=data.path
+ const title=data.name
+ get('name').textContent=title
+ get('role').textContent=descriptions[data.role]
+ get('index').textContent=pad(index+1)+' / 24'
+ get('mode').textContent=stageNames[mode]
+ mark([...rack.children],index);mark(modes,mode)
+ const src=d+filenames[mode]+'.png'
+ get('left').src=src
+ get('left').alt=title+' · '+stageNames[mode]
+ get('left').classList.toggle('pixel',mode===4||mode===5)
+ get('right').src=d+'144.png'
+ for(const name of ['scrubber','right','stroke'])get(name).hidden=mode!==6
+ get('open').href=src
+ get('open').textContent=mode===6?'查看原画 ↗':'查看单图 ↗'
+ for(const [id,file] of [['large','144'],['tiny','60']]){
+  const el=get(id)
+  el.href=d+file+'.png';el.firstElementChild.firstElementChild.src=el.href
+ }
+ const prefix='SMOG-'+(70+era*10)+'s-'+title
+ get('get').href=d+'source.psd';get('get').download=prefix+'.psd'
+ get('subject').href=d+'subject.png'
+ if(workflows){
+  get('tools').hidden=false
+  const code=(70+era*10)+'s/'+pad(data.role+1)
+  get('slot').textContent=code+'-'+title
+  get('savepath').textContent='work/portraits/local/output/SMOG/'+code+'/'
+  for(const [id,label] of [['workflow','full'],['ink','ink']]){
+   get(id).href=d+id+'.json'
+   get(id).download=prefix+'-'+label+'.json'
+   get(id).onclick=event=>{
+    event.preventDefault()
+    const raw=sources[era*24+data.role][id]
+    const a=document.createElement('a')
+    a.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}))
+    a.download=get(id).download
+    a.click()
+    setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+   }
+  }
+ }
+ const state='#era='+era+'&role='+data.role+'&view='+mode
+ if(location.hash!==state)history.replaceState(null,'',state)
+}
+get('guide').onclick=()=>{
+ const details=get('usage')
+ details.hidden=!details.hidden
+ get('guide').setAttribute('aria-expanded',String(!details.hidden))
+}
+get('scrubber').oninput=e=>screenView.style.setProperty('--cut',e.target.value+'%')
+get('prev').onclick=()=>chooseCard(index-1)
+get('next').onclick=()=>chooseCard(index+1)
+eras.forEach((button,i)=>button.onclick=()=>setEra(i))
+modes.forEach((button,i)=>button.onclick=()=>openTab(i))
+document.addEventListener('keydown',e=>{
+ if(e.target.tagName==='INPUT'||e.ctrlKey||e.altKey||e.metaKey)return
+ if(!['ArrowLeft','ArrowRight'].includes(e.key))return
+ e.preventDefault()
+ const fromCard=e.target.closest('.card')
+ chooseCard(index+(e.key==='ArrowRight'?1:-1))
+ if(fromCard)rack.children[index].focus()
+})
+setEra(era)
+</script>
+</body></html>

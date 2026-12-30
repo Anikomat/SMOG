@@ -1,0 +1,746 @@
+{
+  "date": "2026-12-30",
+  "engine": "Godot 4.5.1 Windows x64",
+  "maps": {
+    "plains": {
+      "houses": 450,
+      "models": 27,
+      "expanded": 57,
+      "big": 46,
+      "largest": 119,
+      "wrecks": 168,
+      "bodies": 214
+    },
+    "crossing": {
+      "houses": 70,
+      "models": 22,
+      "expanded": 7,
+      "big": 6,
+      "largest": 97.28,
+      "wrecks": 63,
+      "bodies": 61
+    },
+    "basin": {
+      "houses": 303,
+      "models": 27,
+      "expanded": 41,
+      "big": 32,
+      "largest": 178.5,
+      "wrecks": 212,
+      "bodies": 243
+    },
+    "west": {
+      "houses": 124,
+      "models": 25,
+      "expanded": 17,
+      "big": 17,
+      "largest": 119,
+      "wrecks": 101,
+      "bodies": 105
+    },
+    "lake": {
+      "houses": 26,
+      "models": 16,
+      "expanded": 5,
+      "big": 5,
+      "largest": 178.5,
+      "wrecks": 27,
+      "bodies": 21
+    },
+    "freight": {
+      "houses": 49,
+      "models": 20,
+      "expanded": 0,
+      "big": 49,
+      "largest": 576,
+      "wrecks": 98,
+      "bodies": 104
+    }
+  },
+  "totals": {
+    "houses": 1022,
+    "big": 155,
+    "entries": 155,
+    "damageCycles": 155,
+    "wrecks": 669,
+    "bodies": 748,
+    "expanded": 127
+  },
+  "custom": {
+    "editor": {
+      "seed": 93452,
+      "houses": 71,
+      "models": 23,
+      "big": 7,
+      "wrecks": 61,
+      "bodies": 57
+    },
+    "standalone": {
+      "wrecks": 78,
+      "bodies": 83
+    }
+  },
+  "tests": {
+    "headless": [
+      "combined",
+      "air",
+      "sorties",
+      "order_checks",
+      "role_rewards",
+      "contacts",
+      "firepower",
+      "rotation",
+      "environment",
+      "economy",
+      "chassis",
+      "foot_mobility",
+      "march",
+      "neural",
+      "coordination",
+      "deployment",
+      "eras",
+      "frontline",
+      "tactics",
+      "fire_positions",
+      "stability",
+      "traverse",
+      "winter",
+      "approach",
+      "tempo",
+      "persistence",
+      "map_contract",
+      "cover",
+      "air_service",
+      "air_match",
+      "freight",
+      "preferences",
+      "cadence",
+      "reinforcement_waves",
+      "formation",
+      "continuity",
+      "contact_waves",
+      "street",
+      "ragdoll",
+      "field_detours"
+    ],
+    "vulkan3D": [
+      "ingame_ui",
+      "air_ui",
+      "hud",
+      "group_roster",
+      "combined_ui",
+      "battlefield_ui",
+      "volume_entry",
+      "preferences",
+      "freight",
+      "volume_view",
+      "volume_models",
+      "architecture",
+      "field_losses",
+      "neighborhood",
+      "field_orders"
+    ],
+    "vulkan2D": [
+      "ingame_ui",
+      "air_ui",
+      "hud",
+      "group_roster",
+      "combined_ui",
+      "battlefield_ui",
+      "volume_entry",
+      "preferences",
+      "freight",
+      "architecture",
+      "field_losses",
+      "field_orders"
+    ],
+    "openGL3D": [
+      "field_losses",
+      "architecture",
+      "neighborhood",
+      "volume_models",
+      "ingame_ui",
+      "air_ui"
+    ],
+    "openGL2D": [
+      "field_losses"
+    ]
+  },
+  "checks": {
+    "fieldDetours": 7160,
+    "street": 6791,
+    "mapContract": 255,
+    "pointMass": 10671,
+    "falls": 200,
+    "restPoses": 96,
+    "overflowTracks": 320,
+    "simultaneous": 36,
+    "liveSolvers": 12,
+    "events": 4147,
+    "retained": 2048,
+    "releaseChecksPerRenderer": 82,
+    "chassis": 93439
+  },
+  "manual": {
+    "map": "freight",
+    "ticks": 1350,
+    "sameOrderSamples": true,
+    "runs": [
+      "Vulkan 2D",
+      "Vulkan 3D",
+      "Windows release"
+    ],
+    "samples": [
+      "ORDER LINE 1 [(480.7245, 415.2224), (494.5528, 578.9778)] 2300000002000000be5cf043769ccf43c246f74395be1044",
+      "ORDER LINE 2 [(124.0905, 665.5753), (252.8443, 705.5372), (406.8259, 680.4795), (501.0835, 630.6322)] 23000000040000005a2ef842d164264424d87c4361623044b869cb43b01e2a44af8afa4376a81d44",
+      "PLAY STEP 0 [0, 0, 0, 0, 0, 0] scores [0, 0]",
+      "PLAY STEP 300 [8, 6, 3, 2, 2, 0] scores [1, 2]",
+      "PLAY STEP 600 [8, 6, 9, 3, 3, 231] scores [21, 20]",
+      "PLAY STEP 900 [8, 6, 9, 5, 3, 707] scores [33, 66]",
+      "PLAY STEP 1200 [8, 6, 9, 5, 4, 856] scores [34, 129]",
+      "FIELD ORDERS 1350 peaks [staged, riding, in combat, cover, links, rebuild] [8, 6, 9, 7, 4, 928] scores [34, 159]",
+      "FIELD ORDERS checks 48 failures 0"
+    ]
+  },
+  "fullMatch": {
+    "map": "freight",
+    "autopilot": true,
+    "ticks": 7500,
+    "winner": 1,
+    "scores": [
+      265,
+      661
+    ],
+    "peakPositions": 664,
+    "aaLock": {
+      "tick": 982,
+      "flight": 3,
+      "goldCorners": 4
+    },
+    "losses": {
+      "recorded": 1568,
+      "retained": 1568,
+      "observedAnimationStarts": 792
+    }
+  },
+  "yard": {
+    "controlledDeployment": true,
+    "shots": 115,
+    "animated": 5,
+    "deathTicks": [
+      54,
+      55,
+      56,
+      66,
+      66
+    ]
+  },
+  "movie": {
+    "width": 1280,
+    "height": 720,
+    "frames": 960,
+    "fps": 30,
+    "distinct": 960,
+    "duration": 32.0,
+    "bytes": 102812231,
+    "sha256": "fcd378b3597a17093a19389cc5cc4f491d8d8a95967f22e0d432555764a25bbc"
+  },
+  "release": {
+    "modes": [
+      "full",
+      "gl",
+      "smoke",
+      "match",
+      "stress",
+      "play",
+      "losses",
+      "losses-gl"
+    ],
+    "zipBytes": 355263581,
+    "zipSHA256": "de536640a7b88637c1919f1a5587216de15cc7f9dd0dbca8a77ab65691c27c58",
+    "executableSHA256": "e7999420df0dd2bc9f378541929dc301e7f5e185e64b51d2f29416771b974966"
+  },
+  "measurements": {
+    "snapshot": "afb62ccad7f7ccbb4cb2b4051c5a67318bb6d4c84e0ce59424abbdb28f40a9fc",
+    "repeatedOrders": 72,
+    "march": {
+      "street": {
+        "orders": 36,
+        "byMap": {
+          "basin": {
+            "complete": 120,
+            "onTime": 120,
+            "rises": 410
+          },
+          "crossing": {
+            "complete": 120,
+            "onTime": 116,
+            "rises": 91
+          },
+          "freight": {
+            "complete": 120,
+            "onTime": 120,
+            "rises": 36
+          },
+          "lake": {
+            "complete": 120,
+            "onTime": 108,
+            "rises": 195
+          },
+          "plains": {
+            "complete": 120,
+            "onTime": 119,
+            "rises": 33
+          },
+          "west": {
+            "complete": 120,
+            "onTime": 120,
+            "rises": 25
+          }
+        },
+        "retryRises": 790,
+        "onTime": {
+          "slots": 720.0,
+          "alive": 720.0,
+          "arrived": 703.0,
+          "near": 710.0,
+          "stalled": 1.0,
+          "pickups": 253.0,
+          "actions": 0.0,
+          "losses": 3.0
+        },
+        "extended": {
+          "slots": 720.0,
+          "alive": 720.0,
+          "arrived": 720.0,
+          "near": 720.0,
+          "stalled": 0.0,
+          "pickups": 253.0,
+          "actions": 0.0,
+          "losses": 3.0
+        }
+      },
+      "district": {
+        "orders": 36,
+        "byMap": {
+          "basin": {
+            "complete": 120,
+            "onTime": 120,
+            "rises": 40
+          },
+          "crossing": {
+            "complete": 120,
+            "onTime": 116,
+            "rises": 60
+          },
+          "freight": {
+            "complete": 120,
+            "onTime": 120,
+            "rises": 29
+          },
+          "lake": {
+            "complete": 120,
+            "onTime": 108,
+            "rises": 54
+          },
+          "plains": {
+            "complete": 120,
+            "onTime": 120,
+            "rises": 24
+          },
+          "west": {
+            "complete": 120,
+            "onTime": 120,
+            "rises": 15
+          }
+        },
+        "retryRises": 222,
+        "onTime": {
+          "slots": 720.0,
+          "alive": 720.0,
+          "arrived": 704.0,
+          "near": 709.0,
+          "stalled": 1.0,
+          "pickups": 253.0,
+          "actions": 0.0,
+          "losses": 0.0
+        },
+        "extended": {
+          "slots": 720.0,
+          "alive": 720.0,
+          "arrived": 720.0,
+          "near": 720.0,
+          "stalled": 0.0,
+          "pickups": 253.0,
+          "actions": 0.0,
+          "losses": 0.0
+        }
+      }
+    },
+    "detours": {
+      "slope": {
+        "oldTick": 2069,
+        "arrival": 1129,
+        "fromStep": 671,
+        "metresBefore": 4327.76,
+        "metres": 1144.3
+      },
+      "lift": {
+        "oldTick": 3041,
+        "arrival": 994,
+        "aboard": 805,
+        "metres": 384.29
+      },
+      "wheel": {
+        "oldTick": 1441,
+        "arrival": 1018,
+        "legs": 8,
+        "oldRetryRises": 342,
+        "retryRises": 4
+      }
+    },
+    "contact": {
+      "trials": 216,
+      "street": {
+        "reached": 1070,
+        "slots": 959,
+        "survivors": 604,
+        "near": 145007,
+        "inside": 184379,
+        "open": 600374,
+        "paused": 7386,
+        "cover": 63567,
+        "delay": 6307,
+        "loss": 74921.0,
+        "retreat": 8002,
+        "duty": 997,
+        "moved": 511786,
+        "pausedRate": 0.012302,
+        "moveRate": 0.852445
+      },
+      "district": {
+        "reached": 1076,
+        "slots": 963,
+        "survivors": 625,
+        "near": 150713,
+        "inside": 192436,
+        "open": 610268,
+        "paused": 7030,
+        "cover": 64941,
+        "delay": 5605,
+        "loss": 73782.0,
+        "retreat": 6134,
+        "duty": 1066,
+        "moved": 520310,
+        "pausedRate": 0.01152,
+        "moveRate": 0.852593
+      }
+    },
+    "flight": {
+      "gun": {
+        "firstStrike": 24,
+        "trials": 24
+      },
+      "sam": {
+        "firstStrike": 24,
+        "trials": 24
+      },
+      "all": {
+        "trials": 72,
+        "firstTargets": 222,
+        "shotsOn": 178,
+        "firstRelease": 48,
+        "arrivals": 288,
+        "shot": 404,
+        "kills": 53,
+        "lost": 15,
+        "damage": 14539.602,
+        "tk": 0.0
+      }
+    },
+    "opening": [
+      {
+        "opponent": "legacy",
+        "seeds": [
+          56304,
+          56339
+        ],
+        "horizon": 1500,
+        "score": {
+          "learner": 79.4028,
+          "opponent": 62.8333,
+          "delta": 16.5694,
+          "interval": [
+            7.9722,
+            24.9031
+          ],
+          "pairs": {
+            "ahead": 29,
+            "level": 0,
+            "behind": 7
+          },
+          "games": {
+            "ahead": 51,
+            "level": 1,
+            "behind": 20
+          }
+        },
+        "pairs": 36,
+        "matches": 72,
+        "ticks": 108000,
+        "completed": 0,
+        "wins": 0,
+        "defeats": 0,
+        "rates": {
+          "learner": {
+            "footMarch": 0.3021,
+            "aboard": 0.5613,
+            "shortage": 0.0,
+            "friendly": 0.001
+          },
+          "opponent": {
+            "footMarch": 0.6793,
+            "aboard": 0.2365,
+            "shortage": 0.5175,
+            "friendly": 0.0012
+          }
+        }
+      },
+      {
+        "opponent": "rules",
+        "seeds": [
+          56304,
+          56333
+        ],
+        "horizon": 1500,
+        "score": {
+          "learner": 77.0667,
+          "opponent": 70.5,
+          "delta": 6.5667,
+          "interval": [
+            -2.1333,
+            15.9167
+          ],
+          "pairs": {
+            "ahead": 18,
+            "level": 1,
+            "behind": 11
+          },
+          "games": {
+            "ahead": 33,
+            "level": 3,
+            "behind": 24
+          }
+        },
+        "pairs": 30,
+        "matches": 60,
+        "ticks": 90000,
+        "completed": 0,
+        "wins": 0,
+        "defeats": 0,
+        "rates": {
+          "learner": {
+            "footMarch": 0.3227,
+            "aboard": 0.5409,
+            "shortage": 0.0,
+            "friendly": 0.0015
+          },
+          "opponent": {
+            "footMarch": 0.3302,
+            "aboard": 0.522,
+            "shortage": 0.0,
+            "friendly": 0.0012
+          }
+        }
+      }
+    ],
+    "end": {
+      "opponent": "legacy",
+      "seeds": [
+        61728,
+        61733
+      ],
+      "horizon": 7800,
+      "score": {
+        "learner": 468.4167,
+        "opponent": 529.5,
+        "delta": -61.0833,
+        "interval": [
+          -202.3625,
+          91.0
+        ],
+        "pairs": {
+          "ahead": 3,
+          "level": 0,
+          "behind": 3
+        },
+        "games": {
+          "ahead": 4,
+          "level": 0,
+          "behind": 8
+        }
+      },
+      "pairs": 6,
+      "matches": 12,
+      "ticks": 90000,
+      "completed": 12,
+      "wins": 4,
+      "defeats": 8,
+      "rates": {
+        "learner": {
+          "footMarch": 0.5553,
+          "aboard": 0.271,
+          "shortage": 0.0,
+          "friendly": 0.0059
+        },
+        "opponent": {
+          "footMarch": 0.718,
+          "aboard": 0.1436,
+          "shortage": 0.4865,
+          "friendly": 0.0071
+        }
+      },
+      "combinedAir": {
+        "launched": 5516,
+        "lost": 1230,
+        "refits": 1154,
+        "strikes": 1631,
+        "flak_strikes": 699
+      },
+      "sides": [
+        {
+          "map": "plains",
+          "seed": 61728,
+          "side": 0,
+          "scores": [
+            434,
+            671
+          ],
+          "winner": 1,
+          "ticks": 7500
+        },
+        {
+          "map": "plains",
+          "seed": 61728,
+          "side": 1,
+          "scores": [
+            645,
+            498
+          ],
+          "winner": 0,
+          "ticks": 7500
+        },
+        {
+          "map": "crossing",
+          "seed": 61729,
+          "side": 0,
+          "scores": [
+            259,
+            413
+          ],
+          "winner": 1,
+          "ticks": 7500
+        },
+        {
+          "map": "crossing",
+          "seed": 61729,
+          "side": 1,
+          "scores": [
+            194,
+            498
+          ],
+          "winner": 1,
+          "ticks": 7500
+        },
+        {
+          "map": "basin",
+          "seed": 61730,
+          "side": 0,
+          "scores": [
+            661,
+            537
+          ],
+          "winner": 0,
+          "ticks": 7500
+        },
+        {
+          "map": "basin",
+          "seed": 61730,
+          "side": 1,
+          "scores": [
+            495,
+            800
+          ],
+          "winner": 1,
+          "ticks": 7500
+        },
+        {
+          "map": "west",
+          "seed": 61731,
+          "side": 0,
+          "scores": [
+            422,
+            558
+          ],
+          "winner": 1,
+          "ticks": 7500
+        },
+        {
+          "map": "west",
+          "seed": 61731,
+          "side": 1,
+          "scores": [
+            520,
+            319
+          ],
+          "winner": 0,
+          "ticks": 7500
+        },
+        {
+          "map": "lake",
+          "seed": 61732,
+          "side": 0,
+          "scores": [
+            375,
+            754
+          ],
+          "winner": 1,
+          "ticks": 7500
+        },
+        {
+          "map": "lake",
+          "seed": 61732,
+          "side": 1,
+          "scores": [
+            364,
+            782
+          ],
+          "winner": 1,
+          "ticks": 7500
+        },
+        {
+          "map": "freight",
+          "seed": 61733,
+          "side": 0,
+          "scores": [
+            195,
+            656
+          ],
+          "winner": 1,
+          "ticks": 7500
+        },
+        {
+          "map": "freight",
+          "seed": 61733,
+          "side": 1,
+          "scores": [
+            547,
+            378
+          ],
+          "winner": 0,
+          "ticks": 7500
+        }
+      ]
+    }
+  }
+}

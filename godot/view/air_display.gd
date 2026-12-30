@@ -1,4 +1,5 @@
 extends RefCounted
+const Layout=preload("res://view/hud_layout.gd")
 const WINGS=preload("res://assets/air_wings.png")
 const Rhythm=preload("res://view/rhythm.gd")
 const Fx=preload("res://view/effects.gd")
@@ -84,7 +85,7 @@ static func paint(c,world:Vector2,alt:float,heading:float,row:int,hp:float,enemy
 	var high:=elevation(field,world,alt,fixed)
 	var at:=project_air(field,world,high)
 	var pix:=clampf(zoom*1.095,1.12 if fixed else 1.19,11.5)*float(field.MODEL_SCALE)
-	if not Rect2(-170,-170,1600,1240).has_point(at): return
+	if not Rect2(Vector2.ZERO,Layout.FIELD).grow(170).has_point(at): return
 	var tile:=Rect2(Vector2(field.facing_col(heading),row)*CELL,CELL)
 	var pivot:=Vector2(64,41 if fixed else 48)
 	var size:Vector2=(CELL*pix/PPM).round()
@@ -177,7 +178,7 @@ static func draw_fall(c,ink,d:Dictionary,clock:float,z:float):
 	var pose:=fall_pose(f,d,clock)
 	if pose.w<0.: return
 	var at:=fall_screen(f,pose)
-	if not Rect2(-180,-180,1620,1260).has_point(at): return
+	if not Rect2(Vector2.ZERO,Layout.FIELD).grow(180).has_point(at): return
 	var pix:float=clampf(f.scale_factor*1.095,1.12 if d.fixed else 1.19,11.5)*f.MODEL_SCALE
 	if not f.volume:
 		var bank:float=d.bank+d.roll*pose.w*2.16
@@ -201,6 +202,12 @@ static func draw_fall(c,ink,d:Dictionary,clock:float,z:float):
 		c.effects.stamp(ink,Fx.SOOT,id,point+offset,scale*(2.95+i*.43),.97-i*.067)
 		if i<5: c.effects.stamp(ink,Fx.FIRE,id,point+offset,scale*(3.42-.42*i),1.-i*.15)
 
+# Only the two world renderers are allowed to draw frozen last reports.
+# The radar, selection panel and target acquisition use live tracks alone.
+static func silhouettes(a:Dictionary) -> Array:
+	if a.has("echoes") and not a.echoes.is_empty(): return a.planes+a.echoes
+	return a.planes
+
 static func draw(c):
 	var field=c.field
 	var frame:Dictionary=c.frame
@@ -217,7 +224,7 @@ static func draw(c):
 		var alt:=lerpf(h.y,h.z,t) if alpha>=0 else lerpf(h.x,h.y,t)
 		var rotor:=floori(clock*(3.25 if alt>3. else .53)+frame.squads[j])&7
 		paint(c,pos,alt,heading,rotor,frame.hp[j],frame.sprites[j]>=576,false,clock)
-	for p in a.planes:
+	for p in silhouettes(a):
 		var pos:Vector2=p.prev.lerp(p.pos,t) if alpha>=0 else p.before.lerp(p.prev,t)
 		var heading:=lerp_angle(p.from,p.heading,t) if alpha>=0 else lerp_angle(p.old,p.from,t)
 		var bank:=lerpf(p.old_bank,p.bank,t) if alpha>=0 else lerpf(p.last_bank,p.old_bank,t)

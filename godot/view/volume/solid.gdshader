@@ -3,6 +3,7 @@ render_mode cull_disabled,ambient_light_disabled,specular_disabled,fog_disabled;
 #include "res://view/weather.gdshaderinc"
 #include "res://view/volume/pixel.gdshaderinc"
 #include "res://view/volume/pose.gdshaderinc"
+#include "res://view/ground_brush.gdshaderinc"
 void fragment(){
 	// Build the face normal at raster time. Even neighbouring materials keep
 	// a crisp crease, independent of the original model's polygon winding.
@@ -52,17 +53,60 @@ void fragment(){
 			c*=1.035+brush*.11-.115*seam*coverage;
 			mask=up.y;
 		}else if(kind==35.){
-			float row=floor(local.y*33.);
-			float joint=fract((local.x+local.z)*13.+row*.5);
-			c*=.885+.15*brush+.07*step(.075,joint);
+			c*=.927+.147*brush;
 		}else if(kind==36.){
 			c=mix(c,c*vec3(1.22,1.54,1.57)+.065,step(.36,local.y));
 			if(c.r>c.b)c+=vec3(.53,.31,.05)*(1.-sun.z);
 		}else if(kind==37.) c*=.95+brush*.118;
-		else c*=.95+brush*.102;
+		else if(kind==38.){
+			float rib=fract(local.x*23.);
+			c*=.97+.063*brush+coverage*(.134*step(.86,rib)-.156*step(rib,.13));
+			mask=up.y;
+		}else if(kind==39.){
+			float row=local.y*27.;
+			float joint=fract((local.x+local.z)*11.+floor(row)*.5);
+			c*=.945+.128*brush;
+			c+=vec3(.103,.092,.078)*coverage*max(step(joint,.072),step(fract(row),.129));
+		}else if(kind==40.){
+			float board=fract(local.y*19.);
+			c*=.93+.148*brush+coverage*(.115*step(.87,board)-.18*step(board,.106));
+		}else if(kind==41.){
+			float seam=step(.91,fract(local.z*9.));
+			c*=.91+.168*brush-.115*seam*coverage;
+			mask=up.y;
+		}else if(kind==42.){
+			// Recognition patches stay small and subdued on the ground.
+			c=marks.y>.5?vec3(.77,.265,.118):vec3(.14,.535,.65);
+		}else if(kind==43.||kind==44.){
+			bool pants=kind==44.;
+			if(marks.y==1.)c*=vec3(1.12,.874,.761);
+			if(marks.y==2.)c*=pants?vec3(.53,.61,.92):vec3(.618,.827,1.49);
+			if(marks.y==3.)c*=pants?vec3(.78,.697,.897):vec3(1.319,.647,.615);
+			if(marks.y==4.)c*=pants?vec3(.492,.581,.81):vec3(1.29,1.127,1.146);
+			c*=.928+brush*.122;
+		}else c*=.95+brush*.102;
 		if(marks.z==2. && local.y>=.059 && local.y<=.072 && up.y>.7){
+			float pixels=zoom*pixel_profile.w*world_scale;
+			float amount=ground_fade(pixels);
+			if(amount>.001){
+				// Road surface, markings and expansion joints stop at the actual
+				// mesh. Preserve the railings, damage and tyre decals on top.
+				vec3 grit=brush_sample(flat_xy/world_scale,1.,31.,pixels);
+				float ax=abs(local.z*9.);
+				float aa=.64/pixels;
+				float seam=cycle(local.x*48.+4.,8.);
+				float joint=paint_band(seam,.043,aa);
+				float wheel=paint_band(ax-1.29,.29+grit.b*.052,.125);
+				float stripe=step(.062,local.y);
+				vec3 tar=c*(.648+.205*stripe)+pigment(grit,.89);
+				tar-=wheel*(.049+.03*grit.b);
+				tar-=.158*joint;
+				tar+=.071*paint_band(seam-.09,.022,aa);
+				tar-=.107*paint_band(ax-2.94,.168,.096);
+				c=mix(c,tar,amount);
+			}
 			vec2 print_at=vec2(stamp_at.x,(stamp_at.y+world.y*.8660254*stamp_view.z)*stamp_view.w);
-			vec4 wear=texture(decals,print_at/vec2(1260.,900.));
+			vec4 wear=texture(decals,print_at/vec2(textureSize(decals,0)));
 			c=mix(c,wear.rgb,wear.a);
 		}
 		float pack=max(surface_state.y,.68*surface_state.w);
@@ -70,7 +114,14 @@ void fragment(){
 			float white=smoothstep(.6,1.06,pack*.49+max(mask,up.y*.9)*.54+brush*.37);
 			c=mix(c,vec3(.78,.85,.89),white*.94);
 		}
-		c*=1.-clamp((.115-local.y)*1.42,0.,.22);
+		if(marks.z==5.){
+			// Burn damage, pitting and surviving islands of faded paint.
+			float fire=sin(local.x*1.63+salt*9.)*.37+local.z*.08+.49*brush+.127*local.y;
+			float flake=step(.81,brush)*coverage;
+			vec3 scorched=mix(vec3(.14,.124,.113),vec3(.426,.244,.128),flake);
+			c=mix(c,scorched,.774*smoothstep(.465,.772,fire));
+		}
+		if(marks.z!=6.)c*=1.-clamp((.115-local.y)*1.42,0.,.22);
 	}else{
 		float gen=mod(floor(marks.x*.5),4.);
 		bool enemy=mod(marks.x,2.)>.5;

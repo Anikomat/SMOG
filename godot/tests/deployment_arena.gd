@@ -36,9 +36,8 @@ func play(path:String,seed_id:int,side:int,mode:String):
 					terrain.grid[cell]=3
 					houses.append({"kind":"house","at":[at.x,at.y],"variant":(cell+seed_id)%27})
 		terrain.environment={"objects":houses,"spread":false}
-	elif seed_id%4:
-		var root:=preload("res://view/main.gd").winter_folder(seed_id%4-1)
-		terrain=JSON.parse_string(FileAccess.get_file_as_string(root+"/map.json"))
+	else:
+		terrain=Battle.Maps.load_map(Battle.Maps.folder(["plains","basin","west","lake"][seed_id%4]),true,false)
 	var b:=Battle.new(seed_id,terrain)
 	var duty:=[0,0]
 	if squad_path!="":
@@ -52,6 +51,8 @@ func play(path:String,seed_id:int,side:int,mode:String):
 	if not a.load_model(path):
 		push_error("Invalid mobilisation checkpoint")
 		return
+	# Historical half-pack training remains reproducible on its original action space.
+	a.formation.modes=[0,0]
 	a.log_actions=true
 	for head in [a.dispatch,a.mix]:
 		head.training=side<0
@@ -74,6 +75,7 @@ func play(path:String,seed_id:int,side:int,mode:String):
 		if mode=="paired":
 			var original:=Battle.Deployment.new()
 			if not original.load_model(opponent+"/initial.json"): push_error("missing baseline")
+			original.formation.modes=[0,0]
 			b.deployment[1-side]=original
 		elif mode=="legacy":
 			b.deployment[1-side]=null
@@ -85,6 +87,7 @@ func play(path:String,seed_id:int,side:int,mode:String):
 				head.layers[4].fill(0.)
 				head.training=true
 				head.rng.seed=seed_id+71+int(head==random.mix)
+			random.formation.modes=[0,0]
 			b.deployment[1-side]=random
 	# Independent of the map and side. Each holdout pair gets identical funds.
 	var cash:int=b.set_starting_cash([360,600,960,1260,1560,2160,3000,4320,6000][seed_id%9])

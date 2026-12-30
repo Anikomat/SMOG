@@ -42,7 +42,7 @@ func _init():
 	var stealth:=b.spawn(b.groups[1],Era.sku(2,2),Vector2(1260,300))
 	var jet_id:=b.air.buy(b,1,C.STRIKER,false,2)
 	check(brain.observe(b,0)==before,"no hidden roster or funds")
-	check(jet_id>=0 and b.air.crews[1][0].alive()==2,"enemy has a hidden pair")
+	check(jet_id>=0 and b.air.crews[1][0].alive()==C.FORMATION,"enemy has a hidden flight")
 	stealth.seen=20
 	var threat:=brain.observe(b,0)
 	check(threat[19]>0. and threat!=before,"observed heavy armour affects decisions")
@@ -81,7 +81,8 @@ func _init():
 	var test:=Battle.new()
 	test.pilot=[true,false]
 	test.economy.policy[0]=fixed(-2.)
-	var cheapest:int=test.cost(test.economy.cheapest(test.Deployment.CORE[0]+test.Deployment.SUPPORT[0]))
+	test.deployment[0].formation.prepare(test)
+	var cheapest:int=test.deployment[0].formation.min_price
 	test.money[0]=float(cheapest)
 	test.strategy(0)
 	check(test.groups[0].queue.size()==10 and test.money[0]==0 and cheapest<215,"buy an early pack at its real price")

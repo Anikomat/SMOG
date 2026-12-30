@@ -39,7 +39,7 @@ static func quote(b,u) -> float:
 	return cost
 
 static func minimum_stock(u) -> float:
-	return Ballistics.AT_SUPPLY if u.at_rounds<u.model.at_capacity else 1.
+	return Ballistics.AT_SUPPLY if u.at_rounds<u.model.at_capacity or (u.people.foot and u.man_rounds<u.model.manpads.rounds) else 1.
 
 func station(b,g,u) -> int:
 	var best:float=u.pos.distance_squared_to(g.entry)
@@ -67,6 +67,7 @@ func request(b,g,u,id:int):
 	if u.ride: return
 	if u.garrison>=0: b.quarters.leave(b,u)
 	if u.house_goal>=0: b.quarters.cancel(b,u)
+	b.Defilade.reset(u)
 	u.state=OUTBOUND
 	u.station=id
 	u.started=b.time
@@ -97,6 +98,7 @@ func send_back(b,g,u):
 			var j:=mini(u.saved_leg,u.goals.size()-1) if g.order_id==u.saved_order else 0
 			dest=u.goals[j]
 	dispatch(b,u,dest)
+	if g.feed and not g.cut and g.mode!=b.HOLD and g.units.size()>1 and u.pos.distance_to(dest)>28.: b.Reinforcements.stage(b,g,u)
 
 func resume(b,g,u):
 	g.record(b.time,0,maxf(0,u.people.effective(u)-u.depart_strength))
@@ -119,7 +121,7 @@ func select(b,g,n:int,away:int,deficit:float):
 func eligible(b,g,w:PackedFloat32Array) -> Array:
 	var candidates:=[]
 	for u in g.units:
-		if u.state!=FRONT or u.ride or u.hp<=0 or u.retry_service>b.time: continue
+		if u.staging or u.state!=FRONT or u.ride or u.hp<=0 or u.retry_service>b.time: continue
 		var needs_ammo:bool=(u.model.k==5 and u.cargo<.22*u.model.cargo) or (u.model.k!=5 and u.ammo_level()<=42)
 		var damage:bool=u.people.alive<u.model.seats or u.hp<u.model.hp*.76
 		if not needs_ammo and not (g.replenish and damage): continue
@@ -157,6 +159,7 @@ func step(b):
 				if g.order_id!=u.saved_order:
 					# A later group order supersedes the old rendezvous.
 					send_back(b,g,u)
+				if u.staging: continue
 				if u.pos.distance_to(u.goals[-1])<=10 or b.time-u.started>1800:
 					resume(b,g,u)
 				continue
@@ -188,9 +191,10 @@ func step(b):
 			queues[key].append(u)
 		if g.feed and not g.cut and not g.retreat:
 			select(b,g,g.units.size(),away,deficit/g.units.size())
+	var admitted:=[]
 	for key in queues:
 		var line:Array=queues[key]
-		line.sort_custom(func(a,c): return a.arrival<c.arrival or (a.arrival==c.arrival and a.id<c.id))
+		line.sort_custom(func(a,c): return prior(b,a,c))
 		var capacity:int=b.rules.gate_slots if key.y==GATE else b.rules.truck_slots
 		for i in line.size():
 			var u=line[i]
@@ -199,7 +203,17 @@ func step(b):
 				blocked+=1
 				waiting_by_team[u.team]+=1
 				continue
-			service(b,b.groups[u.group],u,trucks.get(u.station))
+			admitted.append(u)
+	admitted.sort_custom(func(a,c):return prior(b,a,c))
+	for u in admitted:
+		service(b,b.groups[u.group],u,trucks.get(u.station))
+
+static func prior(b,a,c) -> bool:
+	var left:int=b.groups[a.group].priority
+	var right:int=b.groups[c.group].priority
+	if left!=right: return left>right
+	if a.arrival!=c.arrival: return a.arrival<c.arrival
+	return a.id<c.id
 
 func service(b,g,u,t):
 	u.state=WORKING
@@ -211,6 +225,9 @@ func service(b,g,u,t):
 	if u.at_rounds<u.model.at_capacity and budget>=Ballistics.AT_SUPPLY:
 		u.at_rounds+=1
 		supply=Ballistics.AT_SUPPLY
+	if u.people.foot and u.man_rounds<u.model.manpads.rounds and budget-supply>=Ballistics.AT_SUPPLY:
+		u.man_rounds+=1
+		supply+=Ballistics.AT_SUPPLY
 	var standard:=minf(100.-u.ammo,budget-supply)
 	u.ammo+=standard
 	supply+=standard
@@ -240,7 +257,7 @@ func service(b,g,u,t):
 			g.spent+=fee
 			if t: t.cargo-=1
 	effort+=supply
-	var done:bool=u.at_rounds==u.model.at_capacity and u.ammo>=99.99 and (u.model.k!=5 or u.cargo>=u.model.cargo)
+	var done:bool=(not u.people.foot or u.man_rounds==u.model.manpads.rounds) and u.at_rounds==u.model.at_capacity and u.ammo>=99.99 and (u.model.k!=5 or u.cargo>=u.model.cargo)
 	if done and g.replenish and quote(b,u)<.001: u.panels=u.model.reactive
 	if done and (not g.replenish or (quote(b,u)<.001 and u.hp>=u.model.hp-.001) or u.progress>=25):
 		send_back(b,g,u)

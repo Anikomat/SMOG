@@ -70,7 +70,7 @@ func observe(b,t:int) -> PackedFloat32Array:
 		capital+=b.cost(g.roster)+g.spent
 		if not g.alive: continue
 		arrivals+=g.queue.size()
-		if g.replenish: arrears+=b.cost(g.losses)
+		if g.replenish: arrears+=b.Reinforcements.debt(b,g)
 		for u in g.units:
 			if u.hp<=0: continue
 			forces+=1
@@ -115,7 +115,7 @@ func decide(b,t:int):
 	var a:=infer(w,x)
 	observations[t]=x
 	calls[t]+=1
-	plans[t]={"air":.219+.111*a[AIR],"floor":roundi(114.+74.*a[SERVICE]),
+	plans[t]={"air":.25+.08*a[AIR],"floor":roundi(114.+74.*a[SERVICE]),
 		"service":roundi(124.+92.*a[SERVICE]),"save":roundi(73.+72.*a[SAVE]),
 		"quality":.5+.5*a[QUALITY],"heavy":a[HEAVY],"sortie":a[SORTIE],
 		"refill":a[REFILL],"escort":a[ESCORT],"armour":x[19],"raid":x[17],
@@ -184,7 +184,7 @@ func replacement(b,g) -> int:
 	var best:=-INF
 	for i in g.losses.size():
 		var m:Dictionary=b.data.units[g.losses[i]]
-		if cash<m.price+floor_cost: continue
+		if cash<b.Reinforcements.price(b,g.losses[i])+floor_cost: continue
 		var value:float=.5*p.refill*(m.price/100.-.4)-.055*i
 		if m.k==5: value+=p.stress*.75
 		if m.k==2 or m.id==7: value+=.35*p.armour

@@ -1,4 +1,5 @@
 extends SceneTree
+const Capture=preload("res://tests/capture.gd")
 const Main=preload("res://view/main.gd")
 const Session=Main.Session
 const C=Main.Battle.Catalog
@@ -6,7 +7,6 @@ const Era=Main.Era
 var ui:Main
 var failures:=0
 var checks:=0
-var out:=ProjectSettings.globalize_path("res://../work/air/")
 var capture:=false
 
 func _init():
@@ -33,7 +33,7 @@ func photo(name:String):
 	if not capture: return
 	ui.queue_redraw()
 	await frame()
-	root.get_texture().get_image().save_png(out+name+".png")
+	check(Capture.save(root,"air_ui",name),"capture "+name)
 
 func click(at:Vector2,key:=MOUSE_BUTTON_LEFT):
 	for press in [true,false]:
@@ -61,8 +61,37 @@ func hover(v:Vector2):
 	e.position=v
 	ui._input(e)
 
+func read_reticle(at:Vector2,tint:Color) -> int:
+	var image:=root.get_texture().get_image()
+	var found:=0
+	for x in [-8,8]:
+		for y in [-8,8]:
+			var color:=image.get_pixelv(Vector2i(at)+Vector2i(x,y))
+			if absf(color.r-tint.r)+absf(color.g-tint.g)+absf(color.b-tint.b)<.16:
+				found+=1
+	return found
+
+func check_reticle():
+	# Exercise the actual draw path with a temporary local contact. Neither
+	# the pilot nor the simulation receives these display-only coordinates.
+	var plane:Dictionary=ui.frame.air.planes[0]
+	var point:=ui.field.world(Vector2(508,403))
+	var at:=ui.field.screen(point)
+	check(plane.flight==ui.air_panel.selected,"checking selected aircraft")
+	plane.strike=point
+	for aa in [true,false]:
+		plane.flak=aa
+		ui.queue_redraw()
+		await frame()
+		check(read_reticle(at,ui.GOLD if aa else ui.RED)==4,"all strike brackets, AA=%s"%aa)
+	plane.erase("strike")
+	plane.erase("flak")
+	ui.queue_redraw()
+	await frame()
+	check(read_reticle(at,ui.RED)<2 and read_reticle(at,ui.GOLD)<2,"reticle clears with lost contact")
+
 func test():
-	capture="--capture" in OS.get_cmdline_user_args()
+	capture=Capture.enabled()
 	ui=Main.new()
 	root.add_child(ui)
 	await frame()
@@ -72,7 +101,7 @@ func test():
 	await photo("land")
 	button("era",2)
 	await frame()
-	hover(Vector2(1317,384))
+	hover(ui.Hud.tile(2).get_center())
 	await photo("armour")
 	button("card",Era.sku(2,2))
 	await flush()
@@ -80,7 +109,7 @@ func test():
 	await frame()
 	button("tab",4)
 	await frame()
-	hover(Vector2(1312,381))
+	hover(ui.Hud.tile(2).get_center())
 	await photo("flak")
 	button("card",Era.sku(20,0))
 	await flush()
@@ -95,12 +124,12 @@ func test():
 	keypress(KEY_Y)
 	await frame()
 	check(ui.air_mode and ui.mode==0,"air tab")
-	hover(Vector2(1354,330))
+	hover(Vector2(ui.Hud.X+30,294))
 	await photo("purchase")
 	button("jet_buy",0)
 	await flush()
 	var first:int=ui.air_panel.selected
-	check(first>=0 and ui.frame.air.crews.size()==1 and not ui.air_panel.armed,"select purchased pair")
+	check(first>=0 and ui.frame.air.crews.size()==1 and not ui.air_panel.armed,"select purchased flight")
 	button("jet_task",C.CAP)
 	await flush()
 	var f:Dictionary=ui.frame.air.crews[0]
@@ -108,7 +137,7 @@ func test():
 	await photo("global")
 	var mixed:=f.duplicate(true)
 	for state in [Main.AirPanel.Jet.RETURN,Main.AirPanel.Jet.SERVICE]:
-		mixed.pair[1][0]=state
+		mixed.aircraft[1].state=state
 		check(ui.air_panel.status(mixed)==Main.AirPanel.Jet.STATUS[state],"no ready label while wingman unavailable")
 	button("era",0)
 	await frame()
@@ -134,10 +163,10 @@ func test():
 	await frame()
 	click(ui.radar.position+ui.radar.size*Vector2(.125,.875))
 	await flush()
-	check(ui.frame.air.crews[0].sector==-1 and ui.frame.air.crews[0].task==C.INTERCEPT,"radar pans without retasking global pair")
+	check(ui.frame.air.crews[0].sector==-1 and ui.frame.air.crews[0].task==C.INTERCEPT,"radar pans without retasking global flight")
 	button("jet_recall")
 	await flush()
-	check(ui.frame.air.crews[0].task==0 and ui.frame.air.crews[1].task==C.INTERCEPT,"recall single pair")
+	check(ui.frame.air.crews[0].task==0 and ui.frame.air.crews[1].task==C.INTERCEPT,"recall single flight")
 	button("jet_task",C.CAP)
 	await frame()
 	click(ui.radar.position+Vector2(79,83))
@@ -151,6 +180,16 @@ func test():
 	keypress(KEY_ESCAPE)
 	await frame()
 	check(ui.air_mode and not ui.big_map,"escape big map")
+	ui.session.request([],true)
+	await flush()
+	check(ui.frame.air.crews[0].waiting==C.FORMATION-1 and ui.frame.air.planes.size()==1,"only one plane on the field while the rest have gates")
+	for j in range(1,C.FORMATION):
+		var seat:Dictionary=ui.frame.air.crews[0].aircraft[j]
+		check(seat.delay>0 and seat.gate.is_finite() and seat.approach.length()>.99,"planned gate and heading")
+	ui.act("fit")
+	await frame()
+	await photo("ingress")
+	await check_reticle()
 	click(Vector2(501,302),MOUSE_BUTTON_RIGHT)
 	check(not ui.air_mode,"right button exits air planner")
 	ui.act("run")
@@ -160,7 +199,7 @@ func test():
 		await process_frame
 	ui.act("run")
 	await flush()
-	check(ui.frame.air.planes.size()>=2 and ui.frame.air.crews[0].sorties==2,"unpaused queue launches")
+	check(ui.frame.air.planes.size()>=2 and ui.frame.air.crews[0].sorties==C.FORMATION,"unpaused queue launches")
 	check(ui.player().deployed[18]==1,"helicopter in battle group")
 	ui.field.center=ui.field.project(Vector2(40,789))
 	ui.field.scale_factor=3.28
@@ -182,7 +221,7 @@ func test():
 			await process_frame
 		ui.act("run")
 		await flush()
-		hover(Vector2(1299,187))
+		hover(ui.Hud.BALANCE.get_center())
 		check(ui.frame.pilot and ui.frame.ledger.policy and ui.frame.ledger.reserve>0,"AI budget tooltip")
 		await photo("treasury")
 		keypress(KEY_P)

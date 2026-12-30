@@ -4,6 +4,7 @@ const FirePace=preload("res://sim/fire_pace.gd")
 const Stability=preload("res://sim/stability.gd")
 const Pace=preload("res://sim/pace.gd")
 const Traverse=preload("res://sim/traverse.gd")
+const Progress=preload("res://sim/order_progress.gd")
 const Drive=preload("res://sim/drive.gd")
 const Squad=preload("res://sim/squad.gd")
 const Airspace=preload("res://sim/airspace.gd")
@@ -22,6 +23,8 @@ const Terrain = preload("res://sim/terrain.gd")
 const EnvironmentSim=preload("res://sim/battlefield.gd")
 var environment:EnvironmentSim
 const Ballistics=preload("res://sim/ballistics.gd")
+const Defilade=preload("res://sim/defilade.gd")
+var defilade:=Defilade.new()
 const Weapons = preload("res://sim/weapons.gd")
 const Personnel = preload("res://sim/personnel.gd")
 const Rotation = preload("res://sim/rotation.gd")
@@ -33,67 +36,17 @@ var deployment:=[null,null]
 var tactics:=Tactics.new()
 var monitor # Optional episode statistics, training only.
 const DT := Squad.DT
-const VICTORY_POINTS:=1000
+const Maps=preload("res://sim/map_catalog.gd")
+const VICTORY_POINTS:=Maps.DEFAULT_TARGET
+var victory_target:=VICTORY_POINTS
+var point_ids:=PackedStringArray()
+var point_masks:=PackedByteArray()
 const ISOLATED_FIRE:=.90
 const ISOLATED_HEALTH:=Squad.ISOLATED_HEALTH
 enum { HOLD, MOVE, ADVANCE, COLUMN }
-class Group:
-	var objective:=-1
-	var plan_type:=-1
-	var plan_order:=-1
-	var plan_due:=0
-	var order_id:=0
-	var shelter_id:=-1
-	var shelter_squad:=-1
-	var spent:=0.0
-	var casualties:=0
-	var damage_dealt:=0.0
-	var tk_cost:=0.0
-	var lost_value:=0.0
-	var changes:=[]
-	var lost:=0.0
-	var restored:=0.0
-
-	func record(tick:int,loss:float,gain:float):
-		if loss<=0 and gain<=0: return
-		if changes.is_empty() or changes[-1].x!=tick:
-			changes.append(Vector3(tick,0,0))
-		changes[-1]+=Vector3(0,loss,gain)
-		lost+=loss
-		restored+=gain
-
-	func prune(start:int):
-		while not changes.is_empty() and changes[0].x<=start:
-			var v:Vector3=changes.pop_front()
-			lost=maxf(0,lost-v.y)
-			restored=maxf(0,restored-v.z)
-
-	var id: int
-	var team: int
-	var label: String
-	var units: Array[Squad] = []
-	var queue: Array = []
-	var entry: Vector2
-	var center: Vector2
-	var mode := 0
-	var line := PackedVector2Array()
-	var size := 0
-	var path := Curve2D.new()
-	var org := 1.0
-	var retreat := false
-	var next_gun := 0
-	var supporting := true
-	var cut := false
-	var isolation:=0.
-	var replenish := true
-	var feed := true
-	var losses := []
-	var replacements:=[]
-	var columns := 3
-	var roster := []
-	var maximum := 0
-	var history := []
-	var alive := true
+const Group=preload("res://sim/battlegroup.gd")
+const Reinforcements=preload("res://sim/reinforcements.gd")
+var reinforcements:=Reinforcements.new()
 
 var data: Dictionary
 var front: Front
@@ -199,7 +152,11 @@ func _init(seed_value := 74219, custom := {}):
 	economy=air.director.economy
 	weapons = Weapons.new(map.extent)
 	front = Front.new(map)
+	victory_target=Maps.target(data)
 	for p in data.points:
+		var spec:=Maps.rule(p,points.size())
+		point_ids.append(spec.id)
+		point_masks.append(spec.mask)
 		points.append(Vector2(p[0], p[1]))
 		owner.append(int(p[2]))
 		occupation.append(0)
@@ -231,6 +188,17 @@ func create(team: int, label: String, gate: int) -> Group:
 	groups.append(g)
 	return g
 
+func own_group(id:int,team:=0) -> Group:
+	if id<0 or id>=groups.size(): return null
+	var g:=groups[id]
+	return g if g.alive and g.team==team else null
+
+func valid_pack(ids:Array) -> bool:
+	if ids.is_empty(): return false
+	for id in ids:
+		if not (id is int or id is float) or int(id)!=id or id<0 or id>=data.units.size(): return false
+	return true
+
 func cost(ids: Array) -> int:
 	var n := 0
 	for m in ids:
@@ -238,6 +206,7 @@ func cost(ids: Array) -> int:
 	return n
 
 func buy(g: Group, ids: Array) -> bool:
+	if not g or not valid_pack(ids): return false
 	var price := cost(ids)
 	if not g.alive or g.cut or money[g.team] < price:
 		return false
@@ -246,7 +215,9 @@ func buy(g: Group, ids: Array) -> bool:
 	g.roster.append_array(ids)
 	g.queue.append_array(ids)
 	g.size += ids.size()
-	if g.mode in [ADVANCE,COLUMN]:
+	# Frontage needs repartitioning as the roster grows. Adding to a
+	# column must not send its leaders back to the first waypoint.
+	if g.mode==ADVANCE:
 		for i in g.units.size():
 			assign(g, g.units[i], i)
 	return true
@@ -256,6 +227,7 @@ func spawn(g: Group, m: int, pos: Vector2) -> Squad:
 	u.id = seq
 	seq += 1
 	u.group = g.id
+	u.slot = g.take_slot(m)
 	u.team = g.team
 	u.model = data.units[m]
 	u.role=u.model.k
@@ -296,6 +268,7 @@ func spawn(g: Group, m: int, pos: Vector2) -> Squad:
 		u.round_index.append(u.id*7+u.round_index.size()*3)
 	u.next_plan=time+1+(u.id%5)
 	u.people.setup(self,u)
+	if u.people.foot: u.man_rounds=u.model.manpads.rounds
 	g.units.append(u)
 	living.append(u)
 	if g.shelter_id>=0 and g.shelter_squad<0 and u.people.foot: quarters.direct(self,g)
@@ -303,17 +276,49 @@ func spawn(g: Group, m: int, pos: Vector2) -> Squad:
 	return u
 
 func command(id: int, mode: int, line: PackedVector2Array):
-	orders.append([id, mode, line.duplicate()])
+	if id>=0 and id<groups.size(): orders.append([id, mode, line.duplicate()])
 
-func issue(g: Group, mode: int, line: PackedVector2Array):
-	if not g.alive or line.is_empty():
+# Reorganization is authoritative. All order sources use the same one-item
+# buffer, and an internal fallback move never enters tactical undo history.
+func issue(g:Group,mode:int,line:PackedVector2Array,remember:=true):
+	if not g or not g.alive or line.is_empty() or mode<HOLD or mode>COLUMN: return
+	for point in line:
+		if not point.is_finite(): return
+	if g.retreat:
+		g.pending=[mode,line.duplicate()]
 		return
-	if g.history.size() >= 16:
-		g.history.pop_front()
-	g.history.append([g.mode,g.line])
+	if remember: g.remember(g.mode,g.line)
+	activate(g,mode,line)
+
+func withdraw(g:Group,goal:Vector2):
+	if not g.retreat:
+		g.remember(g.mode,g.line)
+		g.pending.clear()
+		g.retreat=true
+	activate(g,MOVE,PackedVector2Array([goal]))
+
+func resume(g:Group):
+	g.retreat=false
+	var next:=g.pending
+	g.pending=[]
+	if next.is_empty():
+		activate(g,HOLD,PackedVector2Array([g.center]))
+	else:
+		activate(g,next[0],next[1])
+
+func undo(g:Group):
+	if not g.pending.is_empty():
+		g.pending.clear()
+	elif not g.history.is_empty():
+		var last:Array=g.history.pop_back()
+		issue(g,last[0],last[1] if last[1].size() else PackedVector2Array([g.center]),false)
+
+func activate(g:Group,mode:int,line:PackedVector2Array):
+	g.gathering=false
 	g.order_id+=1
-	g.mode = mode
-	g.line = line
+	g.issued_at=time
+	g.mode=mode
+	g.line=line.duplicate()
 	quarters.direct(self,g)
 	g.path.clear_points()
 	if mode == ADVANCE:
@@ -324,6 +329,10 @@ func issue(g: Group, mode: int, line: PackedVector2Array):
 
 func assign(g: Group, u: Squad, i: int):
 	if u.state!=Rotation.FRONT: return
+	u.regroup=false
+	Defilade.reset(u)
+	Progress.restart(self,g,u)
+	u.wait_since=-1
 	u.next_plan=mini(u.next_plan,time+1+u.id%5)
 	u.hold_fire=false
 	u.search_at=0
@@ -349,9 +358,13 @@ func assign(g: Group, u: Squad, i: int):
 	if g.mode == HOLD or g.line.is_empty():
 		return
 	var n := maxi(g.size, 1)
+	if u.slot>=0 and g.mode!=ADVANCE: i=u.slot
 	var side := (float(i % g.columns) - (g.columns-1)*.5) * 15
 	var last := g.line.size() - 1
 	if g.mode == ADVANCE:
+		var place:=g.position_in_rank(data.units,u,i)
+		i=place.x
+		n=place.y
 		# Keep the ordered frontage. A narrow sector gets staggered ranks
 		# on the approach side rather than several goals at the same point.
 		var span:=g.path.get_baked_length()
@@ -379,31 +392,25 @@ func assign(g: Group, u: Squad, i: int):
 	elif g.mode == COLUMN:
 		for j in g.line.size():
 			var dir := g.line[maxi(0, j - 1)].direction_to(g.line[mini(last, j + 1)])
-			var back := dir * (i / g.columns) * 17 if j == last else Vector2.ZERO
-			u.goals.append(g.line[j] + dir.orthogonal() * side - back)
+			# All files reach the exit of the ordered corridor. Pack the
+			# final ranks tightly instead of cutting off a whole bend.
+			var depth:=minf(30.,(i/g.columns)*6.) if j==last else 0.
+			if j==last and last>0: depth=minf(depth,g.line[last-1].distance_to(g.line[last])*.25)
+			var spread:=side
+			if j==last and i/g.columns>5: spread+=(1. if i%2 else -1.)*6.*(i/g.columns-5)
+			u.goals.append(g.line[j] + dir.orthogonal() * spread - dir * depth)
 	else:
 		u.goals.append(g.line[last] + Vector2.RIGHT.rotated(i * 2.4) * sqrt(i) * 12)
-	if (u.model.k >= 4 or u.defence) and g.mode in [ADVANCE,COLUMN]:
+	if (u.model.k >= 4 or u.defence) and g.mode==ADVANCE:
 		var rear := 92 if u.model.k==5 else 190
 		if u.defence: rear=88 if u.model.id==Catalog.SAM else 42
-		if g.mode==COLUMN:
-			# Leave support on the ordered path. A straight pull towards the
-			# entry can cut through the inside of a bend or cross a river.
-			var span:=u.pos.distance_to(u.goals[0])
-			for j in range(1,u.goals.size()): span+=u.goals[j-1].distance_to(u.goals[j])
-			var gap:=minf(rear,span*.45)
-			while u.goals.size()>1 and gap>=u.goals[-1].distance_to(u.goals[-2]):
-				gap-=u.goals[-1].distance_to(u.goals[-2])
-				u.goals.remove_at(u.goals.size()-1)
-			u.goals[-1]=u.goals[-1].move_toward(u.goals[-2] if u.goals.size()>1 else u.pos,gap)
-		else:
-			var d := u.goals[-1].distance_to(g.entry)
-			u.goals[-1] = u.goals[-1].move_toward(g.entry,minf(rear,d*.45))
+		var d := u.goals[-1].distance_to(g.entry)
+		u.goals[-1] = u.goals[-1].move_toward(g.entry,minf(rear,d*.45))
 	for j in u.goals.size():
 		var goal := u.goals[j].clampf(2, map.extent-2)
 		if u.aerial: u.goals[j]=goal
 		elif j==u.goals.size()-1:
-			u.goals[j]=map.landing(goal,u.swim,u.id,u.clearance)
+			u.goals[j]=map.landing(goal,u.swim,g.id*31+u.slot if u.slot>=0 else u.id,u.clearance)
 			if u.id==g.shelter_squad and g.shelter_id>=0 and g.mode==MOVE:
 				var gate:=Garrison.door(self,u,g.shelter_id)
 				if gate.is_finite(): u.goals[j]=gate
@@ -414,7 +421,7 @@ func move(u: Squad, g: Group):
 	u.before = u.prev
 	u.prev = u.pos
 	u.moving = false
-	if u.ride or time<=u.crash_until: return
+	if u.ride or time<=u.crash_until or u.staging: return
 	if transport.collecting(u):
 		transport.pickup(self,u)
 		return
@@ -435,6 +442,7 @@ func move(u: Squad, g: Group):
 		var drift:=environment.mobility(cell,u.people.foot,u.tracked)
 		drift*=minf(1.,u.speed[map.tiles[cell]])
 		var rate:float=u.model.speed*drift
+		if u.brush_until>=time: rate*=.6
 		if rate<=0.: return
 		if u.people.foot:
 			var next:=u.pos.move_toward(u.avoid,rate*DT)
@@ -446,6 +454,7 @@ func move(u: Squad, g: Group):
 			Drive.advance(u,map,u.avoid,traffic.safe_speed(u,u.avoid,rate/u.crew_delay(),DT),DT,true)
 		if u.moving: u.route.clear()
 		return
+	if u.regroup and u.state==Rotation.FRONT and not g.retreat: return
 	var speed_limit:=2.75 if time<=u.yield_until else INF
 	if u.state==Rotation.FRONT and g.mode==COLUMN and u.leg==0 and g.units.size()>g.columns and not u.goals.is_empty():
 		var row := g.units.find(u)-g.columns
@@ -455,11 +464,15 @@ func move(u: Squad, g: Group):
 				# Follow the file continuously. A binary 8-unit gate made a
 				# faster follower brake to zero whenever it caught up.
 				var headroom:=u.pos.distance_to(u.goals[0])-ahead.pos.distance_to(u.goals[0])
-				if headroom<=3.: return
-				speed_limit=minf(speed_limit,(headroom-3.)/1.1)
+				if headroom<=3.:
+					if u.column_wait<0: u.column_wait=time
+					if time-u.column_wait<[50,30,10][g.tempo]: return
+				else:
+					u.column_wait=-1
+					speed_limit=minf(speed_limit,(headroom-3.)/1.1)
 	if u.leg >= u.goals.size() or time < u.retry:
 		return
-	var tactical:=u.state==Rotation.FRONT and not g.retreat and g.mode in [ADVANCE,COLUMN]
+	var tactical:=u.state==Rotation.FRONT and not g.retreat and not u.resume_order and g.mode in [ADVANCE,COLUMN]
 	var braking:=0
 	if tactical and time<=u.fire_window.x:
 		if u.sight_tick<time-1 or u.sight_id!=u.fire_window.z or u.sight_slot!=u.fire_window.w:
@@ -489,11 +502,11 @@ func move(u: Squad, g: Group):
 	var remaining := DT
 	while remaining>.00001 and u.leg<u.goals.size():
 		if u.route.is_empty():
-			u.route = map.route(u.pos,u.goals[u.leg],u.swim,u.clearance)
+			u.route = Progress.route(self,u)
 			if u.route.is_empty() and u.rider and map.budget>0:
 				u.route=transport.drop_route(self,g,u)
 			if u.route.is_empty():
-				u.retry = time + (1 if map.budget == 0 else 30)
+				u.retry = time + (1 if map.budget == 0 else (6 if u.route_attempt<=3 else 30))
 				return
 			u.waypoint = 0
 		var dest := site.point if site else u.route[u.waypoint]
@@ -502,7 +515,9 @@ func move(u: Squad, g: Group):
 		speed*=environment.mobility(ground_cell,u.people.foot,u.tracked)
 		if tactical and tactics: speed*=[1.,.94,.97][u.pace]
 		if braking==FirePace.SLOW: speed*=FirePace.CREEP
-		if u.model.k!=0: speed*=u.throttle/u.crew_delay()
+		if u.model.k!=0:
+			speed*=u.throttle/u.crew_delay()
+			if u.brush_until>=time: speed*=.60 if u.tracked else .42
 		speed=minf(speed,speed_limit)
 		if speed<=0: return
 		if u.people.foot:
@@ -547,16 +562,20 @@ func strategy(s: int):
 			continue
 		if g.retreat:
 			continue
+		if points.is_empty() or point_masks.count(0)==points.size(): continue
 		if tactics and tactics.enabled[s]:
 			tactics.command(self,g,reserved)
 			front_count+=1
 			continue
-		var goal := (front_count * 2 + 2) % mini(5,points.size())
-		front_count += 1
-		if g.mode != HOLD and owner[goal] != s:
-			continue
-		if owner[goal] == s and points.size() == 9:
-			goal = (7 if s == 0 else 5) + (g.id % 2)
+		var goals:=PackedInt32Array()
+		for i in points.size():
+			if scoring_point(s,i) and owner[i]!=s: goals.append(i)
+		if goals.is_empty():
+			for i in points.size():
+				if point_masks[i]: goals.append(i)
+		var goal:=goals[(front_count*2+2)%goals.size()]
+		front_count+=1
+		if g.mode!=HOLD and owner[goal]!=s: continue
 		var target := points[goal]
 		if front_count%3==0:
 			var gap := self.front.weakest(self,g)
@@ -576,43 +595,54 @@ func strategy(s: int):
 		buy(selected, kit.kinds)
 
 func advance():
+	reinforcements.purchase(self)
 	if tactics: tactics.begin_step(living,time)
 	for g in groups:
 		if not g.alive or g.size == 0:
 			continue
-		if g.replenish and not g.cut and front.linked[g.team][front.cell(g.entry)] and g.losses.size() and time%25==(g.id*7)%25:
-			var slot:=economy.replacement(self,g)
-			var m:int=g.losses[slot] if slot>=0 else -1
-			if slot>=0 and money[g.team]>=data.units[m].price:
-				money[g.team]-=data.units[m].price
-				g.spent+=data.units[m].price
-				replacements_paid[g.team]+=int(data.units[m].price)
-				g.queue.append(g.losses.pop_at(slot))
-				g.replacements.append(g.queue.size()-1)
 		if time % 5 == 0 and front.linked[g.team][front.cell(g.entry)]:
 			for j in mini(2, g.queue.size()):
 				var delta := Vector2(4 if g.team == 0 else -4, ((g.units.size() * 7 + g.id*3) % 19 - 9) * 9)
 				var model:=int(g.queue.pop_front())
-				spawn(g,model,transport.near_entry(self,g,model,(g.entry+delta).clampf(1,map.extent-1)))
+				var arrival:=spawn(g,model,transport.near_entry(self,g,model,(g.entry+delta).clampf(1,map.extent-1)))
+				if g.mode==HOLD:
+					# A held line has no march goals. Send newly purchased
+					# elements back to its last order, keeping defenders in place.
+					var anchor:=g.line[-1] if not g.line.is_empty() else g.center
+					if anchor.distance_to(g.entry)>38.:
+						var index:=maxi(0,arrival.slot)
+						var at:Vector2=(anchor+Vector2.from_angle(index*2.4)*sqrt(index)*7.).clampf(1.,map.extent-1.)
+						arrival.goals.append(at if arrival.aerial else map.landing(at,arrival.swim,index,arrival.clearance))
+				Reinforcements.stage(self,g,arrival)
 				if not g.replacements.is_empty() and g.replacements[0]==0:
 					g.replacements.pop_front()
 					g.record(time,0,1)
 				for i in g.replacements.size(): g.replacements[i]-=1
 		if g.units.is_empty():
 			continue
+		reinforcements.assemble(self,g)
 		transport.plan(self,g)
+		reinforcements.pace(self,g)
 		var total := Vector2.ZERO
 		var org_sum := 0.0
 		var fighters := 0
 		var active:=0
 		for u:Squad in g.units:
+			if u.staging:
+				move(u,g)
+				continue
+			Progress.track(self,g,u)
 			quarters.prepare(self,g,u)
 			if tactics and not u.ride and not transport.collecting(u) and u.garrison<0 and u.house_goal<0:
 				tactics.squad(self,g,u)
-				if u.people.relay: tactics.approach.Relay.prepare(self,g,u)
+				if u.resume_order:
+					u.fire_site=null
+					u.covering_ally=-1
+				elif u.people.relay: tactics.approach.Relay.prepare(self,g,u)
 				elif tactics.enabled[u.team] and tactics.approach.escort[u.team] and u.role in [1,2] and not (u.aerial or u.defence):
 					tactics.approach.screen(self,g,u)
 			move(u, g)
+			if u.moving and not u.people.foot and not u.aerial: environment.cross_trees(u)
 			if u.state!=Rotation.FRONT: continue
 			if u.model.org>0:
 				org_sum+=u.model.org*(.5+.5*u.people.effective(u))
@@ -637,48 +667,61 @@ func recover():
 			elif not u.people.foot:
 				environment.wreck(u.pos,int(u.model.id),u.team,u.heading,u.gun_yaw,1.24 if u.aerial else 1.,u.model.era)
 			g.losses.append(int(u.model.sku))
+			Reinforcements.cancel(g,u)
 			g.units.erase(u)
 			if u.id==g.shelter_squad:
 				quarters.direct(self,g)
 				for j in g.units.size():
 					if g.units[j].id==g.shelter_squad: assign(g,g.units[j],j)
 			living.remove_at(i)
-			g.alive = g.alive and ((g.replenish and not g.cut) or not g.units.is_empty() or not g.queue.is_empty())
+			if g.units.is_empty():
+				g.center=g.entry
+				g.cut=false
+				g.isolation=0.
+				g.gathering=false
+				g.plan_due=0
 	for g in groups:
 		if not g.alive or g.units.is_empty():
 			continue
 		var resilience:=.22 if g.cut else clampf(1.0-(g.lost-g.restored)/maxi(1,g.size),.3,1)
 		g.org = minf(1, g.org + (0.003 if g.retreat else 0.0006)*resilience)
 		if g.org <= .2 and g.cut:
-			var escaped:=false
+			# Only trapped ground elements surrender. A paid reinforcement
+			# or a returning crew at the rear is not inside this pocket.
 			for u in g.units:
-				if u.aerial and u.altitude>3.:
-					escaped=true
-				else: u.hp=0
-			g.queue.clear()
-			g.replacements.clear()
-			g.alive=escaped
-			if not escaped: continue
+				if u.isolated and not (u.aerial or u.staging) and u.state==Rotation.FRONT: u.hp=0
 			g.cut=false
-			g.retreat=true
-			issue(g,MOVE,PackedVector2Array([g.entry]))
+			withdraw(g,g.entry)
 			continue
 		if g.org <= 0.2 and not g.retreat:
-			g.retreat = true
-			issue(g, MOVE, PackedVector2Array([g.center.move_toward(g.entry, 148)]))
+			withdraw(g,g.center.move_toward(g.entry,148))
 		elif g.org >= 0.60 and g.retreat:
-			g.retreat = false
-			g.mode = HOLD
+			resume(g)
 	rotation.step(self)
 
-static func scoring_point(team:int,i:int) -> bool:
-	return i<5 or (i<7 and team==1) or (i>=7 and team==0)
+func scoring_point(team:int,i:int) -> bool:
+	return i>=0 and i<point_masks.size() and (point_masks[i] & (1<<team))!=0
+
+func disable_point(i:int):
+	if i<0 or i>=point_masks.size(): return
+	point_masks[i]=0
+	owner[i]=-1
+	occupation[i]=0
+	presence[i]=0
+	for g in groups:
+		if g.objective==i:
+			if g.plan_order==g.order_id and not g.retreat: issue(g,HOLD,PackedVector2Array([g.center]))
+			g.objective=-1
+			g.plan_due=0
+	if point_masks.count(0)==point_masks.size():
+		winner=2 if scores[0]==scores[1] else int(scores[1]>scores[0])
 
 func capture():
 	for i in points.size():
+		if not point_masks[i]: continue
 		var mask:=0
 		for u in living:
-			if u.hp<=0 or u.embarked() or u.state!=Rotation.FRONT or u.model.k>=4 or u.aerial or u.defence or groups[u.group].retreat: continue
+			if u.hp<=0 or u.staging or u.embarked() or u.state!=Rotation.FRONT or u.model.k>=4 or u.aerial or u.defence or groups[u.group].retreat: continue
 			if u.pos.distance_squared_to(points[i])<=CAPTURE_RADIUS*CAPTURE_RADIUS:
 				mask|=1<<u.team
 				if mask==3: break
@@ -696,7 +739,7 @@ func capture():
 			scores[s]+=1
 	if time%25!=0: return
 	for s in 2:
-		if (scores[s]>=VICTORY_POINTS or time>=7500) and scores[s]>scores[1-s]:
+		if (scores[s]>=victory_target or time>=Maps.TIME_LIMIT) and scores[s]>scores[1-s]:
 			winner = s
 
 func step():
@@ -743,11 +786,13 @@ func step():
 func issue_many(ids: Array, mode: int, line: PackedVector2Array):
 	var active: Array[Group] = []
 	for id in ids:
-		var g := groups[id]
-		if g.alive and not g.retreat and g.team == 0:
+		var g := own_group(id)
+		if g and not active.has(g):
 			active.append(g)
 	if active.is_empty() or line.is_empty():
 		return
+	if line.size()==1 and mode in [ADVANCE,COLUMN] and line[0].is_finite():
+		line=Progress.point_order(self,active,mode,line[0])
 	if active.size() == 1:
 		issue(active[0], mode, line)
 		return
@@ -755,7 +800,12 @@ func issue_many(ids: Array, mode: int, line: PackedVector2Array):
 	for p in line:
 		path.add_point(p)
 	var length := path.get_baked_length()
-	if mode==MOVE: quarters.prioritize(self,active,line[-1])
+	if mode==MOVE:
+		var ready:=active.filter(func(g):return not g.retreat)
+		if not ready.is_empty():
+			quarters.prioritize(self,ready,line[-1])
+			active.erase(ready[0])
+			active.push_front(ready[0])
 	if mode == ADVANCE:
 		active.sort_custom(func(a,b):return path.get_closest_offset(a.center) < path.get_closest_offset(b.center))
 	for i in active.size():
@@ -772,5 +822,6 @@ func issue_many(ids: Array, mode: int, line: PackedVector2Array):
 				var direction := line[maxi(0,j-1)].direction_to(line[mini(j+1,line.size()-1)])
 				sub.append(line[j] + direction.orthogonal()*lane*37)
 		else:
-			sub.append(line[-1] + Vector2.RIGHT.rotated(2.4*i)*sqrt(i)*75)
+			var reach:=clampf(7.*sqrt(maxi(active[i].size,1)),15.,32.)
+			sub.append(line[-1] + Vector2.RIGHT.rotated(2.4*i)*sqrt(i)*reach)
 		issue(active[i],mode,sub)

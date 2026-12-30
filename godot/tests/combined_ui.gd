@@ -1,4 +1,5 @@
 extends SceneTree
+const Capture=preload("res://tests/capture.gd")
 const Main=preload("res://view/main.gd")
 var ui:Main
 var errors:=0
@@ -17,10 +18,8 @@ func frame(name:=""):
 	ui.queue_redraw()
 	await process_frame
 	await RenderingServer.frame_post_draw
-	if name!="" and "--save" in OS.get_cmdline_user_args():
-		var dir:=ProjectSettings.globalize_path("res://../work/combined")
-		DirAccess.make_dir_recursive_absolute(dir)
-		expect(root.get_texture().get_image().save_png(dir+"/"+name+".png")==OK,"capture "+name)
+	if name!="" and Capture.enabled():
+		expect(Capture.save(root,"combined_ui",name),"capture "+name)
 
 func click(p:Vector2,button:=MOUSE_BUTTON_LEFT):
 	for press in [true,false]:
@@ -47,14 +46,14 @@ func run():
 	expect(ui.group_roster.folded,"roster folded")
 	expect(ui.frame.opening==2160 and ui.income==1.,"default funds and income")
 	for button in ui.buttons: expect(button[1] not in ["expand","fit","plus","minus"],"no map toolbar")
-	click(Vector2(1365,257))
+	click(ui.OPENING_RECT.position+Vector2(5+ui.Hud.TRACK*.6,8))
 	await done()
 	expect(ui.frame.opening==3600 and ui.frame.money==3600.,"funding slider")
-	click(Vector2(1335,227))
+	click(ui.RATE_RECT.position+Vector2(5+ui.Hud.TRACK*.4,8))
 	await done()
 	expect(ui.income==2. and ui.frame.opening==3600,"independent income")
 	await frame("budget")
-	click(Vector2(1412,208))
+	click(Vector2(ui.Hud.X+ui.Hud.WIDTH-20,180))
 	await done()
 	expect(ui.frame.opening==2160 and ui.income==1.,"default reset")
 	click(Vector2(584,361))
@@ -91,7 +90,7 @@ func run():
 	ui.interp=1.
 	ui.field.center=ui.field.project(at)
 	ui.field.reframe()
-	ui.field.zoom_at(Vector2(630,450),3.2)
+	ui.field.zoom_at(ui.field.SIZE*.5,3.2)
 	ui.refresh()
 	await frame()
 	await frame("village")
@@ -101,7 +100,7 @@ func run():
 	click(ui.group_roster.area.get_center())
 	await frame("roster")
 	expect(not ui.group_roster.folded and ui.group_roster.totals.people==record.people,"headcounts in expanded roster")
-	ui.cursor=Vector2(1409,188)
+	ui.cursor=ui.Hud.BALANCE.get_center()
 	await frame("account")
 	var room=ui.frame.indoor.values()[0]
 	ui.field.scale_factor=9.

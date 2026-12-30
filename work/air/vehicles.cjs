@@ -169,12 +169,12 @@ function cards(){
      const {read}=require('../miniatures/io.cjs');
      const base=read(path.join(dest,'portraits.png'));
      const part=image(w,h);
-     put(part,base,-(id%6)*w,-Math.floor(id/6)*h);
+     put(part,base,-(id%6)*w,-(4+Math.floor(id/6))*h);
      put(show,part,150*j+4,94+7)
     }
    }
   }
-  save(path.join(dest,key+'.png'),sheet)
+  save(path.join(__dirname,key+'.png'),sheet)
  }
  save(path.join(__dirname,'eras.png'),show)
 }
@@ -197,6 +197,6 @@ function bake(){
 }
 module.exports={turret,spec,variants};
 if(require.main===module){
- cards();
- if(!process.argv.includes('--cards'))bake();
+ if(process.argv.includes('--cards'))cards();
+ else bake();
 }

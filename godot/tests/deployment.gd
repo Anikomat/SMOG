@@ -21,18 +21,20 @@ func test_limits():
 	if not a: return
 	check(not Battle.Deployment.new().load_model(Battle.Tactics.Commander.PATH),"reject mission checkpoint")
 	var g=b.groups[0]
-	b.money[0]=214.
+	a.formation.prepare(b)
+	var minimum:int=a.formation.min_price
+	b.money[0]=minimum-1.
 	b.strategy(0)
-	check(b.money[0]==214. and g.size==0 and a.purchases[0]==0,"unaffordable")
-	b.money[0]=215.
+	check(b.money[0]==minimum-1. and g.size==0 and a.purchases[0]==0,"unaffordable")
+	b.money[0]=minimum
 	b.front.linked[0].fill(0)
 	b.strategy(0)
-	check(g.size==0 and b.money[0]==215.,"encircled gates blocked")
+	check(g.size==0 and b.money[0]==minimum,"encircled gates blocked")
 	var p:=Vector2(0,320)
 	b.front.linked[0][b.front.cell(p)]=1
 	b.strategy(0)
 	check(b.money[0]==0. and g.size==10 and g.entry==p and g.queue.size()==10,"exact affordable route")
-	check(g.queue==Battle.Deployment.CORE[0]+Battle.Deployment.SUPPORT[0],"cheapest legal composition")
+	check(g.queue==a.formation.base[a.formation.prices.find(minimum)],"cheapest legal composition")
 	b.money[0]=260.
 	g.losses=[11,11]
 	b.strategy(0)
@@ -41,9 +43,9 @@ func test_limits():
 	b.money[0]=20000.
 	for step in 15: b.strategy(0)
 	check(a.purchases[0]>10,"multiple groups without army cap")
-	check(b.money[0]==20215.-a.spend[0],"all purchases charged")
+	check(b.money[0]==20000.+minimum-a.spend[0],"all purchases charged")
 	check(a.dispatch.samples.is_empty() and a.mix.samples.is_empty(),"no live training trace")
-	for head in [a.dispatch,a.mix]:
+	for head in [a.dispatch,a.formation]:
 		check(head.calls[0]>0 and head.calls[1]==0,"no red decisions in blue-only probe")
 
 func test_information():
@@ -79,7 +81,7 @@ func test_map(index:int):
 	a.log_actions=true
 	for tick in 600: b.step()
 	for side in 2:
-		check(a.purchases[side]>=2 and a.mix.calls[side]==2*a.purchases[side],"new formations on map "+str(index))
+		check(a.purchases[side]>=2 and a.formation.calls[side]==a.purchases[side],"new formations on map "+str(index))
 		check(b.tactics.commanders[side].calls[side]>0 and b.money[side]>=0,"command and funds")
 		var cost:=0
 		for g in b.groups:
@@ -87,6 +89,8 @@ func test_map(index:int):
 			cost+=b.cost(g.roster)
 			check(g.size in [10,20] and g.size==g.roster.size(),"roster")
 			check(g.roster.any(func(id): return b.data.units[id].k==5),"logistics")
+			var lift:=Battle.Deployment.Formation.capacity(b.data,g.roster)
+			check(lift.x>0 and lift.y>=lift.x,"mechanized infantry has enough actual carriers")
 		check(cost==a.spend[side],"no uncharged formations")
 	# Keep the purchase and budget checks at exactly two minutes. The same
 	# edge-to-edge trip is 25% longer on the expanded valley. Give the first

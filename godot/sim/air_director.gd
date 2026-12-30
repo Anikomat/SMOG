@@ -38,7 +38,7 @@ static func valid(cfg) -> bool:
 
 # The previous land model continues to buy a legal ten-slot combination.
 # Fit the anti-air attachment into that budget, never replace logistics.
-func augment(b,t:int,ids:Array,budget:int):
+func augment(b,t:int,ids:Array,budget:int,mechanized:=false):
 	if not b.pilot[t] or b.map.extent<600 or ids.size()<5: return
 	var phase:int=packs[t]%4
 	packs[t]+=1
@@ -56,12 +56,19 @@ func augment(b,t:int,ids:Array,budget:int):
 	if threat and attachment<0: attachment=Catalog.GUN
 	if attachment<0: return
 	if not tuning.is_empty(): attachment=Economy.Era.sku(attachment,Economy.Era.EARLY)
+	if mechanized: attachment=Economy.Era.sku(attachment,Economy.Era.EARLY)
+	var lift:=Vector2i.ZERO
+	if mechanized: lift=b.Deployment.Formation.capacity(b.data,ids)
 	var margin:int=budget-b.cost(ids)
 	var slot:=-1
 	var best:=-INF
 	for j in range(ids.size()-2,0,-1):
 		var m:Dictionary=b.data.units[ids[j]]
 		if m.k>=4: continue
+		if mechanized:
+			if m.id in b.transport.CARRIERS and lift.x>=lift.y: continue
+			if m.k==0 and lift.x<=1: continue
+			if m.k==3 and j==ids.size()-2: continue
 		if m.price+margin<b.data.units[attachment].price: continue
 		var score:=float(ids.count(ids[j]))+float(j)/ids.size()
 		if score>best:
@@ -93,6 +100,7 @@ func observation(b,air,t:int) -> Array:
 		x[16]=clampf((air.extent-800.)/800.,0.,1.)
 		fields.append(x)
 	for i in b.points.size():
+		if not b.point_masks[i]: continue
 		var x:PackedFloat32Array=fields[air.region(b.points[i])]
 		x[7]=minf(1.,x[7]+(.32 if b.owner[i]==t else .55))
 		if b.presence[i]==3: x[8]=1.
@@ -148,7 +156,11 @@ func choose(air,t:int,f,fields:Array) -> Vector2i:
 			match task:
 				Catalog.CAP: score+=.53+x[11]*.72+.76*x[3]+.44*x[4]+.64*x[13]
 				Catalog.INTERCEPT: score+=x[3]*1.6+x[14]*1.18+.92*x[13]+.45*(1.-x[10])
-				Catalog.CAS: score+=x[4]*3.3+x[12]*.35+x[11]*.47-.71*x[3]
+				Catalog.CAS:
+					# A reported battery gives support aircraft a task. Escort
+					# strength and hostile fighters still enter the decision.
+					score+=x[4]*3.3+x[12]*.35+x[11]*.47-.71*x[3]
+					if x[4]>0.: score+=1.45*x[6]
 			score+=network(policy[t],x)
 			calls[t]+=1
 			if score>best:
@@ -183,21 +195,21 @@ func offer(b,air,t:int) -> Dictionary:
 		var alive:int=f.alive()
 		if f.era==2: advanced=true
 		if alive>0: counts[f.kind]+=1
-		var fee:=int(f.aircraft[0].model.price)/Catalog.FORMATION
-		if alive<Catalog.FORMATION and fee<=allowance and restore.is_empty():
-			restore={"price":fee,"replace":f.id}
+		var fee:=Catalog.spare(f.aircraft[0].model)
+		if f.replenish and alive<Catalog.FORMATION and fee<=allowance and (restore.is_empty() or f.priority>restore.priority):
+			restore={"price":fee,"replace":f.id,"priority":f.priority}
 	var total:int=counts[0]+counts[1]+counts[2]
 	var capacity:=mini(7,1+land/roundi(24.-initiative*7.))
 	# Buy a first complementary mission before tying up all eligible funds
 	# in one repeatedly depleted patrol or an unaffordable modernisation.
 	# This uses the learned air ceiling and the normal ground cash floor.
-	if air.crews[t].size()==1 and counts[Catalog.STRIKER]==0 and land>=24 and (b.heat>.08 or not air.clashes[t].is_empty()):
+	if total>0 and air.crews[t].size()==1 and counts[Catalog.STRIKER]==0 and land>=24 and (b.heat>.08 or not air.clashes[t].is_empty()):
 		var price:int=Catalog.jet(Catalog.STRIKER,0).price
-		if allowance<price: return {}
+		if allowance<price: return restore
 		var tier:=1 if initiative>.0 and allowance>=Catalog.JETS[Catalog.STRIKER].price and b.money[t]>=floor_cash+Catalog.JETS[Catalog.STRIKER].price else 0
 		return {"price":Catalog.jet(Catalog.STRIKER,tier).price,"kind":Catalog.STRIKER,"era":tier}
-	# After repeated losses avoid recycling the same early pair forever.
-	# Save one slot for a modern pair while a patrol is still available.
+	# Avoid recycling the same early flight after repeated losses.
+	# Save one slot for a modern flight while a patrol is available.
 	# A wiped air arm can always request the cheaper replacement first.
 	if not advanced and total>=2 and land>=roundi(36.-initiative*13.) and total<capacity and counts[0]>0 and air.stats[t].lost>=roundi(2.-initiative*1.4):
 		var upgrade:=Catalog.FIGHTER if counts[2]>0 or not air.enemies[t].is_empty() else Catalog.STRIKER
@@ -228,7 +240,8 @@ func procure(b,air,t:int):
 	var plan:=offer(b,air,t)
 	if plan.is_empty() or b.money[t]<int(economy.current(b,t).get("floor",LAND_FLOOR))+plan.price: return
 	if plan.has("replace"):
-		if air.replace(b,t,plan.replace): next_buy[t]=b.time+60
+		# The common scheduler settles this request, including its delay.
+		return
 	elif air.buy(b,t,plan.kind,false,plan.era)>=0:
 		purchases[t]+=1
 		next_buy[t]=b.time+70

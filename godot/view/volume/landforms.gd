@@ -21,8 +21,7 @@ func _init(node:Node3D,view):
 	across=ceili(field.map.source_extent/50.)
 	tile_edge=float(field.extent)/across
 	# The highest peak bounds visible panels and cursor ray intersections.
-	for h in field.map.heights: max_h=maxf(max_h,h*field.map.world_scale)
-	max_h=maxf(45.*field.map.world_scale,max_h+35.*field.map.world_scale)
+	max_h=field.map.ray_height
 
 func refresh(view_rect:Rect2,zoom:float):
 	# All patches switch together. Common vertices prevent LOD cracks.
@@ -73,19 +72,7 @@ func contact(q:Vector2) -> Vector2:
 		if local.x>bridge.half.x or local.y>bridge.half.y: continue
 		if bridge.broken and local.x<bridge.half.x*.276: continue
 		if absf(field.floor_map.lift(hit)-deck)<.0007: return hit
-	var h:float=field.floor_map.lift(flat)
-	for i in 8:
-		var pt:=flat+Vector2(h,h)
-		var next:float=field.floor_map.lift(pt)
-		if absf(next-h)<.0007: return pt.clampf(1.,field.extent-1.)
-		h=next
-	var hi:=max_h
-	var lo:=0.
-	for j in 19:
-		h=(lo+hi)*.5
-		if field.floor_map.lift(flat+Vector2(h,h))>h: lo=h
-		else: hi=h
-	return (flat+Vector2(h,h)).clampf(1.,field.extent-1.)
+	return field.floor_map.unproject(q)
 
 # The channel is kept below the deck in the real terrain and depth buffer.
 # A display-only copy of the elevation grid supplies the camera, people and

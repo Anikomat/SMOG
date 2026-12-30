@@ -34,11 +34,19 @@ print('pack',len(entries),'entries',dict(collections.Counter(pathlib.PurePosixPa
 for name in entries:
     assert not re.search(r'(^|/)(tests?|docs?|work|outputs|[_.]?git|design|training|checkpoints?|editor|slides?|screenshots?|drafts?)(/|$)|\.(gd|cs|py|cjs|js|html|md|pdf|docx?|potx|odt|txt|ps1|bat|cmd|log|xlsx?|tscn|bak)$|README|[a-zA-Z]:[/\\]',name,re.I), name
     assert name.startswith(('sim/','view/','assets/','.godot/')) or name in ['project.binary','main.tscn.remap'],name
+# All three eras and aircraft share the same two native-size sheets.
+for atlas in ('portraits','chips','air_wings'):
+    assert sum('/'+atlas+'.png-' in k and k.endswith('.ctex') for k in entries)==1,atlas
+assert not any(re.search(r'/(?:air_cards|air_chips|era_cards|era_chips|cards)\.png',k) for k in entries)
+assert not any(k.endswith(('.safetensors','.psd','.pt','.onnx')) for k in entries)
 verified=0
 for name,(start,size,digest) in entries.items():
     f.seek(start)
     data=f.read(size)
     assert hashlib.md5(data).digest()==digest,name
+    if name.endswith('.ctex') and any('/'+atlas+'.png-' in name for atlas in ('portraits','chips')):
+        assert data==(here/'stage'/name).read_bytes()==(here.parents[1]/'godot'/name).read_bytes(),name
+        print('Verified native texture',name,hashlib.sha256(data).hexdigest())
     if name.endswith(('.json','.bin','.png')) and name.startswith('assets/'):
         assert hashlib.sha256(data).hexdigest()==manifest[name],name
         verified+=1

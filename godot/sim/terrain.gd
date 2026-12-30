@@ -27,6 +27,7 @@ var width := 200
 var extent := 1600
 var tiles: PackedByteArray
 var heights: PackedInt32Array
+var ray_height:=0.
 var surface: Image
 var surface_data:=PackedByteArray()
 const Hex = preload("res://sim/hex_grid.gd")
@@ -70,12 +71,14 @@ func altitude(p:Vector2) -> float:
 	return coeff.x+(q.x-x)*(coeff.y+coeff.w*(q.y-y))+coeff.z*(q.y-y)
 
 func prepare_slopes():
+	ray_height=0.
 	steep.resize(tiles.size())
 	steep.fill(0)
 	planes.resize(tiles.size())
 	relief_area.resize((width+1)*(width+1))
 	var n:=0
 	for k in tiles.size():
+		ray_height=maxf(ray_height,heights[k]*world_scale)
 		var nx:=k+1 if k%width!=width-1 else k
 		var dy:=width if k+width<tiles.size() else 0
 		planes[k]=Vector4(heights[k],heights[nx]-heights[k],heights[k+dy]-heights[k],heights[nx+dy]-heights[k+dy]-heights[nx]+heights[k])*3.
@@ -91,6 +94,8 @@ func prepare_slopes():
 		if k>=width and tiles[k-width] not in [5,6] and absi(heights[k]-heights[k-width])>=9:
 			steep[k]|=4
 			steep[k-width]|=8
+
+	ray_height=maxf(45.*world_scale,ray_height+35.*world_scale)
 
 func passable(a:Vector2,b:Vector2,swim:bool,pad:=Structures.FOOT) -> bool:
 	return ground_segment(a,b,swim) and structures.first(a,b,pad).y<0.
@@ -180,6 +185,7 @@ func _init(data: Dictionary):
 		tiles=source.ground_type.duplicate()
 		ground_type=source.ground_type
 		heights=source.heights
+		ray_height=source.ray_height
 		steep=source.steep
 		has_relief=source.has_relief
 		relief_area=source.relief_area
@@ -309,12 +315,24 @@ func lift(p: Vector2) -> float:
 func project(p: Vector2) -> Vector2:
 	return Vector2(p.x - p.y, (p.x + p.y) * 0.5 - lift(p))
 
+# One inverse projection for clicks in both renderers. Fixed iteration
+# counts used to send slightly different orders on the same slope.
 func unproject(p: Vector2) -> Vector2:
-	var flat := Vector2(p.y + p.x * 0.5, p.y - p.x * 0.5)
-	var guess := flat
-	for i in 3:
-		guess = flat + Vector2.ONE * lift(guess)
-	return guess.clampf(1, extent - 1)
+	var flat:=Vector2(p.y+p.x*.5,p.y-p.x*.5)
+	var h:=lift(flat)
+	for i in 8:
+		var pt:=flat+Vector2(h,h)
+		var next:=lift(pt)
+		if absf(next-h)<.0007: return pt.clampf(1.,extent-1.)
+		h=next
+	# Steep ground can make the fixed-point iteration oscillate.
+	var hi:=ray_height
+	var lo:=0.
+	for j in 19:
+		h=(lo+hi)*.5
+		if lift(flat+Vector2(h,h))>h: lo=h
+		else: hi=h
+	return (flat+Vector2(h,h)).clampf(1.,extent-1.)
 
 func dry(p: Vector2) -> Vector2:
 	return safe_point(p,false)

@@ -114,7 +114,7 @@ func update(b):
 			if u.isolated!=lost:
 				u.isolated=lost
 				u.next_plan=mini(u.next_plan,b.time+1)
-			if u.state!=0 or u.hp<=0: continue
+			if u.state!=0 or u.staging or u.hp<=0: continue
 			active+=1
 			if lost: trapped+=1
 		var fraction:=float(trapped)/maxi(1,active)

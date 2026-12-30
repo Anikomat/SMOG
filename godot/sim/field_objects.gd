@@ -26,6 +26,7 @@ var flags:=PackedByteArray()
 var bins:={}
 var layers:={}
 var spans:={}
+var large_footprints:=false
 var names:={}
 var named:={}
 var links:={}
@@ -60,7 +61,16 @@ func _init(map:Terrain,source:Dictionary,cfg:Dictionary):
 		if map.ground_type[i] not in [0,1]: continue
 		var value:=standing_cover(i)
 		if value.x>0.: map.shelter[i]=value.x
-	catalogue={"positions":pos,"dimensions":sizes,"kind":kind,"style":style,"names":named.duplicate(),"flags":flags}
+	# Street wrecks and pre-existing bodies are a visual survey, outside
+	# the interactive object table and all collision and damage queries.
+	var street:=[]
+	if int(source.get("extent",map.source_extent))==map.source_extent:
+		for row in source.get("street",[]):
+			if not row is Array or row.size()!=5: continue
+			var item:=int(row[3])
+			if item<0 or item>8: continue
+			street.append({"p":Vector2(row[0],row[1])*s,"yaw":float(row[2]),"kind":item,"seed":int(row[4])})
+	catalogue={"street":street,"positions":pos,"dimensions":sizes,"kind":kind,"style":style,"names":named.duplicate(),"flags":flags}
 
 func create(p:Vector2,k:int,v:int,dims:Vector3) -> int:
 	if k<0 or k>=LABELS.size() or not p.is_finite() or p.x<0 or p.y<0 or p.x>=terrain.extent or p.y>=terrain.extent: return -1
@@ -93,6 +103,8 @@ func create(p:Vector2,k:int,v:int,dims:Vector3) -> int:
 	pos.append(p)
 	kind.append(k)
 	sizes.append(dims.clampf(.25,128.))
+	if k in [HOUSE,SERVICE] and Vector2(dims.x,dims.y).length()>18.*terrain.world_scale:
+		large_footprints=true
 	style.append(v)
 	flags.append(traits)
 	cells.append(cell)

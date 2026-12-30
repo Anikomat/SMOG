@@ -1,0 +1,8 @@
+[
+  {"id":"plains","folder":"","title":"旷野平原","brief":"交错的开阔正面，公路贯穿两侧后方。"},
+  {"id":"crossing","folder":"crossing","title":"风暴渡口","brief":"阵雨与断桥改变通路，注意两翼渡口。"},
+  {"id":"basin","folder":"winter/basin","title":"霜脊盆地","brief":"中部高地隔开两翼，南侧可绕湖。"},
+  {"id":"west","folder":"winter/west","title":"西城街垒","brief":"沿斜街突进，穿过街区争夺路口。"},
+  {"id":"lake","folder":"winter/lake","title":"东湖林线","brief":"北岸有密林，南岸通往后方城镇。"},
+  {"id":"freight","folder":"freight","title":"河湾货场","brief":"沿货运干道穿过油库和厂房，封桥后可绕行南北岸。"}
+]
