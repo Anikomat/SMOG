@@ -45,8 +45,18 @@ for name,(start,size,digest) in entries.items():
     f.seek(start)
     data=f.read(size)
     assert hashlib.md5(data).digest()==digest,name
-    if name.endswith('.ctex') and any('/'+atlas+'.png-' in name for atlas in ('portraits','chips')):
-        assert data==(here/'stage'/name).read_bytes()==(here.parents[1]/'godot'/name).read_bytes(),name
+    if name.endswith('.ctex'):
+        # A clean runner imports only stage/. Match the import receipt to the
+        # tracked PNG and the packed texture without a developer editor cache.
+        imported=here/'stage'/name
+        png=pathlib.Path('assets')/(imported.name.split('.png-')[0]+'.png')
+        original=(here.parents[1]/'godot'/png).read_bytes()
+        assert hashlib.sha256(original).hexdigest()==manifest[png.as_posix()],name
+        assert original==(here/'stage'/png).read_bytes(),name
+        receipt=imported.with_suffix('.md5').read_text(encoding='utf8')
+        assert f'source_md5="{hashlib.md5(original).hexdigest()}"' in receipt,name
+        assert f'dest_md5="{digest.hex()}"' in receipt,name
+        assert data==imported.read_bytes(),name
         print('Verified native texture',name,hashlib.sha256(data).hexdigest())
     if name.endswith(('.json','.bin','.png')) and name.startswith('assets/'):
         assert hashlib.sha256(data).hexdigest()==manifest[name],name
