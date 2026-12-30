@@ -4,7 +4,8 @@ const Pace=preload("res://sim/pace.gd")
 ## The map owns terrain, POIs and climate. Purchases always use the game catalogue.
 const Terrain=preload("res://sim/terrain.gd")
 const DEFAULT_TARGET:=1000
-const TIME_LIMIT:=25*300
+const MINUTES:=[15,25,30,45,60,0]
+const TIME_LIMIT:=30*300
 const SLOTS:=["mapA","mapB"]
 const IDS:="ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 const MAP_KEYS:=["extent","grid","elevation","entries","points","bases","amphib","landscape","seed","sourceStarts","scenery","environment_file","environment","generator","target_score","map_id","title"]

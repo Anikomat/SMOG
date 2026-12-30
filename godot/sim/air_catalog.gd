@@ -15,9 +15,9 @@ enum { NONE, CAP, INTERCEPT, CAS }
 const TASKS:=["待命","制空","拦截","近地支援"]
 const GROUND:=[HIND,GUN,SAM]
 const JETS:=[
-	{"name":"MiG-29","role":"战斗机","price":520,"tasks":[CAP,INTERCEPT],"hp":76.,"fuel":172.,"ordnance":4,"turn":68.,"speed":245.,"dash":325.,"alt":2600.,"sensor":680.,"reach":430.,"service":27.,"note":"巡逻制空，也可待命拦截"},
-	{"name":"MiG-31","role":"截击机","price":620,"tasks":[INTERCEPT],"hp":89.,"fuel":154.,"ordnance":4,"turn":59.,"speed":270.,"dash":410.,"alt":3400.,"sensor":910.,"reach":590.,"service":35.,"note":"雷达引导，高速迎击来袭目标"},
-	{"name":"Su-25","role":"攻击机","price":420,"tasks":[CAS],"hp":105.,"fuel":166.,"ordnance":3,"turn":58.,"speed":195.,"dash":245.,"alt":1120.,"sensor":270.,"reach":214.,"service":31.,"note":"支援本区交火，投射后转弯脱离"}
+	{"name":"MiG-29","role":"战斗机","price":520,"tasks":[CAP,INTERCEPT],"hp":76.,"fuel":172.,"ordnance":4,"turn":68.,"speed":245.,"dash":325.,"alt":5200.,"sensor":680.,"reach":430.,"service":27.,"note":"巡逻制空，也可待命拦截"},
+	{"name":"MiG-31","role":"截击机","price":620,"tasks":[INTERCEPT],"hp":89.,"fuel":154.,"ordnance":4,"turn":59.,"speed":270.,"dash":410.,"alt":6800.,"sensor":910.,"reach":590.,"service":35.,"note":"雷达引导，高速迎击来袭目标"},
+	{"name":"Su-25","role":"攻击机","price":420,"tasks":[CAS],"hp":105.,"fuel":166.,"ordnance":2,"turn":58.,"speed":195.,"dash":245.,"alt":2240.,"sensor":270.,"reach":214.,"service":31.,"note":"防空优先，导弹连射与炸弹连投"}
 ]
 # Tunable tactical envelopes. Legacy horizontal tables are in tens of metres.
 const DEFENCE:={
@@ -51,8 +51,8 @@ const GROUND_SIGHT:=[226.,182.,290.]
 const MAX_ATTACKS:=2
 # The release envelope still belongs to the weapon. The lower run-in
 # level leaves time to settle the sight before passing the target.
-const STRIKE_RUN:=620.
-const RELEASE_LIMIT:=810.
+const STRIKE_RUN:=1240.
+const RELEASE_LIMIT:=1620.
 
 static func weapon(title:String,kind:String,distance:float,damage:float,cycle:float,accuracy:float,minimum:float,trace:Array,sky:=false) -> Dictionary:
 	return {"name":title,"kind":kind,"range":distance*TABLE_UNIT,"min":minimum*TABLE_UNIT,"accuracy":accuracy,"moving":.68,
@@ -97,14 +97,19 @@ static func is_inside(p:Vector2,extent:float) -> bool:
 	return p.x>=0. and p.x<=extent and p.y>=0. and p.y<=extent
 
 const JET_NAMES:=[["MiG-23M","MiG-25P","Su-17M2"],["MiG-29","MiG-31","Su-25"],["MiG-29S","MiG-31B","Su-25T"]]
-const LOADS:=[[2,3,2],[4,4,3],[6,6,4]]
+# Interceptors count individual shots. Attackers count release groups;
+# both the bomb rack and the missile rail have their own finite stores.
+const LOADS:=[[2,3,2],[4,4,2],[6,6,2]]
 static func jet(kind:int,era:int) -> Dictionary:
 	var model:Dictionary=JETS[kind].duplicate(true)
 	model.name=JET_NAMES[era][kind]
 	model.era=era
 	model.ordnance=LOADS[era][kind]
+	model.missiles=2 if kind==STRIKER else model.ordnance
+	model.bombs=2 if kind==STRIKER else 0
+	model.flares=[2,3,4][era]
 	model.price=FORMATION*roundi(model.price/float(FORMATION)*[.66,1.,1.54][era])
-	model.hp*= [.87,1.,1.09][era]
+	model.hp*= [.87,1.,1.09][era]*Pace.UNIT_HP
 	model.sensor*= TABLE_UNIT*[.71,1.,1.32][era]
 	model.ground_sight=GROUND_SIGHT[kind]*TABLE_UNIT*[.80,1.,1.18][era]
 	model.reach*= TABLE_UNIT*[.73,1.,1.27][era]

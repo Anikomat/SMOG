@@ -34,7 +34,7 @@ func run():
 	var hit:Dictionary=u.model.weapons[0].duplicate()
 	hit.damage=1000
 	b.weapons.damage(b,u,hit,null,people.pos[3])
-	check(people.alive==5 and people.health[3]==0 and absf(u.hp-83.333)<.01,"one fatality")
+	check(people.alive==5 and people.health[3]==0 and absf(u.hp-166.667)<.01,"one fatality")
 	check(R.quote(b,u)==2 and session._snapshot(false).pos.size()==5,"lost weapon and partial price")
 	people.ready(u,50)
 	check(u.cooldown[2]>0,"dead gunner cannot fire")
@@ -44,7 +44,9 @@ func run():
 	b.issue(g,Battle.ADVANCE,new_line)
 	check(u.goals[-1].x<10,"new order preserves service route")
 	var states:={}
-	for i in 300:
+	# Allow an infantry round trip at map scale, including terrain and service.
+	var distance:=origin.distance_to(g.entry)+g.entry.distance_to(new_line[0])
+	for i in ceili(distance*1.8/(u.model.speed*Battle.DT))+125:
 		b.step()
 		states[u.state]=true
 		if b.rotation.completed>0: break

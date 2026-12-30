@@ -2,6 +2,7 @@ extends SceneTree
 const Main=preload("res://tests/fixtures/field_view.gd")
 const Drill=preload("res://tests/fixtures/approach.gd")
 const Overlay=preload("res://view/coordination.gd")
+const Junction=preload("res://tests/junction.gd")
 const Probe=preload("res://view/sight_probe.gd")
 var checks:=0
 var errors:=0
@@ -75,7 +76,7 @@ func probe(ui:Main):
 	var samples:=Probe.sample_lane(map,a,a,p,90.,gun,r.channels)
 	check(samples.size()==24 and samples[0].y==Probe.Lane.CLOSE and samples[-1].y==Probe.Lane.OPEN,"minimum distance in ruler")
 	check(samples[0].x==Probe.Lane.OPEN and samples[-1].x==Probe.Lane.FAR,"sight can run out before the gun")
-	check(r.distance==950 and r.eye=="视距外" and r.shot=="射界通畅","range and sight independent")
+	check(r.distance==190 and r.eye=="视距外" and r.shot=="射界通畅","range and sight independent")
 	for y in 30: map.tiles[15+y*30]=4
 	r=Probe.measure(map,a,a,p,120.,gun)
 	check(r.eye=="地形遮挡" and r.shot=="地形遮挡","ridge blocks both")
@@ -138,6 +139,22 @@ func show_limits(ui:Main,j:int):
 	await RenderingServer.frame_post_draw
 	var path:=ProjectSettings.globalize_path("res://../work/approach/probe-limits.png")
 	check(root.get_texture().get_image().save_png(path)==OK,"lane image")
+
+# The two groups can finish the open encounter without taking a bend.
+# At freight E, the last column has to maneuver around the parked hulls.
+func parking_turn() -> bool:
+	var s:=Junction.arrival(Main.Battle.MOVE,true)
+	var b:=s._battle
+	for i in Junction.LAST:
+		b.step()
+		for u in b.living:
+			if not u.parking_route or u.waypoint+1>=u.route.size() or u.prev.distance_squared_to(u.pos)<=.01: continue
+			var f:=s._snapshot(true)
+			var j:int=f.squads.find(u.id)
+			if j<0: continue
+			check(f.turns.get(u.id,Vector2.INF)==u.route[u.waypoint],"parking display uses committed turn")
+			return Overlay.stance(f,j)==4
+	return false
 
 func run():
 	var ui:=Main.new(Main.Layout.CONTACT)
@@ -228,7 +245,9 @@ func run():
 			for i in ui.field.hover_count:
 				if not blue.has(snapshot.squads[ui.field.hover_ids[i]]): privacy=false
 	check(privacy,"friendly intent only")
-	check(saw_guard and saw_support and saw_bend,"visible coordination states")
+	check(saw_guard,"visible cover")
+	check(saw_support,"visible support")
+	check(saw_bend or parking_turn(),"visible detour")
 	check(dual>0 and correct,"shots are counted exactly once even while covering or moving")
 	key(ui,KEY_C,false)
 	check(ui.selected==[0] and ui.pending.is_empty() and not ui.session.busy,"no impact on selection, controls or worker")

@@ -4,6 +4,7 @@ const Battle=Session.Battle
 const Air=Battle.Airspace
 const Jet=Air.Jet
 const C=Air.Catalog
+const Combat=Air.Combat
 var failures:=0
 var checks:=0
 
@@ -513,7 +514,119 @@ func test_ingress():
 		a.advance_queue(b)
 		check(f.sorties==1 and f.departures.is_empty(),"no aircraft at an abandoned gate")
 
+func test_mixed_strike():
+	var b:=field(1600)
+	var a:=b.air
+	var f:=order(b,0,C.STRIKER,C.CAS,0)
+	var p:=f.aircraft[0]
+	var at:=Vector2(60,200)
+	var gun=add(b,1,C.GUN,Vector2(340,200))
+	var truck=add(b,1,5,Vector2(410,200))
+	for u in [gun,truck]:
+		u.seen=b.time+30
+		u.last_clash=b.time
+	b.traffic.rebuild(b)
+	a.collect(b)
+	p.launch(at,gun.pos,b.time,a.extent,b.DT)
+	p.altitude=C.STRIKE_RUN
+	p.cooldown=0.
+	p.lock=1.
+	a.combat.attack_ground(b,a,p,gun)
+	check(p.missiles==1 and p.bombs==2 and p.next_store>b.time,"first missile leaves the rail")
+	if a.combat.rounds.is_empty(): return
+	var first:=a.combat.rounds[0].dest
+	b.time+=1
+	a.combat.attack_ground(b,a,p,gun)
+	check(a.combat.rounds.size()==1,"second store has its own firing time")
+	gun.seen=-1
+	b.time+=1
+	a.collect(b)
+	check(a.ground_target(0,0,at,p,b)==truck,"second missile reacquires a visible contact")
+	a.combat.attack_ground(b,a,p,truck)
+	check(p.missiles==0 and a.combat.rounds[-1].mark==truck.id and a.combat.rounds[0].dest==first,"spent missile cannot retarget")
+	b.time+=5
+	p.cooldown=0.
+	p.lock=1.
+	a.combat.attack_ground(b,a,p,truck)
+	check(p.bombs==1 and p.rounds==0 and not p.leaving(),"last release group finishes before egress")
+	b.time+=Combat.PAIR_GAP
+	a.combat.attack_ground(b,a,p,truck)
+	check(p.leaving() and p.bombs==0 and a.stats[0].bombs==2 and a.stats[0].missiles==2,"two pairs per aircraft")
+	var bomb:=a.combat.rounds[-1]
+	var dest:=Combat.ground(bomb.dest)
+	var left=add(b,1,5,dest+Vector2.UP*9.)
+	var right=add(b,1,5,dest+Vector2.DOWN*9.)
+	b.traffic.rebuild(b)
+	var before:float=left.hp
+	b.time+=1
+	check(bomb.bomb and a.combat.travel(b,a,bomb) and bomb.pos.z>bomb.origin.z*(1.-bomb.age/bomb.lifetime),"bomb falls on a curved path")
+	for i in 50:
+		b.time+=1
+		if not a.combat.travel(b,a,bomb): break
+	check(left.hp<before and right.hp<before and a.stats[0].support>0.,"one bomb damages multiple neighbours")
+	var q:=f.aircraft[1]
+	q.launch(at,truck.pos,b.time,a.extent,b.DT)
+	q.altitude=C.STRIKE_RUN
+	q.cooldown=0.
+	q.lock=1.
+	a.combat.attack_ground(b,a,q,truck)
+	add(b,0,2,truck.pos)
+	b.traffic.rebuild(b)
+	b.time+=Combat.PAIR_GAP
+	a.combat.attack_ground(b,a,q,truck)
+	check(q.bombs==1 and q.leaving() and a.stats[0].aborted==1,"friendly entering blast area cancels second drop")
+
+func approaching(p:Jet,ir:bool) -> Combat.Round:
+	var r:=Combat.Round.new()
+	r.kind=Combat.SAM
+	r.infrared=ir
+	r.target=p
+	r.pos=Combat.locate(p)-Vector3(150,0,80)
+	r.velocity=Vector3(240,0,92)
+	r.lifetime=5.
+	return r
+
+func test_decoys():
+	var b:=field()
+	var a:=b.air
+	var f:=order(b,0,C.STRIKER,C.CAS,0)
+	var p:=f.aircraft[0]
+	var at:=Vector2(320,200)
+	var to:=Vector2(600,200)
+	p.launch(at,to,b.time,a.extent,b.DT)
+	var full:=p.flares
+	var r:=approaching(p,true)
+	a.combat.defend(b,a,r,p)
+	a.combat.defend(b,a,r,p)
+	a.combat.defend(b,a,approaching(p,true),p)
+	var frame:=a.snapshot(b)
+	check(p.flares==full-1 and frame.decoys.size()==1 and p.evade_until>b.time,"one flare salvo per cooldown")
+	b.time+=1
+	a.fly(b,f,p)
+	check(absf(p.bank)>.001 and p.altitude<p.old_alt,"actual break turn and descent under threat")
+	b.time+=12
+	a.combat.step(b,a)
+	check(a.combat.decoys.is_empty() and frame.decoys.size()==1,"flare trails expire without mutating the old frame")
+	var radar:=approaching(p,false)
+	a.combat.defend(b,a,radar,p)
+	check(p.evade_until>b.time and radar.guidance and p.flares==full-1,"radar threat prompts manoeuvre without wasting decoys")
+	for i in full+1:
+		b.time+=12
+		a.combat.defend(b,a,approaching(p,true),p)
+	check(p.flares==0 and a.stats[0].flares==full and p.evade_until>b.time,"empty dispenser still permits manoeuvre")
+	p.refill()
+	check(p.flares==full and p.missiles==2 and p.bombs==2,"servicing refills expendables")
+	for i in 24:
+		p.refill()
+		p.launch(at,to,b.time,a.extent,b.DT)
+		var incoming:=approaching(p,true)
+		a.combat.defend(b,a,incoming,p)
+		check(incoming.guidance!=incoming.diverted,"only seduced infrared seekers lose guidance")
+	check(a.stats[0].diverted>0 and a.stats[0].diverted<24,"infrared missiles can resist the decoy")
+
 func _init():
+	test_mixed_strike()
+	test_decoys()
 	test_suppression()
 	test_ingress()
 	test_director_orders()

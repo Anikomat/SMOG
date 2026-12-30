@@ -1,0 +1,45 @@
+{
+  "holdout": {
+    "initial": {
+      "arrivals": 24,
+      "cases": 120,
+      "cost": 13.0478684311131,
+      "peak_delta": 0.670735937247066,
+      "progress_m": 184.966407267253,
+      "reversals": 108,
+      "standoff_ticks": 1501,
+      "step_variation": 0.298285495324383,
+      "stops": 165
+    },
+    "seed": 312418,
+    "trained": {
+      "arrivals": 24,
+      "cases": 120,
+      "cost": 9.0032501585005,
+      "peak_delta": 0.670729070791928,
+      "progress_m": 203.111842346191,
+      "reversals": 48,
+      "standoff_ticks": 1501,
+      "step_variation": 0.426550753592259,
+      "stops": 167
+    }
+  },
+  "parameters": {
+    "accel": 2.847,
+    "bound": 0.644,
+    "brake": 2.405,
+    "cautious": 0.347,
+    "deadband": 0.063,
+    "follow": 1.273,
+    "memory": 1.411,
+    "rejoin": 4.69,
+    "release": 1.57
+  },
+  "training": {
+    "candidates": 16,
+    "cost": 8.93834519342662,
+    "elite": 4,
+    "epochs": 6,
+    "seed": 87125
+  }
+}

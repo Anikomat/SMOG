@@ -1,9 +1,12 @@
 extends RefCounted
 # Deterministic environment simulation. A single blast edits nearby bins,
 # never every tree on the map. Decorative effects don't call the combat RNG.
+const Squad=preload("res://sim/squad.gd")
 const Terrain=preload("res://sim/terrain.gd")
 const Props=preload("res://sim/field_objects.gd")
 const Climate=preload("res://sim/climate.gd")
+const Crater=preload("res://sim/crater.gd")
+const Eras=preload("res://sim/eras.gd")
 const MAX_SCARS:=640
 const MAX_HULKS:=256
 const MAX_FIRES:=96
@@ -70,7 +73,7 @@ func _init(terrain:Terrain,data:Dictionary,seed_value:int):
 	allow_spread=bool(cfg.get("spread",true))
 	props=Props.new(map,source,cfg)
 	map.structures.setup(map,props)
-	map.visibility=climate.vision
+	map.visibility=climate.vision*map.atomic_visibility
 	for command in cfg.get("timeline",[]): schedule(command,0)
 	run_queue()
 	flush_cells()
@@ -83,7 +86,9 @@ func mobility(cell:int,foot:bool,tracked:bool) -> float:
 	return climate.speed(tile,foot,tracked)*(1.-map.debris[cell]*(.31 if foot else (.74 if tracked else 1.)))
 
 func mark(p:Vector2,kind:int,size:float):
-	if not inside(p): return
+	# Fuel reactions triggered by a detonation are drained at the end of
+	# the step. They must not stamp a smaller old-style crater over it.
+	if not inside(p) or (not map.craters.is_empty() and Crater.swept(p,map.craters,time)): return
 	var cell:=map.index(p)
 	if kind!=MARK_WATER and pits.has(cell):
 		var old=scars[pits[cell]]
@@ -104,8 +109,66 @@ func mark(p:Vector2,kind:int,size:float):
 		dirty_cells[cell]=true
 	revision+=1
 
+static func armored(model:int,era:int) -> bool:
+	# Reserve persistent wrecks for ground vehicles with a protected hull.
+	# Soft-skinned supply trucks and downed aircraft leave no hull in the pit.
+	return model>=0 and model<Eras.COUNT and model!=18 and Eras.PROTECTION[model][clampi(era,0,2)][1]>=2
+
+func nuclear_crater(b,center:Vector2,core:float,edge:float,team:=-1):
+	time=b.time
+	var radius:=minf(core*Crater.CLEAR,edge)
+	var r2:=radius*radius
+	var changed:=map.excavate(Vector4(center.x,center.y,core,time))
+	# Cumulative dust outlasts the local plume. A bounded curve keeps the
+	# last survivors able to find one another after the objectives are gone.
+	map.atomic_visibility=.50+.50*pow(.82,map.craters.size())
+	map.visibility=climate.vision*map.atomic_visibility
+	for k:int in changed:
+		topology[k]=true
+		dirty_cells[k]=true
+	# A flattened tree still has a stage-3 trunk. Remove that visual and
+	# its obstruction even if it died long before this strike.
+	for i in props.nearby(center,radius):
+		if props.kind[i]==Props.BRIDGE or props.flags[i]&Props.FIXED: continue
+		if props.cleared.has(i): continue
+		if props.stage[i]<3: damage(i,props.full[i],false)
+		props.cleared[i]=true
+		props.revision+=1
+		dirty_cells[props.cells[i]]=true
+	b.quarters.flush(b,null,team)
+	for key in hulks.keys():
+		var h:Dictionary=hulks[key]
+		if center.distance_squared_to(h.p)<=r2 and not armored(h.model,h.era): remove_hulk(key)
+	for key in scars.keys():
+		var scar:Dictionary=scars[key]
+		if center.distance_squared_to(scar.p)>r2: continue
+		if pits.get(scar.cell,-1)==key: pits.erase(scar.cell)
+		dirty_cells[scar.cell]=true
+		scars.erase(key)
+	for key in fires.keys():
+		if center.distance_squared_to(fires[key].p)<=r2: stop_fire(key)
+	remains.erase_area(center,radius)
+	revision+=1
+	var lo:=map.cell(center-Vector2.ONE*radius)
+	var hi:=map.cell(center+Vector2.ONE*radius)
+	for y in range(lo.y,hi.y+1):
+		for x in range(lo.x,hi.x+1):
+			if center.distance_squared_to((Vector2(x,y)+Vector2.ONE*.5)*map.pitch)>r2: continue
+			var k:=x+y*map.width
+			if map.tiles[k] in [5,6]: continue
+			props.stripped[k]=true
+			sight_cells[k]=true
+			dirty_cells[k]=true
+			if map.tiles[k]!=0:
+				map.tiles[k]=0
+				topology[k]=true
+
 func wreck(p:Vector2,model:int,team:int,yaw:float,turret:float,scale:=1.,era:=1):
 	if not inside(p) or model in [0,6,7]: return
+	# recover() materialises dead hulls *after* the explosion. Do not leave
+	# a ring of freshly created trucks. Later combat here still leaves debris.
+	var swept:=not map.craters.is_empty() and Crater.swept(p,map.craters,time)
+	if swept and not armored(model,era): return
 	var cell:=map.index(p)
 	if map.tiles[cell]==5:
 		mark(p,MARK_WATER,8.*scale)
@@ -122,6 +185,7 @@ func wreck(p:Vector2,model:int,team:int,yaw:float,turret:float,scale:=1.,era:=1)
 	runs[cell].append(id)
 	dirty_cells[cell]=true
 	revision+=1
+	if swept: return
 	mark(p,MARK_SCORCH,6.7*scale)
 	start_fire(-id,p,1.28*scale,burn)
 
@@ -169,7 +233,7 @@ func stop_fire(key:int):
 	fire_rev+=1
 
 func ignite(i:int):
-	if i<0 or i>=props.kind.size() or props.flags[i]&Props.FIXED or not (props.flags[i]&Props.COMBUSTIBLE): return
+	if i<0 or i>=props.kind.size() or props.cleared.has(i) or props.flags[i]&Props.FIXED or not (props.flags[i]&Props.COMBUSTIBLE): return
 	var large:=props.kind[i]==Props.HOUSE or (props.flags[i]&Props.FUEL)!=0
 	start_fire(i,props.pos[i],1.36 if large else .64,rng.randi_range(73,146) if large else rng.randi_range(42,75))
 
@@ -245,12 +309,14 @@ func change_span(i:int,destroyed:bool):
 
 # A swept trunk test. Dense canopy alone never knocks down a tree.
 # Feed the same stage, cover, visibility and event stream used by blast damage.
-func cross_trees(u):
+func cross_trees(u:Squad):
 	if not u.moving or u.people.foot or u.aerial or u.hp<=0 or u.pos==u.prev or props.bins.is_empty(): return
 	var half:float=u.prev.distance_to(u.pos)*.5
 	var middle:Vector2=(u.pos+u.prev)*.5
 	var radius:=1.14 if u.role==2 else .89
-	for i in props.nearby(middle,half+radius+.6):
+	var reach:=half+radius+.6
+	if reach<Props.TRUNK_PAD-.01 and not props.trunk_cells[map.index(middle)]: return
+	for i in props.nearby(middle,reach):
 		if props.kind[i]!=Props.TREE or props.stage[i]==3 or props.flags[i]&Props.FIXED: continue
 		var edge:=radius+clampf(props.sizes[i].x*.055,.12,.58)
 		var p:=Geometry2D.get_closest_point_to_segment(props.pos[i],u.prev,u.pos)
@@ -283,7 +349,7 @@ func damage(i:int,energy:float,ignite_chance:=true):
 		for spec in props.links.get(i,[]): schedule(spec,time)
 
 func restore(i:int):
-	if i<0 or i>=props.kind.size(): return
+	if i<0 or i>=props.kind.size() or props.cleared.has(i): return
 	stop_fire(i)
 	if props.kind[i]==Props.BRIDGE and props.stage[i]==3: change_span(i,false)
 	props.hp[i]=props.full[i]
@@ -379,7 +445,7 @@ func flush(b):
 	run_queue()
 	flush_cells()
 	update_smoke()
-	map.visibility=climate.vision
+	map.visibility=climate.vision*map.atomic_visibility
 	if topology.is_empty(): return
 	b.front.refresh_routes(map,map.patch_routes(topology))
 	topology.clear()
@@ -437,12 +503,15 @@ func snapshot() -> Dictionary:
 		_soil_dirty=false
 	if props.revision!=_prop_rev:
 		_prop_rev=props.revision
-		_cached_props={"changes":props.changes.duplicate(),"stages":props.stage.duplicate(),"at":props.changed_at.duplicate()}
+		_cached_props={"changes":props.changes.duplicate(),"stages":props.stage.duplicate(),"at":props.changed_at.duplicate(),"cleared":props.cleared.duplicate()}
 	if revision!=_cached_rev:
 		_cached_rev=revision
 		_draw_marks={"revision":revision,"scars":scars.values(),"hulks":hulks.values()}
 	if fire_rev!=_cached_fire_rev:
 		_cached_fire_rev=fire_rev
 		_cached_flames=fires.values()
-	return {"time":time,"ground":_cached_soil,"smoke":map.smoke,"smoke_cells":smoke_cells,"climate":climate.snapshot(),"hour":clock_hour,"revision":props.revision,"changes":_cached_props.changes,
+	var weather:=climate.snapshot()
+	weather.vision=map.visibility
+	weather.dust=1.-map.atomic_visibility
+	return {"time":time,"craters":map.craters,"relief":map.relief,"cleared":_cached_props.cleared,"ground":_cached_soil,"smoke":map.smoke,"smoke_cells":smoke_cells,"climate":weather,"hour":clock_hour,"revision":props.revision,"changes":_cached_props.changes,
 		"stages":_cached_props.stages,"at":_cached_props.at,"burning":_cached_flames,"marks":_draw_marks,"remains":remains.snapshot()}

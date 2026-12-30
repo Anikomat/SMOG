@@ -108,7 +108,7 @@ func observe(b,t:int) -> PackedFloat32Array:
 
 func decide(b,t:int):
 	var w:PackedFloat32Array=policy[t]
-	if not b.pilot[t] or w.is_empty() or b.map.extent<600 or not b.air.auto_enabled:
+	if b.deathmatch or not b.pilot[t] or w.is_empty() or b.map.extent<600 or not b.air.auto_enabled:
 		plans[t]={}
 		return
 	var x:=observe(b,t)
@@ -122,7 +122,7 @@ func decide(b,t:int):
 		"stress":clampf(x[10]+x[11]+x[7],0.,1.),"outputs":a}
 
 func current(b,t:int) -> Dictionary:
-	return plans[t] if b.pilot[t] and b.air.auto_enabled else {}
+	return plans[t] if not b.deathmatch and b.pilot[t] and b.air.auto_enabled else {}
 
 # Saving for a more useful pack is bounded by two planning windows and
 # cannot hold up a side without an army. Service itself never needs a permit.
@@ -143,6 +143,7 @@ static func cheapest(ids:Array) -> Array:
 # Start with a legal pack at its real lowest cost. Rank individual upgrades
 # inside the remaining budget. Every accepted SKU is paid and retained.
 func equip(b,t:int,ids:Array,budget:int,serial:int):
+	if b.deathmatch: return
 	var p:Dictionary=plans[t]
 	var options:=[]
 	var cash:int=budget
@@ -172,6 +173,7 @@ func equip(b,t:int,ids:Array,budget:int,serial:int):
 # Auto-replacement keeps the lost variant. On a cash shortage the AI can
 # fill a cheaper hole first or defer one window to fund urgent service.
 func replacement(b,g) -> int:
+	if b.deathmatch: return -1
 	var p:=current(b,g.team)
 	if p.is_empty(): return 0
 	var cash:float=b.money[g.team]

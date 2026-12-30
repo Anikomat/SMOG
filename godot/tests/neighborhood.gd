@@ -31,7 +31,7 @@ var current:=""
 var booklet:="--handbook" in args
 # Choose a profile view of one individual in this deterministic yard event.
 # The short lead-in keeps the last standing pose in the exported strip.
-const PEOPLE:=[[56,463.01,485.77,2,0],[66,449.42,494.90,3,1]]
+const PEOPLE:=[[149,458.4525,501.2465,0,0],[173,449.7071,492.6915,3,1]]
 var person:=0
 var drawings:=ProjectSettings.globalize_path("res://../work/architecture/")
 var facades:Image
@@ -71,12 +71,12 @@ func range_test():
 		deploy(b,k)
 		var shots:=PackedInt32Array()
 		var prev:=0
-		for n in 80:
+		for n in 240:
 			b.step()
 			if b.environment.remains.serial!=prev:
 				shots.append(b.time)
 				prev=b.environment.remains.serial
-		print("line ",k," fired ",b.weapons.fired," losses ",prev," at ",shots," near ",b.environment.remains.snapshot().rows.map(func(d):return Vector2i(d.p/1.25)))
+		print("line ",k," fired ",b.weapons.fired," losses ",prev," at ",shots," rows ",b.environment.remains.snapshot().rows.map(func(d):return [d.tick,d.kit,d.p,d.witnessed]))
 	quit()
 
 func open_stage(key:String):
@@ -188,8 +188,10 @@ func engagement():
 	await open_stage("freight")
 	var b=ui.session._battle
 	var f:=ui.field
-	deploy(b,14)
-	var first:=42
+	deploy(b,15)
+	# Combatants now have double health. --probe records the ordinary
+	# hits at 149, 154, 168, 173 and 176 in this unmodified firefight.
+	var first:=145
 	var samples:=6
 	var tally:=0
 	for tick in range(1,first+42):
@@ -211,7 +213,7 @@ func engagement():
 				camera(Vector2(ref[1],ref[2])/f.map.world_scale,24.,.32,false)
 				if tick>=opening and tick<opening+15: await still("figure",tick==opening and sub==0)
 			else: camera(p,lerpf(21.3,24.,smoothstep(.04,.59,frac)),.53,false)
-			if not booklet and (record or (sub==2 and tick in [42,47,51,54,55,56,57,59,61,65,68,71,76,81,83])):
+			if not booklet and (record or (sub==2 and tick in [145,148,149,150,153,154,155,158,165,168,170,173,176,179,186])):
 				await still("fight"+str(tick) if sub==2 else "",when==0 or (not record and tick==first))
 			tally=maxi(tally,f.landscape.aftermath.active.size())
 			ui.effects.advance(Battle.DT/samples)

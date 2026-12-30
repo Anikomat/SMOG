@@ -24,6 +24,10 @@ var full:=PackedFloat32Array()
 var stage:=PackedByteArray()
 var flags:=PackedByteArray()
 var bins:={}
+# Broad phase for a moving vehicle. Mark the cells intersecting an expanded
+# tree point, including persistent marks for felled and regrown trees.
+const TRUNK_PAD:=6.
+var trunk_cells:=PackedByteArray()
 var layers:={}
 var spans:={}
 var large_footprints:=false
@@ -33,12 +37,17 @@ var links:={}
 var groups:={}
 var touched:={}
 var changes:=PackedInt32Array()
+var cleared:={}
+var stripped:={}
 var changed_at:=PackedInt32Array()
 var revision:=0
 var catalogue:Dictionary
+var city_blocks:=false
 
 func _init(map:Terrain,source:Dictionary,cfg:Dictionary):
 	terrain=map
+	city_blocks=source.get("architecture","")=="moscow"
+	trunk_cells.resize(map.tiles.size())
 	var s:=map.world_scale
 	if int(source.get("extent",map.source_extent))==map.source_extent:
 		for row in source.get("objects",[]):
@@ -71,6 +80,7 @@ func _init(map:Terrain,source:Dictionary,cfg:Dictionary):
 			if item<0 or item>8: continue
 			street.append({"p":Vector2(row[0],row[1])*s,"yaw":float(row[2]),"kind":item,"seed":int(row[4])})
 	catalogue={"street":street,"positions":pos,"dimensions":sizes,"kind":kind,"style":style,"names":named.duplicate(),"flags":flags}
+	if city_blocks: catalogue.city_blocks=true
 
 func create(p:Vector2,k:int,v:int,dims:Vector3) -> int:
 	if k<0 or k>=LABELS.size() or not p.is_finite() or p.x<0 or p.y<0 or p.x>=terrain.extent or p.y>=terrain.extent: return -1
@@ -86,6 +96,8 @@ func create(p:Vector2,k:int,v:int,dims:Vector3) -> int:
 		HOUSE:
 			traits=COMBUSTIBLE
 			life*=1.42 if v>=18 else (.69 if v<3 or v/3==4 else 1.)
+			if city_blocks and v in [9,10]:
+				life*=clampf(dims.z/(8.*terrain.world_scale),1.,2.35)
 		BRIDGE:
 			var deck:=PackedInt32Array()
 			var a:=terrain.cell(p-Vector2(dims.x*.5+terrain.pitch,dims.y*.5+terrain.pitch))
@@ -117,6 +129,11 @@ func create(p:Vector2,k:int,v:int,dims:Vector3) -> int:
 	var key:=Vector2i((p/BIN).floor())
 	if not bins.has(key): bins[key]=[]
 	bins[key].append(id)
+	if k==TREE:
+		var lo:=terrain.cell(p-Vector2.ONE*TRUNK_PAD)
+		var hi:=terrain.cell(p+Vector2.ONE*TRUNK_PAD)
+		for y in range(lo.y,hi.y+1):
+			for x in range(lo.x,hi.x+1): trunk_cells[y*terrain.width+x]=1
 	if k in [TREE,HOUSE,SERVICE]:
 		if not layers.has(cell): layers[cell]=[]
 		layers[cell].append(id)
@@ -196,6 +213,7 @@ func set_stage(i:int,value:int,now:int):
 # x is small-arms cover, y is canopy/wall density and z is obstruction.
 # Open fields can contain an isolated tree, without becoming a solid forest.
 func standing_cover(cell:int) -> Vector3:
+	if stripped.has(cell): return Vector3.ZERO
 	var t:=terrain.ground_type[cell]
 	if not layers.has(cell): return Vector3(1.,1.,0.) if t in [2,3] else Vector3.ZERO
 	var foliage:=0.
@@ -205,6 +223,7 @@ func standing_cover(cell:int) -> Vector3:
 	var clutter:=0.
 	var fences:=0.
 	for i:int in layers[cell]:
+		if cleared.has(i): continue
 		var k:=kind[i]
 		var v:=stage[i]
 		if k==TREE:

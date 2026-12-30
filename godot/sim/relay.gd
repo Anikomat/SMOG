@@ -1,10 +1,12 @@
 extends RefCounted
 # Choose soldiers who can actually cover a move. Contacts come from the
 # previous visibility pass. Never follow the object after it leaves sight.
+const Group=preload("res://sim/battlegroup.gd")
+const Weapons=preload("res://sim/weapons.gd")
 const Squad=preload("res://sim/squad.gd")
 
-static func visible(b,u:Squad,at:Vector2,radius:=22.):
-	var guns=b.weapons
+static func visible(b,u:Squad,at:Vector2,radius:=22.) -> Squad:
+	var guns:Weapons=b.weapons
 	var near:=Vector2i(at/guns.CELL)
 	var side:int=guns.side
 	var now:int=b.time
@@ -55,7 +57,7 @@ static func viable(b,u:Squad,v:Squad,j:int,holding:bool) -> float:
 		best=maxf(best,(1.3 if w.kind=="mg" else 1.)-.15*maxi(0,wait) if wait<=2 else .5)
 	return best
 
-static func prepare(b,g,u:Squad):
+static func prepare(b,g:Group,u:Squad):
 	var m:=u.people
 	var now:int=b.time
 	var old:int=m.watch

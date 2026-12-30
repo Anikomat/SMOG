@@ -1,6 +1,7 @@
 # Local archives, unrelated projects and binary distribution
 /archived/
 /work/engine/
+/godot/native/
 /work/ux*/
 /outputs/毕设*/
 /outputs/试玩包/
@@ -52,6 +53,7 @@ Thumbs.db
 !/work/portraits/selection.json
 !/work/portraits/80s.png
 !/work/ingame/validation.json
+!/work/ingame/validation-city.json
 !/work/ingame/field.png
 !/work/ingame/battlefields.png
 !/work/ingame/air-support.png

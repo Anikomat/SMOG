@@ -121,7 +121,7 @@ func change(ui,direction:int):
 	ui.queue_redraw()
 
 func handle(ui,event:InputEventMouseButton) -> bool:
-	if ui.air_mode or ui.big_map or ui.popup!="" or ui.menu>=0 or ui.card_drag>=0 or ui.drag>=0: return false
+	if ui.air_mode or ui.big_map or ui.popup!="" or ui.card_drag>=0 or ui.drag>=0: return false
 	if not event.pressed or not area.has_point(event.position): return false
 	match event.button_index:
 		MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN:

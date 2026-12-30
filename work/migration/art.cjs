@@ -1,4 +1,17 @@
-const fs=require('fs'),path=require('path'),{chromium}=(()=>{try{return require('playwright')}catch{return require(path.resolve(process.execPath,'../..','node_modules/playwright'))}})(),{pathToFileURL}=require('url'),sharp=['--custom','--font'].includes(process.argv[2])?null:require('sharp');
+const fs=require('fs'),path=require('path');
+const atlasFont=path.join(__dirname,'atlas_font.py');
+// Resolve before Playwright, so the HUD atlas can be rebuilt on a clean checkout.
+if(process.argv[2]==='--font' && fs.existsSync(atlasFont)){
+ const {spawnSync}=require('node:child_process');
+ const windows=process.platform==='win32';
+ const bundled=path.resolve(path.dirname(process.execPath),'../../python',windows?'python.exe':'bin/python3');
+ const venv=process.env.VIRTUAL_ENV && path.join(process.env.VIRTUAL_ENV,windows?'Scripts/python.exe':'bin/python3');
+ const interpreter=process.env.SMOG_PYTHON || [venv,bundled].find(p=>p&&fs.existsSync(p)) || (windows?'python':'python3');
+ const child=spawnSync(interpreter,['-X','utf8',atlasFont,...process.argv.slice(3)],{stdio:'inherit',windowsHide:true});
+ if(child.error) console.error('Set SMOG_PYTHON to a Python executable with Pillow and fonttools.',child.error.message);
+ process.exit(child.status??1);
+}
+const {chromium}=(()=>{try{return require('playwright')}catch{return require(path.resolve(process.execPath,'../..','node_modules/playwright'))}})(),{pathToFileURL}=require('url'),sharp=['--custom','--font'].includes(process.argv[2])?null:require('sharp');
 const winter=process.argv[2]==='--winter',fontOnly=process.argv[2]==='--font';
 const freight=process.argv[2]==='--freight'?require('../ingame/freight.cjs'):null;
 const custom=process.argv[2]==='--custom'||winter||!!freight;
@@ -53,7 +66,16 @@ if(!custom&&!bare&&!process.argv.includes('--maps')&&!process.argv.includes('--l
  ortho=original;c=old;return tmp.toDataURL()
  },top))
  }
+ // Legacy v46 migration folders without a font builder can still export
+ // their original atlas. Never overwrite the current game's HUD font.
+ if(fontOnly && !fs.existsSync(atlasFont)){
  const chars=new Set(Array.from({length:95},(_,i)=>String.fromCharCode(i+32)));
+ // Keep existing UVs stable when adding new labels to the in-game font.
+ const metrics=path.join(dest,'field.fnt');
+ if(fontOnly && fs.existsSync(metrics)){
+  for(const [,id] of fs.readFileSync(metrics,'utf8').matchAll(/^char id=(\d+)/gm))chars.add(String.fromCharCode(Number(id)));
+ }
+ for(const c of '热诱弹、导弹、炸弹、规避、挂载、连射、连投')chars.add(c);
  for(const folder of ['../v46','../../godot/view','../../godot/sim','../../docs']){
  const dir=path.resolve(__dirname,folder);
  for(const f of fs.readdirSync(dir).filter(f=>/\.(js|gd|md|html)$/.test(f)&&!f.includes('沙盘测试'))){
@@ -74,6 +96,7 @@ if(!custom&&!bare&&!process.argv.includes('--maps')&&!process.argv.includes('--l
  glyphs.forEach((ch,i)=>lines.push('char id='+ch.charCodeAt(0)+' x='+i%64*16+' y='+Math.floor(i/64)*16+' width='+font[2][i]+' height=16 xoffset=0 yoffset=0 xadvance='+font[2][i]+' page=0 chnl=15'));
  fs.writeFileSync(path.join(dest,'field.fnt'),lines.join('\n')+'\n');
  if(fontOnly)return;
+ }
  const r=await page.evaluate(()=>{
  let list=[...document.querySelectorAll('button')].filter(t=>t.offsetWidth&&t.offsetHeight&&!t.closest('#cards'));
  return list.map(e=>{let {x,y,width,height}=e.getBoundingClientRect();return [e.id||e.dataset.tool||e.dataset.speed||e.textContent.trim(),Math.round(x),Math.round(y),Math.round(width),Math.round(height)]})

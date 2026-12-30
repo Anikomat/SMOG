@@ -12,7 +12,9 @@ const PERSON_MIN := 3.72*MODEL_SCALE
 const HULL_MIN := 2.21*MODEL_SCALE
 const HUMAN_SPAN := 4.8
 const HULL_SPAN := 18.4
-const SIZE := preload("res://view/hud_layout.gd").FIELD
+const Hud:=preload("res://view/hud_layout.gd")
+const SIZE:=Hud.FIELD
+const FIT_HEIGHT:=minf((Hud.VIEW.size.x-140.)*.5,Hud.VIEW.size.y-110.)
 var map
 var flight_levels:AirDisplay.FlightLevels
 var floor_map:Altimetry # Surface actors stand on, including intact bridge decks.
@@ -55,23 +57,7 @@ var owners: ImageTexture
 var land := ShaderMaterial.new()
 var seen_tick := -10
 var last_vision:=-1.
-var brushes := {}
-
-# Filled hex rows are cached separately for even and odd observers.
-func vision_stamp(sight: int,parity: int) -> Array:
-	var key := sight*2+parity
-	if brushes.has(key): return brushes[key]
-	var n := ceili(sight/Hex.DY)
-	var mask := Image.create(n*2+1,n*2+1,false,Image.FORMAT_RGBA8)
-	var dim := mask.duplicate() as Image
-	var origin := Hex.center(0,parity)
-	for y in range(-n,n+1):
-		for x in range(-n,n+1):
-			if Hex.center(x,y+parity).distance_squared_to(origin)<=sight*sight:
-				mask.set_pixel(x+n,y+n,Color.WHITE)
-				dim.set_pixel(x+n,y+n,Color(.38,.38,.38,1))
-	brushes[key]=[mask,dim,Rect2i(0,0,2*n+1,2*n+1),Vector2i(n,n)]
-	return brushes[key]
+var vision_mask:=preload("res://view/vision_mask.gd").new()
 
 func reveal(frame: Dictionary):
 	if frame.tick < seen_tick:
@@ -84,7 +70,6 @@ func reveal(frame: Dictionary):
 	seen_tick=frame.tick
 	var frame_slot:=posmod(seen_tick,FADE_TICKS+1)
 	eyes=seen_frames[frame_slot]
-	eyes.fill(Color(0.,0.,0.,0.))
 	stamps[frame_slot]=seen_tick
 	fog.copy_from(memory)
 	var full:=Rect2i(Vector2i.ZERO,fog.get_size())
@@ -92,29 +77,10 @@ func reveal(frame: Dictionary):
 		var index:=posmod(seen_tick-age,FADE_TICKS+1)
 		if stamps[index]!=seen_tick-age: continue
 		fog.blit_rect_mask(shade[age-1],seen_frames[index],full,Vector2i.ZERO)
-	for i in frame.pos.size():
-		var cell := Hex.at(frame.pos[i])
-		if frame.sprites[i]>=576:
-			if not frame.get("lingering",{}).has(frame.squads[i]):
-				eyes.set_pixelv(cell,Color.WHITE)
-				memory.set_pixelv(cell,Color(.38,.38,.38,1))
-			continue
-		if frame.sight[i]==0: continue
-		# The sensor belongs to the squad, not its first surviving rifleman.
-		if frame.has("observers") and frame.observers.has(frame.squads[i]):
-			cell=Hex.at(frame.observers[frame.squads[i]])
-		reveal_cell(cell,roundi(frame.sight[i]))
-	for plane in frame.get("air",{}).get("planes",[]):
-		if plane.team==0 and plane.get("sight",0.)>0.:
-			reveal_cell(Hex.at(plane.pos),roundi(plane.sight))
+	vision_mask.paint(frame,eyes,memory)
 	fog.blit_rect_mask(eyes,eyes,full,Vector2i.ZERO)
 	fog_texture.update(fog)
 	owners.update(Image.create_from_data(hex.width,hex.rows,false,Image.FORMAT_R8,frame.zones))
-
-func reveal_cell(cell:Vector2i,radius:int):
-	var pair:=vision_stamp(radius,cell.y&1)
-	eyes.blit_rect_mask(pair[0],pair[0],pair[2],cell-pair[3])
-	memory.blit_rect_mask(pair[1],pair[0],pair[2],cell-pair[3])
 
 func project(p: Vector2) -> Vector2:
 	return floor_map.project(p)
@@ -125,7 +91,7 @@ func setup(terrain, folder := "", scenery:={}, world_3d:=false):
 	floor_map = map
 	extent = map.extent
 	center = Vector2(0,extent*.5)
-	scale_factor = 687.0/extent
+	scale_factor = FIT_HEIGHT/extent
 	var dir := ("res://assets" if folder.is_empty() else folder)+"/lod"
 	map.load_surface(dir)
 	flight_levels=AirDisplay.FlightLevels.new(map)
@@ -205,7 +171,14 @@ func setup(terrain, folder := "", scenery:={}, world_3d:=false):
 	if not volume: add_child(batch)
 	landscape.setup(self,scenery,dir)
 	ground.centered=false
-	center=project(Vector2.ONE*extent*.5)
+	fit_map()
+
+func fit_map():
+	scale_factor=FIT_HEIGHT/extent
+	focus_on(Vector2.ONE*extent*.5)
+
+func focus_on(p:Vector2):
+	center=project(p)+(SIZE*.5-Hud.VIEW.get_center())/scale_factor
 	reframe()
 
 func reframe():

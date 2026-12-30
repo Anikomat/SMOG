@@ -39,11 +39,18 @@ var scenery:Dictionary
 var _thread := Thread.new()
 var _lock := Mutex.new()
 var _wake := Semaphore.new()
-var _commands: Array = []
-var _step := false
-var _stop := false
-var _result: Dictionary = {}
-var busy := false
+# At most one extra earned step can wait behind the current one. Requests
+# and snapshots are both FIFO. Only the client changes the outstanding count,
+# which includes results the renderer has not consumed yet.
+var _requests:Array[Array]=[]
+var _results:Array[Dictionary]=[]
+var _stop:=false
+var _outstanding:=0
+var busy:bool:
+	get: return _outstanding>0
+
+func has_room() -> bool:
+	return _outstanding<2
 
 func start() -> Dictionary:
 	var first := _snapshot(false)
@@ -59,48 +66,54 @@ func finish():
 		_thread.wait_to_finish()
 
 func request(commands: Array, step: bool):
-	assert(not busy)
-	busy = true
+	assert(has_room())
+	_outstanding+=1
+	var request_data:=[commands.duplicate(true),step]
 	_lock.lock()
-	_commands = commands.duplicate(true)
-	_step = step
+	_requests.append(request_data)
 	_lock.unlock()
 	_wake.post()
 
 func poll() -> Dictionary:
 	_lock.lock()
-	var result := _result
-	_result = {}
+	var result:Dictionary={} if _results.is_empty() else _results.pop_front()
 	_lock.unlock()
-	if not result.is_empty():
-		busy = false
+	if not result.is_empty(): _outstanding-=1
 	return result
 
 func _loop():
 	while true:
 		_wake.wait()
 		_lock.lock()
-		var stop := _stop
-		var commands := _commands
-		var step := _step
-		_lock.unlock()
-		if stop:
+		if _stop:
+			_lock.unlock()
 			return
+		var job:Array=_requests.pop_front()
+		_lock.unlock()
+		var commands:Array=job[0]
+		var step:bool=job[1]
 		var start := Time.get_ticks_usec()
 		for c in commands:
 			_apply(c)
 		if step:
 			_battle.step()
+		var projected:=Time.get_ticks_usec()
 		var frame := _snapshot(step)
-		frame.ms = (Time.get_ticks_usec() - start) / 1000.0
+		var finished:=Time.get_ticks_usec()
+		frame.ms = (finished - start) / 1000.0
+		# Copy wall-clock diagnostics only into the threaded delivery. Replay
+		# snapshots and all inputs to Battle.step remain timing-independent.
+		if step:
+			var front:=_battle.front_us
+			frame.stage_ms=Vector4(_battle.timings[1]-front,front,_battle.timings[2],finished-projected)*.001
 		_lock.lock()
-		_result = frame
+		_results.append(frame)
 		_lock.unlock()
 
 func apply_options(options:Dictionary):
 	# Same validation as the interactive controls. Only used before threading.
 	assert(not _thread.is_started())
-	for key in ["opening","rate","weather","hour"]:
+	for key in ["opening","rate","duration","weather","hour"]:
 		if options.has(key): _apply([key,options[key]])
 
 func _apply(c):

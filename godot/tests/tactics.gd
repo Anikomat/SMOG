@@ -40,10 +40,7 @@ func test_foot():
 	b.tactics.approach.Relay.prepare(b,g,u)
 	check(u.people.watch==0,"report alone cannot support a bound")
 	enemy.seen=10
-	var index:=floori(enemy.pos.x/64.)+floori(enemy.pos.y/64.)*b.weapons.side
-	var bucket:Array=b.weapons.bins[1][index]
-	bucket.append(enemy)
-	b.weapons.active.append(bucket)
+	b.weapons.add_contact(enemy)
 	b.tactics.approach.Relay.prepare(b,g,u)
 	check(u.people.watch!=0,"usable weapons take over")
 	var was:=u.people.pos.duplicate()

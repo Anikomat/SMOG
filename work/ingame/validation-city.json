@@ -1,0 +1,1827 @@
+{
+  "schema": "SMOG-city-1",
+  "engine": "Godot 4.5.1 stable Windows x64 editor",
+  "baseline_sha256": {
+    "formation_policy": "38eab6860f8c496ca6661308386569c2e58148308883e40df412cbb9d07670e2",
+    "validated_ai": "3092775845148bb3bb358b80fd6d862b933f03d1561d2758e96a1f8b114b645d",
+    "mobile_fire": "484bc3d1bad652e52d521c8f8d23c305ae096f3aa94033825c155714b42cca35",
+    "fire_selection": "17a19ad1449a8b23ebf5f843eaff2e8f0895e39c0f5d853aa49c0d5764ede25f",
+    "ground_pace": "7b7a79913224e1a75d29709046d96767d99fd0fbc3a6f599768581276ec7b0bb"
+  },
+  "mobile_fire": {
+    "requested": [
+      32760,
+      4200,
+      8400
+    ],
+    "valid": {
+      "train": 17427,
+      "dev": 2247,
+      "test": 4471
+    },
+    "holdout": {
+      "candidate": {
+        "n": 4471,
+        "hits": 0.5817490494296578,
+        "shots": 4467,
+        "delay": 0.060791769179154555,
+        "travel": 0.9294827487055759,
+        "utility": 0.022496593536770297,
+        "infantry": {
+          "n": 798,
+          "hits": 0.47869674185463656,
+          "travel": 0.8318897673912078,
+          "utility": 0.0721881122959649
+        }
+      },
+      "current": {
+        "n": 4471,
+        "hits": 0.5918139118765376,
+        "shots": 4466,
+        "delay": 0.07501677477074481,
+        "travel": 0.9139358984250588,
+        "utility": 0.023795088784342205,
+        "infantry": {
+          "n": 798,
+          "hits": 0.5025062656641605,
+          "travel": 0.8034355022578575,
+          "utility": 0.0755400278610451
+        }
+      }
+    },
+    "candidate_sha256": "ed435d1c122d56755066706cb6b178cc383aaf28d136b2a82f78fe7b35f1df6e"
+  },
+  "joint": {
+    "training": 216,
+    "tuning": 64,
+    "legacy": {
+      "validation": {
+        "games": 48,
+        "seed": 25600100,
+        "ticks": 750,
+        "margin": 1.3125,
+        "pairs": [
+          24.0,
+          -3.5,
+          15.0,
+          5.5,
+          -24.0,
+          1.5,
+          10.5,
+          -15.0,
+          1.5,
+          7.5,
+          5.0,
+          -2.0,
+          20.0,
+          2.0,
+          -0.5,
+          -0.5,
+          -5.5,
+          -1.5,
+          0.5,
+          -2.5,
+          13.5,
+          6.0,
+          -5.0,
+          -21.0
+        ]
+      },
+      "maps": {
+        "games": 16,
+        "seed": 25600200,
+        "ticks": 1000,
+        "margin": 4.5625,
+        "pairs": [
+          3.5,
+          2.0,
+          16.5,
+          3.5,
+          2.0,
+          -1.0,
+          5.0,
+          5.0
+        ]
+      }
+    },
+    "live": {
+      "seed": 335021,
+      "hashes": {
+        "bundle": "74d512e477172533fe8897289a6e08abc52a34becd19fd45f1e81cec6e933ae6",
+        "baseline": "3092775845148bb3bb358b80fd6d862b933f03d1561d2758e96a1f8b114b645d",
+        "basekit": "38eab6860f8c496ca6661308386569c2e58148308883e40df412cbb9d07670e2",
+        "rules_and_maps": "8f33900a9dc5a83780905c211f0bec60bd440fa7eb0b5e0eebef97bc96638802"
+      },
+      "games": 16,
+      "mean": {
+        "scores": [
+          69.0625,
+          64.3125
+        ],
+        "loss": [
+          2992.4375,
+          3020.5
+        ],
+        "power": [
+          2729.254506243667,
+          2659.9313602622324
+        ],
+        "points": [
+          3.625,
+          3.75
+        ],
+        "guns": [
+          3,
+          3
+        ],
+        "tk": [
+          9.34032508967533,
+          17.077370629758178
+        ],
+        "short": [
+          0,
+          0
+        ]
+      },
+      "moscow": {
+        "scores": [
+          180,
+          128
+        ],
+        "loss": [
+          1651.0,
+          1404.0
+        ],
+        "power": [
+          6637.709464374959,
+          6414.110476374913
+        ],
+        "points": [
+          4.5,
+          4.5
+        ],
+        "guns": [
+          8.5,
+          10
+        ],
+        "tk": [
+          0.0,
+          13.248681593050982
+        ],
+        "short": [
+          0,
+          0
+        ]
+      },
+      "pairs": [
+        52,
+        -7.5,
+        -2,
+        0,
+        -3.5,
+        5,
+        -6,
+        0
+      ],
+      "passed": false
+    }
+  },
+  "formation": {
+    "mean_columns": [
+      "candidate",
+      "current"
+    ],
+    "pairs": [
+      "moscow",
+      "freight",
+      "west",
+      "basin",
+      "lake",
+      "arena",
+      "arena",
+      "arena"
+    ],
+    "pair_sign_order": [
+      "lead",
+      "tie",
+      "behind"
+    ],
+    "first": {
+      "seed": 336021,
+      "hashes": {
+        "kit": "8f5eef65d68d769a2f47ed267569fe9efe776da1c84ff2dd65bf461a75d0da5d",
+        "baseline": "3092775845148bb3bb358b80fd6d862b933f03d1561d2758e96a1f8b114b645d",
+        "basekit": "38eab6860f8c496ca6661308386569c2e58148308883e40df412cbb9d07670e2",
+        "rules_and_maps": "8f33900a9dc5a83780905c211f0bec60bd440fa7eb0b5e0eebef97bc96638802"
+      },
+      "games": 16,
+      "mean": {
+        "scores": [
+          72.5625,
+          61.25
+        ],
+        "loss": [
+          2787.5,
+          3000.5
+        ],
+        "power": [
+          2734.2916762451564,
+          2749.531852489171
+        ],
+        "points": [
+          4.1875,
+          3
+        ],
+        "guns": [
+          3.4375,
+          3.125
+        ],
+        "tk": [
+          13.622694271487953,
+          9.315879569648006
+        ],
+        "short": [
+          0,
+          0
+        ]
+      },
+      "moscow": {
+        "scores": [
+          142.5,
+          157.5
+        ],
+        "loss": [
+          1478.5,
+          1355.0
+        ],
+        "power": [
+          6150.046008592044,
+          6628.543530430656
+        ],
+        "points": [
+          5,
+          4
+        ],
+        "guns": [
+          9.5,
+          9
+        ],
+        "tk": [
+          1.3552631618381066,
+          6.058060960959296
+        ],
+        "short": [
+          0,
+          0
+        ]
+      },
+      "pairs": [
+        -15,
+        27.5,
+        26.5,
+        1,
+        32.5,
+        5.5,
+        -0.5,
+        13
+      ],
+      "passed": false
+    },
+    "fit": {
+      "inputs": [
+        {
+          "name": "city_formation_1",
+          "samples": "829d1d7535df3cce64f80b1c9c4958cb5cc9ad3d0b8e109ffa18be3bf7ade35c",
+          "game": "d7bdfcf98f84f07dacf40e5b423e3a265980ad0c358d7cfe92a731d7c4615fd2",
+          "matches": 288,
+          "ticks": 155520,
+          "decisions": 4473,
+          "seeds": [
+            325101,
+            325102,
+            325103,
+            325104,
+            325105,
+            325106,
+            325107,
+            325108,
+            325109,
+            325110,
+            325111,
+            325112,
+            325113,
+            325114,
+            325115,
+            325116
+          ]
+        },
+        {
+          "name": "city_formation_2",
+          "samples": "d75e9e15ec95675c3e13f2b59704f2f3392caf4c77a700f7879c895feb068abc",
+          "game": "d7bdfcf98f84f07dacf40e5b423e3a265980ad0c358d7cfe92a731d7c4615fd2",
+          "matches": 72,
+          "ticks": 76320,
+          "decisions": 1192,
+          "seeds": [
+            326101,
+            326102,
+            326103,
+            326104
+          ]
+        },
+        {
+          "name": "city_formation_3",
+          "samples": "519d3de7d8f5beea5b16cb125eda90b257b78f3536dd628e0c9467db8da75e66",
+          "game": "9eca56b8e71334d4dc93fccd5433c7e54b599e10cecfdbd7863f3d7f00a1025b",
+          "matches": 18,
+          "ticks": 42300,
+          "decisions": 609,
+          "seeds": [
+            327101
+          ]
+        },
+        {
+          "name": "city_formation_4",
+          "samples": "cac0af384042f6faa377a13f89ef8c318de27e06310dbbbba7b08318394121c1",
+          "game": "40a1a3c7e9d9bf8ea2dc1fef87abf5ab862436f0f9c769b5e48860bfa680a2bf",
+          "matches": 108,
+          "ticks": 291600,
+          "decisions": 3390,
+          "seeds": [
+            328101,
+            328102,
+            328103,
+            328104,
+            328105,
+            328106
+          ]
+        },
+        {
+          "name": "city_formation_5",
+          "samples": "02938c4304d01deb791e79639bad3e222501e6a7192aba4937d5ef70f66c4e6a",
+          "game": "40a1a3c7e9d9bf8ea2dc1fef87abf5ab862436f0f9c769b5e48860bfa680a2bf",
+          "matches": 36,
+          "ticks": 45000,
+          "decisions": 632,
+          "seeds": [
+            329101,
+            329102
+          ]
+        }
+      ],
+      "folds": 5,
+      "friendly": 2.0,
+      "best": {
+        "discount": 11.0,
+        "ridge": 10.0,
+        "mse": 0.346803,
+        "baseline_mse": 0.434116,
+        "corr": 0.45007,
+        "sign": 0.65326,
+        "large_mse": 0.139152
+      }
+    },
+    "expanded": {
+      "blocks": [
+        {
+          "seed": 337021,
+          "hashes": {
+            "kit": "8ad67cccc5dad766d05480b73ca47892105b162ba8ba021a9b22e63379c646b4",
+            "baseline": "3092775845148bb3bb358b80fd6d862b933f03d1561d2758e96a1f8b114b645d",
+            "basekit": "38eab6860f8c496ca6661308386569c2e58148308883e40df412cbb9d07670e2",
+            "rules_and_maps": "8f33900a9dc5a83780905c211f0bec60bd440fa7eb0b5e0eebef97bc96638802"
+          },
+          "games": 16,
+          "mean": {
+            "scores": [
+              76.75,
+              51.75
+            ],
+            "loss": [
+              3109.9375,
+              3349.5625
+            ],
+            "power": [
+              2726.413695331804,
+              2657.744988784931
+            ],
+            "points": [
+              4.25,
+              2.9375
+            ],
+            "guns": [
+              3.3125,
+              2.6875
+            ],
+            "tk": [
+              12.563395689121183,
+              11.964413463100469
+            ],
+            "short": [
+              0,
+              0
+            ]
+          },
+          "moscow": {
+            "scores": [
+              112,
+              151
+            ],
+            "loss": [
+              2176.0,
+              1787.5
+            ],
+            "power": [
+              5981.012979421007,
+              6307.9725935717315
+            ],
+            "points": [
+              4.5,
+              4.5
+            ],
+            "guns": [
+              9,
+              9.5
+            ],
+            "tk": [
+              0.10734437405762037,
+              16.888927421746583
+            ],
+            "short": [
+              0,
+              0
+            ]
+          },
+          "pairs": [
+            -39,
+            42,
+            74.5,
+            17,
+            35.5,
+            8.5,
+            26.5,
+            35
+          ],
+          "passed": false
+        },
+        {
+          "seed": 338021,
+          "hashes": {
+            "kit": "8ad67cccc5dad766d05480b73ca47892105b162ba8ba021a9b22e63379c646b4",
+            "baseline": "3092775845148bb3bb358b80fd6d862b933f03d1561d2758e96a1f8b114b645d",
+            "basekit": "38eab6860f8c496ca6661308386569c2e58148308883e40df412cbb9d07670e2",
+            "rules_and_maps": "8f33900a9dc5a83780905c211f0bec60bd440fa7eb0b5e0eebef97bc96638802"
+          },
+          "games": 16,
+          "mean": {
+            "scores": [
+              68.5625,
+              66.5
+            ],
+            "loss": [
+              2955.8125,
+              3173.0
+            ],
+            "power": [
+              2740.4520650663153,
+              2643.0405406468476
+            ],
+            "points": [
+              3.625,
+              3.625
+            ],
+            "guns": [
+              3.625,
+              2.5
+            ],
+            "tk": [
+              8.605274567437434,
+              9.137135355564949
+            ],
+            "short": [
+              0,
+              0
+            ]
+          },
+          "moscow": {
+            "scores": [
+              133,
+              161
+            ],
+            "loss": [
+              1592.0,
+              1122.0
+            ],
+            "power": [
+              6287.148929931887,
+              6552.946992327929
+            ],
+            "points": [
+              4.5,
+              4.5
+            ],
+            "guns": [
+              10,
+              9.5
+            ],
+            "tk": [
+              3.093902384754613,
+              0.5005693275877866
+            ],
+            "short": [
+              0,
+              0
+            ]
+          },
+          "pairs": [
+            -28,
+            -3.5,
+            45.5,
+            5.5,
+            2,
+            -13.5,
+            -0.5,
+            9
+          ],
+          "passed": false
+        },
+        {
+          "seed": 339021,
+          "hashes": {
+            "kit": "8ad67cccc5dad766d05480b73ca47892105b162ba8ba021a9b22e63379c646b4",
+            "baseline": "3092775845148bb3bb358b80fd6d862b933f03d1561d2758e96a1f8b114b645d",
+            "basekit": "38eab6860f8c496ca6661308386569c2e58148308883e40df412cbb9d07670e2",
+            "rules_and_maps": "8f33900a9dc5a83780905c211f0bec60bd440fa7eb0b5e0eebef97bc96638802"
+          },
+          "games": 16,
+          "mean": {
+            "scores": [
+              77,
+              59.25
+            ],
+            "loss": [
+              2852.125,
+              3364.375
+            ],
+            "power": [
+              2794.957230927348,
+              2597.276131413041
+            ],
+            "points": [
+              4.3125,
+              3.0625
+            ],
+            "guns": [
+              3.5625,
+              2.5625
+            ],
+            "tk": [
+              9.108053307391478,
+              11.48507241394317
+            ],
+            "short": [
+              0,
+              0
+            ]
+          },
+          "moscow": {
+            "scores": [
+              135,
+              157.5
+            ],
+            "loss": [
+              1735.0,
+              1309.5
+            ],
+            "power": [
+              6134.598220055908,
+              6476.711958938944
+            ],
+            "points": [
+              5,
+              4
+            ],
+            "guns": [
+              9.5,
+              8
+            ],
+            "tk": [
+              3.4586423442181147,
+              13.161062867343276
+            ],
+            "short": [
+              0,
+              0
+            ]
+          },
+          "pairs": [
+            -22.5,
+            12.5,
+            20.5,
+            41.5,
+            50,
+            13,
+            17.5,
+            9.5
+          ],
+          "passed": false
+        }
+      ],
+      "result": {
+        "games": 48,
+        "mean": {
+          "scores": [
+            74.10416666666667,
+            59.166666666666664
+          ],
+          "loss": [
+            2972.625,
+            3295.6458333333335
+          ],
+          "power": [
+            2753.9409971084892,
+            2632.6872202816066
+          ],
+          "guns": [
+            3.5,
+            2.5833333333333335
+          ],
+          "tk": [
+            10.092241187983365,
+            10.862207077536196
+          ],
+          "points": [
+            4.0625,
+            3.2083333333333335
+          ],
+          "short": [
+            0,
+            0
+          ]
+        },
+        "moscow_deltas": [
+          -39,
+          -28,
+          -22.5
+        ],
+        "paired_score_delta": 14.9375,
+        "paired_sign_counts": [
+          18,
+          0,
+          6
+        ],
+        "checks": {
+          "two_blocks": false,
+          "mean_score": true,
+          "moscow": false,
+          "loss": true,
+          "friendly": true,
+          "short": true
+        },
+        "passed": false
+      }
+    },
+    "residual": {
+      "parent": {
+        "label": "pack02-x2.25",
+        "sha256": "38eab6860f8c496ca6661308386569c2e58148308883e40df412cbb9d07670e2",
+        "gain": 2.25
+      },
+      "folds": 5,
+      "friendly": 2.0,
+      "best": {
+        "discount": 28.0,
+        "ridge": 10.0,
+        "mse": 0.346649,
+        "baseline_mse": 0.434116,
+        "corr": 0.45642,
+        "sign": 0.63985,
+        "large_mse": 0.13369,
+        "parent_large_mse": 0.250826
+      },
+      "screen": {
+        "blocks": [
+          {
+            "seed": 341021,
+            "hashes": {
+              "kit": "10d2c7c53f0ceac3aaa9e19cf22cd29634bd4e798831fe15cb2f506c78aa12f8",
+              "baseline": "3092775845148bb3bb358b80fd6d862b933f03d1561d2758e96a1f8b114b645d",
+              "basekit": "38eab6860f8c496ca6661308386569c2e58148308883e40df412cbb9d07670e2",
+              "rules_and_maps": "8f33900a9dc5a83780905c211f0bec60bd440fa7eb0b5e0eebef97bc96638802"
+            },
+            "games": 16,
+            "mean": {
+              "scores": [
+                72.125,
+                61.8125
+              ],
+              "loss": [
+                2719.1875,
+                2993.9375
+              ],
+              "power": [
+                2933.1174735208438,
+                2694.3170147079304
+              ],
+              "points": [
+                4,
+                3.3125
+              ],
+              "guns": [
+                3.8125,
+                2.75
+              ],
+              "tk": [
+                8.780081292771792,
+                8.914486233761625
+              ],
+              "short": [
+                0,
+                0
+              ]
+            },
+            "moscow": {
+              "scores": [
+                143,
+                135.5
+              ],
+              "loss": [
+                1626.5,
+                1429.5
+              ],
+              "power": [
+                6354.481500284077,
+                6416.701901145805
+              ],
+              "points": [
+                4,
+                5
+              ],
+              "guns": [
+                9.5,
+                9
+              ],
+              "tk": [
+                8.5678835625,
+                1.7143808897263917
+              ],
+              "short": [
+                0,
+                0
+              ]
+            },
+            "pairs": [
+              7.5,
+              60,
+              32.5,
+              5.5,
+              8,
+              -20.5,
+              -14.5,
+              4
+            ],
+            "passed": true
+          },
+          {
+            "seed": 342021,
+            "hashes": {
+              "kit": "10d2c7c53f0ceac3aaa9e19cf22cd29634bd4e798831fe15cb2f506c78aa12f8",
+              "baseline": "3092775845148bb3bb358b80fd6d862b933f03d1561d2758e96a1f8b114b645d",
+              "basekit": "38eab6860f8c496ca6661308386569c2e58148308883e40df412cbb9d07670e2",
+              "rules_and_maps": "8f33900a9dc5a83780905c211f0bec60bd440fa7eb0b5e0eebef97bc96638802"
+            },
+            "games": 16,
+            "mean": {
+              "scores": [
+                80.5625,
+                57.9375
+              ],
+              "loss": [
+                2846.8125,
+                3291.4375
+              ],
+              "power": [
+                2873.1175477905676,
+                2694.074935716803
+              ],
+              "points": [
+                4.25,
+                3.1875
+              ],
+              "guns": [
+                3.5625,
+                2.9375
+              ],
+              "tk": [
+                8.82073468325844,
+                8.38937116859887
+              ],
+              "short": [
+                0,
+                0
+              ]
+            },
+            "moscow": {
+              "scores": [
+                139,
+                162
+              ],
+              "loss": [
+                2077.0,
+                1469.0
+              ],
+              "power": [
+                6303.720520292792,
+                6692.419856943309
+              ],
+              "points": [
+                5,
+                4
+              ],
+              "guns": [
+                10,
+                10
+              ],
+              "tk": [
+                14.428711224348024,
+                6.570153373109912
+              ],
+              "short": [
+                0,
+                0
+              ]
+            },
+            "pairs": [
+              -23,
+              80,
+              26.5,
+              -8.5,
+              77.5,
+              0,
+              2.5,
+              26
+            ],
+            "passed": false
+          },
+          {
+            "seed": 343021,
+            "hashes": {
+              "kit": "10d2c7c53f0ceac3aaa9e19cf22cd29634bd4e798831fe15cb2f506c78aa12f8",
+              "baseline": "3092775845148bb3bb358b80fd6d862b933f03d1561d2758e96a1f8b114b645d",
+              "basekit": "38eab6860f8c496ca6661308386569c2e58148308883e40df412cbb9d07670e2",
+              "rules_and_maps": "8f33900a9dc5a83780905c211f0bec60bd440fa7eb0b5e0eebef97bc96638802"
+            },
+            "games": 16,
+            "mean": {
+              "scores": [
+                76.1875,
+                54.9375
+              ],
+              "loss": [
+                2985.0625,
+                3330.875
+              ],
+              "power": [
+                2854.2389223120927,
+                2574.80199260142
+              ],
+              "points": [
+                4,
+                3.375
+              ],
+              "guns": [
+                3.625,
+                2.5625
+              ],
+              "tk": [
+                7.711840335814301,
+                10.254020643943184
+              ],
+              "short": [
+                0,
+                0
+              ]
+            },
+            "moscow": {
+              "scores": [
+                145,
+                126
+              ],
+              "loss": [
+                1535.0,
+                1764.5
+              ],
+              "power": [
+                6704.0538581696055,
+                6575.96305913965
+              ],
+              "points": [
+                4.5,
+                4.5
+              ],
+              "guns": [
+                11.5,
+                8.5
+              ],
+              "tk": [
+                5.887619212778293,
+                7.8765517733054295
+              ],
+              "short": [
+                0,
+                0
+              ]
+            },
+            "pairs": [
+              19,
+              23,
+              68.5,
+              -36.5,
+              68.5,
+              -9.5,
+              12,
+              25
+            ],
+            "passed": true
+          }
+        ],
+        "result": {
+          "games": 48,
+          "mean": {
+            "scores": [
+              76.29166666666667,
+              58.229166666666664
+            ],
+            "loss": [
+              2850.3541666666665,
+              3205.4166666666665
+            ],
+            "power": [
+              2886.8246478745014,
+              2654.3979810087176
+            ],
+            "guns": [
+              3.6666666666666665,
+              2.75
+            ],
+            "tk": [
+              8.437552103948178,
+              9.185959348767893
+            ],
+            "points": [
+              4.083333333333333,
+              3.2916666666666665
+            ],
+            "short": [
+              0,
+              0
+            ]
+          },
+          "moscow_deltas": [
+            7.5,
+            -23,
+            19
+          ],
+          "paired_score_delta": 18.0625,
+          "paired_sign_counts": [
+            17,
+            1,
+            6
+          ],
+          "checks": {
+            "two_blocks": true,
+            "mean_score": true,
+            "moscow": true,
+            "loss": true,
+            "friendly": true,
+            "short": true
+          },
+          "passed": true
+        }
+      },
+      "presets": {
+        "seed": 347021,
+        "hashes": {
+          "kit": "10d2c7c53f0ceac3aaa9e19cf22cd29634bd4e798831fe15cb2f506c78aa12f8",
+          "baseline": "3092775845148bb3bb358b80fd6d862b933f03d1561d2758e96a1f8b114b645d",
+          "basekit": "38eab6860f8c496ca6661308386569c2e58148308883e40df412cbb9d07670e2",
+          "rules_and_maps": "8f33900a9dc5a83780905c211f0bec60bd440fa7eb0b5e0eebef97bc96638802"
+        },
+        "games": 16,
+        "mean": {
+          "scores": [
+            234.125,
+            227.1875
+          ],
+          "loss": [
+            7914.9375,
+            7853.125
+          ],
+          "power": [
+            4957.094555429189,
+            4818.323601155912
+          ],
+          "points": [
+            3.625,
+            4.375
+          ],
+          "guns": [
+            7.25,
+            6.6875
+          ],
+          "tk": [
+            16.48144698949689,
+            16.829454015021366
+          ],
+          "short": [
+            0,
+            0
+          ]
+        },
+        "moscow": {
+          "scores": [
+            346.5,
+            363.5
+          ],
+          "loss": [
+            4239.5,
+            4062.0
+          ],
+          "power": [
+            10854.681310151482,
+            10854.201630377389
+          ],
+          "points": [
+            2,
+            5.5
+          ],
+          "guns": [
+            19.5,
+            18
+          ],
+          "tk": [
+            42.375001061655766,
+            50.23841917543664
+          ],
+          "short": [
+            0,
+            0
+          ]
+        },
+        "pairs": [
+          -17,
+          12,
+          -11,
+          -26.5,
+          14,
+          132,
+          -63.5,
+          15.5
+        ],
+        "passed": false,
+        "maps": [
+          "moscow",
+          "four_lakes",
+          "plains",
+          "crossing",
+          "basin",
+          "west",
+          "lake",
+          "freight"
+        ]
+      },
+      "presets_config": {
+        "opening": 2160,
+        "income": 1,
+        "large_ticks": 5400,
+        "other_ticks": 3000,
+        "large": [
+          "moscow",
+          "four_lakes"
+        ],
+        "seed_start": 347021,
+        "mirrored": true
+      }
+    },
+    "selected": "baseline"
+  },
+  "performance": {
+    "seed": 870912,
+    "map": "moscow",
+    "native": true,
+    "parallel": true,
+    "runner": "tests/sim_profile.gd",
+    "clock_step_ms": 200,
+    "labels": [
+      "isolated",
+      "concurrent training"
+    ],
+    "isolation": {
+      "overall": {
+        "start": 1,
+        "end": 9000,
+        "final_live": 1390,
+        "peak_live": 1390,
+        "shots": 13731,
+        "mean_ms": {
+          "total": 58.007,
+          "orders": 0.609,
+          "motion": 30.529,
+          "front": 1.429,
+          "combat": 17.135,
+          "recovery": 1.559,
+          "snapshot": 6.743
+        },
+        "quantiles_ms": {
+          "p50": 58.813,
+          "p95": 123.067,
+          "p99": 148.216
+        },
+        "over_budget": {
+          "1x": 21,
+          "2x": 1450,
+          "5x": 5498
+        }
+      },
+      "sections": [
+        {
+          "start": 1,
+          "end": 1000,
+          "final_live": 100,
+          "peak_live": 100,
+          "shots": 17,
+          "mean_ms": {
+            "total": 5.099,
+            "orders": 0.091,
+            "motion": 2.206,
+            "front": 0.576,
+            "combat": 1.338,
+            "recovery": 0.116,
+            "snapshot": 0.77
+          },
+          "quantiles_ms": {
+            "p50": 4.607,
+            "p95": 8.822,
+            "p99": 11.022
+          },
+          "over_budget": {
+            "1x": 0,
+            "2x": 0,
+            "5x": 0
+          }
+        },
+        {
+          "start": 1001,
+          "end": 2000,
+          "final_live": 290,
+          "peak_live": 290,
+          "shots": 192,
+          "mean_ms": {
+            "total": 12.574,
+            "orders": 0.222,
+            "motion": 6.043,
+            "front": 0.804,
+            "combat": 3.468,
+            "recovery": 0.319,
+            "snapshot": 1.717
+          },
+          "quantiles_ms": {
+            "p50": 11.257,
+            "p95": 21.87,
+            "p99": 32.217
+          },
+          "over_budget": {
+            "1x": 0,
+            "2x": 0,
+            "5x": 2
+          }
+        },
+        {
+          "start": 2001,
+          "end": 3000,
+          "final_live": 440,
+          "peak_live": 440,
+          "shots": 762,
+          "mean_ms": {
+            "total": 25.246,
+            "orders": 0.353,
+            "motion": 12.855,
+            "front": 1.036,
+            "combat": 7.063,
+            "recovery": 0.68,
+            "snapshot": 3.257
+          },
+          "quantiles_ms": {
+            "p50": 24.444,
+            "p95": 33.966,
+            "p99": 46.221
+          },
+          "over_budget": {
+            "1x": 0,
+            "2x": 0,
+            "5x": 20
+          }
+        },
+        {
+          "start": 3001,
+          "end": 4000,
+          "final_live": 640,
+          "peak_live": 640,
+          "shots": 2092,
+          "mean_ms": {
+            "total": 41.19,
+            "orders": 0.551,
+            "motion": 20.853,
+            "front": 1.292,
+            "combat": 12.296,
+            "recovery": 1.148,
+            "snapshot": 5.047
+          },
+          "quantiles_ms": {
+            "p50": 39.444,
+            "p95": 59.049,
+            "p99": 75.725
+          },
+          "over_budget": {
+            "1x": 0,
+            "2x": 0,
+            "5x": 476
+          }
+        },
+        {
+          "start": 4001,
+          "end": 5000,
+          "final_live": 790,
+          "peak_live": 790,
+          "shots": 3985,
+          "mean_ms": {
+            "total": 59.798,
+            "orders": 0.656,
+            "motion": 30.57,
+            "front": 1.454,
+            "combat": 18.162,
+            "recovery": 1.639,
+            "snapshot": 7.315
+          },
+          "quantiles_ms": {
+            "p50": 58.693,
+            "p95": 75.673,
+            "p99": 87.624
+          },
+          "over_budget": {
+            "1x": 0,
+            "2x": 6,
+            "5x": 1000
+          }
+        },
+        {
+          "start": 5001,
+          "end": 6000,
+          "final_live": 948,
+          "peak_live": 948,
+          "shots": 5548,
+          "mean_ms": {
+            "total": 71.321,
+            "orders": 0.765,
+            "motion": 37.141,
+            "front": 1.66,
+            "combat": 21.353,
+            "recovery": 2.155,
+            "snapshot": 8.242
+          },
+          "quantiles_ms": {
+            "p50": 68.95,
+            "p95": 89.776,
+            "p99": 111.474
+          },
+          "over_budget": {
+            "1x": 3,
+            "2x": 27,
+            "5x": 1000
+          }
+        },
+        {
+          "start": 6001,
+          "end": 7000,
+          "final_live": 1080,
+          "peak_live": 1080,
+          "shots": 7406,
+          "mean_ms": {
+            "total": 85.622,
+            "orders": 0.791,
+            "motion": 45.866,
+            "front": 1.814,
+            "combat": 24.872,
+            "recovery": 2.55,
+            "snapshot": 9.727
+          },
+          "quantiles_ms": {
+            "p50": 82.946,
+            "p95": 107.635,
+            "p99": 148.661
+          },
+          "over_budget": {
+            "1x": 4,
+            "2x": 84,
+            "5x": 1000
+          }
+        },
+        {
+          "start": 7001,
+          "end": 8000,
+          "final_live": 1260,
+          "peak_live": 1260,
+          "shots": 9875,
+          "mean_ms": {
+            "total": 100.695,
+            "orders": 0.957,
+            "motion": 54.458,
+            "front": 1.983,
+            "combat": 29.412,
+            "recovery": 2.414,
+            "snapshot": 11.468
+          },
+          "quantiles_ms": {
+            "p50": 97.511,
+            "p95": 127.217,
+            "p99": 151.055
+          },
+          "over_budget": {
+            "1x": 2,
+            "2x": 424,
+            "5x": 1000
+          }
+        },
+        {
+          "start": 8001,
+          "end": 9000,
+          "final_live": 1390,
+          "peak_live": 1390,
+          "shots": 13731,
+          "mean_ms": {
+            "total": 120.522,
+            "orders": 1.096,
+            "motion": 64.771,
+            "front": 2.244,
+            "combat": 36.253,
+            "recovery": 3.007,
+            "snapshot": 13.148
+          },
+          "quantiles_ms": {
+            "p50": 117.272,
+            "p95": 151.401,
+            "p99": 211.775
+          },
+          "over_budget": {
+            "1x": 12,
+            "2x": 909,
+            "5x": 1000
+          }
+        }
+      ]
+    },
+    "concurrent": {
+      "overall": {
+        "start": 1,
+        "end": 9000,
+        "final_live": 1390,
+        "peak_live": 1390,
+        "shots": 13731,
+        "mean_ms": {
+          "total": 77.133,
+          "orders": 0.817,
+          "motion": 39.83,
+          "front": 1.987,
+          "combat": 23.778,
+          "recovery": 2.058,
+          "snapshot": 8.658
+        },
+        "quantiles_ms": {
+          "p50": 68.854,
+          "p95": 176.387,
+          "p99": 212.16
+        },
+        "over_budget": {
+          "1x": 150,
+          "2x": 3114,
+          "5x": 5674
+        }
+      },
+      "sections": [
+        {
+          "start": 1,
+          "end": 1000,
+          "final_live": 100,
+          "peak_live": 100,
+          "shots": 17,
+          "mean_ms": {
+            "total": 6.546,
+            "orders": 0.117,
+            "motion": 2.899,
+            "front": 0.796,
+            "combat": 1.587,
+            "recovery": 0.128,
+            "snapshot": 1.016
+          },
+          "quantiles_ms": {
+            "p50": 5.993,
+            "p95": 11.599,
+            "p99": 14.626
+          },
+          "over_budget": {
+            "1x": 0,
+            "2x": 0,
+            "5x": 0
+          }
+        },
+        {
+          "start": 1001,
+          "end": 2000,
+          "final_live": 290,
+          "peak_live": 290,
+          "shots": 192,
+          "mean_ms": {
+            "total": 17.227,
+            "orders": 0.294,
+            "motion": 8.485,
+            "front": 1.094,
+            "combat": 4.65,
+            "recovery": 0.38,
+            "snapshot": 2.322
+          },
+          "quantiles_ms": {
+            "p50": 15.936,
+            "p95": 29.48,
+            "p99": 44.265
+          },
+          "over_budget": {
+            "1x": 0,
+            "2x": 0,
+            "5x": 11
+          }
+        },
+        {
+          "start": 2001,
+          "end": 3000,
+          "final_live": 440,
+          "peak_live": 440,
+          "shots": 762,
+          "mean_ms": {
+            "total": 33.534,
+            "orders": 0.474,
+            "motion": 17.272,
+            "front": 1.391,
+            "combat": 9.381,
+            "recovery": 0.81,
+            "snapshot": 4.203
+          },
+          "quantiles_ms": {
+            "p50": 32.533,
+            "p95": 43.898,
+            "p99": 62.053
+          },
+          "over_budget": {
+            "1x": 0,
+            "2x": 1,
+            "5x": 103
+          }
+        },
+        {
+          "start": 3001,
+          "end": 4000,
+          "final_live": 640,
+          "peak_live": 640,
+          "shots": 2092,
+          "mean_ms": {
+            "total": 44.01,
+            "orders": 0.59,
+            "motion": 22.001,
+            "front": 1.411,
+            "combat": 13.203,
+            "recovery": 1.187,
+            "snapshot": 5.615
+          },
+          "quantiles_ms": {
+            "p50": 41.178,
+            "p95": 65.473,
+            "p99": 84.112
+          },
+          "over_budget": {
+            "1x": 0,
+            "2x": 2,
+            "5x": 560
+          }
+        },
+        {
+          "start": 4001,
+          "end": 5000,
+          "final_live": 790,
+          "peak_live": 790,
+          "shots": 3985,
+          "mean_ms": {
+            "total": 75.622,
+            "orders": 0.839,
+            "motion": 37.956,
+            "front": 1.939,
+            "combat": 23.844,
+            "recovery": 1.98,
+            "snapshot": 9.06
+          },
+          "quantiles_ms": {
+            "p50": 74.53,
+            "p95": 95.775,
+            "p99": 113.19
+          },
+          "over_budget": {
+            "1x": 1,
+            "2x": 32,
+            "5x": 1000
+          }
+        },
+        {
+          "start": 5001,
+          "end": 6000,
+          "final_live": 948,
+          "peak_live": 948,
+          "shots": 5548,
+          "mean_ms": {
+            "total": 81.576,
+            "orders": 0.869,
+            "motion": 41.589,
+            "front": 2.031,
+            "combat": 25.026,
+            "recovery": 2.468,
+            "snapshot": 9.59
+          },
+          "quantiles_ms": {
+            "p50": 75.772,
+            "p95": 115.098,
+            "p99": 135.22
+          },
+          "over_budget": {
+            "1x": 3,
+            "2x": 150,
+            "5x": 1000
+          }
+        },
+        {
+          "start": 6001,
+          "end": 7000,
+          "final_live": 1080,
+          "peak_live": 1080,
+          "shots": 7406,
+          "mean_ms": {
+            "total": 120.041,
+            "orders": 1.153,
+            "motion": 62.658,
+            "front": 2.737,
+            "combat": 36.744,
+            "recovery": 3.521,
+            "snapshot": 13.223
+          },
+          "quantiles_ms": {
+            "p50": 116.176,
+            "p95": 153.14,
+            "p99": 201.751
+          },
+          "over_budget": {
+            "1x": 10,
+            "2x": 930,
+            "5x": 1000
+          }
+        },
+        {
+          "start": 7001,
+          "end": 8000,
+          "final_live": 1260,
+          "peak_live": 1260,
+          "shots": 9875,
+          "mean_ms": {
+            "total": 141.874,
+            "orders": 1.364,
+            "motion": 74.479,
+            "front": 3.097,
+            "combat": 43.837,
+            "recovery": 3.505,
+            "snapshot": 15.586
+          },
+          "quantiles_ms": {
+            "p50": 137.971,
+            "p95": 180.31,
+            "p99": 214.357
+          },
+          "over_budget": {
+            "1x": 24,
+            "2x": 999,
+            "5x": 1000
+          }
+        },
+        {
+          "start": 8001,
+          "end": 9000,
+          "final_live": 1390,
+          "peak_live": 1390,
+          "shots": 13731,
+          "mean_ms": {
+            "total": 173.763,
+            "orders": 1.654,
+            "motion": 91.134,
+            "front": 3.391,
+            "combat": 55.732,
+            "recovery": 4.543,
+            "snapshot": 17.304
+          },
+          "quantiles_ms": {
+            "p50": 168.381,
+            "p95": 219.517,
+            "p99": 342.391
+          },
+          "over_budget": {
+            "1x": 112,
+            "2x": 1000,
+            "5x": 1000
+          }
+        }
+      ]
+    },
+    "matched": {
+      "ticks": 9000,
+      "sampled_digests": 360
+    },
+    "client": {
+      "test": "tests/sim_live.gd",
+      "renderer": "Vulkan Mobile",
+      "resolution": [
+        1440,
+        900
+      ],
+      "fps_limit": 144,
+      "debug": true,
+      "window_seconds": 5,
+      "tick": 8000,
+      "state": 3099694535,
+      "units": 1260,
+      "time_columns": [
+        "p50",
+        "p95",
+        "max"
+      ],
+      "before_hud_update": [
+        {
+          "requested": 1,
+          "steps": 25,
+          "rate": 1.0,
+          "fps": 139.7,
+          "sim_ms": [
+            121.67,
+            136.93,
+            144.71
+          ],
+          "frame_ms": [
+            6.82,
+            10.34,
+            18.07
+          ],
+          "frozen_pct": 0.0,
+          "reverse": 0,
+          "f3_ms": {
+            "motion": 66.11,
+            "front": 2.42,
+            "fire": 37.22,
+            "snapshot": 13.08
+          }
+        },
+        {
+          "requested": 2,
+          "steps": 41,
+          "rate": 1.64,
+          "fps": 127.1,
+          "sim_ms": [
+            119.06,
+            138.64,
+            156.33
+          ],
+          "frame_ms": [
+            6.74,
+            18.23,
+            35.41
+          ],
+          "frozen_pct": 0.0,
+          "reverse": 0,
+          "f3_ms": {
+            "motion": 65.77,
+            "front": 2.12,
+            "fire": 36.87,
+            "snapshot": 12.83
+          }
+        },
+        {
+          "requested": 5,
+          "steps": 42,
+          "rate": 1.68,
+          "fps": 128.1,
+          "sim_ms": [
+            117.88,
+            135.79,
+            158.3
+          ],
+          "frame_ms": [
+            6.89,
+            15.08,
+            20.72
+          ],
+          "frozen_pct": 0.0,
+          "reverse": 0,
+          "f3_ms": {
+            "motion": 66.92,
+            "front": 2.87,
+            "fire": 35.18,
+            "snapshot": 12.76
+          }
+        }
+      ],
+      "after_hud_update": [
+        {
+          "requested": 1,
+          "steps": 25,
+          "rate": 1.0,
+          "fps": 137.8,
+          "sim_ms": [
+            122.71,
+            143.56,
+            149.58
+          ],
+          "frame_ms": [
+            6.76,
+            11.9,
+            18.61
+          ],
+          "frozen_pct": 0.0,
+          "reverse": 0,
+          "f3_ms": {
+            "motion": 66.82,
+            "front": 2.75,
+            "fire": 38.19,
+            "snapshot": 15.19
+          }
+        },
+        {
+          "requested": 2,
+          "steps": 40,
+          "rate": 1.6,
+          "fps": 124.9,
+          "sim_ms": [
+            124.17,
+            143.79,
+            157.41
+          ],
+          "frame_ms": [
+            6.68,
+            17.97,
+            34.73
+          ],
+          "frozen_pct": 0.0,
+          "reverse": 0,
+          "f3_ms": {
+            "motion": 66.42,
+            "front": 2.63,
+            "fire": 37.32,
+            "snapshot": 15.21
+          }
+        },
+        {
+          "requested": 5,
+          "steps": 41,
+          "rate": 1.64,
+          "fps": 125.2,
+          "sim_ms": [
+            120.84,
+            141.51,
+            161.6
+          ],
+          "frame_ms": [
+            6.77,
+            15.4,
+            20.54
+          ],
+          "frozen_pct": 0.3,
+          "reverse": 0,
+          "f3_ms": {
+            "motion": 65.21,
+            "front": 3.45,
+            "fire": 35.22,
+            "snapshot": 14.71
+          }
+        }
+      ]
+    }
+  },
+  "crlf_scripts": {
+    "sim/front_blocks.gd": "all",
+    "sim/hex_grid.gd": [
+      42
+    ],
+    "sim/squad.gd": "all",
+    "sim/structures.gd": "all"
+  }
+}

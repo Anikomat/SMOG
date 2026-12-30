@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Compute=preload("res://sim/compute.gd")
+var native:=Compute.enabled
 const CELL := 8
 # One source coordinate is 2.5 metres. Use the same 2 m world grid for
 # terrain, navigation, capture, weapon ranges and the physical ruler.
@@ -28,6 +30,11 @@ var extent := 1600
 var tiles: PackedByteArray
 var heights: PackedInt32Array
 var ray_height:=0.
+const Crater=preload("res://sim/crater.gd")
+var craters:=PackedVector4Array()
+var crater_pairs:={}
+var deformation:Crater
+var relief:={}
 var surface: Image
 var surface_data:=PackedByteArray()
 const Hex = preload("res://sim/hex_grid.gd")
@@ -52,6 +59,7 @@ var smoke:=PackedByteArray()
 const SMOKE_SHIFT:=2
 var smoke_stride:=0
 var smoke_area:=PackedInt32Array()
+var atomic_visibility:=1.
 var visibility:=1.
 var routing_epoch:=0
 const Structures=preload("res://sim/structures.gd")
@@ -69,6 +77,110 @@ func altitude(p:Vector2) -> float:
 	var y:=int(q.y)
 	var coeff:=planes[x+y*width]
 	return coeff.x+(q.x-x)*(coeff.y+coeff.w*(q.y-y))+coeff.z*(q.y-y)
+
+func excavate(record:Vector4) -> Dictionary:
+	# Frames in flight and the UI still reference the old arrays. Replace
+	# the height field atomically and never edit the baked map or another game.
+	craters=craters.duplicate()
+	craters.append(record)
+	heights=heights.duplicate()
+	var p:=Vector2(record.x,record.y)
+	var reach:=Vector2.ONE*record.z*Crater.EDGE
+	var lo:=cell(p-reach)
+	var hi:=cell(p+reach)
+	var changed:={}
+	var peak:=maxi(10,roundi(ray_height/world_scale)-35)
+	for y in range(lo.y,hi.y+1):
+		for x in range(lo.x,hi.x+1):
+			var k:=x+y*width
+			var sample_at:=(Vector2(x,y)+Vector2.ONE*.5)*pitch
+			var f:=p.distance_to(sample_at)/record.z
+			if f>=Crater.EDGE: continue
+			var old:Vector2=crater_pairs.get(k,Vector2.INF)
+			if f>=old.y: continue
+			var pair:=Crater.include_ratio(old,f)
+			crater_pairs[k]=pair
+			var offset:=roundi(Crater.lift(pair.x))+roundi(Crater.lift(pair.y))-roundi(Crater.lift(old.x))-roundi(Crater.lift(old.y))
+			if offset==0: continue
+			heights[k]+=offset
+			peak=maxi(peak,heights[k])
+			changed[k]=true
+	# If the former highest sample disappeared the peak can only have
+	# fallen by the depth of this crater. Keep the original 45-unit floor.
+	while peak>10 and not heights.has(peak): peak-=1
+	ray_height=peak*world_scale+35.*world_scale
+	patch_slopes(lo,hi)
+	if surface: sync_deformation(craters)
+	relief={"heights":heights,"planes":planes,"steep":steep,"area":relief_area,
+		"ray_height":ray_height,"has_relief":has_relief}
+	return changed
+
+func patch_slopes(lo:Vector2i,hi:Vector2i):
+	# A changed sample touches the four bilinear planes sharing it and
+	# the collision edges of its direct neighbours. Keep old frames intact.
+	steep=steep.duplicate()
+	planes=planes.duplicate()
+	var first:=(lo-Vector2i.ONE).max(Vector2i.ZERO)
+	var last:=(hi+Vector2i.ONE).mini(width-1)
+	for y in range(first.y,last.y+1):
+		for x in range(first.x,last.x+1):
+			var k:=x+y*width
+			var nx:=k+1 if x<width-1 else k
+			var dy:=width if y<width-1 else 0
+			planes[k]=Vector4(heights[k],heights[nx]-heights[k],heights[k+dy]-heights[k],heights[nx+dy]-heights[k+dy]-heights[nx]+heights[k])*3.
+			steep[k]=0
+			if tiles[k] in [5,6]: continue
+			if x>0 and cliff(k,k-1): steep[k]|=1
+			if x<width-1 and cliff(k,k+1): steep[k]|=2
+			if y>0 and cliff(k,k-width): steep[k]|=4
+			if y<width-1 and cliff(k,k+width): steep[k]|=8
+	patch_relief_area(lo,last)
+
+func cliff(k:int,other:int) -> bool:
+	return tiles[other] not in [5,6] and absi(heights[k]-heights[other])>=9
+
+func patch_relief_area(lo:Vector2i,last:Vector2i):
+	# The relief prefix table counts changes to the left or above. Only
+	# this rectangle has new samples. Past its right/bottom edge, each
+	# row/column keeps the same prefix correction through the map boundary.
+	relief_area=relief_area.duplicate()
+	var stride:=width+1
+	var delta:=PackedInt32Array()
+	delta.resize(last.x-lo.x+1)
+	for y in range(lo.y,width):
+		var start:=(y+1)*stride+lo.x+1
+		for i in delta.size():
+			var j:=start+i
+			if y<=last.y:
+				var k:=y*width+lo.x+i
+				var edge:=(lo.x+i>0 and heights[k]!=heights[k-1]) or (y>0 and heights[k]!=heights[k-width])
+				var value:=relief_area[j-1]+relief_area[j-stride]-relief_area[j-stride-1]+int(edge)
+				delta[i]=value-relief_area[j]
+			relief_area[j]+=delta[i]
+		var tail:=delta[-1]
+		if tail!=0:
+			for j in range(start+delta.size(),(y+2)*stride):
+				relief_area[j]+=tail
+	has_relief=relief_area[-1]>0
+
+func sync_deformation(events:PackedVector4Array):
+	if events.is_empty():
+		deformation=null
+		return
+	if not deformation: deformation=Crater.new(extent)
+	deformation.sync(events)
+
+func show_relief(events:PackedVector4Array,shape:Dictionary,shared:Crater=null):
+	craters=events
+	if shared: deformation=shared
+	elif surface or deformation: sync_deformation(events)
+	if shape.is_empty(): return
+	heights=shape.heights
+	steep=shape.steep
+	planes=shape.planes
+	relief_area=shape.area
+	has_relief=shape.has_relief
+	ray_height=shape.ray_height
 
 func prepare_slopes():
 	ray_height=0.
@@ -98,7 +210,15 @@ func prepare_slopes():
 	ray_height=maxf(45.*world_scale,ray_height+35.*world_scale)
 
 func passable(a:Vector2,b:Vector2,swim:bool,pad:=Structures.FOOT) -> bool:
+	if native and not structures.rows.is_empty():
+		return ClassDB.class_call_static(&"SmogKernel",&"passable",a,b,swim,pad,width,pitch,has_relief,tiles,
+			steep,structures.stride,Structures.BIN,structures.rows,structures.bounds_data,structures.standing)
 	return ground_segment(a,b,swim) and structures.first(a,b,pad).y<0.
+
+func formation(anchor_pos:Vector2,focus:Vector2,flags:int,gap:float,candidates:PackedFloat64Array,probes:PackedVector2Array,nearby:PackedVector2Array) -> PackedVector2Array:
+	return ClassDB.class_call_static(&"SmogKernel",&"formation",anchor_pos,focus,flags,float(extent-1),gap,Structures.FOOT,
+		candidates,probes,nearby,steep,shelter,width,pitch,has_relief,planes,relief_area,tiles,obscurity,smoke,
+		structures.stride,Structures.BIN,structures.rows,structures.bounds_data,structures.standing)
 
 func safe_point(p:Vector2,swim:bool,pad:=Structures.FOOT) -> Vector2:
 	return structures.outside(self,p if swim else bank_point(p),swim,pad)
@@ -151,6 +271,11 @@ func patch_routes(changed:Dictionary) -> PackedInt32Array:
 		for n in hex.adjacent(id):
 			supply[n]=true
 			if n>id and patch.has(n): continue
+			if amphibious.has_point(id) and amphibious.has_point(n):
+				var connected:=amphibious.are_points_connected(id,n)
+				var valid:=ground_segment(amphibious.get_point_position(id),amphibious.get_point_position(n),true)
+				if connected and not valid: amphibious.disconnect_points(id,n)
+				if not connected and valid: amphibious.connect_points(id,n)
 			if land.has_point(id) and land.has_point(n) and ground_segment(land.get_point_position(id),land.get_point_position(n),false):
 				land.connect_points(id,n)
 	corridors.clear()
@@ -190,8 +315,10 @@ func _init(data: Dictionary):
 		has_relief=source.has_relief
 		relief_area=source.relief_area
 		planes=source.planes
-		land=source.land
-		amphibious=source.amphibious
+		# UI copies never route. The worker may now repair AStar edges even
+		# on maps with no bridges after a strike.
+		craters=source.craters
+		deformation=source.deformation
 		shelter.resize(tiles.size())
 		shelter.fill(-1.)
 		debris.resize(tiles.size())
@@ -287,6 +414,7 @@ func load_surface(folder: String):
 		# samples be read directly, with no Image calls in the unit loop.
 		surface.convert(Image.FORMAT_RG8)
 		surface_data=surface.get_data()
+		if not craters.is_empty(): sync_deformation(craters)
 
 func sample(x: int,y: int) -> float:
 	if surface:
@@ -295,6 +423,11 @@ func sample(x: int,y: int) -> float:
 	return heights[x+y*width]
 
 func lift(p: Vector2) -> float:
+	var h:=baked_lift(p)
+	if surface and deformation: h+=world_scale*deformation.sample(p)
+	return h
+
+func baked_lift(p:Vector2) -> float:
 	var q := p/world_scale if surface else p/pitch-Vector2.ONE*.5
 	var last := source_extent if surface else width-1
 	q=q.clampf(0,last)
@@ -323,11 +456,11 @@ func unproject(p: Vector2) -> Vector2:
 	for i in 8:
 		var pt:=flat+Vector2(h,h)
 		var next:=lift(pt)
-		if absf(next-h)<.0007: return pt.clampf(1.,extent-1.)
+		if absf(next-h)<.00025: return pt.clampf(1.,extent-1.)
 		h=next
 	# Steep ground can make the fixed-point iteration oscillate.
 	var hi:=ray_height
-	var lo:=0.
+	var lo:=-Crater.DEPTH*world_scale*mini(craters.size(),2)
 	for j in 19:
 		h=(lo+hi)*.5
 		if lift(flat+Vector2(h,h))>h: lo=h
@@ -371,6 +504,8 @@ func traversable(a: Vector2,b: Vector2) -> bool:
 
 func ground_segment(a:Vector2,b:Vector2,swim:bool) -> bool:
 	if swim and not has_relief: return true
+	if native and a.distance_squared_to(b)>pitch*pitch*4.:
+		return ClassDB.class_call_static(&"SmogKernel",&"ground_segment",a,b,swim,width,pitch,has_relief,tiles,steep)
 	var c := Vector2i(a/pitch).clampi(0,width-1)
 	var end := Vector2i(b/pitch).clampi(0,width-1)
 	if c==end: return swim or tiles[c.x+c.y*width]!=5
@@ -414,6 +549,8 @@ func rough(a:Vector2,b:Vector2) -> bool:
 func obstruction(a:Vector2,b:Vector2,za:float,zb:float,origin:=-1,target:=-1,arc:=0.) -> float:
 	var best:=structures.first(a,b,0.,za,zb,origin,target,arc).x
 	if not rough(a,b): return best
+	if native:
+		return ClassDB.class_call_static(&"SmogKernel",&"terrain_hit",a,b,za,zb,arc,best,width,pitch,planes)
 	var steps:=maxi(2,ceili(a.distance_to(b)/(pitch*.36)))
 	for i in range(1,steps):
 		var t:=float(i)/steps
@@ -429,13 +566,24 @@ func obstruction(a:Vector2,b:Vector2,za:float,zb:float,origin:=-1,target:=-1,arc
 
 func clear(a:Vector2,b:Vector2,sight:bool,origin:=-1,target:=-1,ha:=1.85,hb:=1.85) -> bool:
 	if not sight: return traversable(a,b)
+	if native: return ground_sight(a,b,ha,hb,origin,target,false)
 	if (not structures.bins.is_empty() or has_relief) and obstruction(a,b,altitude(a)+ha,altitude(b)+hb,origin,target)<1.: return false
 	return foliage(a,b)
+
+func observe(p:Vector2,height:float,garrison:int,sensors:PackedFloat64Array) -> int:
+	return ClassDB.class_call_static(&"SmogKernel",&"observe",p,height,garrison,sensors,heights,
+		width,pitch,has_relief,planes,relief_area,tiles,obscurity,smoke,structures.stride,Structures.BIN,
+		structures.rows,structures.bounds_data,structures.standing)
+
+func ground_sight(a:Vector2,b:Vector2,start:float,end:float,origin:int,target:int,absolute:bool) -> bool:
+	return ClassDB.class_call_static(&"SmogKernel",&"sight",a,b,start,end,origin,target,absolute,
+		width,pitch,has_relief,planes,relief_area,tiles,obscurity,smoke,structures.stride,Structures.BIN,
+		structures.rows,structures.bounds_data,structures.standing)
 
 func foliage(a:Vector2,b:Vector2) -> bool:
 	var count := ceili(a.distance_to(b) / 5.0)
 	# The first and last samples can never block a hill, and the foliage
-	# threshold is four samples. Very short rays need no terrain lookups.
+	# threshold is three full woodland samples. Very short rays need no terrain lookups.
 	if count<=3: return true
 	var plume:=not smoke.is_empty()
 	if (plume or count>8) and not blockers.is_empty():
@@ -454,6 +602,8 @@ func foliage(a:Vector2,b:Vector2) -> bool:
 			bottom*=width+1
 			if blockers[bottom+right]-blockers[bottom+left]==blockers[top+right]-blockers[top+left]:
 				return true
+	if native and count>8:
+		return ClassDB.class_call_static(&"SmogKernel",&"foliage_clear",a,b,count,width,pitch,has_relief,tiles,obscurity,smoke if plume else PackedByteArray())
 	var woods := 0
 	for j in range(1, count):
 		# Inner loop of every sight and firing ray. Avoid two script calls per sample.
@@ -464,6 +614,7 @@ func foliage(a:Vector2,b:Vector2) -> bool:
 			return false
 		if t == 2 or t == 3:
 			woods += 4-obscurity[i]
+			if t==2 and obscurity[i]<3: woods+=2
 		if plume: woods+=smoke[i]
 		if woods>=16: return false
 	return true
@@ -512,9 +663,17 @@ func hex_route(a: Vector2,b: Vector2,swim: bool) -> PackedVector2Array:
 		if budget<=0: return result
 		budget-=1
 		searches+=1
-		if corridors.size()>=1024: corridors.erase(corridors.keys()[0])
+		if corridors.size()>=1024:
+			# Evict in insertion order without materializing 1,024 keys.
+			var oldest:Vector3i
+			for id:Vector3i in corridors:
+				oldest=id
+				break
+			corridors.erase(oldest)
 		corridors[key]=graph.get_point_path(start,finish)
-	var path: PackedVector2Array=corridors[key]
+	# The endpoint is private to this order. A packed array assignment
+	# aliases the cached corridor and would append a new point on every hit.
+	var path:PackedVector2Array=corridors[key].duplicate()
 	if path.is_empty(): return result
 	var crosses_water := false
 	if swim:
@@ -561,13 +720,16 @@ func air_clear(a:Vector2,ha:float,b:Vector2,hb:float,origin:=-1,target:=-1) -> b
 	var start:=altitude(a)+ha
 	var end:=altitude(b)+hb
 	if structures.first(a,b,0.,start,end,origin,target).y>=0.: return false
+	if native and count>8:
+		var flags:=int(structures.bins.is_empty())+2*int(has_relief)
+		return ClassDB.class_call_static(&"SmogKernel",&"air_clear",a,b,start,end,count,width,pitch,flags,heights,tiles,obscurity,smoke)
 	for j in range(1,count):
 		var t:=float(j)/count
 		var i:=index(a.lerp(b,t))
 		if i==source or i==dest: continue
 		var barrier:=heights[i]*3.
 		match tiles[i]:
-			2: barrier+=14.-3.*obscurity[i]
+			2: barrier+=18.-4.*obscurity[i]
 			3: barrier+=19.-4.*obscurity[i] if structures.bins.is_empty() else 0.
 			4: barrier+=24. if not has_relief else 0.
 		if not smoke.is_empty() and smoke[i]>=5:

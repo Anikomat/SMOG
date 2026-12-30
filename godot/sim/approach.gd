@@ -1,6 +1,7 @@
 extends RefCounted
 # Short, reversible choices inside the current route segment. One model for
 # all six roles. Never change a route's destination, ordered leg or bridge.
+const Group=preload("res://sim/battlegroup.gd")
 const Squad=preload("res://sim/squad.gd")
 const Terrain=preload("res://sim/terrain.gd")
 const Relay=preload("res://sim/relay.gd")
@@ -67,9 +68,7 @@ func load_model(path:String) -> bool:
 	return true
 
 func predict(brain,x:PackedFloat32Array) -> PackedFloat32Array:
-	brain.dense(x,h,layers[0],layers[1])
-	brain.dense(h,z,layers[2],layers[3])
-	brain.dense(z,forecast,layers[4],layers[5],true)
+	forecast=brain.evaluate(x,layers,h,z,forecast)
 	return forecast
 
 func audit() -> Dictionary:
@@ -297,7 +296,7 @@ func plan(brain,b,g,u:Squad,neighbors:Array,preferred:=Vector2.INF) -> bool:
 
 # IFVs and tanks may take one short firing pause while foot soldiers are
 # moving in the open. No waiting for an absent squad, a reload or a scout.
-func screen(b,g,u:Squad):
+func screen(b,g:Group,u:Squad):
 	var now:int=b.time
 	var previous:int=u.covering_ally
 	u.covering_ally=-1
@@ -309,16 +308,14 @@ func screen(b,g,u:Squad):
 	var engaged:bool=u.contact_until>=0 and u.contact_until>=now-8
 	if not keeping and not engaged and (now+u.id)%3: return
 	if u.hold_fire and now<u.next_plan-3: return
-	var ally
+	var ally:Squad
 	var best:=50.*50.
 	var fwd:Vector2=u.pos.direction_to(u.goals[u.leg])
 	for v:Squad in g.units:
 		if not v.people.foot or v.hp<=0 or v.state!=0 or v.leg>=v.goals.size(): continue
-		if v.avoid_until>now or b.map.sheltered(v.pos): continue
-		if not keeping and not v.moving: continue
-		if keeping and v.id!=previous: continue
+		if v.avoid_until>now or (not keeping and not v.moving) or (keeping and v.id!=previous): continue
 		var d:Vector2=v.pos-u.pos
-		if d.dot(fwd)>12. or d.length_squared()>best: continue
+		if d.dot(fwd)>12. or d.length_squared()>best or b.map.sheltered(v.pos): continue
 		ally=v
 		best=d.length_squared()
 	if ally==null: return

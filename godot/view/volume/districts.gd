@@ -3,6 +3,7 @@ extends RefCounted
 # are rasterized in the same 3D depth buffer as the vehicles and infantry.
 const Geometry=preload("res://view/volume/geometry.gd")
 const Props=preload("res://sim/field_objects.gd")
+const Apartments=preload("res://view/volume/apartments.gd")
 const STEP:=40.
 const SQ:=1.41421356237
 const UP:=1.15470053838
@@ -31,10 +32,25 @@ var operations:=0
 var changed:=true
 var props:=0
 var count:=0
+var lamps:Array[OmniLight3D]=[]
+var entrances:Dictionary={}
+var last_power:=-1.
+var apartments:=PackedInt32Array()
+var skyline:=36.
+var lamp_rect:=Rect2()
 
 func _init(root:Node3D,f,mat:ShaderMaterial):
 	field=f
 	geometry=Geometry.new(root,mat)
+	for i in 8:
+		var lamp:=OmniLight3D.new()
+		lamp.visible=false
+		lamp.omni_range=8.5
+		lamp.omni_attenuation=1.28
+		lamp.light_color=Color("ffb26a")
+		lamp.shadow_enabled=false
+		lamps.append(lamp)
+		root.add_child(lamp)
 
 func build(source:Dictionary):
 	data=source
@@ -42,6 +58,7 @@ func build(source:Dictionary):
 	props=data.positions.size()
 	indices.resize(props)
 	details.resize(props)
+	apartments.resize(props)
 	transforms.resize(props)
 	footprints.resize(props)
 	for j in props:
@@ -75,12 +92,25 @@ func build(source:Dictionary):
 			sz*=1.17
 		elif k==Props.HOUSE:
 			ry=float((data.style[j]+j)%2)*PI
+			if data.get("city_blocks",false) and data.style[j] in [9,10]:
+				# Each 200 m court shares one of two sets of facade finishes.
+				# Partition once at load, leaving the real footprint untouched.
+				var court:=Vector2i((p/100.).floor())
+				apartments[j]=Apartments.profile(s,data.style[j],j)+5*(hash(court)&1)
+				if Apartments.series(apartments[j])!=Apartments.Series.STANDARD:
+					ry=Apartments.street_angle(field.map,p,s,ry)
+				skyline=maxf(skyline,s.z+(s.x+s.y)*.25+3.)
 		var pos:=Vector3(p.x*SQ,h*UP,p.y*SQ)
 		var basis:=Basis(Vector3.UP,ry)*Basis.from_scale(Vector3(sx,sy,sz))
 		# Turn the ridge along the long side without rotating the simulation footprint.
 		if k==Props.HOUSE and s.y>s.x:
 			basis=basis*Basis(Vector3.UP,PI*.5)
 		transforms[j]=Transform3D(basis,pos)
+		if k==Props.HOUSE and fposmod(j*.75487766,.999)<.58:
+			var face:=Vector3(0.,0.,sz*.5+.8) if sx>sz else Vector3(sx*.5+.8,0.,0.)
+			if apartments[j]:
+				face=basis.z*.5+basis.z.normalized()*.8+basis.x*Apartments.door_offset(apartments[j])
+			entrances[j]=pos+face+Vector3.UP*minf(sy*.43,2.15)
 		var dim:=Vector3(sx,sy,sz)
 		if k==Props.BRIDGE: dim.y*=.47
 		if k==Props.SERVICE and data.style[j]==4: dim.x*=1.93
@@ -113,17 +143,22 @@ func key_for(k:int,v:int,b:int,near:bool) -> String:
 	return name
 
 func insert(j:int,known:PackedByteArray):
+	if known[j]>=4: return
 	var k:int=data.kind[j]
 	var key:=key_for(k,data.style[j],known[j],level>=details[j])
+	if apartments[j]:
+		key=Apartments.ensure(apartments[j],known[j],level>=details[j])
 	if not members.has(key): members[key]=[]
 	var ids:Array=members[key]
 	indices[j]=ids.size()
 	ids.append(j)
-	geometry.add(key,transforms[j],Color(fposmod(j*.75487766,.999),known[j],k,0.))
+	var powered:=entrances.has(j) and known[j]==0
+	geometry.add(key,transforms[j],Color(fposmod(j*.75487766,.999),known[j],k,float(powered)))
 	current[j]=key
 	operations+=1
 
 func remove(j:int):
+	if not current.has(j): return
 	var key:String=current[j]
 	var ids:Array=members[key]
 	var index:=indices[j]
@@ -159,7 +194,7 @@ func update(rect:Rect2,zoom:float,known:PackedByteArray):
 	# Include the offscreen casters of the low evening sun. The fixed camera
 	# makes these bounds stable between changes in simulation time.
 	var lo:=Vector2i(((rect.position-Vector2(50,36))/STEP).floor())
-	var hi:=Vector2i(((rect.end+Vector2(50,36))/STEP).ceil())
+	var hi:=Vector2i(((rect.end+Vector2(50,skyline))/STEP).ceil())
 	# Keep the full overview resident when its edges are only a few
 	# screen pixels outside the camera. No need to recopy the whole forest
 	# every time a corner crosses one projection bucket.
@@ -195,16 +230,41 @@ func update(rect:Rect2,zoom:float,known:PackedByteArray):
 	changed=false
 	geometry.finish()
 	count=geometry.instances
+	last_power=-1.
+
+# Use the same last-observed damage state as the mesh. Hidden changes in
+# the simulation must never turn off an entrance light across the fog.
+func illuminate(rect:Rect2,zoom:float,day:float,enhanced:bool):
+	var power:float=(1.-day)*smoothstep(3.,8.,zoom) if enhanced else 0.
+	if power==last_power and (power==0. or lamp_rect==rect): return
+	last_power=power
+	lamp_rect=rect
+	var nearest:Array[Vector2]=[]
+	if power>.001:
+		for j:int in entrances:
+			if not current.has(j) or field.landscape.known[j]!=0: continue
+			var p:Vector3=entrances[j]
+			var pixel:=Vector2(p.x-p.z,(p.x+p.z)*.5)*.70710678-Vector2(0.,p.y*.8660254)
+			if rect.grow(9.).has_point(pixel):
+				nearest.append(Vector2(pixel.distance_squared_to(rect.get_center()),j))
+		nearest.sort()
+	for i in lamps.size():
+		var lamp:=lamps[i]
+		lamp.visible=i<nearest.size()
+		if lamp.visible:
+			lamp.position=entrances[int(nearest[i].y)]
+			lamp.light_energy=power*2.9
 
 func pick(origin:Vector3,dir:Vector3,projected:Vector2,known:PackedByteArray) -> int:
 	var cell:=Vector2i((projected/STEP).floor())
 	var found:=-1
 	var nearest:=INF
-	for dy in range(-1,2):
+	for dy in range(-1,1+ceili(skyline/STEP)):
 		for dx in range(-1,2):
 			var group:Vector2i=cell+Vector2i(dx,dy)
 			if not bins.has(group): continue
 			for i:int in bins[group]:
+				if known[i]>=4: continue
 				var b:AABB=footprints[i]
 				if known[i]==3 and data.kind[i]!=Props.BRIDGE: b.size.y*=.23
 				var hit=b.intersects_ray(origin,dir)

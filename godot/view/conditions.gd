@@ -1,10 +1,12 @@
 extends RefCounted
 # A small weather readout opens the graphics controls without covering the deck.
+const Crater=preload("res://sim/crater.gd")
 const Garrison=preload("res://sim/garrison.gd")
 const Props=preload("res://sim/field_objects.gd")
 const Climate=preload("res://sim/climate.gd")
 const STRIP:=Rect2(9,43,226,20)
-const AREA:=Rect2(9,65,268,361)
+const AREA:=Rect2(9,65,540,361)
+static var trim:=true
 const CUSTOM_TIMES:=[6.5,10.,14.,17.6,20.]
 const ICONS:=[
 	["...#...","..###..",".#####.","#######",".#####.","..###..","...#..."],
@@ -37,6 +39,7 @@ func setup(ui):
 		var mode=options.get_value("display","upscale",0)
 		scale_mode=mode if mode is int and mode>=0 and mode<ui.field.scaler.NAMES.size() else 0
 		rich=options.get_value("display","lighting",true)==true
+		trim=options.get_value("display","trim",true)==true
 		paired=options.get_value("display","interpolate",false)==true
 		var cap=options.get_value("display","limit",-1)
 		limits=limit_choices(DisplayServer.screen_get_refresh_rate(ui.get_window().current_screen))
@@ -55,6 +58,19 @@ func handle(ui,key:String,value:int) -> bool:
 			if expanded:
 				limits=limit_choices(DisplayServer.screen_get_refresh_rate(ui.get_window().current_screen))
 				if Engine.max_fps!=startup_limit and not limits.has(Engine.max_fps): limits.append(Engine.max_fps)
+		"diagnostics": ui.debug=not ui.debug
+		"trim": trim=not trim
+		"zones":
+			ui.control=not ui.control
+			ui.field.land.set_shader_parameter("control",ui.control)
+		"match_time":
+			if editable(ui): ui.pending.append(["duration",value])
+		"funds":
+			if editable(ui): ui.pending.append(["opening",clampi(ui.frame.opening+value,0,ui.Battle.OPENING_LIMIT)])
+		"multiplier":
+			if editable(ui):
+				ui.income=clampf(ui.income+value*.25,0.,5.)
+				ui.pending.append(["rate",ui.income])
 		"display":
 			screen.select(ui.get_window(),value==1)
 		"frame_limit":
@@ -81,8 +97,8 @@ func handle(ui,key:String,value:int) -> bool:
 			if not editable(ui): return true
 			ui.pending.append(["hour",CUSTOM_TIMES[value]])
 		_: return false
-	if key in ["graphics","interpolate","lighting","frame_limit"]:
-		screen.save({"upscale":scale_mode,"lighting":rich,"interpolate":paired,"limit":-1 if Engine.max_fps==startup_limit else Engine.max_fps})
+	if key in ["graphics","interpolate","lighting","frame_limit","trim"]:
+		screen.save({"trim":trim,"upscale":scale_mode,"lighting":rich,"interpolate":paired,"limit":-1 if Engine.max_fps==startup_limit else Engine.max_fps})
 	ui.field.present(ui.frame,ui.interp)
 	ui.queue_redraw()
 	return true
@@ -101,13 +117,17 @@ func mouse(ui,event:InputEvent) -> bool:
 	var inside:=STRIP.has_point(event.position) or (expanded and AREA.has_point(event.position))
 	if not inside:
 		if expanded and event.button_index==MOUSE_BUTTON_LEFT:
+			for button in ui.reversed_buttons():
+				if button[1] in ["atmosphere","diagnostics"] and button[0].has_point(event.position): return handle(ui,button[1],button[2])
+		if expanded and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
 			expanded=false
 			ui.queue_redraw()
+			return true
 		return false
 	if event.button_index==MOUSE_BUTTON_LEFT:
 		if STRIP.has_point(event.position): return handle(ui,"atmosphere",0)
 		for b in ui.reversed_buttons():
-			if b[1] in ["graphics","interpolate","lighting","frame_limit","display","sky","hour"] and b[0].has_point(event.position): return handle(ui,b[1],b[2])
+			if b[1] in ["graphics","interpolate","lighting","frame_limit","display","sky","hour","diagnostics","zones","trim","match_time","funds","multiplier","atmosphere"] and b[0].has_point(event.position): return handle(ui,b[1],b[2])
 	return true
 
 func draw(ui):
@@ -169,6 +189,57 @@ func draw(ui):
 	ui.btn(182,349,85,24,"全屏","display",1,fullscreen)
 	ui.label(19,387,"开局前可选天气和时间，开战后锁定。",ui.LIGHT)
 	ui.label(19,410,"F3 性能   F6 收起   Alt 指向地物",ui.GOLD)
+	ui.pixel_block(Rect2(279,76,1,338),Color("2b5365"))
+	match_panel(ui,c,changeable)
+
+func meter_status(ui) -> String:
+	if not ui.live: return "等待开战"
+	if ui.frame.winner>=0: return "战局结束"
+	if ui.paused: return "暂停"
+	if ui.presentation.requested!=ui.speed or ui.presentation.p95<=0.: return "采样中"
+	return ""
+
+func match_panel(ui,c:Dictionary,editable_now:bool):
+	var f:Dictionary=ui.frame
+	ui.label(292,85,"战局设置",ui.GOLD)
+	ui.label(378,85,"开战后锁定" if editable_now else "已锁定",ui.DIM)
+	ui.btn(511,71,27,20,"X","atmosphere")
+	var minutes:int=f.time_limit/300
+	ui.label(292,108,"时长   %s"%("%d 分钟"%minutes if minutes else "不限"),ui.LIGHT)
+	if editable_now:
+		for j in ui.Maps.MINUTES.size():
+			var value:int=ui.Maps.MINUTES[j]
+			ui.btn(291+j*42,115,40,23,str(value) if value else "不限","match_time",value,value==minutes)
+	else:
+		ui.label(292,132,"据点全毁后按歼灭结算" if not f.deathmatch else "死斗中，无收入与补员",ui.CYAN)
+	for i in 2:
+		var y:=145+i*29
+		var step:int=ui.Battle.OPENING_STEP if i else 1
+		ui.label(292,y+16,("初始资金    $%d"%f.opening) if i else ("收入倍率    %.2f×"%f.income),ui.LIGHT)
+		if editable_now:
+			ui.btn(465,y,34,22,"-","funds" if i else "multiplier",-step)
+			ui.btn(503,y,34,22,"+","funds" if i else "multiplier",step)
+	ui.pixel_block(Rect2(291,203,246,1),Color("2b5365"))
+	ui.label(292,223,"沙盘与调试",ui.GOLD)
+	ui.btn(291,231,122,24,"地图标尺    "+("开" if trim else "关"),"trim",0,trim)
+	ui.btn(416,231,121,24,"控制区    "+("开" if ui.control else "关"),"zones",0,ui.control)
+	ui.btn(291,260,246,24,"性能监控   F3   "+("开" if ui.debug else "关"),"diagnostics",0,ui.debug)
+	ui.label(292,305,"核爆 %02d 次     核尘遮蔽 %d%%"%[f.environment.craters.size(),roundi(c.get("dust",0.)*100)],ui.LIGHT)
+	var meter=ui.presentation
+	var status:=meter_status(ui)
+	var ready:=status.is_empty()
+	if ready or status=="采样中":
+		var detail:="P95 %.1f ms"%meter.p95 if ready else status
+		ui.label(292,329,"FPS %d   模拟 %.1f ms   %s"%[Engine.get_frames_per_second(),ui.sim_ms,detail],ui.CYAN)
+	else:
+		ui.label(292,329,"%s    %s"%[RenderingServer.get_current_rendering_driver_name().to_upper(),status],ui.CYAN)
+	ui.label(292,352,"可见 %d    实例 %d    %s"%[f.pos.size(),ui.field.visible_count,"多线程" if ui.Battle.Compute.parallel else "串行"],ui.CYAN)
+	if ready:
+		var stats:Vector4=meter.average
+		ui.label(292,375,"移动 %.1f   前线 %.1f   火控 %.1f ms"%[stats.x,stats.y,stats.z],ui.DIM)
+	else:
+		ui.label(292,375,"运行时每 2 秒统计一次模拟耗时",ui.DIM)
+	ui.label(292,409,"开局参数与右栏同步   F11 全屏",ui.DIM)
 
 const SOIL:=["旷野","道路","林地","居民区","山地","水域","桥面"]
 const BUILDINGS:=[
@@ -191,13 +262,16 @@ const DAMAGE:=[
 	["岩体","破损","崩裂","碎石"]]
 var inspect:=false
 
-func object_name(k:int,style:int) -> String:
+const Apartments=preload("res://view/volume/apartments.gd")
+func object_name(k:int,style:int,profile:=0) -> String:
 	match k:
 		0:
 			if style<12: return "针叶树"
 			if style<17: return "杨树"
 			return "桦树" if style<21 else "阔叶树"
-		1: return BUILDINGS[style]
+		1:
+			if profile>0: return Apartments.title(profile)
+			return BUILDINGS[style] if style>=0 and style<BUILDINGS.size() else "住宅"
 		2: return "公路桥"
 		3: return SERVICES[style]
 	return "岩石"
@@ -212,12 +286,18 @@ func inspect_site(ui):
 	var idx:int=map.index(p)
 	var env:Dictionary=ui.frame.environment
 	var visible:bool=view.visible_here(p)
-	var base:int=map.ground_type[idx]
+	var craters:PackedVector4Array=env.craters
+	var swept:=not craters.is_empty() and Crater.swept(p,craters)
+	var base:int=env.ground.soil[idx] if swept else map.ground_type[idx]
 	var title:String=SOIL[base]
 	var state:=""
 	if row>=0:
 		var k:int=view.data.kind[row]
-		title=object_name(k,view.data.style[row])
+		var style:int=view.data.style[row]
+		var profile:=0
+		if k==1 and view.data.get("city_blocks",false) and style in [9,10]:
+			profile=Apartments.profile(view.data.dimensions[row],style,row)
+		title=object_name(k,style,profile)
 		state=DAMAGE[k][view.known[row]]
 		if view.data.flags[row]&1: state+="  固定"
 		elif view.known[row]==3 and k==2: state+="  不通行"
@@ -232,6 +312,14 @@ func inspect_site(ui):
 				if m.type in [0,1,5] and m.p.distance_to(p)<m.size_m*.42:
 					state="弹坑"
 					break
+	if row<0 and swept and title==SOIL[base]:
+		var displacement:=Crater.displacement(p,craters)*3.
+		if displacement<-.5:
+			title="核爆弹坑"
+			state="深约 %d m"%roundi(-displacement)
+		elif displacement>.5:
+			title="弹坑边缘"
+			state="高约 %d m"%roundi(displacement)
 	var x:int=clampi(int(ui.cursor.x)+18,8,1012)
 	var housing:bool=visible and row>=0 and view.data.kind[row]==Props.HOUSE and view.known[row]<3 and env.ground.soil[idx]!=5
 	var y:int=clampi(int(ui.cursor.y)-74,64,775 if housing else 797)

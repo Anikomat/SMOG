@@ -1,4 +1,5 @@
 extends SceneTree
+const Capture=preload("res://tests/capture.gd")
 const Main=preload("res://view/main.gd")
 
 func _init():
@@ -30,7 +31,10 @@ func run():
 		await process_frame
 		if not ui.field.levels.is_processing(): break
 	print("objective ",g.objective," occupation ",b.occupation)
-	if DisplayServer.get_name()!="headless":
+	if Capture.enabled():
 		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../work/selfplay/occupation.png"))
+		if not Capture.save(root,"frontline","occupation"):
+			printerr("FAIL capture occupation")
+			quit(1)
+			return
 	quit(int(b.occupation[2]!=6 or g.objective!=2))

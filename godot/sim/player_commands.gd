@@ -25,9 +25,11 @@ static func valid(c) -> bool:
 	var n:int=c.size()
 	match c[0]:
 		"weather": return c[1] is String
+		"duration": return c[1] is int and c[1] in Battle.Maps.MINUTES
 		"hour","rate","opening": return (c[1] is float or c[1] is int) and is_finite(c[1])
 		"pilot": return c[1] is bool
-		"nuclear": return c[1] is Vector2 and c[1].is_finite()
+		"stand": return n==2 and c[1] is bool and c[1]
+		"nuclear","blizzard","artillery": return n==2 and c[1] is Vector2 and c[1].is_finite()
 		"zone": return c[1] is Vector3 and c[1].is_finite()
 		"air_auto","air_replace","new","support","budget": return c[1] is int
 		"air_buy": return c[1] is int and (n==2 or c[2] is int)
@@ -43,6 +45,8 @@ static func valid(c) -> bool:
 
 static func apply(b:Battle,c):
 	if not valid(c): return
+	if b.deathmatch and c[0] in ["new","fresh","buy","gate","priority","replenish","release",
+			"budget","air_buy","air_replace","air_auto","air_priority","nuclear","opening","rate","duration"]: return
 	# All group actions are player-side and tolerate stale selections.
 	if c[0] in ["feed","support","replenish","gate","buy"] and not b.own_group(c[1]): return
 	match c[0]:
@@ -50,13 +54,15 @@ static func apply(b:Battle,c):
 			if b.time==0:
 				b.start_weather=str(c[1])
 				b.environment.climate.reset(b.start_weather)
-				b.map.visibility=b.environment.climate.vision
+				b.map.visibility=b.environment.climate.vision*b.map.atomic_visibility
 		"hour":
 			if b.time==0:
 				b.environment.clock_hour=fposmod(float(c[1]),24.)
 				b.environment.start_hour=fposmod(b.environment.clock_hour-b.environment.clock_rate*b.time/18000.,24.)
-		"nuclear":
-			b.strike.request(b,c[1])
+		"nuclear","blizzard","artillery":
+			b.support.request(b,0,c[0],c[1])
+		"stand":
+			b.support.request(b,0,"stand")
 		"air_buy":
 			if b.air.buy(b,0,int(c[1]),true,int(c[2]) if c.size()>2 else 1)<0: b.air.event(b,0,"资金不足，未购入机组")
 		"air_assign":
@@ -93,6 +99,8 @@ static func apply(b:Battle,c):
 		"pilot": b.pilot[0] = c[1]
 		"rate":
 			if b.time==0: b.income=clampf(c[1],0.,5.)
+		"duration":
+			if b.time==0: b.time_limit=c[1]*300
 		"opening": b.set_starting_cash(c[1])
 		"zone": b.zone = c[1]
 		"new":

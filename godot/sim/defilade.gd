@@ -24,6 +24,7 @@ static func reset(u:Squad):
 # friendly type and the slots currently manned and supplied. Never cache
 # sight, distance, panels, heading, or an enemy's active inventory.
 class Loadout:
+	var mask:=0
 	var guns:Array=[]
 	var answers:=PackedByteArray()
 
@@ -61,6 +62,7 @@ func ready(u:Squad,count:int) -> Loadout:
 	var key:=Vector2i(u.model.sku,slots)
 	if loadouts.has(key): return loadouts[key]
 	var result:=Loadout.new()
+	result.mask=slots
 	for j in u.model.weapons.size():
 		if slots&(1<<j): result.guns.append(u.model.weapons[j])
 	result.answers.resize(count)
@@ -110,10 +112,10 @@ func find_threat(b,u:Squad) -> Squad:
 	var distance:=grid.live_reach[team]
 	if airborne: distance=maxf(distance,grid.sky_reach[team])
 	if distance<=0.: return null
+	if not airborne and not u.aerial and grid.table.active and not grid.table.contacts[team].is_empty():
+		return ranked_threat(b,u,grid,team,distance)
 	var loaded:Loadout
 	var buckets:Array=grid.bins[team]
-	var first:PackedInt32Array=grid.live_left[team]
-	var end:PackedInt32Array=grid.live_right[team]
 	var l:=maxi(0,floori((u.pos.x-distance)/grid.CELL))
 	var r:=mini(grid.side,1+floori((u.pos.x+distance)/grid.CELL))
 	var weight:=0.
@@ -122,45 +124,73 @@ func find_threat(b,u:Squad) -> Squad:
 	# Dense formations are sampled in rings to protect frame time.
 	var origin:=Vector2i(u.pos/grid.CELL)
 	var reach:=ceili(distance/grid.CELL)
-	for radius in range(reach+1):
-		for y in range(maxi(0,origin.y-radius),mini(grid.side,origin.y+radius+1)):
-			var left:=maxi(l,maxi(first[y],origin.x-radius))
-			var right:=mini(r,mini(end[y],origin.x+radius+1))
-			if right<=left: continue
-			var inside:=absi(y-origin.y)<radius
-			var start:=origin.x-radius
-			var stop:=origin.x+radius
-			# On an interior row only the two ends belong to this ring.
-			if inside and left!=start: left=stop
-			for x in range(left,right,2*radius if inside else 1):
-				for v:Squad in buckets[x+y*grid.side]:
-					if v.hp<=0. or v.seen<b.time or v.embarked(): continue
-					var d:float=u.pos.distance_to(v.pos)
-					if d>v.model.directRange:
-						if not airborne: continue
-						if v.defence:
-							if d>v.model.aa.range: continue
-						elif not v.people.foot or d>v.model.manpads.range: continue
-					if examined>=22: return choice
-					if not examined: loaded=ready(u,b.data.units.size())
-					examined+=1
-					var status:=Answer.CHECK
-					if not v.aerial:
-						var sku:int=v.model.sku
-						status=loaded.answers[sku]
-						if status==Answer.UNKNOWN:
-							status=classify(loaded.guns,v.model)
-							loaded.answers[sku]=status
-						if status==Answer.ALWAYS: continue
-					if status==Answer.CHECK and can_answer(u,v,d,loaded.guns): continue
-					var value:=danger(v,u,d)
-					if v.id==u.source and u.response>=b.time: value*=1.7
-					# Only trace a line for a candidate that could outrank the
-					# best visible threat already found.
-					if value>weight and Geometry.visible(b,v.pos,v,u):
-						choice=v
-						weight=value
-		if choice and radius>=1: break
+	# Only occupied cells can produce a contact. Sort by Chebyshev ring
+	# then row and column to preserve the old scan order and the 22 cap.
+	var order:=PackedInt32Array()
+	var area:=grid.side*grid.side
+	for cell:int in grid.occupied[team]:
+		var x:=cell%grid.side
+		if x<l or x>=r: continue
+		var radius:=maxi(absi(x-origin.x),absi(cell/grid.side-origin.y))
+		if radius<=reach: order.append(radius*area+cell)
+	order.sort()
+	var last:=0
+	for key in order:
+		var radius:=key/area
+		if choice and radius>maxi(last,1): break
+		last=radius
+		for v:Squad in buckets[key%area]:
+			if v.hp<=0. or v.seen<b.time or v.embarked(): continue
+			var d:float=u.pos.distance_to(v.pos)
+			if d>v.model.directRange:
+				if not airborne: continue
+				if v.defence:
+					if d>v.model.aa.range: continue
+				elif not v.people.foot or d>v.model.manpads.range: continue
+			if examined>=22: return choice
+			if not examined: loaded=ready(u,b.data.units.size())
+			examined+=1
+			var status:=Answer.CHECK
+			if not v.aerial:
+				var sku:int=v.model.sku
+				status=loaded.answers[sku]
+				if status==Answer.UNKNOWN:
+					status=classify(loaded.guns,v.model)
+					loaded.answers[sku]=status
+				if status==Answer.ALWAYS: continue
+			if status==Answer.CHECK and can_answer(u,v,d,loaded.guns): continue
+			var value:=danger(v,u,d)
+			if v.id==u.source and u.response>=b.time: value*=1.7
+			# Only trace a line for a candidate that could outrank the
+			# best visible threat already found.
+			if value>weight and Geometry.visible(b,v.pos,v,u):
+				choice=v
+				weight=value
+	return choice
+
+# Same 22-contact cap and ring stop as the script loop. The numeric pass
+# can reject harmless matches but never decides line of sight or movement.
+func ranked_threat(b,u:Squad,grid:Weapons,team:int,distance:float) -> Squad:
+	var loaded:=ready(u,b.data.units.size())
+	var rows:=grid.table.threats(grid,u,loaded.mask,distance)
+	var list:Array=grid.table.contacts[team]
+	var choice:Squad
+	var weight:=0.
+	var last:=0
+	for i in range(0,rows.size(),3):
+		var radius:=int(rows[i+1])
+		if choice and radius>maxi(last,1): break
+		last=radius
+		var v:Squad=list[int(rows[i])]
+		var value:=rows[i+2]
+		if value<0.:
+			var d:=u.pos.distance_to(v.pos)
+			if can_answer(u,v,d,loaded.guns): continue
+			value=danger(v,u,d)
+		if v.id==u.source and u.response>=b.time: value*=1.7
+		if value>weight and Geometry.visible(b,v.pos,v,u):
+			choice=v
+			weight=value
 	return choice
 
 static func accessible(b,u,p:Vector2) -> bool:

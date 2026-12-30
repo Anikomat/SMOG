@@ -4,7 +4,9 @@ extends SceneTree
 const Main=preload("res://view/main.gd")
 const Doll=preload("res://view/ragdoll.gd")
 const POSITION:=Vector2(359.6,394.5)*1.25
-const FARAWAY:=Vector2(715,430)*1.25
+# The original point was 445 map units away, inside the 470-unit
+# infantry sight radius at 2 m per unit. Keep this witness outside it.
+const FARAWAY:=Vector2(913,840)
 const TARGETS:=[Vector2(-1.75,2.),Vector2(-3.34,-1.66),Vector2(2.6,1.61),Vector2(.38,-3.12),Vector2(-4.5,2.77),Vector2(3.07,-2.69),Vector2(3.95,.42),Vector2(4.86,2.37)]
 var ui:Main
 var errors:=0
@@ -175,6 +177,8 @@ func run():
 	snapshot(b,43)
 	await frame(1.,"after")
 	verify(layer.bodies==count+4,"second death also remains")
+	print("FOG before pan  distance ",u.pos.distance_to(layer.events[1].p)," radius ",u.model.sight*b.map.visibility," visible ",f.landscape.visible_here(layer.events[1].p))
+	verify(not f.landscape.visible_here(layer.events[1].p),"target beyond observers before panning")
 	f.center=f.project(FARAWAY)
 	f.reframe()
 	await frame(1.,"fog")

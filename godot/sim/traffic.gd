@@ -2,11 +2,14 @@ extends RefCounted
 # One combat-space index for moving hulls, individual soldiers, fire lanes
 # and blast safety. Passengers have no outside body. A house protects its
 # occupants from contact but its windows still count in the blast query.
+const Squad=preload("res://sim/squad.gd")
 const CELL:=24.
 const STRIDE:=4096
 # The margin is used for bin membership only. Collision and actual shots
 # still use physical body radii, independent of intended weapon dispersion.
-const SAFETY_FAN=preload("res://sim/fire_geometry.gd").SAFETY_FAN
+const Geometry=preload("res://sim/fire_geometry.gd")
+const SAFETY_FAN=Geometry.SAFETY_FAN
+const Structures=preload("res://sim/structures.gd")
 const IMPACT:={"kind":"ram","vs":[1.,1.,1.,1.,1.,1.,1.],"damage":1.,"indirect":true}
 var stamp:=-1
 var bins:={}
@@ -19,25 +22,52 @@ var floors:=PackedFloat32Array()
 var seats:=PackedInt32Array()
 var hulls:=PackedInt32Array()
 var count:=0
+var native:=preload("res://sim/compute.gd").enabled
+var _identity:=PackedInt32Array()
+var _grid:=PackedInt32Array()
+var _tried:=false
+var _packed:=false
 
 func rebuild(b):
 	stamp=b.time
-	for list in active: list.clear()
+	_grid.clear()
+	_tried=false
+	var bulk:bool=native and b.living.size()>=96
+	if _packed or bulk: bins.clear()
+	else:
+		for list in active: list.clear()
 	active.clear()
+	_packed=false
 	hulls.clear()
 	var old:=count
 	count=0
-	for u in b.living:
+	for u:Squad in b.living:
 		if u.hp<=0. or u.embarked() or u.altitude>3.: continue
 		if u.people.foot:
 			for j in u.people.health.size():
-				if u.people.health[j]>0.: add(b,u,u.people.pos[j],j,.34)
+				if u.people.health[j]>0.: add(b,u,u.people.pos[j],j,.34,bulk)
 		else:
 			if not u.aerial: hulls.append(count)
-			add(b,u,u.pos,-1,1.14 if u.role==2 else .89)
+			add(b,u,u.pos,-1,1.14 if u.role==2 else .89,bulk)
 	for i in range(count,old): owners[i]=null
 
-func add(b,u,p:Vector2,seat:int,radius:float):
+	# Reuse the ordered native bins for all queries. Very small groups and
+	# out-of-field staging positions can always use the sparse script grid.
+	if bulk and count:
+		var m=b.map
+		floors=ClassDB.class_call_static(&"SmogKernel",&"body_heights",points,count,m.width,m.pitch,m.planes,m.has_relief,m.heights)
+		if prepare_safety(b):
+			var w:=_grid[0]
+			for j in range(_grid.size()-_grid[1],_grid.size()):
+				var cell:=_grid[j]
+				var key:=(cell/w-1)*STRIDE+cell%w-1
+				bins[key]=_grid.slice(_grid[2+cell],_grid[3+cell])
+			_packed=true
+		else:
+			for i in count:
+				insert(i,points[i],.34 if seats[i]>=0 else (1.14 if owners[i].role==2 else .89))
+
+func add(b,u:Squad,p:Vector2,seat:int,radius:float,bulk:bool):
 	var i:=count
 	count+=1
 	if count>owners.size():
@@ -45,15 +75,21 @@ func add(b,u,p:Vector2,seat:int,radius:float):
 		owners.resize(n)
 		points.resize(n)
 		seats.resize(n)
+		_identity.resize(n)
 		radii.resize(n)
 		floors.resize(n)
 		motions.resize(n)
 	owners[i]=u
+	_identity[i]=u.id*2+u.team
 	seats[i]=seat
 	points[i]=p
 	radii[i]=radius
-	floors[i]=b.map.altitude(p)
 	motions[i]=p-(u.prev if seat<0 else u.people.prev[seat])
+	if not bulk:
+		floors[i]=b.map.altitude(p)
+		insert(i,p,radius)
+
+func insert(i:int,p:Vector2,radius:float):
 	# Duplicate edge bodies only. A ray visits a single chain of cells.
 	var margin:=radius+.13+SAFETY_FAN
 	for y in range(floori((p.y-margin)/CELL),floori((p.y+margin)/CELL)+1):
@@ -74,6 +110,41 @@ func friendly_at(b,team:int,p:Vector2,r:float,exclude=null) -> bool:
 				var v=owners[i]
 				if v!=exclude and v.team==team and v.hp>0 and points[i].distance_squared_to(p)<=r*r and (seats[i]<0 or v.people.health[seats[i]]>0.): return true
 	return false
+
+# The ordered grid is shared with vehicle collisions and direct hits.
+# Owners can die or embark after indexing. Check them before resolving.
+func prepare_safety(b) -> bool:
+	if stamp!=b.time: rebuild(b)
+	if not native or count<128: return false
+	if not _tried:
+		_tried=true
+		_grid=ClassDB.class_call_static(&"SmogKernel",&"traffic_index",points,radii,count,ceili(b.map.extent/CELL)+2,CELL,SAFETY_FAN)
+	return not _grid.is_empty()
+
+func live_blocker(i:int,u:Squad,v:Squad) -> bool:
+	var q:Squad=owners[i]
+	return q!=v and q.hp>0. and q.team==u.team and q.garrison<0 and not q.embarked() and (seats[i]<0 or q.people.health[seats[i]]>0.)
+
+# Empty result means the caller should run its original per-seat search.
+func member_hits(m,start:Vector2,u:Squad,v:Squad,w:Dictionary,seed_id:int,bearing:float,turn:float,seat:int,checks:int) -> PackedInt32Array:
+	var arc:=Geometry.arc_limits(u,w)
+	var params:=PackedFloat64Array([seed_id,bearing,turn,w.cone,w.min,w.range,checks,Geometry.height(u),Geometry.height(v),
+		u.garrison,v.garrison,u.id*2+u.team,seat,arc[0],arc[1],int(w.kind in Geometry.HEAVY),int(u.moving),SAFETY_FAN,Geometry.Pace.METRES,CELL])
+	var s=m.structures
+	var result:PackedInt32Array=ClassDB.class_call_static(&"SmogKernel",&"members",start,v.people.pos,v.people.health,params,
+		_grid,points,radii,floors,_identity,seats,m.width,m.pitch,m.has_relief,m.planes,m.relief_area,m.tiles,m.obscurity,m.smoke,
+		s.stride,Structures.BIN,s.rows,s.bounds_data,s.standing)
+	for i in range(1,result.size()):
+		if not live_blocker(result[i],u,v): return PackedInt32Array()
+	return result
+
+func risky(b,u:Squad,v:Squad,seat:int,a:Vector2,end:Vector2,za:float,zb:float,fan:float) -> bool:
+	if prepare_safety(b):
+		var hit:int=ClassDB.class_call_static(&"SmogKernel",&"safety",a,end,za,zb,u.id*2+u.team,seat,fan,CELL,
+			_grid,points,radii,floors,_identity,seats)
+		if hit==-1: return false
+		if hit>=0 and live_blocker(hit,u,v): return true
+	return intercept(b,u,v,seat,a,end,za,zb,true,fan).y>=0.
 
 # Return the first body along the actual ray. Intended safety checks consider
 # friendly silhouettes only. Ballistic resolution includes both teams.
@@ -119,17 +190,38 @@ func intercept(b,u,v,seat:int,a:Vector2,end:Vector2,za:float,zb:float,safety:boo
 			ty+=sy
 	return best
 
+static func shoulder(map,u:Squad,center:Vector2,offset:Vector2,dest:Vector2) -> Vector2:
+	for side:float in [1.,-1.]:
+		var via:=center+offset*side
+		if via.x<1. or via.y<1. or via.x>map.extent-1. or via.y>map.extent-1.: continue
+		if map.passable(u.pos,via,u.swim,u.clearance) and map.passable(via,dest,u.swim,u.clearance):
+			return via
+	return Vector2.INF
+
 # Predict short crossings from the previous completed step. Every driver
 # sees the same motion snapshot, independent of the order of group updates.
-# At walking speed an ally can still pass through a tight formation.
-func safe_speed(u,dest:Vector2,speed:float,dt:float) -> float:
-	if speed<1.5 or count==0: return speed
+# A stopped vehicle may still pivot to clear a blocked route.
+func safe_speed(u:Squad,dest:Vector2,speed:float,dt:float,map=null) -> float:
+	u.bypass_mark=Vector2.INF
+	if count==0 or speed<=0.: return speed
 	var a:Vector2=u.pos
 	var aim:=a.direction_to(dest)
 	var axis:=Vector2.from_angle(u.heading)
 	if axis.dot(aim)<0.: axis=-axis
-	var stride:=minf(speed*dt,a.distance_to(dest))
-	var reach:=maxf(6.,stride*2.3+3.8)
+	var distance:=a.distance_to(dest)
+	# Reserve tight parking clearances for the final approach. An occupied
+	# intermediate bend still needs enough room to pivot onto its tangent.
+	var maneuver:bool=map!=null and u.route_attempt>0 and u.leg==u.goals.size()-1 and u.shunt_left==0.
+	if maneuver and not u.tracked:
+		# At a crowded corner a wheeled vehicle cannot pivot before
+		# steering. Test the tangent of its next short arc, not the
+		# infinite line along its old heading.
+		axis=axis.rotated(clampf(axis.angle_to(aim),-.26,.26))
+	var stride:=minf(speed*dt,distance)
+	var passing:bool=map!=null and distance>8. and stamp>=u.bypass_after and u.shunt_left==0.
+	var reach:=maxf(15. if passing else 7.,stride*2.3+3.8)
+	var obstacle:=-1
+	var nearest:=minf(distance-2.,reach)
 	var own:=1.14 if u.role==2 else .89
 	var result:=speed
 	var loading=u.rider.get_ref() if u.rider else null
@@ -140,26 +232,77 @@ func safe_speed(u,dest:Vector2,speed:float,dt:float) -> float:
 			for j:int in list:
 				var rel:=points[j]-a
 				if rel.length_squared()>reach*reach: continue
-				var v=owners[j]
+				var v:Squad=owners[j]
 				if v==u or v==loading or v.team!=u.team or v.aerial or v.garrison>=0 or v.hp<=0. or v.embarked(): continue
 				if seats[j]>=0 and v.people.health[seats[j]]<=0.: continue
 				var ahead:=rel.dot(axis)
 				if ahead<.01: continue
 				var gap:=own+radii[j]+.38
 				var other:=motions[j]
+				if seats[j]<0 and v.leg<v.goals.size():
+					var lane:=Vector2.from_angle(v.heading)
+					var cross:=axis.cross(lane)
+					if absf(cross)>.75:
+						# Arbitrate a crossing before either bumper gets
+						# there, including the moment both vehicles stop.
+						var mine:=rel.cross(lane)/cross
+						var theirs:=rel.cross(axis)/cross
+						if mine>0. and theirs>0. and maxf(mine,theirs)<10.:
+							if mine>theirs+.6 or (absf(mine-theirs)<=.6 and u.id>v.id):
+								var wait:=maxf(0.,(mine-gap-1.1)*1.8)
+								if wait<result:
+									result=wait
+									u.yield_until=stamp+2
+								if wait==0.: return wait
+								continue
+							if theirs>gap+.1: continue
+				if passing and seats[j]<0 and ahead<nearest and absf(rel.cross(aim))<gap and rel.dot(aim)>4.:
+					var opposed:=other.dot(aim)<-.07
+					if opposed or (other.length_squared()<.001 and v.leg>=v.goals.size()):
+						obstacle=j
+						nearest=ahead
 				var closing:=axis*stride-other
 				var t:=rel.dot(closing)
 				if t<0.: continue
-				t=minf(2.3,t/maxf(.0001,closing.length_squared()))
+				var following:=seats[j]<0 and other.dot(axis)>=-.01 and absf(other.cross(axis))<.24
+				t=minf(3.7 if following else 2.3,t/maxf(.0001,closing.length_squared()))
 				if (rel-closing*t).length_squared()>gap*gap: continue
 				# Speed-match a convoy. Meet an oncoming crossing at a crawl,
 				# with both drivers below the combined damage threshold.
 				var lead:=maxf(0.,other.dot(axis)/dt)
 				var cap:=maxf(1.36,lead+maxf(0.,ahead-gap-.6)*.88)
+				# Match the lead vehicle without the old rolling minimum.
+				# Use the previous completed tick for every neighbour so
+				# order of movement cannot change its perceived velocity.
+				if following:
+					var free:=ahead-gap-2.05
+					if maneuver and other.length_squared()<.01:
+						# While threading a stationary line the free longitudinal
+						# distance is measured to the hull, not its bounding box.
+						var side:=rel.cross(axis)
+						free=ahead-sqrt(maxf(0.,gap*gap-side*side))-.42
+					cap=maxf(0.,lead+free*1.65)
+					if cap<.18: cap=0.
 				if cap<result:
 					result=cap
 					u.yield_until=stamp+2
-					if cap<=1.36: return cap
+					if cap==0.:
+						if map!=null and stamp>=u.bypass_after and u.route_attempt>0 and u.tracked and seats[j]<0 and v.leg>=v.goals.size():
+							# The preceding truck may have parked after our
+							# last approach. Leave the lane tangentially.
+							var turn:=axis.orthogonal()
+							if rel.dot(turn)>0.: turn=-turn
+							u.bypass_mark=shoulder(map,u,points[j],turn*4.8,u.goals[u.leg])
+							if u.bypass_mark.is_finite(): u.bypass_after=stamp+18
+						return cap
+	if obstacle>=0:
+		# Pass on the same hand from both approaches. Only commit a
+		# waypoint when both legs are navigable, including the bridge deck.
+		var origin:=points[obstacle]
+		var lateral:=aim.orthogonal()
+		if motions[obstacle].length_squared()<.001 and (a-origin).dot(lateral)<-.3: lateral=-lateral
+		u.bypass_mark=shoulder(map,u,origin,lateral*3.65,dest)
+		u.bypass_after=stamp+(18 if u.bypass_mark.is_finite() else 6)
 	return result
 
 func contacts(b):

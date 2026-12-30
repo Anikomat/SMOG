@@ -48,9 +48,7 @@ func load_model(path:String) -> bool:
 	return true
 
 func predict(brain,x:PackedFloat32Array) -> float:
-	brain.dense(x,h,layers[0],layers[1])
-	brain.dense(h,z,layers[2],layers[3])
-	brain.dense(z,out,layers[4],layers[5],true)
+	out=brain.evaluate(x,layers,h,z,out)
 	return out[0]
 
 # At most two lines of sight per option. Reuse the visible spatial index.
@@ -71,8 +69,10 @@ func contacts(b,u,for_path:=false) -> Array:
 	var pitch:int=gun.CELL
 	var a:=radius*radius
 	var c:=a
+	var lows:PackedInt32Array=gun.live_left[1-u.team]
+	var highs:PackedInt32Array=gun.live_right[1-u.team]
 	for y in range(maxi(0,floori((p.y-radius)/gun.CELL)),mini(gun.side,1+floori((p.y+radius)/gun.CELL))):
-		for x in range(left,right):
+		for x in range(maxi(left,lows[y]),mini(right,highs[y])):
 			var list:Array=bins[x+y*side]
 			if list.size()>7:
 				var dx:=maxf(0.,absf(p.x-(x+.5)*pitch)-span)

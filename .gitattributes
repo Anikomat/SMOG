@@ -12,3 +12,5 @@
 *.jpg binary
 *.woff2 binary
 *.mp4 binary
+# atlas_font.py verifies the upstream licence byte for byte, including whitespace.
+godot/assets/LICENSES/NotoSansSC/OFL.txt -text whitespace=-blank-at-eol

@@ -41,6 +41,8 @@ func refresh(view_rect:Rect2,zoom:float):
 		plane.subdivide_width=steps-1
 		var patch:=Geom.Batch.new(root,field.land,plane,steps*steps*2)
 		patch.node.name="HeightTiles"+str(steps)
+		# The water shader consumes the mirror viewport. Never render it there.
+		patch.node.layers=2
 		patch.node.extra_cull_margin=max_h*1.21
 		patch.node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		meshes[steps]=patch

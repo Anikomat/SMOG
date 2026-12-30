@@ -39,7 +39,7 @@ static func valid(cfg) -> bool:
 # The previous land model continues to buy a legal ten-slot combination.
 # Fit the anti-air attachment into that budget, never replace logistics.
 func augment(b,t:int,ids:Array,budget:int,mechanized:=false):
-	if not b.pilot[t] or b.map.extent<600 or ids.size()<5: return
+	if b.deathmatch or not b.pilot[t] or b.map.extent<600 or ids.size()<5: return
 	var phase:int=packs[t]%4
 	packs[t]+=1
 	var threat:bool=not b.air.enemies[t].is_empty()
@@ -126,7 +126,7 @@ func observation(b,air,t:int) -> Array:
 		fields[i][4]=minf(1.,fields[i][4]+.32)
 	return fields
 
-func choose(air,t:int,f,fields:Array) -> Vector2i:
+func choose(air,t:int,f,fields:Array,contacts_only:=false) -> Vector2i:
 	var pair:=Vector2i(-1,-1)
 	var best:=-INF
 	for task in Catalog.JETS[f.kind].tasks:
@@ -142,6 +142,7 @@ func choose(air,t:int,f,fields:Array) -> Vector2i:
 			var i:int=focus if global else n
 			var sector:int=-1 if global else i
 			var x:PackedFloat32Array=fields[i].duplicate()
+			if contacts_only and task==Catalog.CAS and x[4]<=0.: continue
 			x[task-1]=1.
 			x[15]=float(f.task==task and sector==f.sector)
 			x[18]=f.era*.5
@@ -174,7 +175,7 @@ func choose(air,t:int,f,fields:Array) -> Vector2i:
 const AIR_SHARE:=.22
 const LAND_FLOOR:=120
 func offer(b,air,t:int) -> Dictionary:
-	if b.time<next_buy[t] or not air.auto_enabled or not b.pilot[t] or air.extent<600.: return {}
+	if b.deathmatch or b.time<next_buy[t] or not air.auto_enabled or not b.pilot[t] or air.extent<600.: return {}
 	var land:=0
 	var spent:float=air.stats[t].spent
 	var resources:float=b.money[t]+spent
@@ -255,6 +256,6 @@ func decide(b,air,t:int,can_buy:=true):
 		var status:int=f.status()
 		if status in [Jet.ATTACK,Jet.EXTEND,Jet.PURSUE,Jet.RETURN,Jet.SERVICE]: continue
 		if f.task and b.time-f.since<(45 if f.prepared() else 100): continue
-		var choice:=choose(air,t,f,fields)
+		var choice:=choose(air,t,f,fields,b.deathmatch)
 		if choice.x==f.task and choice.y==f.sector: continue
 		if choice.x>0 and air.assign(b,t,f.id,choice.x,choice.y,false): orders[t]+=1

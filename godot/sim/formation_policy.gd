@@ -10,6 +10,13 @@ const COUNT:=18
 const CONTEXT:=["bias","cash","mass","cover","gap","armour","infantry","air","guns","tanks","foot","engaged","score","bridge","rate","heat","trip","rough_trip"]
 const N:=18
 const REPEAT:=.42
+const BATTERY_DEMAND:=1.4
+var battery_weight:=[BATTERY_DEMAND,BATTERY_DEMAND]
+const SAVE_TICKS:=120
+var gun_price:=99999
+var guns:=PackedInt32Array()
+var save_until:=[-1,-1]
+var retry_at:=[-1,-1]
 enum { LEGACY, RULES, NETWORK, EXPLORE }
 var modes:=[NETWORK,NETWORK]
 var weights:=PackedFloat32Array()
@@ -64,6 +71,11 @@ func prepare(b):
 		base.append(ids)
 		prices.append(b.cost(ids))
 		min_price=mini(min_price,prices[choice])
+		var count:=0
+		for sku in ids:
+			if b.data.units[sku].k==4: count+=1
+		guns.append(count)
+		if count: gun_price=mini(gun_price,prices[choice])
 
 # All contextual features are available to the same side in normal play.
 func features(b,s:int,budget:int,roles:Array,seen:Array,engaged:int,rough:float,gate:int) -> PackedFloat32Array:
@@ -99,6 +111,23 @@ static func prior(choice:int,x:PackedFloat32Array) -> float:
 		8: bias+=.23*x[12]-.18*x[1]
 	return bias
 
+# Arrivals count against the gun quota but cannot screen a battery yet.
+# An isolated or retreating line needs relief before more rear support.
+static func supported_guns(b,s:int,roles:Array) -> int:
+	var guards:=0
+	var supported:=false
+	var minimum:int=16*(1+roles[4])
+	if roles[0]+roles[1]+roles[2]+roles[3]<minimum: return 0
+	for g in b.groups:
+		if g.team!=s or not g.alive or g.cut or g.retreat: continue
+		for u in g.units:
+			if u.staging or u.state!=0 or u.isolated or u.hp<u.model.hp*.45: continue
+			if u.role==5:
+				if u.cargo>=18.: supported=true
+			elif u.role<4 and not u.defence and not u.aerial and u.ammo_level()>=30.:
+				guards+=1
+	return maxi(0,guards/16-roles[4]) if supported else 0
+
 func select(b,s:int,budget:int,roles:Array,seen:Array,engaged:int,rough:float,gate:int) -> int:
 	prepare(b)
 	var legal:=[]
@@ -106,10 +135,23 @@ func select(b,s:int,budget:int,roles:Array,seen:Array,engaged:int,rough:float,ga
 		if prices[i]<=budget: legal.append(i)
 	if legal.is_empty(): return -1
 	var x:=features(b,s,budget,roles,seen,engaged,rough,gate)
+	var capacity:=supported_guns(b,s,roles) if battery_weight[s]>0. and modes[s]!=EXPLORE else 0
+	var need:=capacity>0
+	# Service and air reserves have already been protected. Wait at most
+	# one short window for the cheapest mixed gun kit, never a whole wave.
+	if need and budget<gun_price and b.time>=retry_at[s] and gun_price-budget<=.6*b.income*SAVE_TICKS:
+		if save_until[s]<0: save_until[s]=b.time+SAVE_TICKS
+		if b.time<save_until[s]: return -1
+		retry_at[s]=b.time+SAVE_TICKS
+	var saved:bool=need and save_until[s]>=0 and budget>=gun_price
+	save_until[s]=-1
 	var pick:=-1
 	var best:=-INF
 	for i in legal:
 		var value:=prior(i,x)
+		if guns[i]>0 and guns[i]<=capacity:
+			value+=battery_weight[s]*(1.+.14*x[15])*(1. if guns[i]>=2 else .72)
+			if saved: value+=1.
 		if modes[s]==NETWORK and not weights.is_empty():
 			for k in N: value+=weights[i*N+k]*x[k]
 		if last[s]>=0 and last[s]/2==i/2: value-=REPEAT

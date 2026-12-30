@@ -66,9 +66,7 @@ func load_model(path:String) -> bool:
 	return true
 
 func predict(brain,x:PackedFloat32Array) -> float:
-	brain.dense(x,h,layers[0],layers[1])
-	brain.dense(h,z,layers[2],layers[3])
-	brain.dense(z,value,layers[4],layers[5],true)
+	value=brain.evaluate(x,layers,h,z,value)
 	return value[0]
 
 static func role(u:Squad,w:Dictionary) -> int:

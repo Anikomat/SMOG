@@ -195,6 +195,17 @@ func break_deck():
 	var sample:=skin.get_pixelv(uv)
 	check(sample.r<.01 and sample.g<.5,"road cut and water below deck")
 	var intact:=photo()
+	var reflected:Image
+	if f.volume:
+		var v=f.volume
+		check(v.reflection.size==v.window.size and v.mirror.is_current(),"orthographic mirror viewport")
+		reflected=v.reflection.get_texture().get_image()
+		f.land.set_shader_parameter("reflecting",false)
+		await settle()
+		var delta:=distance(intact,photo())
+		print("WATER reflection delta ",delta)
+		check(delta>.15,"mirror contributes to water")
+		f.land.set_shader_parameter("reflecting",true)
 	f.landscape.write_prop(id,3,8)
 	if f.volume:
 		var v=f.volume
@@ -203,6 +214,8 @@ func break_deck():
 	await settle()
 	var broken:=photo()
 	check(distance(broken,intact)>.2,"visible gap at the span")
+	if reflected:
+		check(distance(reflected,f.volume.reflection.get_texture().get_image())>.2,"collapsed span disappears from mirror")
 	if capture: save("cut")
 	f.landscape.write_prop(id,0,9)
 	if f.volume:
@@ -242,6 +255,8 @@ func settings():
 	aim(p,24.,1.)
 	await settle()
 	var simple:=photo()
+	if f.volume:
+		check(not f.volume.occlusion.visible and not f.land.get_shader_parameter("reflecting"),"F9 disables depth and mirror passes")
 	if capture: save("basic")
 	enable(false)
 	await settle()
@@ -267,6 +282,7 @@ func settings():
 		if f.volume:
 			var profile:Vector4=f.land.get_shader_parameter("pixel_profile")
 			check(absf(profile.w-f.scaler.internal.y/900.)<.005,"mip scale follows upscaler")
+			check(f.volume.reflection.size==f.scaler.internal,"mirror follows upscaler")
 	var b=ui.session._battle
 	var env=b.environment
 	env.climate.reset("squall")
@@ -279,6 +295,36 @@ func settings():
 	if capture: save("squall")
 	env.clock_hour=21.5
 	ui.frame=ui.session._snapshot(false)
+	if f.volume:
+		var v=f.volume
+		var district=v.districts
+		var sites:Array=district.entrances.keys()
+		check(not sites.is_empty(),"powered buildings in freight district")
+		if sites.is_empty(): return
+		var target:Vector2=district.data.positions[sites[0]]
+		aim(target/f.map.world_scale,17.,0.)
+		await settle()
+		var first:OmniLight3D=district.lamps[0]
+		check(first.visible,"lit entrance in freight district")
+		if first.visible:
+			var pos:=first.position
+			var id:int=district.entrances.find_key(pos)
+			var layer=f.landscape
+			var changed:Dictionary=ui.frame.environment.duplicate(true)
+			changed.revision+=1
+			changed.changes.append(id)
+			changed.stages[id]=3
+			f.eyes.fill(Color.TRANSPARENT)
+			layer.sync_props(changed)
+			district.update(v.rect,f.scale_factor,layer.known)
+			v.redraw()
+			check(first.visible and first.position==pos and layer.known[id]==0,"unseen damage cannot switch lights")
+			f.eyes.fill(Color.WHITE)
+			layer.sync_props(changed)
+			district.update(v.rect,f.scale_factor,layer.known)
+			v.redraw()
+			check(layer.known[id]==3 and (not first.visible or first.position!=pos),"observed ruin loses power")
+			layer.write_prop(id,0,0)
 	aim(Vector2(572.,420.),19.,1.)
 	await settle()
 	if capture: save("night")

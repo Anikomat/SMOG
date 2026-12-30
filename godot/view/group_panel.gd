@@ -37,7 +37,6 @@ func handle(c,key:String,option:int) -> bool:
 			if c.air_mode: return true
 			c.popup="formations"
 			c.drag=-1
-			c.menu=-1
 			c.mode=0
 			c.card_drag=-1
 			c.conditions.expanded=false
@@ -90,17 +89,21 @@ func service(c,g:Dictionary):
 	var ratio:String="无损失" if g.regen<0 else "%.2f"%g.regen
 	c.label(x+15,y+97,"有效班组 %.1f / %d      近 60 秒再生率 %s"%[g.power,g.size,ratio],c.GREEN)
 	var supply:String="断补 %d / %d  火力 -%d%%  生命 -%d%%"%[g.trapped,g.front,roundi(100*(1-c.Battle.ISOLATED_FIRE)),roundi(100*(1-c.Battle.ISOLATED_HEALTH))]
-	c.label(x+15,y+117,supply if g.trapped else "同型号战损补员按新购价八折计费，维修按损伤计费。",c.RED if g.trapped else c.DIM)
+	c.label(x+15,y+117,supply if g.trapped else ("据点全毁，轮换仅补弹药，不恢复生命或人员。" if c.frame.deathmatch else "同型号战损补员按新购价八折计费，维修按损伤计费。"),c.RED if g.trapped else c.DIM)
 	var feed=common(c,"feed")
 	var fill=common(c,"replenish")
 	var priority=common(c,"priority")
 	var tempo=common(c,"tempo")
 	c.btn(x+14,y+129,182,28,"自动轮换 "+state_name(feed),"feed",0,feed==true)
-	c.btn(x+202,y+129,191,28,"付费补员 "+state_name(fill),"replenish",0,fill==true)
-	c.label(x+15,y+182,"补员优先级",c.LIGHT)
+	if c.frame.deathmatch:
+		c.label(x+219,y+147,"维修与补员已停止",c.RED)
+		c.label(x+15,y+182,"死斗期间可调整进攻方式，场上部队继续作战。",c.LIGHT)
+	else:
+		c.btn(x+202,y+129,191,28,"付费补员 "+state_name(fill),"replenish",0,fill==true)
+		c.label(x+15,y+182,"补员优先级",c.LIGHT)
 	c.label(x+15,y+218,"进攻方式",c.LIGHT)
 	for i in 3:
-		c.btn(x+104+97*i,y+164,93,27,["低","普通","高"][i],"priority",i,priority==i)
+		if not c.frame.deathmatch: c.btn(x+104+97*i,y+164,93,27,["低","普通","高"][i],"priority",i,priority==i)
 		c.btn(x+104+97*i,y+200,93,27,R.TEMPOS[i],"tempo",i,tempo==i)
 	var extra:String=HINTS[g.tempo]
 	if tempo==null: extra="所选群的进攻方式不同，点击一种方式统一设置。"
@@ -111,6 +114,7 @@ func service(c,g:Dictionary):
 	c.label(x+15,y+248,extra,c.GOLD if g.staged or g.retreat or g.gathering else c.CYAN)
 	c.pixel_block(Rect2(x+15,y+259,379,1),Color("275164"))
 	c.label(x+15,y+280,"编制运力 %d / %d 班  肩射防空 %d 组可用"%[g.lift.y,g.lift.x,g.aa_ready],c.RED if g.lift.y<g.lift.x else c.LIGHT)
+	if c.frame.deathmatch: return
 	c.label(x+15,y+300,"同级轮流获得补员，优先群先分配。",c.DIM)
 	c.btn(x+274,y+271,119,32,"立即放行","release",0,g.staged>0 or g.gathering)
 

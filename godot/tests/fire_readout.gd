@@ -38,7 +38,7 @@ func run():
 		quit(1)
 		return
 	ui.message=""
-	ui.deck=[0,1,2,3,4,5]
+	ui.act("tab",1)
 	ui.interp=1.
 	ui.field.scale_factor=6.5
 	ui.field.reframe()
@@ -46,11 +46,12 @@ func run():
 	for i in 80:
 		await process_frame
 		if not ui.field.levels.is_processing() and i>=4: break
-	ui.cursor=Vector2(1300,380)
+	ui.cursor=ui.Hud.tile(1).get_center()
 	await screenshot("tank")
-	ui.cursor=Vector2(1380,330)
+	ui.act("tab",0)
+	ui.cursor=ui.Hud.tile(10).get_center()
 	await screenshot("bmp")
-	ui.cursor=Vector2(1300,330)
+	ui.cursor=ui.Hud.tile(1).get_center()
 	await screenshot("infantry")
 	ui.cursor=Vector2(-40,-40)
 	var brakes:=0

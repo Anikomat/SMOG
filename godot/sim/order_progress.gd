@@ -2,6 +2,7 @@ extends RefCounted
 # The player's route belongs to the group. Local tactics own only a temporary
 # detour. A long pause cannot silently consume the pending leg or change it.
 const Squad=preload("res://sim/squad.gd")
+const ParkingRoute=preload("res://sim/parking_route.gd")
 const Group=preload("res://sim/battlegroup.gd")
 const Rotation=preload("res://sim/rotation.gd")
 # Soft time limit on yielding to local tactics and a bounded window to
@@ -96,7 +97,7 @@ static func track(b,g:Group,u:Squad):
 				u.march_since=u.force_move_until
 				u.march_best=gap
 				checkpoint(u)
-			elif not u.aerial and not tactical and waited>=30 and not u.regroup and not b.transport.collecting(u):
+			elif not u.aerial and not tactical and waited>=(13 if u.yield_until>=b.time and not u.people.foot else 30) and not u.regroup and not b.transport.collecting(u):
 				if u.pos.distance_squared_to(u.march_origin)<10.*10. and not progressing(b,u):
 					u.route.clear()
 					u.shunt_left=0.
@@ -141,6 +142,13 @@ static func elbow(b,u:Squad,goal:Vector2,attempt:int) -> PackedVector2Array:
 static func route(b,u:Squad) -> PackedVector2Array:
 	var goal:=u.goals[u.leg]
 	var attempt:=u.route_attempt
+	u.parking_route=false
+	if attempt>0 and not u.people.foot and u.leg==u.goals.size()-1 and b.map.budget>1 and not u.rider:
+		var approach:=ParkingRoute.around(b,u,goal)
+		if not approach.is_empty():
+			u.bypass_after=b.time+30
+			u.parking_route=true
+			return approach
 	if attempt>0 and u.pos.distance_squared_to(goal)<34.*34.:
 		# Turning in place and slow walking through a tight formation do
 		# not need a detour when the short final approach is still clear.
@@ -168,5 +176,11 @@ static func route(b,u:Squad) -> PackedVector2Array:
 					near.append_array(far)
 					return near
 	var path:PackedVector2Array=b.map.route(u.pos,goal,u.swim,u.clearance)
+	# Between two painted column marks, tracks can use the direct dry
+	# corridor. The hex chain may otherwise turn a lead tank repeatedly
+	# on open ground and hold the entire file behind it. Preserve the
+	# original route for water, cliffs, walls and all recovery attempts.
+	if attempt==0 and u.leg>0 and u.tracked and path.size()>1 and b.groups[u.group].mode==b.COLUMN and b.map.passable(u.pos,goal,false,u.clearance):
+		return PackedVector2Array([goal])
 	if path.is_empty() and b.map.budget>0: u.route_attempt+=1
 	return path

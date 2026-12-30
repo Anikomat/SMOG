@@ -25,7 +25,23 @@ if not exist "%ENGINE%" (
   exit /b 1
 )
 set "NEED_IMPORT="
+if not exist "godot\.godot\imported\field.fnt-*.fontdata" set "NEED_IMPORT=1"
+rem Godot folds glyphs.png into the BMFont. There is no separate glyphs.ctex.
+rem Also recognize an older font at the same path after a source update.
+set "FONT_CURRENT="
+for /f %%H in ('%SystemRoot%\System32\certutil.exe -hashfile godot\assets\field.fnt MD5 2^>nul ^| %SystemRoot%\System32\findstr.exe /R /I /X "[0-9a-f][0-9a-f]*"') do (
+  findstr /I /L /C:"%%H" "godot\.godot\imported\field.fnt-*.md5" >nul 2>nul
+  if not errorlevel 1 set "FONT_CURRENT=1"
+)
+if not defined FONT_CURRENT set "NEED_IMPORT=1"
 for %%A in (army mounts marchers chips portraits air_wings air_defence era_mounts) do if not exist "godot\.godot\imported\%%A.png-*.ctex" set "NEED_IMPORT=1"
+if exist "godot\native\smog.gdextension" (
+  findstr /L /C:"res://native/smog.gdextension" "godot\.godot\extension_list.cfg" >nul 2>nul
+  if errorlevel 1 set "NEED_IMPORT=1"
+) else if exist "godot\.godot\extension_list.cfg" (
+  findstr /L /C:"res://native/smog.gdextension" "godot\.godot\extension_list.cfg" >nul 2>nul
+  if not errorlevel 1 set "NEED_IMPORT=1"
+)
 if defined NEED_IMPORT (
   start "" /wait "%ENGINE%" --headless --path "%CD%\godot" --import
   if errorlevel 1 exit /b 1

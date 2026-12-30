@@ -26,7 +26,12 @@ var waiting:Array[Dictionary]=[]
 var region:=Rect2()
 var level:=-1
 var dirty:=true
+const Crater=preload("res://sim/crater.gd")
+const Fallen=preload("res://sim/fallen.gd")
 var last_serial:=0
+var generation:=0
+var street:Array=[]
+var craters:=PackedVector4Array()
 var last_tick:=-1
 var last_clock:=-1.
 var wrecks:=0
@@ -51,6 +56,7 @@ func setup(f,data:Dictionary):
 		var item:Dictionary=spec.duplicate()
 		item.id=0
 		item.team=clampi(item.kind-4,2,4)
+		street.append(item)
 		index(item)
 
 func index(item:Dictionary):
@@ -58,8 +64,8 @@ func index(item:Dictionary):
 	var key:=Vector2i((q/BIN).floor())
 	item.q=q
 	item.bin=key
-	item.known=item.kind<6
-	item.joints=PackedVector3Array()
+	if not item.has("known"): item.known=item.kind<6
+	if not item.has("joints"): item.joints=PackedVector3Array()
 	if not bins.has(key): bins[key]=[]
 	bins[key].append(item)
 
@@ -80,23 +86,46 @@ func rewind():
 	current.clear()
 	active.clear()
 	last_serial=0
+	generation=0
 	last_clock=-1.
 	dirty=true
 
 func sync(records:Dictionary):
 	var newest:int=records.serial
-	if newest==last_serial: return
+	var revision:int=records.get("generation",0)
+	if newest==last_serial and revision==generation: return
 	var rows:Array=records.rows
-	var oldest:int=newest-rows.size()+1
-	for id in range(maxi(1,last_serial-events.size()+1),mini(last_serial+1,oldest)):
-		remove(id)
-	for i in range(maxi(0,last_serial-oldest+1),rows.size()):
+	if revision!=generation:
+		# A blast can erase arbitrary old IDs, leaving holes in the ring.
+		var survivors:={}
+		for event in rows: survivors[event.id]=true
+		for id in events.keys():
+			if not survivors.has(id): remove(id)
+		generation=revision
+	else:
+		for id in range(maxi(1,last_serial-Fallen.LIMIT+1),mini(last_serial+1,newest-Fallen.LIMIT+1)):
+			if events.has(id): remove(id)
+	for i in range(rows.size()-1,-1,-1):
 		var event:Dictionary=rows[i]
+		if event.id<=last_serial: break
 		var item:={"kind":9,"p":event.p,"yaw":event.yaw,"id":event.id,"seed":event.seed,"team":event.team,"event":event}
 		events[event.id]=item
 		index(item)
 		if region.has_point(item.q): dirty=true
 	last_serial=newest
+
+func sync_street(scars:PackedVector4Array):
+	if craters==scars: return
+	craters=scars
+	# Civilian wrecks and pre-placed bodies are visual map objects.
+	# Retain the survey so rewinding to before impact restores it.
+	for item in street:
+		if bins.has(item.bin):
+			bins[item.bin].erase(item)
+			if bins[item.bin].is_empty(): bins.erase(item.bin)
+		if not Crater.swept(item.p,craters): index(item)
+		else: item.known=item.kind<6
+	dirty=true
 
 func reframe():
 	var zoom:float=field.scale_factor
@@ -247,6 +276,7 @@ func present(frame:Dictionary,time:float):
 	var tick:int=frame.tick
 	var records:Dictionary=frame.environment.get("remains",{})
 	if tick<last_tick or records.get("serial",0)<last_serial: rewind()
+	sync_street(frame.environment.get("craters",PackedVector4Array()))
 	var fresh:=tick!=last_tick
 	if not records.is_empty(): sync(records)
 	var change:=dirty

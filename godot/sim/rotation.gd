@@ -17,6 +17,9 @@ var waiting_by_team:=[0,0]
 var effort:=0.0
 var queues:={}
 var trucks:={}
+# Current clients include units still driving to their rendezvous.
+var clients:={}
+var tried:={}
 
 func _init():
 	available=net.load_model()
@@ -41,6 +44,43 @@ static func quote(b,u) -> float:
 static func minimum_stock(u) -> float:
 	return Ballistics.AT_SUPPLY if u.at_rounds<u.model.at_capacity or (u.people.foot and u.man_rounds<u.model.manpads.rounds) else 1.
 
+func spare_truck(b,u,limit:float) -> int:
+	# A gun may borrow a spare service bay, never a truck already promised
+	# to another unit. Leave the host at least one service load in reserve.
+	var failures:Array=tried.get(u.id,[])
+	if failures.size()>=4: return -1
+	var best:=minf(limit,750.*750.)
+	var result:=-1
+	for id in trucks:
+		var t=trucks[id]
+		if t.team!=u.team or t.group==u.group or clients.has(id) or failures.has(id): continue
+		if t.state!=FRONT or t.staging or t.isolated or t.avoid_until>=b.time or t.engaged_until>=b.time: continue
+		var host=b.groups[t.group]
+		if not host.feed or host.cut or host.retreat or t.cargo<maxf(18.,66.-u.ammo)+18.: continue
+		var d:float=u.pos.distance_squared_to(t.pos)
+		if d>=best or not b.front.linked[u.team][b.front.cell(t.pos)]: continue
+		# Reject water and cliff crossings. Ordinary street obstacles are
+		# handled by the movement planner on the way to the rendezvous.
+		if not b.map.ground_segment(u.pos,t.pos,u.swim): continue
+		best=d
+		result=id
+	return result
+
+static func field_ready(u) -> bool:
+	return u.ammo>=66. and u.hp>=u.model.hp*.76 and u.people.alive==u.model.seats
+
+func divert(b,g,u) -> bool:
+	var limit:float=u.pos.distance_squared_to(g.entry) if b.front.linked[g.team][b.front.cell(g.entry)] else INF
+	var other:=spare_truck(b,u,limit)
+	if other<0: return false
+	clients[other]=true
+	u.station=other
+	u.state=OUTBOUND
+	u.progress=0
+	# The existing deadline still caps all field diversions.
+	dispatch(b,u,trucks[other].pos)
+	return true
+
 func station(b,g,u) -> int:
 	var best:float=u.pos.distance_squared_to(g.entry)
 	var choice:=GATE
@@ -53,9 +93,19 @@ func station(b,g,u) -> int:
 			if d<best:
 				best=d
 				choice=t.id
+	if u.role==4:
+		# Prefer the home truck unless a neighbour is significantly nearer.
+		var nearby:=spare_truck(b,u,best*(.49 if choice>=0 else 1.))
+		if nearby>=0: return nearby
 	return choice if is_finite(best) else -2
 
 static func dispatch(b,u,dest:Vector2):
+	# Time each leg independently. A moving truck can update its rendezvous
+	# without extending a stalled request indefinitely.
+	if u.service_deadline<0:
+		var minimum:=1800 if u.state==RETURNING else 1200
+		var direct_ticks:float=u.pos.distance_to(dest)/maxf(.01,u.model.speed*b.DT)
+		u.service_deadline=b.time+maxi(minimum,ceili(direct_ticks*1.8)+150)
 	var end:=dest.clampf(1,b.map.extent-1)
 	u.goals=PackedVector2Array([end if u.aerial else b.map.dry(end)])
 	u.leg=0
@@ -65,12 +115,16 @@ static func dispatch(b,u,dest:Vector2):
 
 func request(b,g,u,id:int):
 	if u.ride: return
+	if id>=0:
+		if u.role==4 and trucks[id].group!=u.group and clients.has(id): return
+		clients[id]=true
 	if u.garrison>=0: b.quarters.leave(b,u)
 	if u.house_goal>=0: b.quarters.cancel(b,u)
 	b.Defilade.reset(u)
 	u.state=OUTBOUND
 	u.station=id
 	u.started=b.time
+	u.service_deadline=-1
 	u.saved=u.pos
 	u.saved_leg=u.leg
 	u.saved_order=g.order_id
@@ -82,7 +136,9 @@ func request(b,g,u,id:int):
 	decisions+=1
 
 func send_back(b,g,u):
+	tried.erase(u.id)
 	u.state=RETURNING
+	u.service_deadline=-1
 	u.station=GATE
 	u.progress=0
 	var dest:Vector2=u.saved
@@ -113,6 +169,10 @@ func resume(b,g,u):
 func select(b,g,n:int,away:int,deficit:float):
 	if not available: return
 	var ceiling:=maxi(1,ceili(n*b.rules.rotate_limit))
+	# Do not pull the last armed defenders into service under sustained fire.
+	# Empty weapons and noncombatants can still go back for supplies.
+	if g.rally and b.time-g.last_loss<=30:
+		ceiling=mini(ceiling,1)
 	if away>=ceiling: return
 	var candidates:=eligible(b,g,weights)
 	if not candidates.is_empty():
@@ -120,11 +180,13 @@ func select(b,g,n:int,away:int,deficit:float):
 
 func eligible(b,g,w:PackedFloat32Array) -> Array:
 	var candidates:=[]
+	var keep_line:bool=g.rally and b.time-g.last_loss<=30
 	for u in g.units:
 		if u.staging or u.state!=FRONT or u.ride or u.hp<=0 or u.retry_service>b.time: continue
+		if keep_line and u.role<4 and u.model.directRange>0 and u.ammo>=u.model.min_cost: continue
 		var needs_ammo:bool=(u.model.k==5 and u.cargo<.22*u.model.cargo) or (u.model.k!=5 and u.ammo_level()<=42)
 		var damage:bool=u.people.alive<u.model.seats or u.hp<u.model.hp*.76
-		if not needs_ammo and not (g.replenish and damage): continue
+		if not needs_ammo and not (g.replenish and not b.deathmatch and damage): continue
 		if u.engaged_until>=b.time and u.ammo>=10 and not ((u.model.id==7 or u.aerial or u.defence) and u.model.at_capacity>0 and u.at_rounds==0) and u.hp>u.model.hp*.45 and u.people.alive*2>=u.model.seats: continue
 		if not u.aerial and not b.front.linked[g.team][b.front.cell(u.pos)]: continue
 		if not needs_ammo and b.money[g.team]<minf(quote(b,u),u.model.wage): continue
@@ -142,8 +204,13 @@ func step(b):
 	if b.time%5!=0: return
 	queues.clear()
 	trucks.clear()
+	clients.clear()
+	var expired:=tried.keys()
 	for u in b.living:
 		if u.model.k==5 and u.hp>0: trucks[u.id]=u
+		if u.station>=0 and u.state!=FRONT: clients[u.station]=true
+		if u.state in [OUTBOUND,WAITING,WORKING] and not expired.is_empty(): expired.erase(u.id)
+	for id in expired: tried.erase(id)
 	for g in b.groups:
 		if not g.alive: continue
 		g.prune(b.time-int(b.rules.window_ticks))
@@ -160,17 +227,35 @@ func step(b):
 					# A later group order supersedes the old rendezvous.
 					send_back(b,g,u)
 				if u.staging: continue
-				if u.pos.distance_to(u.goals[-1])<=10 or b.time-u.started>1800:
+				if u.pos.distance_to(u.goals[-1])<=10 or b.time>u.service_deadline:
 					resume(b,g,u)
 				continue
-			if not g.feed or g.cut or g.retreat or b.time-u.started>1200 or (not u.aerial and not b.front.linked[g.team][b.front.cell(u.pos)]):
+			if not g.feed or g.cut or g.retreat or (u.service_deadline>=0 and b.time>u.service_deadline) or (not u.aerial and not b.front.linked[g.team][b.front.cell(u.pos)]):
 				send_back(b,g,u)
 				continue
+			# Check occasionally en route to a distant gate. Never redirect
+			# a gun away from a working or still-available rendezvous.
+			if u.role==4 and u.station==GATE and u.state==OUTBOUND and (b.time-u.started)%60==0 and u.pos.distance_squared_to(g.entry)>125.*125.:
+				if divert(b,g,u): continue
 			var truck=trucks.get(u.station)
-			if u.station!=GATE and (not truck or truck.state!=FRONT or truck.cargo<minimum_stock(u) or truck.avoid_until>=b.time or not b.front.linked[g.team][b.front.cell(truck.pos)]):
+			var borrowed:bool=truck!=null and truck.group!=g.id
+			var unavailable:bool=not truck or truck.state!=FRONT or truck.cargo<minimum_stock(u) or truck.avoid_until>=b.time or not b.front.linked[g.team][b.front.cell(truck.pos)]
+			if borrowed and (truck.cargo<19. or truck.isolated or truck.engaged_until>=b.time or b.groups[truck.group].retreat or b.groups[truck.group].cut or not b.groups[truck.group].feed): unavailable=true
+			if u.station!=GATE and unavailable:
+				if u.role==4:
+					# Do not make a long trip just for a partial top-up.
+					if field_ready(u):
+						send_back(b,g,u)
+						continue
+					if not tried.has(u.id): tried[u.id]=[]
+					tried[u.id].append(u.station)
+					if divert(b,g,u): continue
 				u.station=GATE
 				truck=null
 				u.state=OUTBOUND
+				# A distant gate warrants one fresh deadline, subsequent
+				# diversions must finish inside the same service trip.
+				if u.role!=4 or tried[u.id].size()==1: u.service_deadline=-1
 				dispatch(b,u,g.entry)
 			if not truck and not b.front.linked[g.team][b.front.cell(g.entry)]:
 				send_back(b,g,u)
@@ -178,6 +263,9 @@ func step(b):
 			var dest:Vector2=truck.pos if truck else g.entry
 			var radius:float=b.rules.truck_radius if truck else b.rules.gate_radius
 			if u.pos.distance_to(dest)>radius:
+				if truck and u.role==4 and u.state==WORKING and field_ready(u):
+					send_back(b,g,u)
+					continue
 				if u.state!=OUTBOUND or u.goals[-1].distance_to(dest)>12: dispatch(b,u,dest)
 				u.state=OUTBOUND
 				continue
@@ -221,6 +309,9 @@ func service(b,g,u,t):
 	if u.progress<2: return
 	if t and (t.cargo<1 or t.state!=FRONT): return
 	var budget:float=minf(6*t.model.transfer,t.cargo) if t else 18.
+	if t and t.group!=u.group:
+		if t.cargo<19.: return
+		budget=minf(budget,t.cargo-18.)
 	var supply:=0.
 	if u.at_rounds<u.model.at_capacity and budget>=Ballistics.AT_SUPPLY:
 		u.at_rounds+=1
@@ -234,10 +325,12 @@ func service(b,g,u,t):
 	if t: t.cargo-=supply
 	if b.monitor and t: b.monitor.service(t,supply,0.0)
 	if u.model.k==5: u.cargo=minf(u.model.cargo,u.cargo+25)
-	if g.replenish:
+	var replenish:bool=g.replenish and not b.deathmatch
+	if replenish:
 		var fee:=0.0
+		var supplies:bool=not t or t.cargo>=(1. if t.group==u.group else 19.)
 		if u.people.alive<u.model.seats:
-			if u.progress%2==0 and b.money[g.team]>=u.model.wage and (not t or t.cargo>=1):
+			if u.progress%2==0 and b.money[g.team]>=u.model.wage and supplies:
 				fee=u.model.wage
 				u.people.replace_one(b,u)
 		elif u.model.k==0:
@@ -248,7 +341,7 @@ func service(b,g,u,t):
 			var recovery:=minf(u.model.hp-u.hp,(5*t.model.repair if t else 10))
 			var unit_cost:float=u.model.equipment*b.rules.repair_fraction/u.model.hp
 			recovery=minf(recovery,b.money[g.team]/unit_cost)
-			if recovery>0 and (not t or t.cargo>=1):
+			if recovery>0 and supplies:
 				fee=recovery*unit_cost
 				u.hp+=recovery
 		if fee>0:
@@ -258,6 +351,6 @@ func service(b,g,u,t):
 			if t: t.cargo-=1
 	effort+=supply
 	var done:bool=(not u.people.foot or u.man_rounds==u.model.manpads.rounds) and u.at_rounds==u.model.at_capacity and u.ammo>=99.99 and (u.model.k!=5 or u.cargo>=u.model.cargo)
-	if done and g.replenish and quote(b,u)<.001: u.panels=u.model.reactive
-	if done and (not g.replenish or (quote(b,u)<.001 and u.hp>=u.model.hp-.001) or u.progress>=25):
+	if done and replenish and quote(b,u)<.001: u.panels=u.model.reactive
+	if done and (not replenish or (quote(b,u)<.001 and u.hp>=u.model.hp-.001) or u.progress>=25):
 		send_back(b,g,u)

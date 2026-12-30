@@ -81,6 +81,9 @@ func play(seed_id:int,action:int)->Array:
 	b.rng.seed=seed_id+1009
 	b.seq=0
 	b.living.clear()
+	# A trial rewinds the battle clock. Do not reuse body bins or a
+	# collision stamp from another action at the same tick number.
+	b.traffic=preload("res://sim/traffic.gd").new()
 	b.time=100
 	b.map.budget=24
 	b.map.tiles.fill(0)
@@ -170,7 +173,7 @@ func _init():
 	for trial in int(args[2]):
 		var key:=first+trial
 		var baseline:=play(key,0)
-		if baseline.is_empty():
+		if baseline.is_empty() or baseline[0]!=0 or not baseline[5]:
 			rejected+=1
 			continue
 		var x:=sampler.x.duplicate()
@@ -178,7 +181,7 @@ func _init():
 		for a in (1 if x[23]>.5 else 2):
 			var row:=play(key,a+1)
 			if row.is_empty() or sampler.x!=x:
-				printerr("Unpaired trials ",key)
+				printerr("Unpaired trials ",key," at ",a," expected ",x," actual ",sampler.x," row ",row)
 				quit(2)
 				return
 			arms.append(row)

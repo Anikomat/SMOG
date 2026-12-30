@@ -94,9 +94,7 @@ static func inputs(b,u,v,w:Dictionary,person:int,aim:Vector2,travel:bool) -> Pac
 	return x
 
 func predict(brain,x:PackedFloat32Array) -> int:
-	brain.dense(x,h,layers[0],layers[1])
-	brain.dense(h,z,layers[2],layers[3])
-	brain.dense(z,value,layers[4],layers[5],true)
+	value=brain.evaluate(x,layers,h,z,value)
 	if x[23]==0. and value[1]>maxf(margin,value[0]): return STOP
 	return SLOW if value[0]>margin else ROLL
 

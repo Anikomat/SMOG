@@ -132,7 +132,8 @@ func draw(ui):
 	ui.label(311,622,focus.title,ui.CYAN,24)
 	ui.label(311,650,focus.brief,ui.LIGHT)
 	ui.label(749,642,"%s    %d × %d km    目标 %d 分"%["雪地" if focus.cold else "温带",focus.km,focus.km,focus.target],ui.LIGHT)
-	ui.label(749,662,"种子 %d     %d 个据点    25 分钟"%[focus.seed,focus.points.size()],ui.DIM)
+	var duration:int=ui.frame.time_limit/300
+	ui.label(749,662,"种子 %d     %d 个据点    "%[focus.seed,focus.points.size()]+("%d 分钟"%duration if duration else "不限时"),ui.DIM)
 	ui.pixel_block(Rect2(309,675,815,1),Color("2b5365"))
 	var hint:="开局 $%d    收入 %.2f×    战场时间与天气可在 F6 调整"%[ui.frame.opening,ui.frame.income]
 	if not last_error.is_empty(): hint=last_error

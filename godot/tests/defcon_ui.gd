@@ -82,9 +82,9 @@ func run():
 	b.air.auto_enabled=false
 	var f=ui.field
 	var p:Vector2=b.points[2]
-	var trigger:=Vector2(95,112)
-	f.center=f.project(p)-Vector2(0,70)
-	f.scale_factor=1.78
+	var trigger:Vector2=ui.support.row(ui,3).get_center()
+	f.center=f.project(p)-Vector2(0,125)
+	f.scale_factor=1.48
 	f.reframe()
 	ui.live=true
 	ui.selected.clear()
@@ -97,11 +97,21 @@ func run():
 		e.pressure=620.
 		e.changed=b.time
 		deploy(b,p)
+		if "--last-point" in args:
+			for i in b.points.size():
+				if i!=2: b.disable_point(i)
+			# Keep survivors clear so the exercise always reaches playable
+			# sudden death even if both groups remain inside the core.
+			for side in 2:
+				var g=b.groups[side]
+				g.size+=1
+				g.roster.append(2)
+				b.spawn(g,2,g.entry+Vector2(12 if side==0 else -12,0))
 		ui.frame=ui.session._snapshot(false)
 		ui.interp=1.
 		ui.refresh()
-		ui.notify("测试场   左侧选择核打击，确认后按空格")
-		print("DEFCON EXERCISE ready ",ui.frame.defcon.ready," units ",b.living.size()," paused ",ui.paused)
+		ui.notify("死斗演练   核打击 C 点，确认后按空格" if "--last-point" in args else "测试场   左侧选择核打击，确认后按空格")
+		print("DEFCON EXERCISE ready ",ui.frame.defcon.ready," units ",b.living.size()," paused ",ui.paused," flags ",b.point_masks.size()-b.point_masks.count(0))
 		return
 	show_field(b)
 	for i in 20: await frame()
@@ -151,7 +161,7 @@ func run():
 		b.step()
 		show_field(b)
 		ui.effects.queue_shots(ui.frame,.2)
-		if recording and i<160:
+		if recording:
 			for sub in 6:
 				ui.effects.advance(.2/6.)
 				await roll(float(sub)/6.)
@@ -162,15 +172,25 @@ func run():
 			var cloud:=ui.support.layer
 			check(cloud!=null and cloud.visible and cloud.multimesh.visible_instance_count>200,"instanced cloud")
 			check((cloud.camera!=null)==classic,"shared world depth or classic viewport")
+		if i in [109,145,163]:
+			var mesh:MultiMesh=ui.support.layer.multimesh
+			var low:=INF
+			var density:=0.
+			for j in mesh.visible_instance_count:
+				low=minf(low,mesh.get_instance_transform(j).origin.y)
+				density+=mesh.get_instance_custom_data(j).b
+			print("PLUME ",i," base ",low," density ",density)
+			check(low>(50. if i==109 else 220.),"stem lifts and clears ground")
+			check(density>170. if i<163 else (density>15. and density<160.),"cap lingers then dissipates")
 		if i in [38,39]:
 			print("TICK ",b.time," live ",b.living.size()," remaining ",b.groups[0].units.size(),"/",b.groups[1].units.size()," remains ",b.environment.remains.serial)
-		if i in [38,39,42,47,53,64,80,109,145,192]:
+		if i in [38,39,42,47,53,64,80,109,130,145,163,178,192]:
 			await capture_view("t%03d"%i)
 	check(b.strike.impact==3385 and b.strike.disabled.contains("C"),"impact removed C")
 	check(not ui.support.layer.visible and ui.support.scar,"fade and lasting scar")
 	check(not ui.frame.point_masks[2],"snapshot lost C")
 	click(trigger)
-	check(ui.pending.is_empty() and not ui.support.aiming,"spent")
+	check(ui.pending.is_empty() and not ui.support.aiming,"in cooldown")
 	await frame()
 	print("DEFCON UI ",label," checks ",checks," errors ",errors," frames ",serial," props destroyed ",b.environment.total_losses)
 	quit(int(errors>0))

@@ -27,6 +27,10 @@ var rain_mat:=ShaderMaterial.new()
 var depth_layer:MultiMeshInstance2D
 var ordering:=PackedInt32Array()
 var known:=PackedByteArray()
+const Crater=preload("res://sim/crater.gd")
+var original_relief:={}
+var craters:=PackedVector4Array()
+var crater_texture:ImageTexture
 var last_tick:=-1
 var last_update:=-20.
 var sim_clock:=0.
@@ -50,6 +54,8 @@ var last_weather:={}
 var last_revision:=-1
 var pending:={}
 var soil_lit:=false
+const CoveredAllies=preload("res://view/covered_allies.gd")
+var veil:CoveredAllies
 
 static func read_map(path:String,mips:=false) -> ImageTexture:
 	var im:=Image.load_from_file(ProjectSettings.globalize_path(path))
@@ -60,6 +66,11 @@ static func read_map(path:String,mips:=false) -> ImageTexture:
 func setup(f,catalogue:Dictionary,folder:String):
 	field=f
 	data=catalogue
+	if data.get("city_blocks",false):
+		veil=CoveredAllies.new()
+		field.add_child(veil)
+	original_relief={"heights":f.map.heights,"planes":f.map.planes,"steep":f.map.steep,
+		"area":f.map.relief_area,"ray_height":f.map.ray_height,"has_relief":f.map.has_relief}
 	quad.size=Vector2.ONE
 	sky=read_map(MAP_ASSETS+"clouds.png")
 	materials.append(field.land)
@@ -192,6 +203,16 @@ func write_prop(j:int,stage:int,tick:int):
 		dirty=true
 		return
 	if data.kind[j]==Props.ROCK: return
+	# State 4 is a display-only absence. Never address a fourth damage
+	# sprite, and remove the same instance from depth and shadow passes.
+	if stage==4 or known[j]==4:
+		var tf:=Transform2D.IDENTITY.scaled(Vector2.ZERO if stage==4 else boxes[j].size)
+		tf.origin=boxes[j].get_center()
+		instances.set_instance_transform_2d(ordering[j],tf)
+		if stage==4:
+			known[j]=stage
+			dirty=true
+			return
 	var p:Vector2=data.positions[j]
 	var tile:int=ATLAS_PREFIX[data.kind[j]]+data.style[j]+LAYER_SIZE*stage
 	var flip:bool=data.kind[j]==Props.HOUSE and data.dimensions[j].y>data.dimensions[j].x
@@ -233,13 +254,14 @@ func visible_here(p:Vector2) -> bool:
 func sync_sight(env:Dictionary):
 	var map=field.map
 	map.visibility=env.climate.vision
+	map.atomic_visibility=1.-float(env.climate.get("dust",0.))
 	var soil:Dictionary=env.ground
 	var pitch:float=map.pitch
 	var w:int=map.width
 	for k in soil.cells:
 		if map.tiles[k]==soil.soil[k] and map.obscurity[k]==soil.obscurity[k]: continue
 		var center:=(Vector2(k%w,k/w)+Vector2.ONE*.5)*pitch
-		if not visible_here(center): continue
+		if not visible_here(center) and not (map.deformation and map.deformation.cleared(center)): continue
 		map.tiles[k]=soil.soil[k]
 		map.obscurity[k]=soil.obscurity[k]
 	var mask:=PackedByteArray()
@@ -254,11 +276,15 @@ func sync_props(env:Dictionary):
 	if props_count==0: return
 	if env.revision!=last_revision:
 		for j in env.changes:
-			if j<known.size() and known[j]!=env.stages[j]: pending[j]=true
+			if j>=known.size(): continue
+			if env.cleared.has(j):
+				pending.erase(j)
+				if known[j]!=4: write_prop(j,4,env.time)
+			elif known[j]!=env.stages[j]: pending[j]=true
 		last_revision=env.revision
 	# A newly collapsed roof is not an enemy contact through the fog.
 	for j:int in pending.keys():
-		if not visible_here(data.positions[j]): continue
+		if not visible_here(data.positions[j]) and not (field.map.deformation and field.map.deformation.cleared(data.positions[j])): continue
 		if env.stages[j]>=2: traces.announce(data.positions[j],data.kind[j],env.at[j],env.time)
 		write_prop(j,env.stages[j],env.at[j])
 		pending.erase(j)
@@ -269,6 +295,29 @@ func set_quality(value:bool):
 	last_tick=-1
 	reframe()
 
+func sync_relief(env:Dictionary):
+	if craters==env.craters: return
+	craters=env.craters
+	var shape:Dictionary=original_relief if craters.is_empty() else env.relief
+	field.map.show_relief(craters,shape)
+	if not craters.is_empty() and not field.map.deformation: field.map.sync_deformation(craters)
+	var atlas:Crater=field.map.deformation
+	if field.floor_map!=field.map: field.floor_map.show_relief(craters,shape,atlas)
+	field.frames.key_zoom=-1.
+	if field.volume: field.volume.districts.level=-1
+	var targets:=[field.land]
+	if field.volume: targets.append_array([field.volume.moving,field.volume.edge])
+	else: targets.append(field.batch.material)
+	if atlas:
+		if not crater_texture: crater_texture=ImageTexture.create_from_image(atlas.image)
+		else: crater_texture.update(atlas.image)
+	else: crater_texture=null
+	for mat:ShaderMaterial in targets:
+		mat.set_shader_parameter("crater_map",crater_texture)
+		mat.set_shader_parameter("crater_pitch",atlas.pitch if atlas else 0.)
+	traces.changed=true
+	dirty=true
+
 func present(frame:Dictionary,alpha:float):
 	if not frame.has("environment"): return
 	var env:Dictionary=frame.environment
@@ -276,7 +325,8 @@ func present(frame:Dictionary,alpha:float):
 	var now:float=maxf(0.,frame.tick+alpha-1.)*.2
 	var tick:int=frame.tick
 	var new_tick:bool=last_tick!=tick or last_weather!=climate or wind_state.get("hour",-1.)!=env.hour
-	if new_tick:
+	if new_tick or craters!=env.craters or (props_count>0 and last_revision!=env.revision):
+		sync_relief(env)
 		if tick<last_tick:
 			for i in known.size():
 				if known[i]!=0: write_prop(i,0,-200)
@@ -318,6 +368,10 @@ func present(frame:Dictionary,alpha:float):
 			last_update=now
 	dirty=false
 
+func reveal_friendly(c):
+	if veil:
+		veil.present(self,c.frame,c.selected,c.cursor,not c.air_mode and not c.big_map and c.popup=="")
+
 func pick(screen:Vector2) -> int:
 	if field.volume: return field.volume.pick(screen)
 	var q:Vector2=(screen-field.ground.position)/field.scale_factor
@@ -326,6 +380,7 @@ func pick(screen:Vector2) -> int:
 	var list:Array=hit_bins[cell]
 	for k in range(list.size()-1,-1,-1):
 		var i:int=list[k]
+		if known[i]>=4: continue
 		var r:=boxes[i]
 		if not r.has_point(q): continue
 		var uv:Vector2=(q-r.position)/r.size

@@ -3,9 +3,16 @@ import pathlib,struct,hashlib,json,sys,collections,re,zipfile
 here=pathlib.Path(__file__).resolve().parent
 manifest=json.loads((here/'manifest.json').read_bytes())
 src=pathlib.Path(sys.argv[1])
+accelerated=(here/'stage/native/smog.gdextension').is_file()
+if accelerated:
+    library=(here/'stage/native/smog.dll').read_bytes()
+    assert library[:2]==b'MZ' and (here/'dist/smog.dll').read_bytes()==library
 if src.suffix=='.zip':
     with zipfile.ZipFile(src) as z:
         names=['Play.exe','LICENSE','licenses/attributions.json','licenses/godot/LICENSE.txt','licenses/godot/COPYRIGHT.txt']
+        if accelerated:
+            names.insert(1,'smog.dll')
+            assert z.read('smog.dll')==library
         assert z.namelist() in (names,names+['VERSION.txt'])
         assert z.testzip()==None
         print('ZIP',z.namelist(),src.stat().st_size)
@@ -34,7 +41,9 @@ for i in range(dword()):
 print('pack',len(entries),'entries',dict(collections.Counter(pathlib.PurePosixPath(k).suffix for k in entries)))
 for name in entries:
     assert not re.search(r'(^|/)(tests?|docs?|work|outputs|[_.]?git|design|training|checkpoints?|editor|slides?|screenshots?|drafts?)(/|$)|\.(gd|cs|py|cjs|js|html|md|pdf|docx?|potx|odt|txt|ps1|bat|cmd|log|xlsx?|tscn|bak)$|README|[a-zA-Z]:[/\\]',name,re.I), name
-    assert name.startswith(('sim/','view/','assets/','.godot/')) or name in ['project.binary','main.tscn.remap'],name
+    assert name.startswith(('sim/','view/','assets/','.godot/')) or name in ['project.binary','main.tscn.remap'] or (accelerated and name=='native/smog.gdextension'),name
+if accelerated:
+    assert 'native/smog.gdextension' in entries and '.godot/extension_list.cfg' in entries
 # All three eras and aircraft share the same two native-size sheets.
 for atlas in ('portraits','chips','air_wings'):
     assert sum('/'+atlas+'.png-' in k and k.endswith('.ctex') for k in entries)==1,atlas
@@ -45,6 +54,8 @@ for name,(start,size,digest) in entries.items():
     f.seek(start)
     data=f.read(size)
     assert hashlib.md5(data).digest()==digest,name
+    if name=='native/smog.gdextension': assert b'smog.dll' in data
+    if name=='.godot/extension_list.cfg' and accelerated: assert b'res://native/smog.gdextension' in data
     if name.endswith('.ctex'):
         # A clean runner imports only stage/. Match the import receipt to the
         # tracked PNG and the packed texture without a developer editor cache.

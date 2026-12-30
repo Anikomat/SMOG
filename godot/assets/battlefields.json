@@ -5,5 +5,6 @@
   {"id":"west","folder":"winter/west","title":"西城街垒","brief":"沿斜街突进，穿过街区争夺路口。"},
   {"id":"lake","folder":"winter/lake","title":"东湖林线","brief":"北岸有密林，南岸通往后方城镇。"},
   {"id":"freight","folder":"freight","title":"河湾货场","brief":"沿货运干道穿过油库和厂房，封桥后可绕行南北岸。"},
-  {"id":"four_lakes","folder":"four_lakes","title":"四湖平原","brief":"环湖公路连接五条进攻路线，沿两岸穿插夺取后方货站。"}
+  {"id":"four_lakes","folder":"four_lakes","title":"四湖平原","brief":"环湖公路连接五条进攻路线，沿两岸穿插夺取后方货站。"},
+  {"id":"moscow","folder":"moscow","title":"莫斯科","brief":"中央广场连接住宅区与工业带，东岸桥梁控制横跨河道的公路。"}
 ]

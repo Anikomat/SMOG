@@ -56,7 +56,6 @@ void fragment(){
 			c*=.927+.147*brush;
 		}else if(kind==36.){
 			c=mix(c,c*vec3(1.22,1.54,1.57)+.065,step(.36,local.y));
-			if(c.r>c.b)c+=vec3(.53,.31,.05)*(1.-sun.z);
 		}else if(kind==37.) c*=.95+brush*.118;
 		else if(kind==38.){
 			float rib=fract(local.x*23.);
@@ -157,10 +156,42 @@ void fragment(){
 	}
 	float strength=scenery?.051:.094;
 	c+=strength*step(.914,up.y)*vec3(.98,.95,.8);
+	if(fine){
+		// Broad diffuse canopy light, tighter glints on paint, glass and wet tin.
+		float leaf=scenery && kind==32.?1.:0.;
+		float glass=(scenery && kind==36.)||(!scenery && kind==4.)?1.:0.;
+		float metal=scenery?(kind==38.||kind==41.?.63:.09):.52;
+		float gloss=mix(max(glass,metal),.92,surface_state.x*.62)*(1.-leaf);
+		float grazing=pow(1.-clamp(dot(n,VIEW),0.,1.),3.);
+		vec3 reflected=reflect(-VIEW,n);
+		float facing=(mat3(INV_VIEW_MATRIX)*reflected).y;
+		float sky=smoothstep(-.21,.43,facing);
+		c+=vec3(.148,.24,.32)*sky*gloss*(.21+grazing*.99);
+		vec3 source=normalize(vec3(-.69-sun.x,max(.32,.39+sun.y*1.22),-.69+sun.x));
+		float through=clamp(dot(up,source)*.5+.5,0.,1.);
+		c+=vec3(.102,.103,.028)*leaf*through*through*(.5+.5*brush)*sun.z;
+		c+=vec3(.12,.138,.16)*grazing*through*(.37+.69*gloss)*sun.z;
+		ROUGHNESS=1.-gloss;
+	}else ROUGHNESS=1.;
 	c*=1.-surface_state.x*.093;
 	c=clamp(c,vec3(.025),vec3(1.));
 	c=stepped_paint(c,mix(16.,25.,close_view),.5+(checker(grain)-.5)*.42*coverage);
 	c=local_light(daylight(c,cloud(projected)),stamp_at);
+	if(fine && scenery && marks.z==1. && kind>=64. && kind<128. && marks.w>.5 && sun.z<.999){
+		// Only intact, last-observed residences carry power. The room ID
+		// selects whole panes, independent of screen coordinates and time.
+		float room=fract((kind-64.)*.61803399+salt*11.);
+		float light_mask=(1.-sun.z)*smoothstep(2.1,4.7,zoom);
+		vec3 warm=mix(vec3(.90,.54,.24),vec3(.98,.81,.52),room*5.);
+		c=mix(c,warm,step(room,.155)*light_mask*.87);
+	}else if(fine && scenery && kind==36. && marks.w>.5 && sun.z<.999){
+		// The authored glass tones distinguish neighbouring panes; the
+		// selection remains stable as the camera moves or the wind changes.
+		float active_pane=max(step(COLOR.b,COLOR.r),1.-smoothstep(.145,.18,COLOR.r));
+		float glow=(1.-sun.z)*(1.-far_view)*active_pane;
+		vec3 tungsten=mix(vec3(1.,.59,.22),vec3(1.,.87,.58),fract(salt*23.));
+		c=mix(c,tungsten,glow*.98);
+	}
 	if(scenery||marks.x>=8.) c=chart_fog(c,visibility_at(fog,base,period),far_view);
 	else{
 		bool foe=mod(marks.x,2.)>.5;
@@ -175,11 +206,21 @@ void fragment(){
 	}
 	ALBEDO=OUTPUT_IS_SRGB?c:pow(max(c,vec3(0.)),vec3(2.2));
 	float ambient=.42+.18*weather.x+.16*(1.-sun.z);
-	EMISSION=ALBEDO*ambient;
+	EMISSION=ALBEDO*ambient*(fine?vec3(.83,.96,1.14):vec3(1.));
 }
 void light(){
-	float diffuse=floor(clamp(dot(NORMAL,LIGHT),0.,1.)*4.+.5)*.25;
-	float ambient=.42+.18*weather.x+.16*(1.-sun.z);
-	float lighting=(.32+diffuse*.93)*mix(.18,1.,ATTENUATION);
-	DIFFUSE_LIGHT+=vec3(max(.015,lighting*(1.4-ambient)));
+	if(!LIGHT_IS_DIRECTIONAL){
+		DIFFUSE_LIGHT+=LIGHT_COLOR*ATTENUATION*(.16+.84*max(0.,dot(NORMAL,LIGHT)));
+	}else{
+		float diffuse=floor(clamp(dot(NORMAL,LIGHT),0.,1.)*4.+.5)*.25;
+		float ambient=.42+.18*weather.x+.16*(1.-sun.z);
+		float lighting=(.32+diffuse*.93)*mix(.18,1.,ATTENUATION);
+		vec3 warm=fine?mix(vec3(1.22,1.116,.997),vec3(1.52,1.02,.76),sun.w):vec3(1.);
+		DIFFUSE_LIGHT+=warm*max(.015,lighting*(1.4-ambient));
+		if(fine){
+			float gloss=1.-ROUGHNESS;
+			float highlight=pow(max(0.,dot(NORMAL,normalize(LIGHT+VIEW))),mix(14.,70.,gloss));
+			SPECULAR_LIGHT+=warm*highlight*gloss*ATTENUATION*sun.z*(1.-.83*weather.x)*.18;
+		}
+	}
 }

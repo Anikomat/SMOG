@@ -110,11 +110,17 @@ def design(rows, names, discount, friendly):
     return z, y, seeds
 
 
-def fit(z, y, shrink):
-    return np.linalg.solve(z.T @ z + np.eye(z.shape[1]) * shrink, z.T @ y)
+def fit(z, y, shrink, prior=None):
+    # Regularize the correction, not the whole policy. The parent was fit
+    # before these games, so no validation targets enter its prediction.
+    matrix = z.T @ z + np.eye(z.shape[1]) * shrink
+    if prior is None:
+        return np.linalg.solve(matrix, z.T @ y)
+    return prior + np.linalg.solve(matrix, z.T @ (y - z @ prior))
 
 
-def train(rows, names, friendly):
+def train(rows, names, friendly, prior=None):
+    large = np.array([r['map'] in ('moscow', 'four_lakes') for r in rows])
     candidates = []
     best, winner = float("inf"), None
     for discount in (1.0, 2.0, 4.0, 7.0, 11.0, 18.0, 28.0):
@@ -124,7 +130,7 @@ def train(rows, names, friendly):
             pred = np.zeros_like(y)
             for k in range(5):
                 test = folds == k
-                pred[test] = z[test] @ fit(z[~test], y[~test], shrink)
+                pred[test] = z[test] @ fit(z[~test], y[~test], shrink, prior)
             mse = float(np.mean((pred - y) ** 2))
             stats = dict(
                 discount=discount,
@@ -134,10 +140,14 @@ def train(rows, names, friendly):
                 corr=round(float(np.corrcoef(pred, y)[0, 1]), 5),
                 sign=round(float(np.mean(pred * y > 0)), 5),
             )
+            if np.any(large):
+                stats['large_mse'] = round(float(np.mean((pred[large] - y[large]) ** 2)), 6)
+                if prior is not None:
+                    stats['parent_large_mse'] = round(float(np.mean((z[large] @ prior - y[large]) ** 2)), 6)
             candidates.append(stats)
             if mse < best:
                 best = mse
-                winner = (stats, fit(z, y, shrink))
+                winner = (stats, fit(z, y, shrink, prior))
     return winner, candidates
 
 
@@ -147,6 +157,7 @@ def main():
     p.add_argument("runs", nargs="+")
     p.add_argument("--gains", type=float, nargs="+", default=[1.0, 2.25, 4.0])
     p.add_argument("--friendly", type=float, default=1.0, help="multiplier for measured friendly fire cost")
+    p.add_argument("--parent", type=Path, help="fit a residual against an older formation-2 policy")
     args = p.parse_args()
     if not 0.0 <= args.friendly <= 20.0 or not args.name.replace("-", "").replace("_", "").isalnum():
         p.error("bad penalty or run name")
@@ -162,7 +173,20 @@ def main():
         info.append(data)
     if len(set(r["seed"] for r in rows)) < 10:
         raise ValueError("Too few distinct training seeds")
-    (best, weights), candidates = train(rows, names, args.friendly)
+    prior, parent = None, None
+    if args.parent:
+        raw = args.parent.read_bytes()
+        source = json.loads(raw)
+        if source.get("schema") != "formation-2" or source.get("features") != names:
+            p.error("incompatible parent features")
+        gain = float(source["training"]["gain"])
+        source_weights = np.asarray(source["weights"], dtype=float)
+        if (source_weights.shape != (K * len(names),) or not np.all(np.isfinite(source_weights))
+                or np.max(np.abs(source_weights)) > 12 or not np.isfinite(gain) or gain <= 0):
+            p.error("invalid parent weights")
+        prior = source_weights / gain
+        parent = dict(label=source["label"], sha256=hashlib.sha256(raw).hexdigest(), gain=gain)
+    (best, weights), candidates = train(rows, names, args.friendly, prior)
     print(f"fitted {len(rows)} matches, {sum(len(r['samples']) for r in rows)} decisions, {best}")
     results = dict(
         schema="formation-fit-1",
@@ -172,6 +196,8 @@ def main():
         best=best,
         candidates=candidates,
     )
+    if parent:
+        results["parent"] = parent
     (out / "fit.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf8")
     for gain in args.gains:
         values = np.round(weights * gain, 7)
@@ -190,6 +216,8 @@ def main():
             ),
             weights=values.tolist(),
         )
+        if parent:
+            model["training"]["parent"] = parent
         if args.friendly != 1.0:
             model["training"]["friendly"] = args.friendly
         dest = out / f"kit-{gain:g}.json"

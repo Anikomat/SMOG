@@ -43,10 +43,12 @@ func maps():
 
 func probe(root_path:String):
 	var grid:=PackedByteArray()
-	grid.resize(30*30)
+	# Room for the current tank's full direct-fire envelope, including a
+	# point just beyond it. The steering exercises still use the same gate.
+	grid.resize(200*200)
 	var height:=PackedInt32Array()
 	height.resize(grid.size())
-	var b:=Battle.new(901,{"extent":240,"grid":grid,"elevation":height,"points":[[120,120,-1]],
+	var b:=Battle.new(901,{"extent":1600,"grid":grid,"elevation":height,"points":[[120,120,-1]],
 		"entries":[[[0,48],[0,120],[0,206]],[[240,48],[240,120],[240,206]]]})
 	var model=b.tactics.siting
 	var trial:bool="--siting-trial" in OS.get_cmdline_user_args()
@@ -65,10 +67,7 @@ func probe(root_path:String):
 	var u:=b.spawn(g,2,Vector2(87,120))
 	var v:=b.spawn(b.groups[1],2,Vector2(185,120))
 	b.time=20
-	var index:=floori(v.pos.x/64.)+floori(v.pos.y/64.)*b.weapons.side
-	var bucket:Array=b.weapons.bins[1][index]
-	bucket.append(v)
-	b.weapons.active.append(bucket)
+	b.weapons.add_contact(v)
 	v.seen=19
 	check(model.contacts(b,u).is_empty(),"stale index cannot reveal hidden target")
 	v.seen=23
@@ -83,7 +82,13 @@ func probe(root_path:String):
 	var behind:PackedFloat32Array=model.features(b,g,u,u.pos,intel,[],1.)
 	check(behind[11]==1. and behind[12]==0. and behind[13]==0. and behind[15]==0.,"ridge occludes both sides")
 	b.map.tiles.fill(0)
-	var out_of_range:=model.features(b,g,u,u.pos,[[Vector2(390,120),135.,Vector2(0,250),intel[0][3]]],[],1.)
+	var reach:=0.
+	for w:Dictionary in intel[0][3]: reach=maxf(reach,w.range)
+	var edge:=u.pos+Vector2.RIGHT*reach
+	check(reach>0. and edge.x+1.<b.map.extent,"test straddles the current weapon envelope")
+	var in_range:=model.features(b,g,u,u.pos,[[edge-Vector2.RIGHT,135.,Vector2(0,250),intel[0][3]]],[],1.)
+	check(in_range[15]==1.,"inside effective range")
+	var out_of_range:=model.features(b,g,u,u.pos,[[edge+Vector2.RIGHT,135.,Vector2(0,250),intel[0][3]]],[],1.)
 	check(out_of_range[15]==0. and out_of_range[16]==0.,"outside effective range")
 	b.map.tiles[b.map.index(u.pos)]=2
 	check(model.features(b,g,u,u.pos,intel,[],1.)[9]==1.,"trees")

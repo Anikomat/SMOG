@@ -105,6 +105,7 @@ func _init(size:int,seed_value:int):
 	for team in 2:
 		coverage[team].resize(side*side)
 		stats.append({"bought":0,"launched":0,"returned":0,"lost":0,"kills":0,"interceptions":0,"strikes":0,"flak_strikes":0,
+			"missiles":0,"bombs":0,"flares":0,"dodges":0,"diverted":0,
 			"air_shots":0,"gun":0,"sam":0,"manpads":0,"refits":0,"refill_paid":0,"air_damage":0.,"support":0.,"time":0.,"supremacy":0.,"assist":0,"aborted":0,"spent":0})
 
 func region(p:Vector2) -> int:
@@ -123,7 +124,33 @@ func find_flight(team:int,id:int):
 	if id<0 or id>=flights.size() or flights[id].team!=team: return null
 	return flights[id]
 
+func enter_deathmatch(b):
+	# New flights are delivered READY on purchase. The runway queue and
+	# staggered departures are sorties of existing hulls, not acquisitions.
+	for team in 2:
+		director.economy.plans[team]={}
+		var refund:=0
+		for f:Flight in crews[team]:
+			f.replenish=false
+			f.replace_at=-1
+			for p in f.aircraft:
+				var fee:=p.pending_cost
+				if fee<=0 or p.state!=Jet.SERVICE: continue
+				b.money[team]+=fee
+				refund+=fee
+				stats[team].spent-=fee
+				stats[team].refits-=1
+				stats[team].refill_paid-=fee
+				f.replaced-=1
+				f.refill_cost-=fee
+				p.pending_cost=0
+				p.service=0.
+				p.hp=0.
+				p.state=Jet.LOST
+		if refund: event(b,team,"死斗   取消补机  +$%d"%refund)
+
 func buy(b,team:int,kind:int,manual:=true,period:=1) -> int:
+	if b.deathmatch: return -1
 	if period<0 or period>2: return -1
 	if team<0 or team>1 or kind<0 or kind>=Catalog.JETS.size(): return -1
 	var price:int=Catalog.jet(kind,period).price
@@ -169,10 +196,12 @@ func assign(b,team:int,id:int,task:int,idx:int,manual:=true) -> bool:
 			p.state=Jet.INBOUND
 			p.sweeping=false
 			p.stationed=false
+			p.next_store=-1
 			p.reset_lock()
 	return true
 
 func replace(b,team:int,id:int) -> bool:
+	if b.deathmatch: return false
 	var f:Flight=find_flight(team,id)
 	if not f: return false
 	var fee:=Catalog.spare(f.aircraft[0].model)
@@ -186,6 +215,7 @@ func replace(b,team:int,id:int) -> bool:
 			f.refill_cost+=fee
 			f.replace_at=b.time+Catalog.REPLACE_DELAY
 			p.turnaround(true)
+			p.pending_cost=fee
 			event(b,team,"%02d 机组补机 1 架  -$%d"%[f.number,fee])
 			return true
 	return false
@@ -193,7 +223,7 @@ func replace(b,team:int,id:int) -> bool:
 # Independent of who assigns sorties. Human orders never require the
 # ground autopilot. AI purchases still respect the shared land reserve.
 func replenish(b):
-	if not auto_enabled or b.time%5: return
+	if b.deathmatch or not auto_enabled or b.time%5: return
 	for team in 2:
 		var chosen:Flight
 		for f:Flight in crews[team]:
@@ -262,7 +292,7 @@ func advance_queue(b):
 		for p in f.aircraft:
 			if p.state!=Jet.SERVICE: continue
 			p.service-=b.DT
-			if p.service<=0.: p.refill()
+			if p.service<=0.: p.refill(not b.deathmatch)
 		if f.requested<0 and requested(f):
 			f.requested=b.time
 			queue[f.team].append(f.id)
@@ -317,14 +347,19 @@ func collect(b):
 		if u.aerial and u.altitude>3.:
 			active[u.team].append(u)
 			continue
-		if u.can_watch_air(b.groups[u.group].retreat):
+		var group=b.groups[u.group]
+		var leaving:bool=group.retreat and not group.covering(u)
+		if u.can_watch_air(leaving):
 			shoulders[u.team].append(u)
 		elif u.people.foot:
 			u.air_lock=0.
 			u.man_hold=-1
-		if u.defence and u.state==0 and not b.groups[u.group].retreat:
+		if u.defence and u.state==0 and not leaving:
 			defences[u.team].append(u)
-		if u.seen>=b.time and not u.aerial and (u.defence or u.last_aa_fire>=b.time-30 or (u.last_clash>=b.time-30 and u.state==0)):
+		# With no capturable objectives, a final visible ground unit might
+		# never initiate a clash. Keep the sector and sight checks intact.
+		var engaged:bool=u.defence or u.last_aa_fire>=b.time-30 or (u.last_clash>=b.time-30 and u.state==0)
+		if u.seen>=b.time and not u.aerial and not u.staging and (b.deathmatch or engaged):
 			clashes[1-u.team].append(u)
 	for team in 2:
 		for v in active[1-team]:
@@ -332,10 +367,10 @@ func collect(b):
 				# Early warning is strongest over friendly territory. Low
 				# aircraft need actual local observers or radar coverage.
 				var depth:float=v.pos.x if team==0 else extent-v.pos.x
-				var contact:bool=v.altitude>1450. and depth<=extent*.53
+				var contact:bool=v.altitude>1450. and depth<=extent*.53*b.map.atomic_visibility
 				if not contact:
 					for u in defences[team]:
-						var reach:float=u.model.aa.sensor
+						var reach:float=u.model.aa.sensor*b.map.atomic_visibility
 						if u.moving: reach*=.58
 						if v.altitude<180.: reach*=.67
 						if v.pos.distance_squared_to(u.pos)>reach*reach: continue
@@ -352,7 +387,7 @@ func collect(b):
 				if not contact:
 					for p in active[team]:
 						var fighter:bool=p.fixed
-						var radius:float=p.model.sensor if fighter else p.model.sight*b.map.visibility
+						var radius:float=p.model.sensor*b.map.atomic_visibility if fighter else p.model.sight*b.map.visibility
 						if v.altitude<160.: radius*=.61
 						if p.pos.distance_squared_to(v.pos)>radius*radius: continue
 						if not fighter and v.altitude>1250.: continue
@@ -407,7 +442,7 @@ func ground_target(team:int,idx:int,origin:Vector2,p:Jet,b=null):
 	var best:=-INF
 	for u in clashes[team]:
 		if u.hp<=0. or u.seen<observed_at or u.embarked() or not within(u.pos,idx): continue
-		if p and p.attacks()>0 and (u.id==p.last_target or not p.can_follow(u.pos)): continue
+		if p and p.attacks()>0 and not p.can_follow(u.pos): continue
 		var distance:=origin.distance_to(u.pos)
 		var score:float=1.+.003*minf(u.model.price,130)-distance/extent
 		var threat:=threat_rank(u,p,origin,b)
@@ -417,10 +452,13 @@ func ground_target(team:int,idx:int,origin:Vector2,p:Jet,b=null):
 			# Do not throw away a whole pass trying to double back onto
 			# an already missed point. Another aircraft may still have a shot.
 			if distance<29. or (distance<75. and facing<.35): continue
+			if p.next_store>=0 and (distance>p.model.reach or facing<.80): continue
 			if facing<.25 and distance<p.radius()*1.2: score-=7.
 			if p.target==u.id: score+=.48
+			if p.last_target==u.id and p.next_store<0: score-=1.2
 			score+=.41*facing
-			if b and distance<p.model.reach*1.5 and b.traffic.friendly_at(b,team,u.pos,Combat.STRIKE.blast+5.): score-=9.
+			var safe:float=(Combat.BOMB.blast+12.) if p.use_bombs(u) else (Combat.STRIKE.blast+5.)
+			if b and distance<p.model.reach*1.5 and b.traffic.friendly_at(b,team,u.pos,safe): score-=9.
 		score-=.94*int(assigned.get(u.id,0))
 		# A weapon already in flight lowers the value of another pass on
 		# that battery. Keep the shot if no better safe target is in sight.
@@ -459,6 +497,9 @@ func return_leg(b,p:Jet,forecast:=false):
 		aim=p.pos+Vector2.from_angle(p.heading+p.exit_side*1.32)*width
 		speed*=Jet.BREAK_SPEED
 	else: aim=p.exit_gate+outward*(p.radius()+width*.45)
+	if p.evade_until>b.time:
+		aim=p.pos+Vector2.from_angle(p.heading+p.break_side*1.21)*width
+		speed=p.model.dash*.88
 	p.steer(aim,speed,maxf(p.altitude,p.model.alt*.9),b.DT)
 	# A full radius turn can exceed a compact map. Transfer the flight
 	# to off-map service on the actual crossing, never draw a second pass.
@@ -494,9 +535,12 @@ func fly(b,f:Flight,p:Jet,forecast:=false):
 		else: lose(b,p,false)
 		return
 	var config:=p.model
-	if f.task!=Catalog.CAP or p.evade_until>b.time or p.hp<config.hp: p.sweeping=false
+	# Old damage survives a deathmatch turnaround. Break off only for
+	# fresh damage to this sortie, so surviving aircraft can still fight.
+	var damaged:=p.hp<p.launch_hp
+	if f.task!=Catalog.CAP or p.evade_until>b.time or damaged: p.sweeping=false
 	if not f.task or p.fuel<=p.reserve(): p.recall()
-	if not p.can_attack(b.time) or p.hp<config.hp or (p.attacks()>0 and p.evade_until>b.time):
+	if not p.can_attack(b.time) or damaged or (p.attacks()>0 and p.evade_until>b.time):
 		p.break_off(extent)
 	if p.leaving():
 		return_leg(b,p,forecast)
@@ -512,7 +556,7 @@ func fly(b,f:Flight,p:Jet,forecast:=false):
 		p.reset_lock()
 		aim=p.pos+Vector2.from_angle(p.heading+p.break_side*1.21)*220.
 		speed=config.dash*.88
-		alt=maxf(530. if strike else config.alt*.54,p.altitude-300.)
+		alt=maxf(Catalog.STRIKE_RUN if strike else config.alt*.54,p.altitude-600.)
 	else:
 		if (within(p.pos,f.sector) if strike else depth>=extent*.40): p.stationed=true
 		p.state=Jet.PATROL if p.stationed else Jet.INBOUND
@@ -529,8 +573,7 @@ func fly(b,f:Flight,p:Jet,forecast:=false):
 				p.state=Jet.ATTACK
 				aim=target.pos
 				speed=config.speed*.88
-				# Start down early enough on smaller sectors, without changing
-				# the rocket's range, sight line or release ceiling.
+				# Begin descent in time even on the shortest approaches.
 				var descent:float=(config.alt-Catalog.RELEASE_LIMIT)/Jet.DESCENT_RATE
 				var approach:float=config.reach+speed*descent/Catalog.Pace.METRES
 				if p.pos.distance_to(aim)<maxf(width*.67,approach): alt=Catalog.STRIKE_RUN
@@ -540,7 +583,7 @@ func fly(b,f:Flight,p:Jet,forecast:=false):
 				var d:=p.pos.distance_to(target.pos)
 				speed=config.dash if d>config.reach*1.12 else config.speed*.88
 				aim=lead(p.pos,target.pos,target.velocity,speed*Catalog.Pace.MAP_PER_MPS,10./Catalog.FLIGHT_RATE)
-				alt=clampf(target.altitude+640.,config.alt*.5,config.alt+420.)
+				alt=clampf(target.altitude+1280.,config.alt*.5,config.alt+840.)
 				combat.attack_air(b,self,p,target)
 		else:
 			p.reset_lock()
@@ -601,7 +644,7 @@ func lose(b,p:Jet,enemy:=true):
 	f.losses+=1
 	stats[p.team].lost+=1
 	if enemy: stats[1-p.team].kills+=1
-	if f.replace_at<b.time: f.replace_at=b.time+Catalog.REPLACE_DELAY
+	if not b.deathmatch and f.replace_at<b.time: f.replace_at=b.time+Catalog.REPLACE_DELAY
 	# Preserve the mission and number across a total loss. No aircraft
 	# can launch until a replacement has physically completed service.
 	event(b,p.team,"%s 损失一架"%p.model.name)
@@ -614,9 +657,9 @@ func helicopter(b,g,u):
 	var on_pad:bool=u.state==b.Rotation.WAITING or u.state==b.Rotation.WORKING
 	if on_pad:
 		u.velocity=Vector2.ZERO
-		u.altitude=move_toward(u.altitude,0.,23.*b.DT)
+		u.altitude=move_toward(u.altitude,0.,46.*b.DT)
 		return
-	var front:bool=u.state==b.Rotation.FRONT and not g.retreat
+	var front:bool=u.state==b.Rotation.FRONT and (not g.retreat or g.covering(u))
 	var fighting:bool=front and u.contact_until>=b.time
 	var speed:float=u.model.speed/u.crew_delay()
 	var avoiding:bool=front and u.avoid_until>b.time
@@ -664,12 +707,12 @@ func helicopter(b,g,u):
 	u.face=yaw
 	u.velocity=Vector2.from_angle(yaw)*pace
 	u.moving=pace>.12
-	var altitude:float=47.+minf(26.,u.velocity.length()*.53)
-	if fighting: altitude=80.
-	if avoiding and u.concealment: altitude=11.
+	var altitude:float=94.+minf(52.,u.velocity.length()*1.06)
+	if fighting: altitude=160.
+	if avoiding and u.concealment: altitude=22.
 	if u.state==b.Rotation.OUTBOUND and not u.goals.is_empty() and u.pos.distance_to(u.goals[-1])<48.:
-		altitude=14.
-	u.altitude=move_toward(u.altitude,altitude,14.*b.DT)
+		altitude=28.
+	u.altitude=move_toward(u.altitude,altitude,28.*b.DT)
 
 func control(b):
 	for t in 2:
@@ -748,7 +791,8 @@ func snapshot(b) -> Dictionary:
 					gate=leg.gate
 					approach=gate.direction_to(leg.aim)
 				elements.append({"id":p.id,"delay":delay,"gate":gate,"approach":approach,"state":p.state,"health":p.hp/p.model.hp,"fuel":p.fuel/p.model.fuel,
-					"rounds":p.rounds,"service":p.service,"altitude":p.altitude,"speed":p.speed})
+					"rounds":p.rounds,"missiles":p.missiles,"bombs":p.bombs,"flares":p.flares,"evading":p.evade_until>b.time,
+					"service":p.service,"altitude":p.altitude,"speed":p.speed})
 			if not p.active: continue
 			if p.team==1 and p.seen<b.time:
 				# Let the last visible silhouette fade without reporting another
@@ -789,10 +833,10 @@ func snapshot(b) -> Dictionary:
 	var paths:=[]
 	for r in combat.rounds:
 		if not r.shown or r.kind==Combat.BURST: continue
-		paths.append([r.kind,r.team,r.trail.duplicate(),r.prev,r.pos,r.before,r.age,r.origin,-1])
+		paths.append([r.kind,r.team,r.trail.duplicate(),r.prev,r.pos,r.before,r.age,r.origin,-1,r.bomb])
 	for r in combat.terminal:
 		if r[0]<b.time-1: continue
-		paths.append([r[1],r[2],r[3].duplicate(),r[4],r[5],r[6],r[7],r[8],r[0]])
+		paths.append([r[1],r[2],r[3].duplicate(),r[4],r[5],r[6],r[7],r[8],r[0],r[9]])
 	var descending:=[]
 	for d in falls:
 		if d.shown: descending.append(d.duplicate())
@@ -800,4 +844,4 @@ func snapshot(b) -> Dictionary:
 	for item in incidents: notices.append(item[1])
 	return {"side":side,"width":width,"control":known,"contacts":contacts,"calls":calls,
 		"crews":roster,"planes":planes,"echoes":echoes,"falls":descending,"rounds":paths,"flak":combat.flak.duplicate(true),"effects":combat.effects.duplicate(true),"events":notices,
-		"stats":stats[0].duplicate(),"cooldown":maxi(0,runway[0]-b.time)}
+		"decoys":combat.decoys.duplicate(true),"stats":stats[0].duplicate(),"cooldown":maxi(0,runway[0]-b.time)}

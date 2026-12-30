@@ -11,12 +11,12 @@ func check(ok:bool,reason:String):
 		printerr("FAIL ",reason)
 		failures+=1
 
-func field()->Battle:
+func field(side:=240)->Battle:
 	var tiles:=PackedByteArray()
 	var height:=PackedInt32Array()
-	tiles.resize(900)
-	height.resize(900)
-	var b:=Battle.new(541,{"extent":240,"grid":tiles,"elevation":height,"entries":[[[0,48],[0,120],[0,206]],[[240,48],[240,120],[240,206]]],"points":[[120,120,-1]]})
+	tiles.resize((side/8)**2)
+	height.resize(tiles.size())
+	var b:=Battle.new(541,{"extent":side,"grid":tiles,"elevation":height,"entries":[[[0,48],[0,120],[0,206]],[[side,48],[side,120],[side,206]]],"points":[[120,120,-1]]})
 	b.pilot=[false,false]
 	b.time=10
 	return b
@@ -31,7 +31,7 @@ func armor():
 		gun.damage(b,v,u.model.weapons[i],u)
 	check(v.hp==v.model.hp and v.people.alive==3 and v.response==-1,"small arms cannot penetrate or provoke tank")
 	gun.damage(b,v,u.model.weapons[1],u)
-	check(v.hp<106 and v.hp>98,"RPG damage")
+	check(v.model.hp==270 and v.model.hp-v.hp>29 and v.model.hp-v.hp<37,"RPG damage")
 	var after:=v.hp
 	gun.damage(b,v,b.data.units[7].weapons[0],u)
 	check(after-v.hp>58,"ATGM damage")
@@ -42,7 +42,7 @@ func armor():
 	check(truck.model.hp-truck.hp>10 and tracked.model.hp-tracked.hp<1,"soft and tracked transport")
 	var primary:Dictionary=v.model.weapons[0]
 	var old:=u.people.health[0]
-	gun.blast_squad(b,u,primary,v,u.people.pos[0],10.,.5,true)
+	for shot in 2: gun.blast_squad(b,u,primary,v,u.people.pos[0],10.,.5,true)
 	check(u.people.health[0]==0 and u.hp<u.model.hp-old,"main gun damages adjacent soldiers")
 	print("tank HP after RPG ",after," after ATGM ",v.hp)
 
@@ -51,7 +51,8 @@ func magazines():
 		var b:=field()
 		var g:=b.groups[0]
 		var u:=b.spawn(g,m,Vector2(90,120))
-		var v:=b.spawn(b.groups[1],11,Vector2(120,120))
+		# Keep all three launchers outside the longest arming distance.
+		var v:=b.spawn(b.groups[1],11,u.pos+Vector2.RIGHT*(Battle.Pace.units(B.MIN_METRES[1])+8.))
 		v.cooldown.fill(999)
 		v.seen=200
 		var slot:=0 if m==7 else 1
@@ -98,7 +99,7 @@ func magazines():
 		check(u.at_rounds==1,"gate replenishes special ammunition")
 
 func artillery():
-	var b:=field()
+	var b:=field(480)
 	var gun:=b.weapons
 	var p:=Vector2(120,120)
 	var firing:=b.spawn(b.groups[0],4,Vector2(20,120))
@@ -114,6 +115,8 @@ func artillery():
 	foot.people.pos[1]=p+Vector2(13,0)
 	foot.people.pos[2]=p+Vector2(28,0)
 	gun.impact(b,p,1,w,firing)
+	check(foot.people.health[0]>0 and foot.people.health[0]<foot.people.max_hp*.5,"fresh soldier survives the first blast")
+	gun.impact(b,p,1,w,firing)
 	check(center.hp<edge.hp and edge.hp<edge.model.hp,"blast hits multiple vehicles with falloff")
 	check(outside.hp==outside.model.hp and ally.hp<ally.model.hp,"friendly units take blast damage only within radius")
 	check(is_equal_approx(b.discipline.loss[0],ally.model.hp-ally.hp) and b.groups[0].tk_cost>0. and b.discipline.cost[1]==0.,"artillery TK billed to the firing group")
@@ -124,7 +127,7 @@ func artillery():
 	check(absf(b.groups[0].damage_dealt-total)<.001 and b.groups[1].casualties>=1,"actual damage credited once")
 	for m in [14,4,15]:
 		var cannon:=b.spawn(b.groups[0],m,Vector2(20,120))
-		b.zone=Vector3(150,120,10)
+		b.zone=Vector3(cannon.pos.x+cannon.model.weapons[0].min+30.,120,10)
 		var count:=gun.shells.size()
 		var shot_count:=0
 		# Fast-forward the loading cycle only. Laying the next round must
@@ -204,7 +207,7 @@ func victory():
 	red.capture()
 	check(red.winner==1,"red victory")
 	var tied:=field()
-	tied.time=7500
+	tied.time=tied.time_limit
 	tied.scores=[800,800]
 	tied.capture()
 	check(tied.winner==-1,"overtime on tie")

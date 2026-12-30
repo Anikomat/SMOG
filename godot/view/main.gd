@@ -13,11 +13,16 @@ var era:=Era.MID
 var router:=preload("res://view/input_router.gd").new()
 var air_panel:=AirPanel.new()
 var conditions:=preload("res://view/conditions.gd").new()
+var chart:=preload("res://view/map_frame.gd").new()
 var support:=preload("res://view/strategic_support.gd").new()
 var signals:=preload("res://view/group_signals.gd").new()
 var group_panel:=preload("res://view/group_panel.gd").new()
 var group_roster:=preload("res://view/group_roster.gd").new()
-var air_mode:=false
+# Air tasks and the purchase tab share one state, including replay tools.
+var air_mode:bool:
+	get: return page==Market.AIR
+	set(value):
+		if value!=(page==Market.AIR): air_panel.toggle(self,value)
 const INK := Color("071823")
 const PANEL := Color("0b2432")
 const CYAN := Color("85e7ff")
@@ -36,8 +41,9 @@ static func profile_path() -> String:
 	return legacy if DirAccess.dir_exists_absolute(legacy) else current
 
 static var profile_dir:=profile_path()
-static var map_folder := ""
 const Maps=Battle.Maps
+static var map_folder := ""
+@export var initial_map:=""
 # Older headless tools address the winter theatres by index.
 static var WINTER:Array=Maps.presets.filter(func(m):return m.folder.begins_with("winter/")).map(func(m):return [m.id,m.title,m.brief])
 var picker:=preload("res://view/map_picker.gd").new()
@@ -70,8 +76,6 @@ const SightProbe=preload("res://view/sight_probe.gd")
 var inspect_actions:=false
 var inspection_key:=SightProbe.NONE
 const SERVICE_TEXT:=["在列","后撤","排队","维护","归队"]
-var deck := [0,1,2,3,4,5]
-var menu := -1
 var popup := ""
 const RADAR_RECT:=Hud.RADAR
 const RATE_RECT:=Hud.RATE
@@ -104,8 +108,9 @@ var line := PackedVector2Array()
 var buttons: Array = []
 var pending: Array = []
 var credit := 0.0
-# Keep part of the previous segment available during worker / frame jitter.
-const BUFFER_TICKS := .45
+const PresentationClock=preload("res://view/presentation_clock.gd")
+const BUFFER_TICKS:=PresentationClock.BUFFER
+var presentation:=PresentationClock.new()
 var interp := 1.0
 var effects = preload("res://view/effects.gd").new()
 var page := 0
@@ -126,6 +131,7 @@ func prepare_field():
 func _ready():
 	if not cli_applied:
 		cli_applied=true
+		if not initial_map.is_empty() and map_folder.is_empty(): map_folder=Maps.folder(initial_map)
 		for arg in OS.get_cmdline_user_args():
 			if arg.begins_with("--map="): map_folder=Maps.folder(arg.trim_prefix("--map="))
 	var three:="--world3d" in OS.get_cmdline_user_args() or (world_3d and "--world2d" not in OS.get_cmdline_user_args())
@@ -146,6 +152,7 @@ func _ready():
 	glass.size=Hud.WINDOW
 	glass.material=ShaderMaterial.new()
 	glass.material.shader=preload("res://view/glass.gdshader")
+	glass.material.set_shader_parameter("rail_start",Hud.FIELD.x/Hud.WINDOW.x)
 	add_child(glass)
 	field.show_behind_parent = true
 	prepare_field()
@@ -175,6 +182,10 @@ func _exit_tree():
 
 func refresh(present_now := true):
 	group_roster.dirty=true
+	if frame.deathmatch:
+		new_after=-1
+		card_drag=-1
+		if popup=="formations": popup=""
 	air_panel.refresh(self)
 	record_events()
 	var active := []
@@ -201,45 +212,43 @@ func _process(dt):
 	var modal:=not popup.is_empty()
 	var elapsed:=0. if modal else Battle.Pace.elapsed(dt,speed)
 	var changed := false
-	# Age existing effects before inserting fresh volleys so the first muzzle
-	# flash is shown at time zero even on a slow or accelerated frame.
-	if not paused and not effects.events.is_empty():
-		effects.advance(elapsed)
-		changed=true
+	var old_time:float=frame.tick+interp
+	var advanced:=false
 	if session.busy:
-		var result := session.poll()
+		var result:=session.poll()
 		if not result.is_empty():
-			if result.tick != frame.tick:
-				# Keep fractional time when a worker result arrives between frames.
-				interp = clampf(credit/Battle.DT-BUFFER_TICKS,-BUFFER_TICKS,1)
-				sim_ms = result.ms
-				effects.queue_shots(result,(1.-interp)*Battle.DT-(0. if paused else elapsed))
-			frame = result
+			advanced=result.tick!=frame.tick
+			if advanced: sim_ms=result.ms
+			frame=result
 			refresh(false)
-			changed = true
-	if modal:
+			changed=true
+	if frame.winner>=0: paused=true
+	if not paused and not modal:
+		live=true
+		credit=minf(credit+elapsed,.6)
+		if interp<1.: changed=true
+		interp=presentation.advance(interp,elapsed/Battle.DT,advanced)
+		# Age old effects by displayed battle time. The new volley is
+		# inserted afterwards, even when two requests are in flight.
+		if not effects.events.is_empty():
+			effects.advance(maxf(0.,frame.tick+interp-old_time)*Battle.DT)
+			changed=true
+	elif advanced:
+		interp=1.
+	var monitoring:bool=debug or (conditions.expanded and not big_map)
+	if monitoring or presentation.requested:
+		presentation.measure(speed if monitoring and not paused and not modal else 0,advanced,sim_ms,Battle.DT,frame.get("stage_ms",Vector4.ZERO))
+	if advanced: effects.queue_shots(frame,(1.-interp)*Battle.DT)
+	if modal or frame.winner>=0:
 		if changed:
 			field.present(frame,interp)
 			queue_redraw()
 		return
-	if frame.winner >= 0:
-		paused = true
-		if changed:
-			field.present(frame,1)
-			queue_redraw()
-		return
-	if not paused:
-		live = true
-		credit = minf(credit + elapsed, 0.6)
-		if interp < 1:
-			changed = true
-		interp = minf(1, interp + elapsed / Battle.DT)
-	var step := not paused and credit + 1.e-9 >= Battle.DT
-	if not session.busy and (step or not pending.is_empty()):
-		if step:
-			credit = maxf(0.,credit - Battle.DT)
-		session.request(pending, step)
-		pending = []
+	var step:=not paused and credit+1.e-9>=Battle.DT
+	if (step and session.has_room()) or (not session.busy and not pending.is_empty()):
+		if step: credit=maxf(0.,credit-Battle.DT)
+		session.request(pending,step)
+		pending=[]
 	if changed:
 		field.present(frame,interp)
 		queue_redraw()
@@ -262,6 +271,9 @@ func player() -> Dictionary:
 	return group(selected[0]) if not selected.is_empty() else {}
 
 func act(a: String, value := 0):
+	if frame.deathmatch and a in ["new","create","formations","kit_add","kit_new","buy","replenish","priority","release","gate","income","startDefault"]:
+		notify("死斗中   新编、维修与补员均已停止")
+		return
 	if conditions.handle(self,a,value): return
 	if air_panel.act(self,a,value): return
 	if group_panel.handle(self,a,value): return
@@ -301,8 +313,10 @@ func act(a: String, value := 0):
 		"next":
 			var active: Array = frame.groups.filter(func(a):return not a.team)
 			offset = mini(maxi(0,active.size()-9),offset+1)
-		"tab": page = value; menu = -1; card_row = 0
-		"cards_scroll": card_row = clampi(card_row+value,0,3); menu = -1
+		"tab":
+			if value<0 or value>=Market.PAGES.size(): return
+			air_panel.toggle(self,value==Market.AIR,value)
+		"cards_scroll": card_row = clampi(card_row+value,0,Market.limit(page))
 		"buy":
 			if g.is_empty():
 				notify("请先选择或新建战斗群")
@@ -438,6 +452,8 @@ func _draw():
 	support.update(self)
 	buttons.clear()
 	group_roster.prepare(self)
+	chart.haze(self)
+	if conditions.trim: chart.perimeter(self)
 	draw_battle()
 	support.designator(self)
 	draw_panel()
@@ -453,7 +469,17 @@ func _draw():
 	conditions.draw(self)
 	conditions.inspect_site(self)
 	if debug and not conditions.expanded:
-		box(Rect2(16,65,458,(52 if field.frames.enabled else 31)+(21 if field.volume else 0)),INK)
+		var stats_y:=106+(21 if field.frames.enabled else 0)+(21 if field.volume else 0)
+		box(Rect2(16,65,458,stats_y+32-65),INK)
+		var status:=conditions.meter_status(self)
+		var runtime:="%s   %s"%["MT" if Battle.Compute.parallel else "ST","NATIVE" if Battle.Compute.enabled else "SCRIPT"]
+		if status.is_empty():
+			var avg:=presentation.average
+			label(25,stats_y+21,"AVG ms   MOVE %.1f   FRONT %.1f   FIRE %.1f   SNAP %.1f"%[avg.x,avg.y,avg.z,avg.w],CYAN,14)
+			label(25,stats_y,"SIM %.2fx / %dx   P95 %.1f ms   %s"%[presentation.actual,speed,presentation.p95,runtime],CYAN,14)
+		else:
+			label(25,stats_y,"SIM   %s   %s"%[status,runtime],CYAN,14)
+			label(25,stats_y+21,"运行时每 2 秒统计一次模拟耗时",DIM,14)
 		if field.volume:
 			label(25,127 if field.frames.enabled else 106,field.volume.statistics(),CYAN,14)
 		if field.frames.enabled:
@@ -491,6 +517,8 @@ func order_stroke(a:Vector2,b:Vector2,ink:Color,width:int,step:int,center:Vector
 	if along+half<span: pixel_trace(a+axis*maxf(along+half,0.),b,ink,width,step)
 
 func draw_battle():
+	if air_mode: air_panel.ground(self)
+	field.landscape.reveal_friendly(self)
 	draw_points()
 	if air_mode:
 		air_panel.draw_sectors(self)
@@ -593,7 +621,7 @@ func record_events():
 
 func toggle_pause():
 	if frame.winner>=0: return
-	if paused and not live and not frame.opening and is_zero_approx(frame.income):
+	if paused and not live and not frame.deathmatch and not frame.opening and is_zero_approx(frame.income):
 		notify("初始资金与收入均为零，请先调整")
 		return
 	paused=not paused
@@ -609,9 +637,7 @@ func tool_action(a: String, v: int) -> bool:
 			pending.append([{"idle":"halt","retreat":"back","undo":"undo"}[a],selected.duplicate()])
 			mode = 0
 		"fit":
-			field.center = field.project(Vector2.ONE*extent*.5)
-			field.scale_factor = 601.0/extent
-			field.reframe()
+			field.fit_map()
 		"service": show_service=not show_service
 		"control":
 			control=not control
@@ -620,19 +646,15 @@ func tool_action(a: String, v: int) -> bool:
 		"startDefault":
 			if live: return true
 			pending.append(["opening",Battle.OPENING_DEFAULT])
+			pending.append(["duration",Maps.TIME_LIMIT/300])
 			income = 1
 			pending.append(["rate",income])
-		"drop": menu = v
-		"choice":
-			deck[menu] = v
-			menu = -1
 		"help","again":
 			router.cancel(self)
 			popup=a
 		"newMap":
 			conditions.expanded=false
 			router.cancel(self)
-			menu=-1
 			popup=a
 			seed_input=false
 			custom_tab=false
@@ -686,7 +708,7 @@ func draw_points():
 			if amount:
 				var length:=roundi(38.*absf(amount)/Battle.CAPTURE_SECONDS)
 				pixel_block(Rect2(p.x-19,p.y+23,length,3),BLUE if amount>0 else RED)
-	if air_mode: return
+	if air_mode or frame.deathmatch: return
 	for s in 2:
 		for j in 3:
 			var a: Array = session.data.entries[s][j]
@@ -807,25 +829,35 @@ func draw_panel():
 	draw_texture_rect(skin.back,Rect2(Field.SIZE.x,0,Hud.BAR,Hud.WINDOW.y),false)
 	for item in controls:
 		var key: String = item[0]
-		if not TOOLS.has(key) or ((air_mode or selected.is_empty()) and key in ["move","advance","flank","idle","retreat","undo"]): continue
+		if not TOOLS.has(key) or (frame.deathmatch and key=="create") or ((air_mode or selected.is_empty()) and key in ["move","advance","flank","idle","retreat","undo"]): continue
 		var title: String = TOOLS[key]
 		if key=="run" and (live or not paused):
 			title="继续对局" if paused else "暂停对局"
 		var active: bool = key==str(speed) or (key=="control" and control) or (key=="pilot" and frame.pilot) or key==["","move","advance","flank",""][mode] or (key=="run" and paused)
 		btn(item[1],item[2],item[3],item[4],title,key,0,active)
-	btn(786,9,54,30,"陆军","air",0,not air_mode)
-	btn(842,9,68,30,"空军 Y","air",1,air_mode)
-	for i in 3:
-		btn(920+i*42,9,40,30,Era.LABELS[i],"era",i,era==i)
+	btn(785,9,80,30,"设置 F6","atmosphere",0,conditions.expanded)
+	btn(868,9,75,30,"性能 F3","diagnostics",0,debug)
+	if not frame.deathmatch:
+		var dust:float=frame.environment.climate.get("dust",0.)
+		box(Rect2(947,9,100,30),INK)
+		label(955,29,"目视 %3d%%"%roundi(100.*frame.environment.climate.vision),GOLD if dust>0. else CYAN)
+	if frame.deathmatch:
+		var seconds:=int((frame.tick-frame.deathmatch_at)/5)
+		box(Rect2(947,9,100,30),INK)
+		label(954,29,"死斗  %02d:%02d"%[seconds/60,seconds%60],GOLD)
 	box(Rect2(9,9,55,30),INK)
 	label(16,29,"%02d:%02d"%[frame.tick/300,(frame.tick/5)%60],GOLD)
 	box(Rect2(446,9,326,30),INK)
-	label(458,29,str(frame.scores[0]),CYAN)
-	label(598,29,str(frame.target),GOLD)
-	label(733,29,str(frame.scores[1]),RED)
-	for s in 2:
-		for j in 12:
-			pixel_block(Rect2(498+j*8+s*137,21,6,6),(RED if s else CYAN) if frame.scores[s]*12>frame.target*j else Color("234250"))
+	if frame.deathmatch:
+		label(460,29,"死斗",RED)
+		label(507,29,"据点全毁    双方停止补员    歼灭敌军",GOLD)
+	else:
+		label(458,29,str(frame.scores[0]),CYAN)
+		label(598,29,str(frame.target),GOLD)
+		label(733,29,str(frame.scores[1]),RED)
+		for s in 2:
+			for j in 12:
+				pixel_block(Rect2(498+j*8+s*137,21,6,6),(RED if s else CYAN) if frame.scores[s]*12>frame.target*j else Color("234250"))
 	# At constant elevation screen X runs along the ground diagonal (1,-1).
 	var meters:=2000
 	for step in [2000,1000,500,250,100,50,25,10,5]:
@@ -843,10 +875,10 @@ func draw_panel():
 	var left:=Hud.X+5
 	var right:=Hud.X+Hud.WIDTH-5
 	label(left,162,"$%d"%frame.money,GOLD,12,61)
-	var rate_text:="+$%d/min"%((180+1080*frame.heat)*income)
-	label(right-font.get_string_size(rate_text,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x,162,rate_text,GREEN)
-	box(Rect2(Hud.X,171,Hud.WIDTH,63),INK)
-	if not live:
+	var rate_text:="收入停止" if frame.deathmatch else "+$%d/min"%((180+1080*frame.heat)*income)
+	label(right-font.get_string_size(rate_text,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x,162,rate_text,RED if frame.deathmatch else GREEN)
+	box(Rect2(Hud.X,171,Hud.WIDTH,88),INK)
+	if not live and not frame.deathmatch:
 		label(left,185,"收入倍率 %.2f×"%income,LIGHT)
 		btn(right-32,171,35,18,"默认","startDefault")
 		box(Rect2(left,192,Hud.TRACK,6),PANEL)
@@ -857,13 +889,22 @@ func draw_panel():
 		if floor_x>0: pixel_block(Rect2(left,223,floor_x,4),DIM)
 		skin.bevel(self,Rect2(Hud.X+roundi(float(Hud.TRACK)*frame.opening/Battle.OPENING_LIMIT),219,10,12),true)
 	else:
-		label(left,190,"收入倍率 %.2f×"%income,DIM)
+		label(left,190,"仅补充弹药和燃料" if frame.deathmatch else "收入倍率 %.2f×"%income,DIM)
 		label(left,216,"战场烈度",LIGHT)
 		label(left+60,216,("平静" if frame.heat<.2 else "交战")+" %d%%"%(100*frame.heat),GOLD)
 		for i in 20:
 			pixel_block(Rect2(left+i*6,221,5,6),(RED if i>=14 else GOLD) if i<20*frame.heat else Color("204152"))
-	if air_mode: air_panel.market(self)
-	else: Market.draw_market(self,frame)
+	var duration:int=frame.time_limit/300
+	if not live and not frame.deathmatch:
+		label(left,243,"时长    "+("%d 分钟"%duration if duration else "不限"),CYAN)
+		for i in Maps.MINUTES.size():
+			var tx:=left+roundi(i*Hud.TRACK/float(Maps.MINUTES.size()-1))
+			if i: pixel_block(Rect2(tx-21,251,19,1),Color("285368"))
+			pixel_block(Rect2(tx-2,249,5,5),CYAN if duration==Maps.MINUTES[i] else DIM)
+			if duration==Maps.MINUTES[i]: skin.bevel(self,Rect2(tx-5,246,10,11),true)
+	else:
+		label(left,247,Hud.round_clock(frame),CYAN)
+	Market.draw_market(self,frame)
 	draw_radar()
 
 func draw_ledger():
@@ -912,7 +953,8 @@ func draw_radar():
 	radar = Rect2(Hud.MID-325,90,650,650) if big_map else RADAR_RECT
 	skin.bevel(self,radar.grow(6 if big_map else 4))
 	box(radar.grow(2),INK,Color.BLACK)
-	draw_texture_rect(field.overhead,radar,false,Color(.14,.31,.45,1))
+	draw_texture_rect(field.overhead,radar,false,Color(.39,.61,.67,1))
+	chart.inset(self)
 	for i in range(1,8):
 		var p := radar.position+radar.size*i/8
 		pixel_trace(Vector2(p.x,radar.position.y),Vector2(p.x,radar.end.y),Color(CYAN,.19))
@@ -928,15 +970,14 @@ func draw_radar():
 		if g.count: pixel_mark(radar.position+display_center(g)*radar.size/extent,3,RED if g.team else CYAN)
 	for s in 2:
 		for a in session.data.entries[s]:
-			label(radar.position.x+s*(radar.size.x-9),radar.position.y+a[1]*radar.size.y/extent,">" if s==0 else "<",RED if s else CYAN)
+			var entry:Vector2=radar.position+Vector2(a[0],a[1])*radar.size/extent
+			entry=entry.clamp(radar.position+Vector2(5,7),radar.end-Vector2(5,7))
+			label(entry.x-3,entry.y+5,">" if s==0 else "<",RED if s else CYAN)
 	air_panel.radar(self)
 	support.radar(self)
-	var corners := PackedVector2Array()
-	for p in [Vector2.ZERO,Vector2(Field.SIZE.x,0),Field.SIZE,Vector2(0,900),Vector2.ZERO]:
-		corners.append(radar.position+field.world(p)*radar.size/extent)
-	pixel_path(corners,LIGHT,1)
 	if frame.zone.z>0:
-		pixel_zone(radar.position+Vector2(frame.zone.x,frame.zone.y)*radar.size/extent,Vector2.ONE*frame.zone.z*radar.size.x/extent,GOLD,false)
+		chart.circle(self,radar.position+Vector2(frame.zone.x,frame.zone.y)*radar.size/extent,frame.zone.z*radar.size.x/extent,GOLD)
+	chart.foreground(self)
 
 func draw_service(g:Dictionary):
 	group_panel.service(self,g)
@@ -944,7 +985,7 @@ func draw_service(g:Dictionary):
 func draw_groups():
 	group_boxes.clear()
 	var groups: Array = frame.groups.filter(func(g):return not g.team)
-	var title := "" if selected.is_empty() else "空群 · 点击单位卡部署   + 新建战斗群   P 托管"
+	var title := "" if selected.is_empty() or frame.deathmatch else "空群 · 点击单位卡部署   + 新建战斗群   P 托管"
 	var g := player()
 	if not g.is_empty() and g.size:
 		title = "%02d  %s  组织度 %d%%   %s   前线 %d/%d   部署 %d"%[g.number,g.label,g.org*100,"撤退" if g.retreat else MODES[g.mode],g.front,g.size,g.queued]
@@ -966,9 +1007,9 @@ func draw_groups():
 	group_panel.rect=Rect2()
 	if not g.is_empty():
 		btn(roundi(Hud.MID+5+width*.5),748,71,24,"后勤 L","service",0,show_service)
-		btn(roundi(Hud.MID+81+width*.5),748,78,24,"整编 B","formations")
+		if not frame.deathmatch: btn(roundi(Hud.MID+81+width*.5),748,78,24,"整编 B","formations")
 		if show_service: draw_service(g)
-	else: btn(Hud.MID-42,748,85,24,"整编 B","formations")
+	elif not frame.deathmatch: btn(Hud.MID-42,748,85,24,"整编 B","formations")
 	var n := mini(9,groups.size())
 	var left := maxi(group_roster.GROUP_LEFT if group_roster.area.has_area() else 38,Hud.MID - n*46-19)
 	if groups.size()>9:
@@ -991,7 +1032,7 @@ func draw_groups():
 			signals.badge(self,item,Vector2(x+16,STRIP_Y-20),true)
 			meter(Vector2(x+6,STRIP_Y+56),15,float(item.front)/item.size,GOLD)
 			meter(Vector2(x+6,STRIP_Y+61),15,item.org,GREEN)
-	btn(left+n*92,STRIP_Y,40,69,"+","create")
+	if not frame.deathmatch: btn(left+n*92,STRIP_Y,40,69,"+","create")
 	group_roster.draw(self)
 
 func draw_window():
@@ -1021,7 +1062,7 @@ func draw_window():
 				"S  停止    R  撤退    Z  撤销    P  AI 托管",
 				"按住 C 查看协同，指向友军再移动可测距。"]],
 			["02   部署与轮换",[
-				"开战前可调整双方起始资金、收入倍率。",
+				"开战前可调整时长、双方起始资金和收入倍率。",
 				"B 整编，+ 新建群。单位卡可单独增编。",
 				"点击左下编制栏展开，滚轮翻页，指向型号看人员。",
 				"L 调补员优先级、稳进、协同或强攻，可立即放行。",
@@ -1035,7 +1076,7 @@ func draw_window():
 				"友军会避让枪线，流弹、爆炸和撞车仍可能误伤。",
 				"装甲分正、侧、后和顶面，动能弹随距离损失穿深。",
 				"单方占点需 10 秒，争夺时暂停，每 5 秒结算一次。",
-				"先到 %d 分或 25 分钟结束时领先的一方获胜。"%frame.target]],
+				"先到 %d 分获胜，限时结束时领先方获胜。"%frame.target]],
 			["04   空军与视图",[
 				"Y 切换空军，四机编队可自动补机或手动补机。",
 				"近援按战区出动。飞机沿途侦察，每架次最多两击。",
@@ -1043,7 +1084,7 @@ func draw_window():
 				"V  切换控制区。悬停资金查看预算和友伤损失。",
 				"空格  暂停或继续    F3  性能    F6  设置",
 				"F7 插帧   F8 超分   F9 地表光影   F11 全屏",
-				"DEFCON 1 左侧核打击，每局一次，预警 8 秒。"]]]
+				"D5 炮击、D3 死战、D2 暴雪、D1 核打击。"]]]
 		for i in notes.size():
 			var x:=313+416*(i%2)
 			var y:=228+261*(i/2)
@@ -1068,7 +1109,7 @@ func load_battle(folder:String):
 		picker.last_error=checked.error
 		notify(checked.error)
 		return
-	match_options={"opening":frame.opening,"rate":frame.income}
+	match_options={"opening":frame.opening,"rate":frame.income,"duration":frame.time_limit/300}
 	if folder==map_folder:
 		match_options.weather=frame.start_weather
 		match_options.hour=frame.start_hour

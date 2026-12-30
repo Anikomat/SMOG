@@ -15,7 +15,12 @@ unzip -qo "$tools/engine.zip" -d "$tools"
 unzip -qjo "$tools/templates.zip" 'templates/windows_*_x86_64*.exe' -d .
 editor="$tools/Godot_v4.5.1-stable_linux.x86_64"
 chmod +x "$editor"
+if ! command -v x86_64-w64-mingw32-gcc >/dev/null; then
+    sudo apt-get update -qq
+    sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64-posix
+fi
+python3 ../../native/build.py --engine "$editor" --output stage/native --windows-cc x86_64-w64-mingw32-gcc
 "$editor" --headless --path stage --import > "$tools/import.log" 2>&1 || { tail -100 "$tools/import.log"; exit 1; }
 "$editor" --headless --path stage --export-release Windows "$PWD/dist/Play.exe" > "$tools/export.log" 2>&1 || { tail -100 "$tools/export.log"; exit 1; }
-if grep -E 'SCRIPT ERROR:|Parse Error:|Failed to load script' "$tools/"*.log; then exit 1; fi
+if grep -E 'SCRIPT ERROR:|Parse Error:|Failed to load script|Error loading extension|Failed loading resource: res://native/' "$tools/"*.log; then exit 1; fi
 python3 bundle.py --ci

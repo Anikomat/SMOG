@@ -15,6 +15,7 @@ static func price(b,sku:int) -> int:
 	return maxi(1,ceili(float(b.data.units[sku].price)*DISCOUNT))
 
 static func debt(b,g) -> int:
+	if b.deathmatch: return 0
 	var cost:=0
 	for ticket in g.vacancies: cost+=price(b,ticket.sku)
 	return cost
@@ -25,7 +26,7 @@ static func before(a,c) -> bool:
 	return a.id<c.id
 
 func purchase(b):
-	if b.time%WINDOW: return
+	if b.deathmatch or b.time%WINDOW: return
 	var claimants:=[]
 	for g in b.groups:
 		if not g.alive or g.size==0 or not g.replenish or g.cut or g.vacancies.is_empty(): continue
@@ -49,10 +50,11 @@ func purchase(b):
 				b.replacements_paid[g.team]+=fee
 				g.spent+=fee
 				g.last_fill=b.time
+				g.vacancies[index].paid=fee
 				g.fund(index)
 
 func admit_wave(b,g:Group):
-	if b.time%5!=0 or g.arrivals.is_empty(): return
+	if b.deathmatch or b.time%5!=0 or g.arrivals.is_empty(): return
 	if not b.front.linked[g.team][b.front.cell(g.entry)]: return
 	for j in mini(2, g.arrivals.size()):
 		var delta := Vector2(4 if g.team == 0 else -4, ((g.units.size() * 7 + g.id*3) % 19 - 9) * 9)
@@ -61,18 +63,25 @@ func admit_wave(b,g:Group):
 		var at_gate:Vector2=(g.entry+delta).clampf(1,b.map.extent-1)
 		var origin:Vector2=b.transport.near_entry(b,g,model,at_gate)
 		var arrival:Group.Squad=b.spawn(g,model,origin,ticket)
-		if g.mode==b.HOLD:
-			# A held line has no march goals. Send newly purchased
-			# elements back to its last order, keeping defenders in place.
-			var anchor:=g.line[-1] if not g.line.is_empty() else g.center
-			if anchor.distance_to(g.entry)>38.:
-				var index:=maxi(0,arrival.slot)
-				var at:Vector2=(anchor+Vector2.from_angle(index*2.4)*sqrt(index)*7.).clampf(1.,b.map.extent-1.)
-				arrival.goals.append(at if arrival.aerial else b.map.landing(at,arrival.swim,index,arrival.clearance))
+		if g.mode==b.HOLD: join_line(b,g,arrival)
 		stage(b,g,arrival)
 
+# Staged reserves and later arrivals use the same rally point. A HOLD
+# command clears march goals, so explicitly route those still at the gate.
+static func join_line(b,g:Group,arrival:Group.Squad):
+	if arrival.state!=Rotation.FRONT or arrival.embarked(): return
+	var anchor:=g.line[-1] if not g.line.is_empty() else g.center
+	if anchor.distance_to(g.entry)<=38. or arrival.pos.distance_to(anchor)<=38.: return
+	var index:=maxi(0,arrival.slot)
+	var at:Vector2=(anchor+Vector2.from_angle(index*2.4)*sqrt(index)*7.).clampf(1.,b.map.extent-1.)
+	var goal:Vector2=at if arrival.aerial else b.map.landing(at,arrival.swim,index,arrival.clearance)
+	arrival.goals=PackedVector2Array([goal])
+	arrival.route.clear()
+	arrival.leg=0
+	arrival.waypoint=0
+
 static func stage(b,g,u):
-	if u.staging or g.tempo==Group.Tempo.PRESSURE or g.release_until>=b.time or g.retreat: return
+	if u.staging or g.tempo==Group.Tempo.PRESSURE or g.release_until>=b.time or g.retreat or g.rally: return
 	u.staging=true
 	if g.staged==0: g.wave_started=b.time
 	g.staged+=1
@@ -103,7 +112,7 @@ static func release(b,g,manual:=false):
 func assemble(b,g):
 	if g.staged<=0: return
 	g.next_wave=g.wave_started+DEADLINES[g.tempo]
-	if g.retreat or g.cut or b.time>=g.next_wave or g.release_until>=b.time:
+	if g.retreat or g.rally or g.cut or b.time>=g.next_wave or g.release_until>=b.time:
 		release(b,g)
 		return
 	# Let a fresh purchase clear the gate. Replacements join returning

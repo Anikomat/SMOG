@@ -329,7 +329,9 @@ func draw(c,field):
 					var drift:=dir*gas*(.38+sqrt(t)*1.55)-Vector2(0,gas*t*1.61)
 					stamp(c,STEAM,id+1,a+drift,gas*(.54+1.63*t),.47-t)
 			var end := b+Vector2(sin(i*5.+e.serial),cos(i*4.+e.serial))*z*1.2 if e.count>1 else b
-			if prev<e.flight: projectile(c,e,i,a,end,t,prev,z)
+			# Off-map rounds have a shared, battle-clock descent in artillery_salvo.
+			if prev<e.flight and (e.kind!="shell" or Rect2(0,0,field.extent,field.extent).has_point(e.source)):
+				projectile(c,e,i,a,end,t,prev,z)
 			if t>=e.flight:
 				var elapsed := t-e.flight if prev>=e.flight else 0.
 				if field.volume: c.impact(end)

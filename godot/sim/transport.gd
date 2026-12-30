@@ -2,6 +2,9 @@ extends RefCounted
 
 # One existing APC/IFV carries one existing foot squad in its own group.
 # No replacement entities, pooled ammunition or extra capture/vision sources.
+const Group=preload("res://sim/battlegroup.gd")
+const Squad=preload("res://sim/squad.gd")
+const Weapons=preload("res://sim/weapons.gd")
 const Rotation=preload("res://sim/rotation.gd")
 const CARRIERS:=[1,8,9]
 const LOAD_DISTANCE:=4.6
@@ -56,44 +59,51 @@ static func pair_origin(b,g,m:int,default_pos:Vector2) -> Vector2:
 		var strip:=125. if foot and v.staging else 81.
 		if absf(v.pos.x-g.entry.x)>34. or absf(v.pos.y-g.entry.y)>strip: continue
 		# Reinforcements always enter on the edge, never beside a distant carrier.
-		return Vector2(default_pos.x,clampf(v.pos.y+(-5. if foot else 5.),2.,b.map.extent-2.))
+		# Give staged assault infantry a full gate interval. The 5.2-unit
+		# pedestrian clearance in near_entry otherwise rejects this pair.
+		var gap:=5.5 if foot and v.staging and g.mode==b.ADVANCE else 5.
+		return Vector2(default_pos.x,clampf(v.pos.y+(-gap if foot else gap),2.,b.map.extent-2.))
 	return default_pos
 
-static func threatened(b,u) -> bool:
+static func threatened(b,u:Squad) -> bool:
 	if u.engaged_until>=b.time or u.contact_until>=b.time or b.time-u.last_clash<14 or u.avoid_until>=b.time: return true
-	var grid=b.weapons
+	var grid:Weapons=b.weapons
+	var team:=1-u.team
+	if grid.occupied[team].is_empty(): return false
 	var reach:=77.
+	var x0:=floori((u.pos.x-reach)/grid.CELL)
+	var x1:=1+floori((u.pos.x+reach)/grid.CELL)
+	var low:PackedInt32Array=grid.live_left[team]
+	var high:PackedInt32Array=grid.live_right[team]
 	for y in range(maxi(0,floori((u.pos.y-reach)/grid.CELL)),mini(grid.side,1+floori((u.pos.y+reach)/grid.CELL))):
-		var lo:=maxi(grid.live_left[1-u.team][y],floori((u.pos.x-reach)/grid.CELL))
-		var hi:=mini(grid.live_right[1-u.team][y],1+floori((u.pos.x+reach)/grid.CELL))
-		for x in range(lo,hi):
-			for v in grid.bins[1-u.team][x+y*grid.side]:
+		for x in range(maxi(low[y],x0),mini(high[y],x1)):
+			for v:Squad in grid.bins[team][x+y*grid.side]:
 				if v.hp>0. and v.seen>=b.time-1 and not v.embarked() and v.pos.distance_squared_to(u.pos)<reach*reach: return true
 	return false
 
 # New arrivals can have a real travel order even if the rest of the group
 # is holding. Maintenance crews may join a ride only on their return trip.
 # When the order changes, rotation updates the rendezvous on its next step.
-static func en_route(g,u) -> bool:
+static func en_route(g:Group,u:Squad) -> bool:
 	return not u.staging and (u.state==Rotation.FRONT or (u.state==Rotation.RETURNING and u.saved_order==g.order_id)) and u.leg<u.goals.size()
 
-static func available(b,g,u) -> bool:
+static func available(b,g:Group,u:Squad) -> bool:
 	return u.hp>0. and en_route(g,u) and u.house_goal<0 and u.garrison<0 and not u.ride and not u.rider and u.remount_after<=b.time and u.pos.distance_squared_to(u.goals[-1])>START_DISTANCE*START_DISTANCE
 
-func plan(b,g):
+func plan(b,g:Group):
 	var pair_now:bool=not g.retreat and (b.time==1 or b.time%5==0)
-	var idle:=[]
-	var walkers:=[]
-	for u in g.units:
+	var idle:Array[Squad]=[]
+	var walkers:Array[Squad]=[]
+	for u:Squad in g.units:
 		if u.ride:
-			var car=u.ride.get_ref()
+			var car:Squad=u.ride.get_ref()
 			if not car or car.hp<=0.:
 				release(b,u,car,true)
 				continue
 			var stop:bool=g.retreat or not en_route(g,u) or not en_route(g,car) or car.hp<.42*car.model.hp
 			if not stop:
 				stop=car.pos.distance_squared_to(car.goals[-1])<DROP_DISTANCE*DROP_DISTANCE or (not u.goals.is_empty() and car.pos.distance_squared_to(u.goals[-1])<DROP_DISTANCE*DROP_DISTANCE)
-			if not stop and not u.boarding and (g.mode in [b.MOVE,b.HOLD] or u.state or car.state):
+			if not stop and not u.boarding and (g.mode==b.MOVE or g.mode==b.HOLD or u.state or car.state):
 				# A valid route can still strand a long vehicle between walls.
 				# Count net movement so repeated shunting cannot trap the riders.
 				if u.ride_origin.distance_squared_to(car.pos)>25.:
@@ -135,7 +145,7 @@ func plan(b,g):
 		car.route.clear()
 		car.shunt_left=0.
 
-static func collecting(u) -> bool:
+static func collecting(u:Squad) -> bool:
 	if not u.rider: return false
 	var walker=u.rider.get_ref()
 	return walker!=null and walker.boarding
@@ -204,7 +214,7 @@ func drop_route(b,g,car) -> PackedVector2Array:
 		release(b,u,car,false)
 	return PackedVector2Array()
 
-static func sync(u,car):
+static func sync(u:Squad,car:Squad):
 	u.pos=car.pos
 	u.prev=car.prev
 	u.before=car.before
@@ -283,13 +293,13 @@ func release(b,u,car,emergency:bool):
 			b.weapons.damage(b,u,RESCUE,attacker,p,injury,j,Vector2.INF,car.last_hit_team if car else -1)
 
 func after_move(b):
-	for u in b.living:
+	for u:Squad in b.living:
 		if u.embarked():
-			var car=u.ride.get_ref()
+			var car:Squad=u.ride.get_ref()
 			if car: sync(u,car)
 
 func casualties(b):
-	for car in b.living:
+	for car:Squad in b.living:
 		if not car.rider: continue
 		var u=car.rider.get_ref()
 		if not u or u.hp<=0.: car.rider=null

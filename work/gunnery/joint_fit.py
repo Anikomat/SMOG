@@ -3,16 +3,17 @@ import sys, os
 from pathlib import Path
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[1]
-BASE=HERE/'before/assets'
+city="--city" in sys.argv
+BASE=ROOT/"godot/assets" if city else HERE/"before/assets"
 sys.path.insert(0,str(ROOT/'work/doctrine'))
-task="ground"
+task="city_joint" if city else "ground"
 sys.argv=sys.argv[:1]
 from prime import ppo,batch
 
 from joint import sim,args,load,preferences,contrast,update,read,np,save,Scorer,stats,RNG
 RUN=HERE/task
 RUN.mkdir(exist_ok=True)
-args.workers=5
+args.workers=4 if city else 5
 args.timeout=800
 for g,s in [(ppo.RNG,19388001),(RNG,19388002)]:
     g.bit_generator.state=np.random.default_rng(s).bit_generator.state
@@ -52,12 +53,12 @@ def ground():
         for a,k in zip(actors,['dispatch','mix','mission']): load(a,base[k])
         for _ in range(8+branch*4): preferences(actors[1])
         def current():
-            return dict(schema='combined1',run='motion-01-ground',round=base['round']+1,
+            return dict(schema='combined1',run='city-01-ground' if city else 'motion-01-ground',round=base['round']+1,
                 dispatch=actors[0].model(0)['layers'],mix=actors[1].model(0)['layers'],
                 mission=actors[2].model(0)['layers'],tactics=dict(base['tactics'],squad=squad.export()))
         stage(current())
         for i in range(4):
-            seed=19100000+branch*5000+i*200
+            seed=(25400000 if city else 19100000)+branch*5000+i*200
             rows,data=ppo.roll(args.squad,seed,36,'drill')
             counts,drift=ppo.update(0,squad,value,data)
             if not np.all(counts[:6]>0): raise ValueError('missing roles')
@@ -71,8 +72,8 @@ def ground():
             log['epochs'].append(entry)
             stage(current())
             if i%2==1:
-                d,_=duel(19160000,12,640)
-                maps,_=duel(19161000,4,800,True)
+                d,_=duel(25560000 if city else 19160000,12,640)
+                maps,_=duel(25561000 if city else 19161000,4,800,True)
                 fitness=.6*d['margin']+.4*maps['margin']
                 entry.update(selection=d,maps=maps,fitness=fitness)
                 log['tuning']+=d['games']+maps['games']
@@ -84,7 +85,7 @@ def ground():
             print('ground',branch,i,'train',log['training'],'dev',entry.get('fitness'),flush=True)
     stage(read(RUN/'candidate.json'))
     for name,s,n,t,real in [('validation',19200100,24,750,False),('maps',19200200,8,1000,True)]:
-        d,rows=duel(s,n,t,real)
+        d,rows=duel(s+6400000 if city else s,n,t,real)
         save(RUN/(name+'.json'),rows)
         log[name]=d
         print(name,d['margin'],d['wins'],d['losses'],flush=True)
@@ -95,5 +96,5 @@ def ground():
         log['maps']['losses'][0]<=1.08*log['maps']['losses'][1])
     save(RUN/'report.json',log)
 
-assert (ROOT/"godot/assets/mobile_fire.json").read_bytes()==(HERE/"candidate.json").read_bytes()
+if not city: assert (ROOT/"godot/assets/mobile_fire.json").read_bytes()==(HERE/"candidate.json").read_bytes()
 ground()

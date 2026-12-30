@@ -9,6 +9,9 @@ var seeds:=PackedInt32Array()
 var members:={}
 var exits:={}
 var margin:=PackedByteArray()
+# Every intact component shares its representative's reach bit. Start
+# from the previous dense mask so unchanged interiors cost one test.
+var _last:=[PackedByteArray(),PackedByteArray()]
 
 func _init(width:int,links:Array,edge:PackedByteArray):
 	root.resize(links.size())
@@ -85,8 +88,11 @@ func pockets(front,disputed:Dictionary,supply):
 
 func reachable(front,gates:PackedInt32Array,side:int) -> PackedByteArray:
 	var queue:=PackedInt32Array()
-	var reach:=PackedByteArray()
-	reach.resize(root.size())
+	var old:PackedByteArray=_last[side]
+	var reach:PackedByteArray=old.duplicate()
+	if old.is_empty(): reach.resize(root.size())
+	else:
+		for i:int in seeds: reach[i]=0
 	var blocked:=2-side
 	var zones:PackedByteArray=front.zones
 	var links:Array=front.supply_links
@@ -106,6 +112,8 @@ func reachable(front,gates:PackedInt32Array,side:int) -> PackedByteArray:
 				queue.append(n)
 	# Preserve the public dense mask consumed by deployment and the UI.
 	for i:int in members:
-		if reach[i]:
-			for cell:int in members[i]: reach[cell]=1
+		var value:=reach[i]
+		if old.is_empty() or value!=old[i]:
+			for cell:int in members[i]: reach[cell]=value
+	_last[side]=reach
 	return reach

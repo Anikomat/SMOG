@@ -1,4 +1,12 @@
 extends RefCounted
+
+# Terminal concealment is separate from the ray through intervening trees.
+const WOOD_SIGHT_SQ:=.68*.68
+
+static func in_woods(map,point:Vector2,altitude:float) -> bool:
+	if altitude>3.: return false
+	var cell:int=map.index(point)
+	return map.tiles[cell]==2 and map.obscurity[cell]<3
 const Pace=preload("res://sim/pace.gd")
 const SAFETY_FAN:=2.35
 
@@ -12,20 +20,24 @@ static func height(u) -> float:
 static func air_capable(w:Dictionary) -> bool:
 	return w.kind in ["auto","rifle","mg","hmg"] or w.get("air_only",false)
 
+const AIR_ARC:=[-1.32,.75]
+const AT_ARC:=[-.48,.61]
+const RIFLE_ARC:=[-1.45,1.45]
+const OPEN_ARC:=[-INF,INF]
+const ARCS:={"cannon":[-.115,.29],"light":[-.115,.29],"missile":[-.18,.42],"rocket":[-.18,.42],
+	"auto":[-.20,2.75],"hmg":[-.27,1.73],"mg":[-.17,.38]}
+const HEAVY:=["missile","rocket","auto","cannon","light"]
+
+static func arc_limits(u,w:Dictionary) -> Array:
+	if u.aerial: return AIR_ARC
+	if u.people.foot: return AT_ARC if w.anti_tank else RIFLE_ARC
+	return ARCS.get(w.kind,OPEN_ARC)
+
 static func within_arc(u,w:Dictionary,horizontal:float,rise:float) -> bool:
 	if absf(rise)<.01: return true
 	var slope:=rise/maxf(.5,horizontal*Pace.METRES)
-	if u.aerial: return slope>=-1.32 and slope<=.75
-	if u.people.foot:
-		if w.anti_tank: return slope>=-.48 and slope<=.61
-		return absf(slope)<=1.45
-	match w.kind:
-		"cannon","light": return slope>=-.115 and slope<=.29
-		"missile","rocket": return slope>=-.18 and slope<=.42
-		"auto": return slope>=-.20 and slope<=2.75
-		"hmg": return slope>=-.27 and slope<=1.73
-		"mg": return slope>=-.17 and slope<=.38
-	return true
+	var limits:=arc_limits(u,w)
+	return slope>=limits[0] and slope<=limits[1]
 
 static func visible(b,a:Vector2,u,v) -> bool:
 	var ha:=height(u)
@@ -35,7 +47,7 @@ static func visible(b,a:Vector2,u,v) -> bool:
 	return b.map.clear(a,v.pos,true,u.garrison,v.garrison,ha,hb)
 
 static func safety_fan(w:Dictionary,d:float,moving:bool) -> float:
-	var heavy:bool=w.kind in ["missile","rocket","auto","cannon","light"]
+	var heavy:bool=w.kind in HEAVY
 	var factor:float=clampf(d/maxf(w.range,.1),0.,1.)
 	return minf(SAFETY_FAN,(.35+1.75*factor*factor+(.32 if moving else 0.))*(1. if heavy else .47))
 
@@ -52,13 +64,15 @@ static func can_reach(b,u,v,w:Dictionary,a:Vector2,p:Vector2,seat:=-1,safety:=tr
 	if (airborne or u.aerial) and d*d+(end-start)*(end-start)/(Pace.METRES*Pace.METRES)>w.range*w.range: return false
 	if ha>4. or hb>4.:
 		if not b.map.air_clear(a,ha,p,hb,u.garrison,v.garrison): return false
-	elif not b.map.foliage(a,p): return false
-	if b.map.obstruction(a,p,start,end,u.garrison,v.garrison)<1.: return false
+		if b.map.obstruction(a,p,start,end,u.garrison,v.garrison)<1.: return false
+	elif b.map.native:
+		if not b.map.ground_sight(a,p,start,end,u.garrison,v.garrison,true): return false
+	elif not b.map.foliage(a,p) or b.map.obstruction(a,p,start,end,u.garrison,v.garrison)<1.: return false
 	if safety:
 		# Risk is estimated before drawing the actual round. A long shot with a
 		# high-damage weapon requires more clearance near the intended target.
 		var fan:=safety_fan(w,d,u.moving)
-		if b.traffic.intercept(b,u,v,seat,a,p,start,end,true,fan).y>=0.:
+		if b.traffic.risky(b,u,v,seat,a,p,start,end,fan):
 			b.discipline.blocked(u,b.time)
 			return false
 	return true

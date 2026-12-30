@@ -7,8 +7,8 @@ const FAINT=Color("071620bc")
 const WALK=Color("80f6db")
 const TRACK=Color("ff9866")
 const FRAME=Color("f6dc8c")
-enum { IDLE, MARCH, PUSH, FILE, FIRE, HOLD, SERVICE, CUT, BACK, COVER, BUILD, RUSH, DEPLOY, MISSING }
-const WORD:=["待命","移动","推进","穿插","交火","集结","轮换","断补","重整","隐蔽","补员","强攻","部署","缺编"]
+enum { IDLE, MARCH, PUSH, FILE, FIRE, HOLD, SERVICE, CUT, BACK, COVER, BUILD, RUSH, DEPLOY, MISSING, DEFEND }
+const WORD:=["待命","移动","推进","穿插","交火","集结","轮换","断补","重整","隐蔽","补员","强攻","部署","缺编","固守"]
 # Hand-drawn nine-pixel status glyphs. Their silhouettes remain distinct
 # when the near-empty card is too small for a sentence.
 const GLYPHS:=[
@@ -25,7 +25,8 @@ const GLYPHS:=[
 	[56,56,511,511,56,56,0,511,257],
 	[32,48,56,508,126,31,14,6,2],
 	[511,257,297,365,511,365,297,257,511],
-	[511,257,257,257,381,257,257,257,511]]
+	[511,257,257,257,381,257,257,257,511],
+	[341,511,257,273,313,273,130,68,56]]
 var icons:=[]
 var tooltip:=""
 var pointer:=Vector2.ZERO
@@ -46,6 +47,7 @@ func _init():
 static func state(g:Dictionary) -> int:
 	if g.cut: return CUT
 	if g.retreat: return BACK
+	if g.get("rally",false) and g.count: return DEFEND
 	if not g.count and g.size:
 		if g.queued: return DEPLOY if g.fresh else BUILD
 		return BUILD if g.replenish else MISSING
@@ -60,7 +62,7 @@ static func state(g:Dictionary) -> int:
 
 static func color(c,index:int) -> Color:
 	if index in [FIRE,CUT,BACK,MISSING]: return c.RED
-	if index in [HOLD,RUSH,BUILD]: return c.GOLD
+	if index in [HOLD,RUSH,BUILD,DEFEND]: return c.GOLD
 	if index in [SERVICE,COVER]: return c.GREEN
 	return c.DIM if index==IDLE else c.CYAN
 
@@ -80,6 +82,8 @@ func badge(c,g:Dictionary,at:Vector2,wide:bool):
 		hint_color=tint
 		tooltip="%02d  %s   %s   补员%s"%[g.number,WORD[key],R.TEMPOS[g.tempo],R.PRIORITIES[g.priority] if g.replenish else "关"]
 		if lead: tooltip+="    穿插前锋"
+		if g.get("guards",0)>0: tooltip+="    掩护 %d"%g.guards
+		if key==DEFEND: tooltip+="    就地恢复，可下令"
 		if g.deferred>=0: tooltip+="    恢复后"+c.MODES[g.deferred]
 		elif g.staged: tooltip+="    集结 %d"%g.staged
 		elif g.gathering: tooltip+="    先头等候主力"

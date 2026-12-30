@@ -23,11 +23,12 @@ func original(map,a:Vector2,end:Vector2) -> bool:
 		var q:=a.lerp(end,float(j)/n)
 		var x:=clampi(int(q.x/map.pitch),0,map.width-1)
 		var y:=clampi(int(q.y/map.pitch),0,map.width-1)
-		var tile:int=map.tiles[x+map.width*y]
+		var cell:int=x+map.width*y
+		var tile:int=map.tiles[cell]
 		if tile==4 and not map.has_relief and j>1 and j<n-1: return false
-		if tile in [2,3]:
-			count+=1
-			if count>3: return false
+		if tile==2: count+=[6,5,4,1,0][map.obscurity[cell]]
+		if tile==3: count+=4-map.obscurity[cell]
+		if count>=16: return false
 	return true
 
 func exercise(key:String):

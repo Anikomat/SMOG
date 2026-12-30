@@ -30,17 +30,37 @@ func mouse(at: Vector2, key: MouseButton, down: bool):
 	event.pressed=down
 	ui._input(event)
 
+func check_card_pixels():
+	if DisplayServer.get_name()=="headless": return
+	var screen:=root.get_texture().get_image()
+	if screen.get_size()!=Vector2i(ui.Hud.WINDOW): return
+	var exact:=0
+	var pixels:=0
+	# The centre strip excludes the price, caption, quantity and frame.
+	for i in 8:
+		var at:=Vector2i(ui.Hud.tile(i).position)
+		for y in range(16,32,2):
+			for x in range(4,60,2):
+				var pos:=at+Vector2i(x,y)
+				var color:=screen.get_pixelv(pos)
+				pixels+=1
+				if color==screen.get_pixelv(pos+Vector2i.RIGHT) and color==screen.get_pixelv(pos+Vector2i.DOWN) and color==screen.get_pixelv(pos+Vector2i.ONE): exact+=1
+	print("HUD native portrait pixels ",exact," / ",pixels)
+	verify(exact==pixels and pixels>0,"every native portrait pixel is a solid 2x2 block")
+
 func test():
 	ui = Main.new()
 	root.add_child(ui)
 	await shot("hud")
-	verify(ui.field.screen(Vector2.ONE*ui.extent*.5).distance_to(ui.field.SIZE*.5)<2,"initial map centered")
+	check_card_pixels()
+	verify(ui.field.screen(Vector2.ONE*ui.extent*.5).distance_to(ui.Hud.VIEW.get_center())<2,"initial map centered")
+	var startup_scale:=ui.field.scale_factor
 	for key in [KEY_O,KEY_J,KEY_T,KEY_G,KEY_K]:
 		var event := InputEventKey.new()
 		event.pressed=true
 		event.keycode=key
 		ui._input(event)
-	verify(ui.popup.is_empty() and not ui.control and ui.field.scale_factor==687.0/ui.extent,"removed hotkeys")
+	verify(ui.popup.is_empty() and not ui.control and ui.field.scale_factor==startup_scale,"removed hotkeys")
 	var rail:=Rect2(ui.field.SIZE.x,0,ui.Hud.BAR,ui.Hud.WINDOW.y)
 	verify(rail.end==ui.Hud.WINDOW and ui.Hud.BAR==140 and ui.field.SIZE==ui.field.scaler.LOGICAL,"shared view boundary")
 	for rect in [ui.RADAR_RECT,ui.CARD_LIST,ui.OPENING_RECT,ui.RATE_RECT,ui.Hud.BALANCE]:
@@ -48,57 +68,70 @@ func test():
 	for sku in ui.session.data.units.size():
 		var model:String=ui.session.data.units[sku].name
 		verify(ui.font.get_string_size(model,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x<=ui.Hud.TILE-5,"model fits "+model)
+	for names in ui.Market.Catalog.JET_NAMES:
+		for model in names:
+			verify(ui.font.get_string_size(model,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x<=ui.Hud.TILE-5,"jet name fits "+model)
+	for ch in "0123456789×²✕⛶℃步兵装甲支援空军战损":
+		verify(ui.font.has_char(ch.unicode_at(0)),"font coverage "+ch)
+	var ratio:=ui.Hud.tile(0).size.aspect()
+	verify(ratio>=1.25 and ratio<=1.35,"horizontal purchase cards")
 	var all_models := {}
-	for tab in [1,2,3,4,0]:
+	var all_jets:={}
+	for tab in [0,1,3,2]:
 		ui.act("tab",tab)
 		await process_frame
 		await process_frame
+		verify(ui.air_mode==(tab==3),"air layer follows category")
 		var seen := 0
+		var tabs:=0
 		for hit in ui.buttons:
-			if hit[1]=="card":
+			verify(hit[1] not in ["drop","choice","era","air"],"no nested selection")
+			if hit[1]=="tab":
+				verify(hit[0].end.y<ui.CARD_LIST.position.y,"branch icons clear the grid")
+				tabs+=1
+			if hit[1] in ["card","jet_buy"]:
 				verify(hit[0]==ui.Hud.tile(seen) and ui.CARD_LIST.encloses(hit[0]),"painted and clickable areas agree")
 				seen+=1
-				all_models[hit[2]]=true
-		if DisplayServer.get_name()!="headless": verify(seen==(16 if tab==0 else (3 if tab==4 else 6)),"visible cards")
-	if DisplayServer.get_name()!="headless": verify(all_models.size()==21,"all 21 roles exposed")
+				if hit[1]=="card": all_models[hit[2]]=true
+				else: all_jets[hit[2]]=true
+		if DisplayServer.get_name()!="headless":
+			verify(tabs==4,"four branch icons")
+			verify(seen==[18,18,20,12][tab],"visible cards")
+	if DisplayServer.get_name()!="headless": verify(all_jets.size()==9,"nine separate jets")
 	var zoom := ui.field.scale_factor
 	for i in 3:
 		mouse(ui.CARD_LIST.get_center(),MOUSE_BUTTON_WHEEL_DOWN,true)
-	verify(ui.card_row==3 and ui.field.scale_factor==zoom,"wheel isolation")
+	verify(ui.card_row==2 and ui.field.scale_factor==zoom,"wheel isolation")
 	await shot("more_cards")
 	if DisplayServer.get_name()!="headless":
 		var bottom := ui.buttons.filter(func(hit):return hit[1]=="card")
-		verify(bottom.size()==15 and bottom[-1][2]==20,"scroll to last model")
-	ui.act("cards_scroll",-3)
+		verify(bottom.size()==20 and bottom[-1][2]==ui.Market.Era.sku(17,2),"scroll to last model")
+		for hit in bottom: all_models[hit[2]]=true
+		verify(all_models.size()==63,"all ground and rotary variants")
+		var prints:={}
+		for tile in ui.skin.plates.values():
+			verify(tile.get_size()==Vector2(30,23),"same pixel pitch on every thumbnail")
+			prints[hash(tile.get_image().get_data())]=true
+		verify(prints.size()==72,"72 distinct portraits")
+	ui.act("tab",3)
+	ui.air_panel.toggle(ui,false)
+	verify(ui.page==2 and ui.card_row==2,"air exit restores previous category position")
+	ui.act("tab",0)
 	mouse(ui.radar.get_center(),MOUSE_BUTTON_LEFT,true)
 	mouse(ui.radar.get_center(),MOUSE_BUTTON_LEFT,false)
-	verify(ui.field.world(ui.field.SIZE*.5).distance_to(Vector2.ONE*ui.extent*.5)<10,"radar positioning")
+	verify(ui.field.world(ui.Hud.VIEW.get_center()).distance_to(Vector2.ONE*ui.extent*.5)<10,"radar positioning")
 	if DisplayServer.get_name()!="headless":
 		await shot("slots")
-		for role in range(6):
-			for era in 3:
-				for model in ui.session.data.units:
-					if model.k==role and model.era==era:
-						verify(ui.font.get_string_size(model.name,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x<=ui.Hud.TILE-10,"deck name clear of arrow "+model.name)
-		var target:Vector2=ui.Hud.tile(0).position+Vector2(ui.Hud.TILE-6,8)
-		mouse(target,MOUSE_BUTTON_LEFT,true)
-		mouse(target,MOUSE_BUTTON_LEFT,false)
-		await shot("choices")
-		verify(ui.menu==0 and ui.card_drag<0,"click chevron without purchasing")
-		var choices:=ui.buttons.filter(func(hit):return hit[1]=="choice")
-		verify(choices.size()==3,"infantry equipment options")
-		for item in choices:
-			verify(ui.Hud.MARKET.encloses(item[0]) and item[0].size.y>=38,"native equipment thumbnails in rail")
-		var items:=ui.buttons.filter(func(hit):return hit[1]=="choice" and hit[2]==7)
-		verify(items.size()==1,"replacement available")
+		var items:=ui.buttons.filter(func(hit):return hit[1]=="card" and hit[2]==7)
+		verify(items.size()==1,"alternate directly available")
 		if items.size()==1:
 			var motion:=InputEventMouseMotion.new()
 			motion.position=items[0][0].get_center()
 			ui._input(motion)
 			await shot("compare")
-			verify(ui.deck[0]==0 and ui.card_drag<0 and ui.menu==0,"preview leaves original deck intact")
+			verify(ui.card_drag<0 and ui.page==0,"preview leaves selection intact")
 			var screen:=root.get_texture().get_image()
-			var origin:=Vector2i(1092,int(motion.position.y)+7)
+			var origin:=Vector2i(1092,ui.Market.detail_top(ui,ui.session.data.units[7])+7)
 			var source:Image=ui.skin.PORTRAITS.get_image()
 			var distances:=[0.,0.,0.]
 			for j in 3:
@@ -109,14 +142,6 @@ func test():
 						var delta:=screen.get_pixelv(origin+here)-source.get_pixelv(region+here)
 						distances[j]+=absf(delta.r)+absf(delta.g)+absf(delta.b)
 			verify(distances[2]<minf(distances[0],distances[1]),"hover shows alternate's large portrait")
-			mouse(items[0][0].get_center(),MOUSE_BUTTON_LEFT,true)
-			mouse(items[0][0].get_center(),MOUSE_BUTTON_LEFT,false)
-	else:
-		ui.act("drop",0)
-		ui.act("choice",7)
-	verify(ui.deck[0]==7,"deck model selection")
-	ui.act("drop",0)
-	ui.act("choice",0)
 	for w in ["help","newMap","again"]:
 		ui.act(w)
 		await shot(w)
@@ -142,7 +167,7 @@ func test():
 	verify(ui.player().id==2 and ui.player().size==0,"fresh")
 	if DisplayServer.get_name()!="headless":
 		await shot("drag_ready")
-		mouse(ui.Hud.tile(0).get_center(),MOUSE_BUTTON_LEFT,true)
+		mouse(ui.Hud.tile(1).get_center(),MOUSE_BUTTON_LEFT,true)
 		mouse(ui.group_boxes[0].get_center(),MOUSE_BUTTON_LEFT,false)
 		await drain()
 		verify(ui.player().id==0 and ui.player().pending[0]==1,"card drop on first group")

@@ -35,6 +35,15 @@ func _init():
 		u.goals=PackedVector2Array([start+Vector2(400,0)])
 		if u.aerial: u.velocity=Vector2(u.model.speed,0.)
 		var distance:float=spec[1]/3.6/2.
+		if not u.aerial:
+			var previous:=0.
+			for i in 25:
+				b.move(u,g)
+				var stride:=u.pos.distance_to(u.prev)
+				if i==0: check(stride>0. and stride<distance*Battle.DT,"accelerate from rest "+str(spec[0]))
+				check(stride+.00002>=previous and stride<=distance*Battle.DT+.00002,"speed envelope "+str(spec[0]))
+				previous=stride
+			start=u.pos
 		for i in 25: b.move(u,g)
 		check(absf(u.pos.distance_to(start)-distance*5.)<.001,"5s march "+str(spec[0]))
 		print("unit ",spec[0]," distance in 5 sim seconds ",u.pos.distance_to(start))
@@ -69,6 +78,8 @@ func metric_bounds():
 		var start:=Vector2(40,40+row[0]*50)
 		var u=road_map.spawn(road_map.groups[0],row[0],start)
 		u.goals=PackedVector2Array([start+Vector2(360,0)])
+		for i in 25: road_map.move(u,road_map.groups[0])
+		start=u.pos
 		for i in 50: road_map.move(u,road_map.groups[0])
 		var actual:=start.distance_to(u.pos)*2.*.36
 		check(absf(actual-row[1])<.05,"road speed "+str(row))

@@ -39,7 +39,24 @@ void fragment(){
 	float h = packed_z.x < 128. ? dot(packed_z,vec2(256.,1.))*world_scale/64. : 0.;
 	vec2 p = projected;
 	p = vec2(p.y+p.x*.5,p.y-p.x*.5)+h;
-	vec3 col = texture(TEXTURE,UV).rgb;
+	vec2 ground_uv=UV;
+	if(crater_pitch>0.){
+		vec2 original=p;
+		float shift=crater_lift(p,world_scale);
+		if(abs(shift)>.0001){
+			// Along the camera ray a steep double impact can oscillate.
+			// Bracket its contact inside the bounded deformation range.
+			float lo=-18.*world_scale, hi=3.30*world_scale;
+			for(int i=0;i<12;i++){
+				shift=(lo+hi)*.5;
+				if(crater_lift(original+vec2(shift),world_scale)>shift)lo=shift;
+				else hi=shift;
+			}
+			p=original+vec2(shift);
+			ground_uv.y+=shift/extent;
+		}
+	}
+	vec3 col = texture(TEXTURE,ground_uv).rgb;
 	float pixels=world_scale/max(max(length(dFdx(projected)),length(dFdy(projected))),.0001);
 	float near_ground=ground_fade(pixels);
 	if(near_ground>.001 && baked){
@@ -101,7 +118,7 @@ void fragment(){
 			col=mix(col,vec3(.745,.821,.87)*(.95+.11*grit.g+light*.33),white*.9);
 		}
 	}
-	if(blast_scar.z>0. && (!baked || round(texture(horizons,p/extent).b*7.96875)!=5.))col=scar_color(col,p);
+	if(crater_pitch>0. && (!baked || round(texture(horizons,p/extent).b*7.96875)!=5.))col=scar_color(col,p);
 	col=local_light(daylight(col,cloud(projected)),projected*zoom+origin);
 	// One odd-row address drives both layers, including at tile boundaries.
 	vec2 a=floor(p/period+.5);

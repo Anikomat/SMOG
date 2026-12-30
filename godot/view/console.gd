@@ -1,17 +1,24 @@
 extends RefCounted
 const Layout=preload("res://view/hud_layout.gd")
 
-# Phosphor palette and three-line scan mask from the HTML console.
+# Console chrome uses the field palette. Unit art retains its own colours.
 const DARK := Color("02080f")
 const EDGE := Color("285368")
 const AMBER := Color("ecaf5a")
 const PLATE := Color("071823")
 const LIGHT := Color("b1ebf2")
+# 13x10 hand-drawn branch insignia. Two-bit pixels give each a bevel.
 const ICONS := [
-	["111101111","100101001","100101001","111101111","000000000","111101111","100101001","111101111"],
-	["000111000","001111100","001111100","000111000","011111110","111111111","111111111","110000011"],
-	["000000000","000110000","001111111","001111000","011111110","111111111","010101010","001111100"],
-	["000010000","000111000","000111000","111111111","111111111","000111000","000111000","000010000"]]
+	["0000222220000","0002111112000","0021111111200","0211111111120","0222222222220",
+	 "0002121212000","0002111112000","0022011102200","0211222221120","2211111111122"],
+	["0000220000000","0002112000022","0021111222211","0021111200000","0222222222000",
+	 "2111111111200","0222222222220","2111111111112","0210121210120","0022222222200"],
+	["0000000000222","0000000022112","0000002211200","0000221120000","0022112000000",
+	 "0211200000000","0222200000000","2111122220000","2101120112220","0222200001122"],
+	["0000002000000","0000021200000","0000021200000","0000221220000","0022111112200",
+	 "2211111111122","2200021200022","0000021200000","0000211120000","0002202022000"]]
+var plates:={}
+var print_source:Image
 # Eight-bit rows, doubled on the 12px console font's baseline.
 const SYMBOLS := {
 	"run":[128,224,248,254,248,224,128],
@@ -78,11 +85,12 @@ func _init():
 	var lines := Image.create(3,3,false,Image.FORMAT_RGBA8)
 	lines.fill_rect(Rect2i(0,0,3,1),Color(0,0,0,.14))
 	grain=ImageTexture.create_from_image(lines)
-	img=Image.create(36,8,false,Image.FORMAT_RGBA8)
+	img=Image.create(52,10,false,Image.FORMAT_RGBA8)
 	for k in 4:
-		for y in 8:
-			for x in 9:
-				if ICONS[k][y][x]=="1": img.set_pixel(k*9+x,y,Color.WHITE)
+		for y in 10:
+			for x in 13:
+				var pixel:=int(ICONS[k][y][x])
+				if pixel: img.set_pixel(k*13+x,y,Color.WHITE if pixel==2 else Color("b4c6cc"))
 	keys=ImageTexture.create_from_image(img)
 
 func bevel(c: CanvasItem,r: Rect2,lit: bool=false,hover: bool=false):
@@ -118,8 +126,37 @@ func portrait(c:CanvasItem,r:Rect2,era:int,role:int):
 	c.draw_texture_rect_region(PORTRAITS if large else CHIPS,dest,src)
 
 func icon(c: CanvasItem,at: Vector2,idx: int,active: bool):
-	var rect := Rect2(at,Vector2(18,16))
-	var src := Rect2(idx*9,0,9,8)
+	var rect:=Rect2(at,Vector2(26,20))
+	var src:=Rect2(idx*13,0,13,10)
 	c.draw_texture_rect_region(keys,Rect2(at+Vector2(1,1),rect.size),src,DARK)
 	c.draw_texture_rect_region(keys,rect,src,AMBER if active else LIGHT)
 
+# A smaller field print for the purchase grid. Keep the original plate for
+# inspection and the roster. Cache a native 2x-nearest texture per model.
+static func print_pixel(image:Image,x:int,y:int) -> Color:
+	var center:=image.get_pixel(x,y)
+	# Restore short high-contrast edges (weapons, tyres and faces) lost
+	# to reduction, with a capped luminance change and no common tint.
+	if x==0 or x==29 or y==0 or y==16: return center
+	var around:=(image.get_pixel(x-1,y)+image.get_pixel(x+1,y)+image.get_pixel(x,y-1)+image.get_pixel(x,y+1))*.25
+	var correction:=clampf((center.get_luminance()-around.get_luminance())*.48,-.095,.095)
+	return (center+Color(correction,correction,correction,0.)).clamp()
+
+func plate(c:CanvasItem,at:Vector2,era:int,role:int):
+	var key:=era*PER_ERA+role
+	if not plates.has(key):
+		if not print_source: print_source=CHIPS.get_image()
+		var pic:=print_source.get_region(Rect2i(portrait_source(era,role,false)))
+		pic.resize(30,17,Image.INTERPOLATE_BILINEAR)
+		# Preserve the distinct uniforms, paint colours and skies. Extend
+		# the sky and foreground for the price and caption without stretching.
+		pic.adjust_bcs(1.02,1.21,1.52)
+		var plate_image:=Image.create(30,23,false,Image.FORMAT_RGB8)
+		for y in 23:
+			for x in 30:
+				var sample:=print_pixel(pic,x,clampi(y-3,0,16))
+				var shade:=maxf(0.,(y-16)*.145)+maxf(0.,(4-y)*.11)
+				var vignette:=pow(absf((x-14.5)/15.),3.)*.20
+				plate_image.set_pixel(x,y,sample.darkened(minf(1.,shade+vignette)))
+		plates[key]=ImageTexture.create_from_image(plate_image)
+	c.draw_texture_rect(plates[key],Rect2(at,Vector2(60,46)),false)

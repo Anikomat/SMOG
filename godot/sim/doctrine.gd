@@ -62,9 +62,7 @@ func plan(brain,b,g,u,contact:bool,focus:Vector2):
 	x[k]=1
 	var values:PackedFloat32Array=u.posture
 	values.resize(11)
-	brain.dense(x,h,weights[0],weights[1])
-	brain.dense(h,z,weights[2],weights[3])
-	brain.dense(z,values,weights[4],weights[5],true)
+	values=brain.evaluate(x,weights,h,z,values)
 	for i in 11: values[i]=clampf(values[i],0.,1.)
 	u.posture=values
 	calls[k]+=1

@@ -91,6 +91,8 @@ func _init():
 	var walker := test.spawn(test.groups[0],0,Vector2(12,800))
 	var origin := walker.pos
 	var distance := float(walker.model.speed)*walker.speed[test.map.tiles[test.map.index(origin)]]*Battle.DT
+	# Already walking at cruise before crossing two tiny marks in one tick.
+	walker.prev=origin-Vector2.RIGHT*distance
 	walker.goals=PackedVector2Array([origin,origin+Vector2(.01,0),origin+Vector2(8,0)])
 	test.move(walker,test.groups[0])
 	check(absf(walker.pos.x-origin.x-distance)<.001,"carry time through short waypoints")

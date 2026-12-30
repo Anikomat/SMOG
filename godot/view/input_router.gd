@@ -72,6 +72,9 @@ func press(c,event:InputEventMouseButton):
 	if event.button_index == MOUSE_BUTTON_LEFT:
 		for b in c.reversed_buttons():
 			if b[0].has_point(c.cursor):
+				# Keys and pointer events can arrive before the next draw.
+				# An old in-world badge must not steal the start of an order.
+				if b[1]=="select" and c.mode!=Gesture.SELECT and b[0].position.y!=c.STRIP_Y: continue
 				if b[1] == "card":
 					c.card_drag = b[2]
 					c.card_start = c.cursor
@@ -147,9 +150,8 @@ func intercept(c,event:InputEvent) -> bool:
 		if c.conditions.keypress(c,event.keycode): return true
 		if c.air_panel.keypress(c,event.keycode): return true
 		var hot := {KEY_B:"formations",KEY_L:"service",KEY_N:"newMap",KEY_V:"control",KEY_M:"move",KEY_R:"retreat",KEY_S:"idle",KEY_Z:"undo",KEY_H:"help",KEY_F:"fit",KEY_TAB:"expand"}
-		if event.keycode == KEY_ESCAPE and (c.big_map or c.menu>=0):
+		if event.keycode == KEY_ESCAPE and c.big_map:
 			c.big_map = false
-			c.menu = -1
 			c.queue_redraw()
 			return true
 		if hot.has(event.keycode):
@@ -177,7 +179,7 @@ func intercept(c,event:InputEvent) -> bool:
 					c.act(action[1],action[2])
 					break
 		return true
-	if event is InputEventMouseButton and event.pressed and c.CARD_LIST.has_point(c.cursor) and c.page==0 and c.menu<0 and c.card_drag<0 and not c.big_map:
+	if event is InputEventMouseButton and event.pressed and not c.frame.deathmatch and c.CARD_LIST.has_point(c.cursor) and c.card_drag<0 and not c.big_map:
 		if event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			c.act("cards_scroll",1 if event.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1)
 			return true
@@ -192,19 +194,13 @@ func intercept(c,event:InputEvent) -> bool:
 		c.queue_redraw()
 		return true
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		if c.menu >= 0:
-			for b in c.buttons:
-				if b[1]=="choice" and b[0].has_point(c.cursor):
-					c.act("choice",b[2])
-					return true
-			c.menu = -1
-			c.queue_redraw()
-			return true
 		if c.radar.has_point(c.cursor):
 			c.radar_drag = true
-		elif not c.live and c.OPENING_RECT.has_point(c.cursor):
+		elif not c.live and not c.frame.deathmatch and Rect2(Hud.X,237,Hud.WIDTH,23).has_point(c.cursor):
+			c.slider="duration"
+		elif not c.live and not c.frame.deathmatch and c.OPENING_RECT.has_point(c.cursor):
 			c.slider = "opening"
-		elif not c.live and c.RATE_RECT.has_point(c.cursor):
+		elif not c.live and not c.frame.deathmatch and c.RATE_RECT.has_point(c.cursor):
 			c.slider = "rate"
 		elif c.big_map:
 			c.big_map = false
@@ -212,9 +208,11 @@ func intercept(c,event:InputEvent) -> bool:
 			return true
 	if c.radar_drag or c.slider != "":
 		if c.radar_drag:
-			c.field.center = c.field.project(((c.cursor-c.radar.position)/c.radar.size*c.extent).clampf(0,c.extent))
-			c.field.reframe()
+			c.field.focus_on(((c.cursor-c.radar.position)/c.radar.size*c.extent).clampf(0,c.extent))
 			c.field.present(c.frame,c.interp)
+		elif not c.live and c.slider=="duration":
+			var idx:=roundi(Hud.fraction(c.OPENING_RECT,c.cursor)*(Battle.Maps.MINUTES.size()-1))
+			c.pending.append(["duration",Battle.Maps.MINUTES[idx]])
 		elif not c.live and c.slider == "opening":
 			var amount:=roundi(Hud.fraction(c.OPENING_RECT,c.cursor)*Battle.OPENING_LIMIT)
 			c.pending.append(["opening",amount])

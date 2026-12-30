@@ -4,14 +4,17 @@ const C=preload("res://sim/air_catalog.gd")
 const Hud=preload("res://view/hud_layout.gd")
 const Jet=preload("res://sim/airframe.gd")
 const Era=preload("res://sim/eras.gd")
-const VISIBLE:=8
+const CATALOG_END:=Hud.TOP+6*Hud.ROW
 var selected:=-1
 var offset:=0
 var watch:=-1
 var task:=0
 var armed:=false
-var period:=[]
-var cached_era:=-1
+var previous_page:=0
+var saved_scroll:=0
+
+func visible_count(c) -> int:
+	return 12 if c.frame.deathmatch else 5
 
 func current(c) -> Dictionary:
 	for f in c.frame.air.crews:
@@ -30,18 +33,29 @@ func refresh(c):
 	if watch>=0 and crews.size()>watch:
 		watch=-1
 		pick(c,crews[-1])
-		offset=maxi(0,crews.size()-VISIBLE)
+		offset=maxi(0,crews.size()-visible_count(c))
 	elif selected<0: pick(c,crews[0])
 	var f:=current(c)
 	if f.is_empty() or not f.alive: armed=false
-	offset=clampi(offset,0,maxi(0,crews.size()-VISIBLE))
+	offset=clampi(offset,0,maxi(0,crews.size()-visible_count(c)))
 
-func toggle(c,on:bool):
-	if c.air_mode!=on: c.message=""
-	c.air_mode=on
+func toggle(c,on:bool,category:=-1):
+	var was_air:bool=c.air_mode
+	if on:
+		if not was_air:
+			previous_page=c.page
+			saved_scroll=c.card_row
+		c.page=c.Market.AIR
+		c.card_row=0
+	else:
+		c.page=category if category>=0 else previous_page
+		c.card_row=saved_scroll if was_air and c.page==previous_page else 0
+	if was_air==on:
+		c.queue_redraw()
+		return
+	c.message=""
 	c.big_map=false
 	c.router.cancel(c)
-	c.menu=-1
 	c.group_boxes.clear()
 	if on:
 		refresh(c)
@@ -51,24 +65,20 @@ func toggle(c,on:bool):
 	c.queue_redraw()
 
 func act(c,key:String,value:int) -> bool:
-	if key=="era":
-		c.era=clampi(value,0,2)
-		c.menu=-1
-		c.queue_redraw()
-		return true
-	if key=="air":
-		toggle(c,value==1)
-		return true
 	if not c.air_mode: return false
+	if c.frame.deathmatch and key in ["jet_buy","jet_auto","jet_priority","jet_fill"]:
+		c.notify("死斗   停止购入与补机")
+		return true
 	var f:=current(c)
 	match key:
 		"jet_buy":
-			var model:=C.jet(value,c.era)
+			if value<0 or value>=9: return true
+			var model:=C.jet(value%3,value/3)
 			if c.frame.money<model.price:
 				c.notify("部署资金不足")
 				return true
 			watch=c.frame.air.crews.size()
-			c.pending.append(["air_buy",value,c.era])
+			c.pending.append(["air_buy",value%3,value/3])
 		"jet_select":
 			for row in c.frame.air.crews:
 				if row.id==value: pick(c,row)
@@ -91,7 +101,7 @@ func act(c,key:String,value:int) -> bool:
 				c.notify("补机资金不足")
 				return true
 			c.pending.append(["air_replace",selected])
-		"jet_scroll": offset=clampi(offset+value,0,maxi(0,c.frame.air.crews.size()-VISIBLE))
+		"jet_scroll": offset=clampi(offset+value,0,maxi(0,c.frame.air.crews.size()-visible_count(c)))
 		_: return false
 	c.queue_redraw()
 	return true
@@ -141,7 +151,7 @@ func mouse(c,e) -> bool:
 			c.queue_redraw()
 		else: toggle(c,false)
 		return true
-	if e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN] and c.cursor.x>=Hud.FIELD.x:
+	if e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN] and c.cursor.x>=Hud.FIELD.x and c.cursor.y>=(Hud.TOP if c.frame.deathmatch else CATALOG_END):
 		act(c,"jet_scroll",1 if e.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1)
 		return true
 	if e.button_index!=MOUSE_BUTTON_LEFT: return false
@@ -151,14 +161,14 @@ func mouse(c,e) -> bool:
 		return true
 	for item in c.reversed_buttons():
 		if item[0].has_point(c.cursor):
+			if item[1]=="card": return false
 			c.act(item[1],item[2])
 			return true
-	if not c.live and (c.RATE_RECT.has_point(c.cursor) or c.OPENING_RECT.has_point(c.cursor)): return false
+	if not c.live and c.cursor.x>=Hud.X and c.cursor.y<Hud.HEAD: return false
 	var idx:=address(c,c.cursor)
 	if idx>=0:
 		if c.radar.has_point(c.cursor) and not armed:
-			c.field.center=c.field.project(((c.cursor-c.radar.position)/c.radar.size*c.extent).clampf(0,c.extent))
-			c.field.reframe()
+			c.field.focus_on(((c.cursor-c.radar.position)/c.radar.size*c.extent).clampf(0,c.extent))
 			c.field.present(c.frame,c.interp)
 			c.queue_redraw()
 		elif armed: assign(c,idx)
@@ -187,22 +197,32 @@ func draw_entries(c,f:Dictionary):
 		c.box(Rect2(at,Vector2(62,17)),Color(c.INK,.94),c.GOLD)
 		c.label(at.x+5,at.y+13,"%02d +%.1fs"%[j+1,element.delay*c.Battle.DT],c.GOLD)
 
+func ground(c):
+	c.pixel_block(Rect2(0,40,Hud.FIELD.x,Hud.FIELD.y-40),Color(.015,.05,.085,.30))
+	for g in c.frame.groups:
+		if not g.count: continue
+		var at:Vector2=c.badge_point(g)
+		if not Rect2(16,56,Hud.FIELD.x-32,692).has_point(at): continue
+		var tint:Color=c.CYAN if not g.team else c.RED
+		c.draw_texture(c.skin.signs[g.role],at-Vector2(9,5),Color(tint,.52))
+
 func draw_sectors(c):
 	var a:Dictionary=c.frame.air
 	var f:=current(c)
 	var hover:=address(c,c.cursor)
 	var chosen:int=f.get("sector",-1)
-	var show_grid:bool=armed or f.get("kind",-1)==C.STRIKER
+	var targeting:bool=armed or f.get("kind",-1)==C.STRIKER
 	var size:float=a.width
-	for i in range(a.side+1 if show_grid else 0):
+	for i in range(a.side+1):
 		var k:=i*size
 		for axis in [Vector2(1,0),Vector2(0,1)]:
 			var start:Vector2=axis*k
 			var end:Vector2=start+Vector2(axis.y,axis.x)*c.extent
 			var color:=Color(c.CYAN,.68 if i==0 or i==a.side else .52)
-			c.pixel_trace(screen(c,start),screen(c,end),Color(c.INK,.67),3)
+			if targeting: c.pixel_trace(screen(c,start),screen(c,end),Color(c.INK,.67),3)
+			else: color.a*=.57
 			c.pixel_trace(screen(c,start),screen(c,end),color,1,10)
-	for idx in (a.side*a.side if show_grid else 0):
+	for idx in range(a.side*a.side):
 		var origin:=Vector2(idx%a.side,idx/a.side)*size
 		var center:=screen(c,origin+Vector2.ONE*.5*size)-Vector2(0,minf(41.,size*c.field.scale_factor*.175))
 		var lit:bool=idx==hover and armed
@@ -217,6 +237,9 @@ func draw_sectors(c):
 		if center.x<0 or center.x>=Hud.FIELD.x or center.y<49 or center.y>765: continue
 		var is_blue:bool=a.control[idx]>.22
 		var tag:="交战" if hot else ("空情" if enemy else ("制空" if is_blue else ""))
+		# Keep passive patrols readable. Only mark active sectors unless
+		# assigning close air support, when all sector numbers are needed.
+		if not targeting and not tag: continue
 		var box:=Rect2(center-Vector2(29,10),Vector2(58,20)) if tag else Rect2(center-Vector2(13,10),Vector2(26,20))
 		c.box(box,Color(c.INK,.92),tint)
 		c.label(box.position.x+6,box.position.y+14,C.sector_name(idx,a.side),tint)
@@ -269,6 +292,8 @@ func radar(c):
 				c.label(corner.x+4,corner.y+13,label,c.GOLD if active else c.CYAN)
 	for p in a.planes:
 		var at:Vector2=r.position+p.pos*r.size/c.extent
+		if not r.has_point(at): continue
+		at=at.clamp(r.position+Vector2(5,5),r.end-Vector2(5,5))
 		var tint:Color=c.RED if p.team else c.CYAN
 		var dir:=Vector2.from_angle(p.heading)
 		c.pixel_trace(at-dir*3.,at+dir*4.,c.INK,3)
@@ -288,42 +313,23 @@ func status(f:Dictionary) -> String:
 		if f.task==C.CAS: return "待援"
 	return Jet.STATUS[f.state]
 
-func market(c):
-	if cached_era!=c.era:
-		cached_era=c.era
-		period.clear()
-		for kind in 3: period.append(C.jet(kind,c.era))
+func draw_crews(c):
 	var a:Dictionary=c.frame.air
 	var x:=Hud.X
 	var r:=x+Hud.WIDTH
-	c.box(Rect2(x,Hud.HEAD,Hud.WIDTH,22),c.INK)
-	c.label(x+5,Hud.HEAD+16,Era.LABELS[c.era]+"   固定翼    四机",c.CYAN)
-	var hovered:=-1
-	for kind in 3:
-		var model:Dictionary=period[kind]
-		var y:=263+kind*68
-		var rect:=Rect2(x,y,Hud.WIDTH,66)
-		var hover:=rect.has_point(c.cursor)
-		c.skin.bevel(c,rect,false,hover)
-		c.skin.portrait(c,Rect2(x+3,y+16,60,34),c.era,Era.COUNT+kind)
-		c.label(x+68,y+18,model.name,c.LIGHT,12,60)
-		c.label(x+68,y+36,model.role,c.CYAN)
-		c.label(x+68,y+55,"$%d"%model.price,c.GOLD if c.frame.money>=model.price else c.RED)
-		c.label(r-14,y+55,"+",c.GREEN)
-		if hover: hovered=kind
-		c.buttons.append([rect,"jet_buy",kind])
-	c.box(Rect2(x,470,Hud.WIDTH,28),c.INK)
-	c.label(x+5,489,"机组队列 %02d"%a.crews.size(),c.CYAN)
-	c.btn(r-51,473,23,22,"-","jet_scroll",-1)
-	c.btn(r-26,473,23,22,"+","jet_scroll",1)
+	var top:=Hud.TOP if c.frame.deathmatch else CATALOG_END
+	c.box(Rect2(x,top,Hud.WIDTH,28),c.INK)
+	c.label(x+5,top+19,"机组队列 %02d"%a.crews.size(),c.CYAN)
+	c.btn(r-51,top+3,23,22,"-","jet_scroll",-1)
+	c.btn(r-26,top+3,23,22,"+","jet_scroll",1)
 	if not a.crews.size():
-		c.box(Rect2(x,503,Hud.WIDTH,72),c.INK)
-		c.label(x+5,523,"点击上方飞机购入机组",c.LIGHT)
-		c.label(x+5,543,"制空 / 拦截覆盖全场",c.DIM)
-		c.label(x+5,563,"近地支援点选战区",c.DIM)
-	for j in mini(VISIBLE,a.crews.size()-offset):
+		c.box(Rect2(x,top+31,Hud.WIDTH,72),c.INK)
+		c.label(x+5,top+51,"无可用机组" if c.frame.deathmatch else "点击上方飞机购入机组",c.LIGHT)
+		c.label(x+5,top+71,"制空 / 拦截覆盖全场",c.DIM)
+		c.label(x+5,top+91,"近地支援点选战区",c.DIM)
+	for j in mini(visible_count(c),a.crews.size()-offset):
 		var f:Dictionary=a.crews[offset+j]
-		var y:=503+j*40
+		var y:=top+31+j*40
 		var chosen:bool=f.id==selected
 		var rect:=Rect2(x,y,Hud.WIDTH,38)
 		c.skin.bevel(c,rect,chosen,rect.has_point(c.cursor))
@@ -339,32 +345,33 @@ func market(c):
 			var state:int=f.aircraft[i].state
 			c.pixel_block(Rect2(r-30+i*7,y+8,5,6),c.RED if state==Jet.LOST else (c.GOLD if state==Jet.SERVICE else c.CYAN))
 		c.buttons.append([rect,"jet_select",f.id])
-	c.box(Rect2(x,828,Hud.WIDTH,66),c.INK)
-	c.label(x+5,845,"出动 %d  损失 %d"%[a.stats.launched,a.stats.lost],c.LIGHT)
-	c.label(x+5,864,"命中 %d  击落 %d"%[a.stats.assist,a.stats.kills],c.CYAN)
-	c.label(x+5,884,"跑道 %.1fs"%(a.cooldown*c.Battle.DT) if a.cooldown else "跑道就绪",c.GOLD if a.cooldown else c.GREEN)
-	if hovered>=0 and c.popup=="":
-		var m:Dictionary=period[hovered]
-		var y:=263+hovered*68
-		c.box(Rect2(910,y,336,246),c.INK,c.CYAN)
-		c.skin.portrait(c,Rect2(1092,y+7,144,82),c.era,Era.COUNT+hovered)
-		c.label(921,y+23,m.name+"   "+m.role,c.GOLD)
-		c.label(921,y+43,"巡航 %d km/h"%roundi(3.6*m.speed),c.LIGHT)
-		c.label(921,y+63,"对空 %.1f  对地 %.1f km"%[m.sensor/c.Battle.Pace.WORLD_PER_KM,m.ground_sight/c.Battle.Pace.WORLD_PER_KM],c.LIGHT)
-		c.label(921,y+83,"挂载 %d   整备 %ds"%[m.ordnance,m.service],c.LIGHT)
-		c.pixel_block(Rect2(920,y+94,315,1),c.DIM)
-		c.label(921,y+113,m.note,c.CYAN)
-		c.label(921,y+132,"四架 $%d    战损补机 $%d / 架"%[m.price,C.spare(m)],c.GREEN)
-		c.pixel_block(Rect2(920,y+141,315,1),c.DIM)
-		var xvalues:=[921,965,1051,1129,1196]
-		for k in 5: c.label(xvalues[k],y+158,["年代","型号","对空 km","挂载","价格"][k],c.DIM)
-		for i in 3:
-			var candidate:=C.jet(hovered,i)
-			var ypos:=y+176+i*17
-			var values:=[Era.LABELS[i],candidate.name,"%.1f"%(candidate.sensor/c.Battle.Pace.WORLD_PER_KM),str(candidate.ordnance),"$%d"%candidate.price]
-			if c.era==i: c.pixel_block(Rect2(918,ypos-13,317,17),Color("213b43"))
-			for k in 5: c.label(xvalues[k],ypos,values[k],c.GOLD if c.era==i else c.LIGHT)
-		c.label(921,y+235,"沿途侦察地面，每架次最多攻击两次",c.DIM)
+	c.box(Rect2(x,838,Hud.WIDTH,56),c.INK)
+	c.label(x+5,852,"出动 %d  损失 %d"%[a.stats.launched,a.stats.lost],c.LIGHT)
+	c.label(x+5,870,"命中 %d  击落 %d"%[a.stats.assist,a.stats.kills],c.CYAN)
+	c.label(x+5,888,"跑道 %.1fs"%(a.cooldown*c.Battle.DT) if a.cooldown else "跑道就绪",c.GOLD if a.cooldown else c.GREEN)
+
+func compare(c,hovered:int,m:Dictionary):
+	var y:=mini(495,int(c.cursor.y))
+	c.box(Rect2(910,y,336,246),c.INK,c.CYAN)
+	c.skin.portrait(c,Rect2(1092,y+7,144,82),int(m.era),Era.COUNT+hovered)
+	c.label(921,y+23,m.name+"   "+m.role,c.GOLD)
+	c.label(921,y+43,"巡航 %d km/h"%roundi(3.6*m.speed),c.LIGHT)
+	c.label(921,y+63,"对空 %.1f  对地 %.1f km"%[m.sensor/c.Battle.Pace.WORLD_PER_KM,m.ground_sight/c.Battle.Pace.WORLD_PER_KM],c.LIGHT)
+	c.label(921,y+83,"热诱弹 %d   整备 %ds"%[m.flares,m.service],c.LIGHT)
+	c.pixel_block(Rect2(920,y+94,315,1),c.DIM)
+	c.label(921,y+113,m.note,c.CYAN)
+	c.label(921,y+132,"四架 $%d    战损补机 $%d / 架"%[m.price,C.spare(m)],c.GREEN)
+	c.pixel_block(Rect2(920,y+141,315,1),c.DIM)
+	var xvalues:=[921,965,1051,1129,1196]
+	for k in 5: c.label(xvalues[k],y+158,["年代","型号","对空 km","挂载","价格"][k],c.DIM)
+	for i in 3:
+		var candidate:=C.jet(hovered,i)
+		var ypos:=y+176+i*17
+		var loadout:=str(candidate.missiles+candidate.bombs)
+		var values:=[Era.LABELS[i],candidate.name,"%.1f"%(candidate.sensor/c.Battle.Pace.WORLD_PER_KM),loadout,"$%d"%candidate.price]
+		if int(m.era)==i: c.pixel_block(Rect2(918,ypos-13,317,17),Color("213b43"))
+		for k in 5: c.label(xvalues[k],ypos,values[k],c.GOLD if int(m.era)==i else c.LIGHT)
+	c.label(921,y+235,"每架导弹 %d 枚  炸弹 %d 枚  防空优先"%[m.missiles,m.bombs] if hovered==C.STRIKER else "沿途侦察地面，每架次最多攻击两次",c.DIM)
 
 func meter(c,x:int,y:int,amount:float,color:Color):
 	c.pixel_block(Rect2(x,y,53,6),Color("254555"))
@@ -377,7 +384,7 @@ func command(c):
 	var a:Dictionary=c.frame.air
 	if f.is_empty():
 		c.box(Rect2(left+188,814,485,54),c.INK,c.CYAN)
-		c.label(left+210,835,"从右侧购入四机编队，点击制空或拦截即可启用全场任务。",c.LIGHT)
+		c.label(left+210,835,"死斗   停止购入与补机" if c.frame.deathmatch else "从右侧购入四机编队，点击制空或拦截即可启用全场任务。",c.LIGHT)
 		c.label(left+210,855,"制空主动巡场    拦截遇敌出动    近地支援点选战区",c.GOLD)
 		return
 	var model:Dictionary=C.JETS[f.kind]
@@ -391,12 +398,16 @@ func command(c):
 	c.label(left+170,849,"出动 %d   战损 %d"%[f.sorties,f.losses],c.LIGHT)
 	c.label(left+170,870,"在编 %d / %d   补 %d"%[f.alive,C.FORMATION,f.filled],c.GREEN if f.alive==C.FORMATION else c.RED)
 	c.pixel_block(Rect2(left+302,793,1,79),Color("285368"))
-	c.label(left+319,804,"机位     攻击       燃油      弹药     状态",c.DIM)
+	for column in [[319,"机位"],[359,"燃油"],[413,"导弹"],[453,"炸弹"],[490,"热诱弹"],[540,"状态"]]:
+		c.label(left+int(column[0]),804,column[1],c.DIM)
 	for j in C.FORMATION:
 		var plane:Dictionary=f.aircraft[j]
 		var y:=822+j*18
 		c.label(left+319,y,"0%d"%(j+1),c.LIGHT)
 		if plane.state==Jet.LOST:
+			if c.frame.deathmatch:
+				c.label(left+366,y,"战损   不再补机",c.RED)
+				continue
 			var wait:="等待资金" if c.frame.money<f.spare else "下轮补机"
 			if f.due>0: wait="补机 %.1fs"%(f.due*.2)
 			c.label(left+366,y,"战损   "+(wait if f.auto else "自动补机关"),c.RED)
@@ -407,12 +418,11 @@ func command(c):
 		if plane.state==Jet.SERVICE:
 			c.label(left+366,y,"地勤整备    %.1fs"%plane.service,c.GOLD)
 			continue
-		var loadout:int=C.LOADS[f.era][f.kind]
-		var attacks:int=loadout-plane.rounds
-		c.label(left+366,y,"受损" if plane.health<1. else "%d/%d"%[attacks,C.MAX_ATTACKS],c.GOLD if plane.health<1. else c.CYAN)
-		meter(c,left+431,y-8,plane.fuel,c.CYAN if plane.fuel>.32 else c.GOLD)
-		c.label(left+497,y,"%d/%d"%[plane.rounds,loadout],c.GOLD)
-		c.label(left+538,y,Jet.STATUS[plane.state],c.LIGHT)
+		meter(c,left+354,y-8,plane.fuel,c.CYAN if plane.fuel>.32 else c.GOLD)
+		c.label(left+423,y,str(plane.missiles),c.GOLD if plane.missiles else c.DIM)
+		c.label(left+463,y,str(plane.bombs) if f.kind==C.STRIKER else "-",c.GOLD if plane.bombs else c.DIM)
+		c.label(left+507,y,str(plane.flares),c.CYAN if plane.flares else c.DIM)
+		c.label(left+538,y,"规避" if plane.evading else Jet.STATUS[plane.state],c.RED if plane.health<1. else (c.GOLD if plane.evading else c.LIGHT))
 	c.pixel_block(Rect2(left+584,793,1,79),Color("285368"))
 	for j in 3:
 		var x:=left+599+j*82
@@ -422,12 +432,16 @@ func command(c):
 			c.box(Rect2(x,794,78,25),c.PANEL)
 			c.label(x+15,811,C.TASKS[j+1],Color("587786"))
 	if f.alive or f.task: c.btn(left+599,824,93,24,"取消并返航","jet_recall")
-	if f.alive<C.FORMATION:
+	if c.frame.deathmatch:
+		c.label(left+705,841,"死斗   停止补机",c.RED)
+		c.label(left+604,870,"返航可补油补弹，战损不修复",c.GOLD)
+	elif f.alive<C.FORMATION:
 		c.btn(left+697,824,144,24,"立即补一架 $%d"%f.spare,"jet_fill")
 	else:
 		c.label(left+716,841,"四机齐备",c.GREEN)
-	c.btn(left+599,853,107,23,"自动补机 "+("开" if f.auto else "关"),"jet_auto",0,f.auto)
-	c.btn(left+710,853,131,23,"补机优先级 "+["低","普通","高"][f.priority],"jet_priority",0,f.priority==2)
+	if not c.frame.deathmatch:
+		c.btn(left+599,853,107,23,"自动补机 "+("开" if f.auto else "关"),"jet_auto",0,f.auto)
+		c.btn(left+710,853,131,23,"补机优先级 "+["低","普通","高"][f.priority],"jet_priority",0,f.priority==2)
 	var hint:="选择近地支援后点选战区" if f.kind==C.STRIKER else "点击任务启用全场搜索"
 	if armed: hint="请点选战区  /  "+C.TASKS[task]
 	elif f.task==C.CAS: hint="本区防空优先，攻击后脱离"

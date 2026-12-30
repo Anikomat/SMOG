@@ -22,7 +22,9 @@ func run():
 		quit(1)
 		return
 	var previous:=0
-	var expected:=""
+	var expected:=Main.Maps.folder("moscow")
+	for a in args:
+		if a.begins_with("--map="): expected=Main.Maps.folder(a.trim_prefix("--map="))
 	for action in [-1,-2,-3,0,-1]:
 		if current_scene and previous:
 			if action==-3:

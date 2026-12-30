@@ -14,6 +14,11 @@ var closed:={}
 var stride:=0
 var occupied:=PackedInt32Array()
 var revision:=0
+const Compute=preload("res://sim/compute.gd")
+var native:=Compute.enabled
+var rows:=PackedInt32Array()
+var bounds_data:=PackedFloat64Array()
+var standing:=PackedByteArray()
 
 func setup(map,props):
 	stride=ceili(map.extent/BIN)+1
@@ -45,6 +50,22 @@ func setup(map,props):
 			if bins.has(y*stride+x): n+=1
 			occupied[(y+1)*width+x+1]=n+occupied[y*width+x+1]
 
+	if native:
+		var cells:=[]
+		cells.resize(stride*stride)
+		for i in cells.size(): cells[i]=bins.get(i,[])
+		rows=Compute.rows(cells)
+		standing.resize(props.pos.size())
+		bounds_data.resize(5*standing.size())
+		for id:int in boxes:
+			var r:Rect2=boxes[id]
+			bounds_data[id*5]=r.position.x
+			bounds_data[id*5+1]=r.position.y
+			bounds_data[id*5+2]=r.size.x
+			bounds_data[id*5+3]=r.size.y
+			bounds_data[id*5+4]=tops[id]
+			standing[id]=int(closed[id])
+
 func copy_layout(other):
 	# Footprints never move. The render thread gets independent, observed
 	# damage flags and can safely lag the simulation after losing vision.
@@ -53,11 +74,16 @@ func copy_layout(other):
 	boxes=other.boxes
 	tops=other.tops
 	occupied=other.occupied
+	rows=other.rows
+	bounds_data=other.bounds_data
+	standing.resize(other.standing.size())
+	standing.fill(1)
 	for id in boxes: closed[id]=true
 
 func set_closed(id:int,value:bool):
 	if closed.has(id) and closed[id]!=value:
 		closed[id]=value
+		if not standing.is_empty(): standing[id]=int(value)
 		revision+=1
 
 func nearby(p:Vector2,radius:float) -> Array:
@@ -107,6 +133,8 @@ func first(a:Vector2,b:Vector2,pad:=0.,za:=-INF,zb:=-INF,origin:=-1,target:=-1,a
 		var y0:=mini(c.y,end.y)*(stride+1)
 		var y1:=(maxi(c.y,end.y)+1)*(stride+1)
 		if occupied[y1+x1]-occupied[y1+x0]==occupied[y0+x1]-occupied[y0+x0]: return NONE
+	if native and not rows.is_empty():
+		return ClassDB.class_call_static(&"SmogKernel",&"structure_hit",a,b,pad,za,zb,origin,target,arc,stride,BIN,rows,bounds_data,standing)
 	var d:=b-a
 	var step:=Vector2i(d.sign())
 	var sx:=BIN/absf(d.x) if d.x else INF

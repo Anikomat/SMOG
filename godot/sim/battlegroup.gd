@@ -17,6 +17,7 @@ var wave_size:=0
 var last_wave:=-1
 var next_wave:=-1
 
+var sweep:=0
 var objective:=-1
 var plan_type:=-1
 var plan_order:=-1
@@ -61,6 +62,25 @@ var size := 0
 var path := Curve2D.new()
 var org := 1.0
 var retreat := false
+var low_since:=-1
+var besieged_since:=-1
+var last_loss:=-10000
+var rally:=false
+var rearm_at:=-1
+var fallback_at:=-1
+var fallback_from:=Vector2.ZERO
+var guards:={}
+var relieved:=false
+
+func covering(u:Squad) -> bool:
+	return retreat and guards.has(u.id)
+
+func absorb_loss(tick:int,loss:float):
+	last_loss=tick
+	# Damage to a handful of survivors must not rout their replacements.
+	var strength:=maxi(units.size(),ceili(size*.6))
+	org=maxf(0.,org-.82*loss/(maxf(maximum,80.)*maxi(1,strength)))
+
 var next_gun := 0
 var supporting := true
 var cut := false
@@ -81,6 +101,7 @@ class Slot:
 	var index:int
 	var sku:int
 	var replacement:bool
+	var paid:=0
 	func _init(at:int,model:int,refill:bool):
 		index=at
 		sku=model
@@ -122,6 +143,7 @@ func admit(u:Squad,tick:int,arrival:Slot=null):
 
 func lose(u:Squad):
 	assert(u.group==id and units.has(u))
+	guards.erase(u.id)
 	units.erase(u)
 	vacancies.append(Slot.new(u.roster_slot,u.model.sku,true))
 

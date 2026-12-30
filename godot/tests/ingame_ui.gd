@@ -180,7 +180,7 @@ func run():
 	key(KEY_L)
 	key(KEY_Y)
 	await frame()
-	button("jet_buy",C.STRIKER)
+	button("jet_buy",3+C.STRIKER)
 	await sync()
 	button("jet_priority")
 	button("jet_auto")

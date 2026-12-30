@@ -1,5 +1,9 @@
 extends "res://sim/hex_grid.gd"
 
+const Compute=preload("res://sim/compute.gd")
+var native:=Compute.enabled
+var _neighbors:=PackedInt32Array()
+var _links:=PackedInt32Array()
 const Blocks=preload("res://sim/front_blocks.gd")
 var neutral:Blocks
 var supply:Blocks
@@ -10,6 +14,9 @@ var dry := PackedByteArray()
 var neighbors := []
 var supply_links := []
 var previous_zones:=PackedByteArray()
+# Indirect claims are never votes for their next neighbour.
+var inferred:={}
+var last_margin_pressure:={}
 var previous_gates:=PackedInt32Array()
 var previous_disputed:={}
 var edge:=PackedByteArray()
@@ -28,7 +35,10 @@ func _init(map):
 		linked[0].append(1)
 		linked[1].append(1)
 
-	if zones.size()>40000: enable_blocks()
+	if native:
+		_neighbors=Compute.rows(neighbors)
+		_links=Compute.rows(supply_links)
+	elif zones.size()>12000: enable_blocks()
 
 func enable_blocks():
 	neutral=Blocks.new(width,neighbors,edge)
@@ -40,6 +50,7 @@ func split_cell(idx:int):
 
 func refresh_routes(map,patch:PackedInt32Array):
 	previous_zones.clear()
+	_links.clear()
 	for idx in patch:
 		if supply: supply.split(idx,edge)
 		var passable:bool=map.land.has_point(idx)
@@ -72,15 +83,82 @@ func fill_pockets(disputed:={}):
 		if boundary==1 or boundary==2:
 			for i in region: zones[i]=boundary
 
+var parallel:=Compute.parallel
+var _masks:=[PackedByteArray(),PackedByteArray()]
+
+func _reach(gates:PackedInt32Array,side:int):
+	if native and not supply:
+		_masks[side]=ClassDB.class_call_static(&"SmogKernel",&"reach",zones,_links,gates,side)
+		return
+	if supply:
+		_masks[side]=supply.reachable(self,gates,side)
+		return
+	var queue:=PackedInt32Array()
+	var reach:=PackedByteArray()
+	reach.resize(zones.size())
+	var blocked:=2-side
+	for i in gates:
+		if zones[i]!=blocked and not reach[i]:
+			queue.append(i)
+			reach[i]=1
+	var cursor:=0
+	while cursor<queue.size():
+		for n:int in supply_links[queue[cursor]]:
+			if not reach[n] and dry[n] and zones[n]!=blocked:
+				reach[n]=1
+				queue.append(n)
+		cursor+=1
+	_masks[side]=reach
+
+# The six neighbours are stored NW, NE, W, E, SW, SE. Two opposite
+# banks enclose a narrow slit. Three votes close a concave bend, and
+# two separated flanks beat a single uncontested boundary. Evaluate all
+# votes before writing, so a colour cannot crawl across an empty map.
+func close_gaps(candidates:Dictionary,guarded:Dictionary):
+	var edits:={}
+	for i:int in candidates:
+		if edge[i] or not dry[i] or guarded.has(i): continue
+		var blue:=0
+		var red:=0
+		var bm:=0
+		var rm:=0
+		var links:PackedInt32Array=neighbors[i]
+		for j in 6:
+			var n:=links[j]
+			if not dry[n] or inferred.has(n): continue
+			if zones[n]==1:
+				blue+=1
+				bm|=1<<j
+			elif zones[n]==2:
+				red+=1
+				rm|=1<<j
+		if blue==red or maxi(blue,red)<2: continue
+		var side:=1 if blue>red else 2
+		var mask:=bm if blue>red else rm
+		var opposed:bool=mask in [33,18,12]
+		var open_corner:bool=mini(blue,red)==1 and mask not in [3,10,40,48,20,5]
+		if maxi(blue,red)<3 and not opposed and not open_corner: continue
+		if zones[i]!=side: edits[i]=side
+	for i:int in edits:
+		if neutral: split_cell(i)
+		zones[i]=edits[i]
+		inferred[i]=true
+
 func update(b):
+	var restored:bool=previous_zones!=zones and (not previous_zones.is_empty() or zones.count(0)>0 and zones.count(0)!=zones.size())
+	if restored: inferred.clear()
 	# Replays and drills may directly restore ownership outside update().
 	if neutral and previous_zones!=zones and (not previous_zones.is_empty() or zones.count(0)!=zones.size()):
 		for i in zones.size():
 			if zones[i]: split_cell(i)
 	pressure.fill(0)
 	var touched:=PackedInt32Array()
+	var protected_cells:={}
 	for u in b.living:
-		if u.state!=0 or u.embarked() or u.aerial or u.defence or u.model.k>=4 or u.hp<=0 or b.groups[u.group].retreat: continue
+		if u.embarked() or u.aerial or u.hp<=0: continue
+		protected_cells[cell(u.pos)]=true
+		if u.state!=0 or u.defence or u.model.k>=4: continue
+		if b.groups[u.group].retreat and not b.groups[u.group].covering(u): continue
 		var idx := cell(u.pos)
 		var value := 1 if u.team==0 else -1
 		if pressure[idx]==0: touched.append(idx)
@@ -89,12 +167,34 @@ func update(b):
 			if pressure[n]==0: touched.append(n)
 			pressure[n]+=value
 	var disputed:={}
+	var changed:={}
+	if restored:
+		for i in zones.size():
+			if zones[i]: changed[i]=true
 	for i in touched:
-		if neutral: split_cell(i)
+		protected_cells[i]=true
+		if pressure[i]!=0:
+			var side:=1 if pressure[i]>0 else 2
+			if zones[i]!=side or inferred.has(i): changed[i]=true
+			inferred.erase(i)
+		if neutral and not zones[i]: split_cell(i)
 		if pressure[i]!=0: zones[i]=1 if pressure[i]>0 else 2
 		elif not zones[i]: disputed[i]=true
+	# Recheck a vacated tile and both sides of each changed boundary.
+	for old:int in last_margin_pressure:
+		if not protected_cells.has(old): changed[old]=true
+	last_margin_pressure=protected_cells
+	if not changed.is_empty():
+		var candidates:={}
+		for i:int in changed:
+			candidates[i]=true
+			for n in neighbors[i]: candidates[n]=true
+		close_gaps(candidates,protected_cells)
 	if previous_zones!=zones or disputed!=previous_disputed:
 		if neutral: neutral.pockets(self,disputed,supply)
+		elif native:
+			if _neighbors.is_empty(): _neighbors=Compute.rows(neighbors)
+			zones=ClassDB.class_call_static(&"SmogKernel",&"pockets",zones,_neighbors,edge,PackedInt32Array(disputed.keys()))
 		else: fill_pockets(disputed)
 		previous_disputed=disputed
 	# Supply depends only on the ownership raster and entry cells. A stationary
@@ -106,28 +206,21 @@ func update(b):
 	if not reuse:
 		previous_zones=zones.duplicate()
 		previous_gates=gates
-	for s in 2:
-		if reuse: break
-		if supply:
-			var offset:int=0 if not s else b.data.entries[0].size()
-			linked[s]=supply.reachable(self,gates.slice(offset,offset+b.data.entries[s].size()),s)
-			continue
-		var queue := PackedInt32Array()
-		var reach := PackedByteArray()
-		reach.resize(zones.size())
-		for gate in b.data.entries[s]:
-			var i := cell(Vector2(gate[0],gate[1]))
-			if zones[i]!=2-s:
-				queue.append(i)
-				reach[i]=1
-		var cursor := 0
-		while cursor<queue.size():
-			for n in supply_links[queue[cursor]]:
-				if not reach[n] and dry[n] and zones[n]!=2-s:
-					reach[n]=1
-					queue.append(n)
-			cursor+=1
-		linked[s]=reach
+		if native and not supply and _links.is_empty(): _links=Compute.rows(supply_links)
+		var cut:int=b.data.entries[0].size()
+		var blue:=gates.slice(0,cut)
+		var red:=gates.slice(cut)
+		# Ownership, terrain and the contracted graph stay frozen until both
+		# fills have returned. Neither worker ever writes a live control mask.
+		if parallel and zones.size()>=3500:
+			var task:=WorkerThreadPool.add_task(_reach.bind(blue,0),true,"Supply")
+			_reach(red,1)
+			WorkerThreadPool.wait_for_task_completion(task)
+		else:
+			_reach(blue,0)
+			_reach(red,1)
+		linked[0]=_masks[0]
+		linked[1]=_masks[1]
 	for g in b.groups:
 		if not g.alive: continue
 		var active:=0

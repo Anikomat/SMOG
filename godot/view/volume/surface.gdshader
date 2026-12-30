@@ -25,12 +25,14 @@ uniform float extent=1000.;
 uniform vec2 period;
 varying vec2 cell;
 varying float offset;
+#include "res://view/volume/water.gdshaderinc"
 
 void vertex(){
 	vec2 xy=(MODEL_MATRIX*vec4(VERTEX,1.)).xz*.707106781;
 	cell=xy;
 	vec2 uv=(xy/world_scale+.5)/vec2(textureSize(heights,0));
 	offset=dot(textureLod(heights,uv,0.).rg,vec2(65280.,255.))*world_scale/64.;
+	offset+=crater_lift(xy,world_scale);
 	VERTEX.y=offset*1.154700538;
 }
 void fragment(){
@@ -67,6 +69,8 @@ void fragment(){
 	// At half width adjacent samples would all change phase on the same frame.
 	float brush=smoothstep(.72,1.38,stamp_view.z*pixel_profile.w/5.);
 	vec2 grad=vec2(0.);
+	float water_depth=-1.;
+	float sheen=0.;
 	if(baked){
 		vec3 irradiance=texture(relief,uv).rgb;
 		grad=(irradiance.rg*255.-128.)/188.;
@@ -85,8 +89,10 @@ void fragment(){
 		vec3 lit=c*gain*daylight_gain;
 		bool river=(lit.b>lit.r*1.57&&lit.b>lit.g*1.12&&lit.b>.24);
 		bool shore=surface_state.w<.5 && offset<.46 && lit.g>lit.r*1.43 && lit.b>=lit.r*.91 && lit.b>.154 && lit.g>lit.b;
-		vec2 cover=ground_mask(uv,near_ground);
-		bool wet=cover_ready && near_ground>.001 ? cover.y<0. : river||shore;
+		vec2 cover=ground_mask(uv,reflecting?1.:near_ground);
+		bool mapped=cover_ready && (reflecting || near_ground>.001);
+		bool wet=mapped ? cover.y<0. : river||shore;
+		if(wet)water_depth=mapped?-cover.y:3.;
 		if(!wet && near_ground>.001){
 			lit=ground_close(c,cell/world_scale,cover,pixels,rock,kind,offset/(world_scale*1.28))*gain*daylight_gain;
 		}
@@ -111,6 +117,7 @@ void fragment(){
 			vec3 grain=texture(sky_noise,st*vec2(.0021,.0033)).rgb;
 			float road=kind==1.||kind==6.?1.:0.;
 			float puddle=smoothstep(.57,.71,grain.g+(grain.r-.5)*.48)*(1.-rock)*surface_state.x;
+			sheen=puddle*(.34+.54*road);
 			c*=vec3(1.)-surface_state.x*vec3(.2,.17,.11);
 			c=mix(c,vec3(.31,.39,.45)+vec3(.17,.19,.15)*grain.r,puddle*(.42+road*.13));
 			if(puddle>.05) c+=vec3(.18,.22,.24)*puddle*rain_ripples(plane,stamp_view.z);
@@ -129,8 +136,16 @@ void fragment(){
 	// Soften terrain noise only, maintaining easy separation of live units.
 	c=mix(c,vec3(tone(c)),.085*far_view);
 	c=stepped_paint(c,mix(30.,42.,pixel_profile.z),.5+(checker(floor(plane*5.))-.5)*(.30-.22*far_view)*brush*(1.-near_ground));
-	if(blast_scar.z>0. && (!baked || round(texture(horizons,uv).b*7.96875)!=5.))c=scar_color(c,cell);
+	if(crater_pitch>0. && (!baked || round(texture(horizons,uv).b*7.96875)!=5.))c=scar_color(c,cell);
 	c=daylight(c,cloud(plane));
+	if(fine && reflecting){
+		if(water_depth>=0.){
+			c=water_light(c,plane,offset,water_depth,stamp_view.z,weather.x);
+		}else if(sheen>.01){
+			vec3 wet=water_light(c,plane,offset,2.,stamp_view.z,weather.x);
+			c=mix(c,wet,sheen*(1.-surface_state.y)*.77);
+		}
+	}
 	vec2 stamp_at=plane*stamp_view.z+stamp_view.xy;
 	// Reconstruct a world-ground UV before the camera's height offset.
 	vec2 print_at=vec2(stamp_at.x,(stamp_at.y+offset*stamp_view.z)*stamp_view.w);
@@ -145,11 +160,17 @@ void fragment(){
 	NORMAL=normalize((VIEW_MATRIX*vec4(n,0.)).xyz);
 	vec3 rgb=max(c,vec3(.0));
 	ALBEDO=OUTPUT_IS_SRGB?rgb:pow(rgb,vec3(2.2));
-	EMISSION=ALBEDO*(.52+.27*(1.-sun.z)+.15*weather.x);
+	vec3 bounce=fine?vec3(.80,.925,1.09):vec3(1.);
+	EMISSION=ALBEDO*(.52+.27*(1.-sun.z)+.15*weather.x)*bounce;
 }
 void light(){
 	float nd=clamp(dot(NORMAL,LIGHT),0.,1.);
-	float ample=.49-.27*(1.-sun.z)-.15*weather.x;
-	float contrast=(nd-clamp(sun.y,.26,.98))*.38;
-	DIFFUSE_LIGHT+=vec3(max(.04,ample+contrast)*mix(.33,1.,ATTENUATION));
+	if(!LIGHT_IS_DIRECTIONAL){
+		DIFFUSE_LIGHT+=LIGHT_COLOR*ATTENUATION*nd*1.38;
+	}else{
+		float ample=.49-.27*(1.-sun.z)-.15*weather.x;
+		float contrast=(nd-clamp(sun.y,.26,.98))*.38;
+		vec3 direct=fine?mix(vec3(1.35,1.16,1.01),vec3(1.78,.95,.58),sun.w):vec3(1.);
+		DIFFUSE_LIGHT+=direct*max(.04,ample+contrast)*mix(fine?.14:.33,1.,ATTENUATION);
+	}
 }

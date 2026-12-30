@@ -1,4 +1,5 @@
 #include "res://view/motion_clock.gdshaderinc"
+#include "res://view/crater.gdshaderinc"
 
 uniform bool scenery=false;
 uniform vec4 stamp_view;
@@ -23,7 +24,7 @@ varying flat float kind;
 
 float alt(vec2 p){
 	vec2 st=(p/world_scale+.5)/vec2(textureSize(heights,0));
-	return dot(textureLod(heights,st,0.).rg,vec2(65280.,255.))*world_scale*.018042196;
+	return dot(textureLod(heights,st,0.).rg,vec2(65280.,255.))*world_scale*.018042196+crater_lift(p,world_scale)*1.154700538;
 }
 mat2 rot2(float a){
 	return mat2(vec2(cos(a),sin(a)),vec2(-sin(a),cos(a)));

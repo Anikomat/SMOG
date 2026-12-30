@@ -21,6 +21,15 @@ def copy(f):
     write(S/f.relative_to(G),f.read_bytes())
 def read(f):return f.read_text(encoding='utf-8-sig')
 copy(G/'main.tscn')
+# Native outputs are local build products. CI cross-compiles fresh binaries
+# into the staged project after this step. Never ship the host library.
+native=G/'native'
+if sys.platform=='win32' and (native/'smog.gdextension').is_file():
+    copy(native/'smog.gdextension')
+    copy(native/'smog.dll')
+else:
+    for name in ('smog.gdextension','smog.dll','libsmog.so'):
+        (S/'native'/name).unlink(missing_ok=True)
 ini=read(G/'project.godot').replace('"GL Compatibility"','"Mobile"').replace('="gl_compatibility"','="mobile"')
 ini+='\nrendering_device/fallback_to_opengl3=true\n'
 write(S/'project.godot',ini)

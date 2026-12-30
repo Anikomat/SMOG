@@ -13,6 +13,9 @@ var view
 var camera:=Camera3D.new()
 var sun:=DirectionalLight3D.new()
 var window:=SubViewport.new()
+var reflection:=SubViewport.new()
+var mirror:=Camera3D.new()
+var occlusion:=MeshInstance3D.new()
 var ink:=SubViewport.new()
 var display:=TextureRect.new()
 var contact:MultiMeshInstance2D
@@ -61,6 +64,35 @@ func attach(f):
 	camera.environment=scene
 	add_child(camera)
 	camera.make_current()
+	# Share the submitted models (including discovery and battle damage).
+	# Layer 2 holds terrain, the depth pass and camera-facing effects.
+	reflection.name="WaterReflection"
+	reflection.world_3d=window.world_3d
+	reflection.own_world_3d=false
+	reflection.gui_disable_input=true
+	reflection.transparent_bg=true
+	reflection.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	reflection.positional_shadow_atlas_size=0
+	window.add_child(reflection)
+	mirror.cull_mask=1
+	mirror.keep_aspect=camera.keep_aspect
+	mirror.environment=scene
+	reflection.add_child(mirror)
+	mirror.make_current()
+	view.land.set_shader_parameter("reflection_map",reflection.get_texture())
+	occlusion.name="ContactShade"
+	var quad:=QuadMesh.new()
+	quad.size=Vector2(2.,2.)
+	occlusion.mesh=quad
+	occlusion.layers=2
+	occlusion.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	occlusion.extra_cull_margin=16384.
+	var shade:=ShaderMaterial.new()
+	shade.shader=preload("res://view/volume/contact_shade.gdshader")
+	shade.render_priority=-120
+	occlusion.material_override=shade
+	camera.add_child(occlusion)
+	occlusion.position.z=-1.
 	sun.name="Sun"
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.shadow_bias=.029
@@ -115,19 +147,23 @@ static func detail_profile(zoom:float,ratio:float) -> Vector4:
 	var z:=zoom*ratio
 	var distant:=1.-smoothstep(.85,3.95,z)
 	var detail:=smoothstep(2.25,12.25,z)
-	var block:=smoothstep(2.15,7.4,z)*(.67+.17*detail)
+	# Keep the same onset at a given camera zoom, even on a scaled viewport.
+	# Sub-native frames already cover more than one screen pixel per texel.
+	var block:=smoothstep(2.15,8.5,zoom)*smoothstep(.42,.97,ratio)*.96
 	return Vector4(block,distant,detail,ratio)
 
 func resize():
 	if not is_inside_tree(): return
 	if window.size!=view.scaler.internal:
 		window.size=view.scaler.internal
+	if reflection.size!=window.size: reflection.size=window.size
 	var scale:=Vector2(window.size)/SIZE
 	var profile:=detail_profile(view.scale_factor,scale.y)
 	var origin:Vector2=(view.ground.position*scale).round()
 	for mat:ShaderMaterial in [view.land,moving,structures,edge,display.material]:
 		mat.set_shader_parameter("pixel_profile",profile)
 	display.material.set_shader_parameter("phase",origin.posmod(2.))
+	occlusion.material_override.set_shader_parameter("pixels_per_unit",view.scale_factor*scale.y)
 	ink.render_target_update_mode=SubViewport.UPDATE_ONCE
 	redraw()
 
@@ -140,6 +176,12 @@ func reframe():
 	# (sqrt(2)*x, lift/cos(30), sqrt(2)*y) projects to x-y, .5*(x+y)-lift.
 	camera.transform=Transform3D(BASIS,BASIS.x*at.x-BASIS.y*at.y+BASIS.z*(1.73205081*at.y+distance))
 	camera.set_orthogonal(SIZE.y/z,.1,distance+SIZE.y/z+256.)
+	# Reflect across y=0. Flip the image vertically in the water shader to
+	# keep this camera right-handed, with the same horizontal projection.
+	var flip:=Vector3(1.,-1.,1.)
+	mirror.transform=Transform3D(Basis(BASIS.x*flip,-BASIS.y*flip,BASIS.z*flip),camera.position*flip)
+	mirror.set_orthogonal(camera.size,camera.near,camera.far)
+	occlusion.material_override.set_shader_parameter("depth_span",camera.far-camera.near)
 	rect=Rect2(-view.ground.position/z,SIZE/z)
 	terrain.refresh(rect,z)
 	districts.update(rect,z,view.landscape.known)
@@ -159,13 +201,20 @@ func reframe():
 	redraw()
 
 func redraw():
+	if districts and rect.has_area():
+		districts.illuminate(rect,view.scale_factor,sun_axis.z,full)
+	if full and view.scale_factor>1.25:
+		reflection.render_target_update_mode=SubViewport.UPDATE_ONCE
 	window.render_target_update_mode=SubViewport.UPDATE_ONCE
 
 func light():
 	var sky:Vector4=view.landscape.lighting
-	if sky==sun_axis: return
+	if sky==sun_axis and full==view.landscape.enhanced: return
 	sun_axis=sky
 	full=view.landscape.enhanced
+	occlusion.visible=full and view.scale_factor>1.25
+	view.land.set_shader_parameter("reflecting",full and view.scale_factor>1.25)
+	display.material.set_shader_parameter("day_sun",sky)
 	var axis:=Vector3(-.69-sky.x,maxf(.32,.39+sky.y*1.22),-.69+sky.x).normalized()
 	sun.look_at(-axis,Vector3.UP)
 	sun.shadow_opacity=smoothstep(.80,1.52,view.scale_factor)*smoothstep(.05,.16,sky.z)
@@ -175,9 +224,9 @@ func light():
 
 func begin(frame:Dictionary,alpha:float,intermediate:bool):
 	light()
-	redraw()
 	if districts.changed:
 		districts.update(rect,view.scale_factor,view.landscape.known)
+	redraw()
 	if frame.tick!=fog_clock or contact.visible:
 		ink.render_target_update_mode=SubViewport.UPDATE_ONCE
 		fog_clock=frame.tick

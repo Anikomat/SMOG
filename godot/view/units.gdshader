@@ -1,6 +1,7 @@
 shader_type canvas_item;
 #include "res://view/weather.gdshaderinc"
 #include "res://view/motion_clock.gdshaderinc"
+#include "res://view/crater.gdshaderinc"
 uniform bool wreck_pass = false;
 uniform bool between=false;
 uniform sampler2D endpoints : filter_nearest,repeat_disable;
@@ -37,7 +38,7 @@ vec2 forward_axis(float column){
 }
 float altitude(vec2 pos){
 	vec2 uv=(pos/world_scale+.5)/vec2(textureSize(elevation_map,0));
-	return dot(textureLod(elevation_map,uv,0.).rg,vec2(65280.,255.))*(world_scale/64.);
+	return dot(textureLod(elevation_map,uv,0.).rg,vec2(65280.,255.))*(world_scale/64.)+crater_lift(pos,world_scale);
 }
 void vertex(){
 	info=INSTANCE_CUSTOM;

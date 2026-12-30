@@ -80,11 +80,19 @@ func dense(x:PackedFloat32Array,y:PackedFloat32Array,w:PackedFloat32Array,bias:P
 			p+=4
 		y[j]=value if linear else tanh(value)
 
+var native:=preload("res://sim/compute.gd").enabled
+
+func evaluate(x:PackedFloat32Array,layers:Array,h:PackedFloat32Array,z:PackedFloat32Array,output:PackedFloat32Array) -> PackedFloat32Array:
+	if native:
+		return ClassDB.class_call_static(&"SmogKernel",&"network",x,layers[0],layers[1],layers[2],layers[3],layers[4],layers[5])
+	dense(x,h,layers[0],layers[1])
+	dense(h,z,layers[2],layers[3])
+	dense(z,output,layers[4],layers[5],true)
+	return output
+
 func decide(x:PackedFloat32Array,level:int,team:int,tick:int,id:int,role:int,branches:int) -> Array:
 	var net:Array=opponent_squad if level==0 and team==opponent_side else networks[level]
-	dense(x,hidden,net[0],net[1])
-	dense(hidden,latent,net[2],net[3])
-	dense(latent,logits,net[4],net[5],true)
+	logits=evaluate(x,net,hidden,latent,logits)
 	calls[level]+=1
 	var actions:=[]
 	var logs:=0.0

@@ -41,9 +41,7 @@ func choose(brain,tick:int,team:int,id:int,features:Array) -> int:
 	var scores:=PackedFloat32Array()
 	var best:=0
 	for x in features:
-		brain.dense(x,h,layers[0],layers[1])
-		brain.dense(h,z,layers[2],layers[3])
-		brain.dense(z,output,layers[4],layers[5],true)
+		output=brain.evaluate(x,layers,h,z,output)
 		scores.append(output[0])
 		if output[0]>scores[best]: best=scores.size()-1
 	calls[team]+=1

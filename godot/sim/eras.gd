@@ -75,6 +75,7 @@ static func setup(data:Dictionary,ballistics):
 			m.sight=roundi(Pace.units(m.sight*10.)*[.81,1.,1.22][era])
 			if m.k!=0:
 				m.hp=roundi(m.hp*[.94,1.,1.08][era])
+			m.hp*=Pace.UNIT_HP
 			if m.k==4: m.spread*=[1.21,1.,.78][era]
 			if id==20: m.at_capacity=[4,6,8][era]
 			if id==18: m.at_capacity=[4,4,6][era]

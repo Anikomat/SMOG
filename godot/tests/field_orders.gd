@@ -92,7 +92,7 @@ func play():
 	await draw_order(KEY_D,[Vector2(124,665),Vector2(253,706),Vector2(406,680),Vector2(502,631)])
 	check(ui.group(one).priority==2 and ui.group(one).tempo==1 and ui.group(two).tempo==2,"separate pace and priority")
 	await key(KEY_Y)
-	await button("jet_buy",0)
+	await button("jet_buy",3)
 	await button("jet_task",1)
 	check(ui.frame.air.crews.size()==1 and ui.frame.air.crews[0].task==1,"four-aircraft patrol")
 	await key(KEY_Y)

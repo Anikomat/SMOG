@@ -2,7 +2,7 @@ extends RefCounted
 const Catalog=preload("res://sim/air_catalog.gd")
 enum { READY, INBOUND, PATROL, PURSUE, ATTACK, EXTEND, RETURN, SERVICE, LOST }
 const BREAK_SPEED:=.86
-const DESCENT_RATE:=101.
+const DESCENT_RATE:=202.
 const BANK_LOSS:=.145
 const STATUS:=["待命","进场","巡场","追击","攻击","脱离","返航","整备","损失"]
 
@@ -16,7 +16,18 @@ var fixed:=true
 var active:=false
 var state:=READY
 var hp:=0.
+var launch_hp:=0.
+# Only a newly paid hull still in SERVICE can be cancelled and refunded.
+var pending_cost:=0
 var rounds:=0
+var missiles:=0
+var bombs:=0
+var flares:=0
+var decoy_ready:=-1
+# Second store of a pair. Only the launch time and rack are retained:
+# every physical launch must still have a visible, safe target.
+var next_store:=-1
+var bombing:=false
 var fuel:=0.
 var service:=0.
 var pos:=Vector2.ZERO
@@ -75,16 +86,23 @@ func _init(flight_id:int,team_id:int,type:int,member:int,era:=1):
 	model=Catalog.jet(type,era)
 	refill()
 
-func refill():
-	hp=model.hp
+func refill(repair:=true):
+	if repair: hp=model.hp
+	pending_cost=0
 	fuel=model.fuel
 	rounds=model.ordnance
+	missiles=model.missiles
+	bombs=model.bombs
+	flares=model.flares
+	decoy_ready=-1
+	next_store=-1
 	service=0.
 	state=READY
 	active=false
 	seen=-1
 
 func turnaround(replacement:=false):
+	next_store=-1
 	service=model.service+(1.-hp/model.hp)*22. if not replacement else model.service+20.
 	if replacement: hp=model.hp
 	active=false
@@ -93,6 +111,7 @@ func turnaround(replacement:=false):
 	velocity=Vector2.ZERO
 
 func launch(at:Vector2,dest:Vector2,now:int,extent:float,dt:float):
+	launch_hp=hp
 	pos=at
 	prev=at
 	before=at
@@ -122,6 +141,7 @@ func launch(at:Vector2,dest:Vector2,now:int,extent:float,dt:float):
 	cooldown=1.25/Catalog.FLIGHT_RATE
 	seen=-1
 	evade_until=-1
+	next_store=-1
 	var cruise:float=model.speed*Catalog.Pace.MAP_PER_MPS
 	sortie_until=now+ceili((1.22*extent/(cruise*.82)+3.2)/dt)
 	contact_until=now+ceili(2./dt)
@@ -136,6 +156,7 @@ func reset_lock():
 
 func recall():
 	if not active: return
+	next_store=-1
 	state=RETURN
 	stationed=false
 	reset_lock()
@@ -143,11 +164,18 @@ func recall():
 func attacks() -> int:
 	return int(model.ordnance)-rounds
 
+func use_bombs(target) -> bool:
+	if next_store>=0: return bombing
+	if bombs!=missiles: return bombs>missiles
+	return bombs>0 and not target.defence and target.model.k not in [1,2]
+
 func leaving() -> bool:
 	return state==EXTEND or state==RETURN
 
 func can_attack(tick:int) -> bool:
-	if not active or leaving() or rounds<1 or tick>=sortie_until: return false
+	if not active or leaving() or tick>=sortie_until: return false
+	if next_store>=0: return true
+	if rounds<1: return false
 	if attacks()==0: return true
 	return attacks()<Catalog.MAX_ATTACKS and tick<follow_until
 
@@ -159,6 +187,7 @@ func can_follow(point:Vector2) -> bool:
 
 func break_off(extent:float):
 	if leaving() or not active: return
+	next_store=-1
 	state=EXTEND
 	stationed=false
 	reset_lock()
@@ -182,12 +211,13 @@ func break_off(extent:float):
 
 func released(tick:int,dt:float,target_id:int,extent:float,interval:float):
 	rounds-=1
+	if kind!=Catalog.STRIKER: missiles=rounds
 	cooldown=interval
 	last_target=target_id
 	release_heading=heading
 	follow_until=tick+ceili((interval+.86)/dt)
 	reset_lock()
-	if rounds==0 or attacks()>=Catalog.MAX_ATTACKS: break_off(extent)
+	if next_store<0 and (rounds==0 or attacks()>=Catalog.MAX_ATTACKS): break_off(extent)
 
 func reserve() -> float:
 	# Budget for a turn, the actual distance home and a landing margin.
@@ -231,5 +261,5 @@ func integrate(aim:Vector2,want_speed:float,want_alt:float,seconds:float):
 	var travel:=Vector2.from_angle(heading+turn*.5)*(prior_speed+speed)*.5*h/Catalog.Pace.METRES
 	heading=wrapf(heading+turn,-PI,PI)
 	pos+=travel
-	altitude=move_toward(altitude,want_alt,h*(78. if want_alt>altitude else DESCENT_RATE))
+	altitude=move_toward(altitude,want_alt,h*(156. if want_alt>altitude else DESCENT_RATE))
 	fuel=maxf(0.,fuel-seconds*(1.+.15*load+.35*maxf(0.,speed/model.speed-1.)))

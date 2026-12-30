@@ -4,6 +4,7 @@ extends RefCounted
 const FirePace=preload("res://sim/fire_pace.gd")
 const Progress=preload("res://sim/order_progress.gd")
 const Drive=preload("res://sim/drive.gd")
+const GroundPace=preload("res://sim/ground_pace.gd")
 const Squad=preload("res://sim/squad.gd")
 const Catalog=preload("res://sim/air_catalog.gd")
 const Garrison=preload("res://sim/garrison.gd")
@@ -13,10 +14,56 @@ const Rotation = preload("res://sim/rotation.gd")
 const Group=preload("res://sim/battlegroup.gd")
 const DT:=Squad.DT
 
+const GAP:=5.6
+
+static func occupied(nearby:PackedVector2Array,p:Vector2) -> bool:
+	for point in nearby:
+		if p.distance_squared_to(point)<GAP*GAP: return true
+	return false
+
+# Reserve a place once at assignment, including the final stops of other
+# friendly groups. A neighbouring formation must not continuously push a
+# parked tank off its spot as friends pass by. No enemy positions are used.
+static func parking(b,g:Group,u:Squad,p:Vector2) -> Vector2:
+	var map:Terrain=b.map
+	var nearby:=PackedVector2Array()
+	for wing:Group in b.groups:
+		if not wing.alive or wing.team!=g.team: continue
+		for v:Squad in wing.units:
+			# The rest of our formation is about to be assigned in roster order.
+			if v==u: break
+			if v.hp<=0. or v.aerial or v.people.foot or v.staging or v.state!=Rotation.FRONT: continue
+			if wing==g and v.goals.is_empty(): continue
+			var mark:=v.pos if v.leg>=v.goals.size() else v.goals[-1]
+			if mark.distance_squared_to(p)<18.*18.: nearby.append(mark)
+	if not occupied(nearby,p): return p
+	var cell:=map.hex.cell(p)
+	var best:=p
+	var cost:=INF
+	var bearing:=p.direction_to(u.pos).angle()
+	for ring in 3:
+		var radius:float=[4.,6.5,10.5][ring]
+		for j in 12:
+			var q:=p+Vector2.from_angle(bearing+TAU*j/12.)*radius
+			if q.x<1. or q.y<1. or q.x>map.extent-1 or q.y>map.extent-1: continue
+			if occupied(nearby,q): continue
+			var d:=radius+.12*(q.distance_to(u.pos)-p.distance_to(u.pos))
+			if map.hex.cell(q)!=cell: d+=2.
+			if d>=cost or not map.passable(p,q,u.swim,u.clearance): continue
+			cost=d
+			best=q
+		if cost<radius+1.: break
+	return best
+
 static func assign(b,g:Group,u:Squad,i:int):
 	var map:Terrain=b.map
 	var time:int=b.time
 	if u.state!=Rotation.FRONT: return
+	var same_front:bool=g.mode==b.ADVANCE and not g.retreat and not u.people.foot and not u.aerial and not u.rider
+	var preserve:bool=same_front and u.formation_order==g.order_id and u.goals.size()==1
+	var previous:=u.goals[0] if preserve else Vector2.INF
+	u.formation_order=g.order_id if same_front else -2
+	GroundPace.reset(u)
 	u.regroup=false
 	Defilade.reset(u)
 	Progress.restart(b,g,u)
@@ -26,6 +73,8 @@ static func assign(b,g:Group,u:Squad,i:int):
 	u.search_at=0
 	u.site_chosen=false
 	u.shunt_left=0.
+	u.bypass_after=-1
+	u.parking_route=false
 	u.bend=Vector2.INF
 	u.recheck=0
 	if u.people.relay: u.people.release()
@@ -100,7 +149,19 @@ static func assign(b,g:Group,u:Squad,i:int):
 		var goal := u.goals[j].clampf(2, map.extent-2)
 		if u.aerial: u.goals[j]=goal
 		elif j==u.goals.size()-1:
+			# A minor repartition can flip map.landing to the next hex.
+			# Keep the original raw mark as the anchor so a real advance
+			# made in small increments still clears the tolerance. Explicit
+			# orders, even short corrections, always pick a fresh position.
+			if same_front:
+				if preserve and u.formation_mark.distance_squared_to(goal)<=3.*3. and u.pos.distance_squared_to(previous)<=12.*12. and map.passable(previous,previous,u.swim,u.clearance):
+					u.goals[j]=previous
+					if u.pos==previous: u.leg=u.goals.size()
+					continue
+				u.formation_mark=goal
 			u.goals[j]=map.landing(goal,u.swim,g.id*31+u.slot if u.slot>=0 else u.id,u.clearance)
+			if same_front or (g.mode==b.MOVE and not g.retreat and not u.people.foot and not u.rider):
+				u.goals[j]=parking(b,g,u,u.goals[j])
 			if u.id==g.shelter_squad and g.shelter_id>=0 and g.mode==b.MOVE:
 				var gate:=Garrison.door(b,u,g.shelter_id)
 				if gate.is_finite(): u.goals[j]=gate
@@ -114,7 +175,7 @@ static func move(b,u:Squad,g:Group):
 	u.prev = u.pos
 	u.moving = false
 	if u.ride or time<=u.crash_until or u.staging: return
-	if b.transport.collecting(u):
+	if u.rider and b.transport.collecting(u):
 		b.transport.pickup(b,u)
 		return
 	if u.garrison>=0:
@@ -136,14 +197,20 @@ static func move(b,u:Squad,g:Group):
 		var rate:float=u.model.speed*drift
 		if u.brush_until>=time: rate*=.6
 		if rate<=0.: return
+		# Leave a short neutral interval between an automatic withdrawal
+		# and resuming a push. Explicit orders and retreats always override it.
+		u.settle_until=time+roundi(GroundPace.policy.rejoin)
 		if u.people.foot:
+			rate=GroundPace.accelerate(u,rate,rate,u.pos.distance_to(u.avoid))
 			var next:=u.pos.move_toward(u.avoid,rate*DT)
 			if next!=u.pos and map.passable(u.pos,next,u.swim,u.clearance):
 				u.face=(next-u.pos).angle()
 				u.pos=next
 				u.moving=true
 		else:
-			Drive.advance(u,map,u.avoid,b.traffic.safe_speed(u,u.avoid,rate/u.crew_delay(),DT),DT,true)
+			rate/=u.crew_delay()
+			var cap:float=b.traffic.safe_speed(u,u.avoid,rate,DT)
+			Drive.advance(u,map,u.avoid,cap,DT,true,1.,u.pos.distance_to(u.avoid),b.traffic)
 		if u.moving: u.route.clear()
 		return
 	if u.regroup and u.state==Rotation.FRONT and not g.retreat: return
@@ -168,6 +235,7 @@ static func move(b,u:Squad,g:Group):
 	if u.leg >= u.goals.size() or time < u.retry:
 		return
 	var tactical:=u.state==Rotation.FRONT and not g.retreat and not u.resume_order and g.mode in [b.ADVANCE,b.COLUMN]
+	if tactical and time<=u.settle_until: return
 	var braking:=0
 	if tactical and time<=u.fire_window.x:
 		if u.sight_tick<time-1 or u.sight_id!=u.fire_window.z or u.sight_slot!=u.fire_window.w:
@@ -181,18 +249,18 @@ static func move(b,u:Squad,g:Group):
 	var cruise:=1.
 	if tactical and u.engaged_until>=time and g.mode==b.ADVANCE:
 		if u.people.foot:
-			if not b.tactics or (u.pace==1 and (time+u.id)%10<6) or (u.pace==2 and (time/5+u.id)%2==0): return
+			# The squad's centre walks at a continuous pace. Individual
+			# riflemen still bound, take cover or steady their own weapon.
+			cruise=GroundPace.foot_pace(u.pace)
 		else:
 			cruise=u.approach_speed*[1.,.62,.76][u.pace]
 	if tactical and u.pace==1 and u.response>=time and u.model.k>=4: return
-	if not u.people.foot:
-		u.throttle=move_toward(u.throttle,cruise,.14)
+	if not u.people.foot and tactical:
 		# Keep a clear firing lane on contact. Only a visible, engageable
 		# enemy directly ahead limits travel. Passing and egress stay free.
-		if tactical and u.close_tick==time-1 and is_finite(u.headway):
-			var clearance:=u.headway-(9. if g.mode==b.COLUMN else 15.)
-			if clearance<.35: return
-			speed_limit=minf(speed_limit,clearance/.92)
+		speed_limit=minf(speed_limit,GroundPace.lane(u,time,g.mode==b.COLUMN))
+		if speed_limit<=0.: return
+	cruise=GroundPace.throttle(u,cruise)
 	# Carry unused travel time through bends and closely spaced hand-drawn points.
 	var remaining := DT
 	while remaining>.00001 and u.leg<u.goals.size():
@@ -211,11 +279,14 @@ static func move(b,u:Squad,g:Group):
 		if tactical and b.tactics: speed*=[1.,.94,.97][u.pace]
 		if braking==FirePace.SLOW: speed*=FirePace.CREEP
 		if u.model.k!=0:
-			speed*=u.throttle/u.crew_delay()
+			speed/=u.crew_delay()
 			if u.brush_until>=time: speed*=.60 if u.tracked else .42
+		var final_mark:bool=site.stop if site else (u.leg==u.goals.size()-1 and u.waypoint==u.route.size()-1)
+		var to_stop:=u.pos.distance_to(dest) if final_mark else INF
 		speed=minf(speed,speed_limit)
 		if speed<=0: return
 		if u.people.foot:
+			speed=GroundPace.accelerate(u,speed*cruise,speed,to_stop)
 			var distance:=u.pos.distance_to(dest)
 			if distance>.00001: u.face=(dest-u.pos).angle()
 			var next:=u.pos.move_toward(dest,speed*remaining)
@@ -227,8 +298,26 @@ static func move(b,u:Squad,g:Group):
 			if u.pos!=dest: return
 			remaining-=distance/speed
 		else:
-			speed=b.traffic.safe_speed(u,dest,speed,DT)
-			remaining=Drive.advance(u,map,dest,speed,remaining)
+			speed=b.traffic.safe_speed(u,dest,speed,DT,map if not site else null)
+			if not site and u.bypass_mark.is_finite():
+				dest=u.bypass_mark
+				if speed<=0.:
+					# A parked hull can occupy an intermediate file mark.
+					# Touch the nearby tangent instead, provided the next
+					# leg is clear. Never shortcut the final destination.
+					var join:=u.leg+1<u.goals.size() and dest.distance_squared_to(u.goals[u.leg])<7.*7. and map.passable(dest,u.goals[u.leg+1],u.swim,u.clearance)
+					u.route=PackedVector2Array([dest]) if join else PackedVector2Array([dest,u.goals[u.leg]])
+					u.waypoint=0
+				else:
+					u.route.insert(u.waypoint,dest)
+				to_stop=INF
+			if speed<=0.:
+				if u.tracked and not u.moving and u.route_attempt>0: u.steer((dest-u.pos).angle(),remaining)
+				return
+			# This local route already accounts for parked hulls. A second
+			# lateral push can steer the vehicle into a building corner.
+			if u.parking_route and not site: u.steering_force=Vector2.ZERO
+			remaining=Drive.advance(u,map,dest,speed,remaining,false,cruise,to_stop)
 			if u.pos.distance_squared_to(dest)>Drive.EPS*Drive.EPS: return
 		if site:
 			if site.stop:

@@ -43,6 +43,7 @@ func _init(root:Node3D,f):
 	m.render_priority=1
 	streaks=Geometry.Batch.new(root,m,quad,2)
 	for g:Geometry.Batch in [fire,dust,streaks]:
+		g.node.layers=2 # Screen-aligned quads belong to the main camera only.
 		g.node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	fire.node.name="Burning"
 	dust.node.name="Demolition"

@@ -24,10 +24,7 @@ func empty():
 
 func spot(b,v):
 	v.seen=b.time+3
-	var idx:int=floori(v.pos.x/64.)+b.weapons.side*floori(v.pos.y/64.)
-	var bucket:Array=b.weapons.bins[v.team][idx]
-	if bucket.is_empty(): b.weapons.active.append(bucket)
-	bucket.append(v)
+	b.weapons.add_contact(v)
 
 func relay():
 	var b:Battle=empty()

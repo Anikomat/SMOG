@@ -46,9 +46,9 @@ const UP:=1.15470054
 static func height(metres:float,zoom:float,fixed:bool) -> float:
 	if metres<=0.: return 0.
 	if fixed:
-		var rise:=(43.+metres*.047)*sqrt(zoom)
-		return rise/sqrt(1.+rise*rise/(350.*350.))
-	return minf(118.,(.168*metres+2.4)*maxf(.63,zoom))
+		var rise:=(86.+metres*.047)*sqrt(zoom)
+		return rise/sqrt(1.+rise*rise/(700.*700.))
+	return minf(236.,(.168*metres+4.8)*maxf(.63,zoom))
 
 static func elevation(field,p:Vector2,alt:float,fixed:bool) -> float:
 	var z:float=field.scale_factor
@@ -72,9 +72,9 @@ static func position(field,p:Vector2,alt:float,fixed:bool) -> Vector2:
 
 static func path_elevation(field,p:Vector3) -> float:
 	var xy:=Vector2(p.x,p.y)
-	if p.z*Pace.METRES<=120.: return elevation(field,xy,p.z*Pace.METRES,false)
-	if p.z*Pace.METRES>=340.: return elevation(field,xy,p.z*Pace.METRES,true)
-	return lerpf(elevation(field,xy,p.z*Pace.METRES,false),elevation(field,xy,p.z*Pace.METRES,true),smoothstep(120.,340.,p.z*Pace.METRES))
+	if p.z*Pace.METRES<=240.: return elevation(field,xy,p.z*Pace.METRES,false)
+	if p.z*Pace.METRES>=680.: return elevation(field,xy,p.z*Pace.METRES,true)
+	return lerpf(elevation(field,xy,p.z*Pace.METRES,false),elevation(field,xy,p.z*Pace.METRES,true),smoothstep(240.,680.,p.z*Pace.METRES))
 
 static func path_position(field,p:Vector3) -> Vector2:
 	return project_air(field,Vector2(p.x,p.y),path_elevation(field,p))
@@ -209,6 +209,35 @@ static func silhouettes(a:Dictionary) -> Array:
 	if a.has("echoes") and not a.echoes.is_empty(): return a.planes+a.echoes
 	return a.planes
 
+# Release-time state only. The flare train does not continue following a
+# turning (or no longer observed) aircraft.
+static func flare_point(flare:Dictionary,i:int,t:float) -> Vector3:
+	var spread:Vector2=Vector2.from_angle(flare.heading).orthogonal()*(1. if i%2 else -1.)
+	var delay:=float(i/2)*.093
+	var carry:=1.-exp(-t*1.92)
+	var offset:Vector2=flare.velocity*(delay+.50*carry)+spread*(8.+i/2*7.)*carry
+	return flare.origin+Vector3(offset.x,offset.y,-t*(9.+4.*t+i*1.5))
+
+static func draw_decoys(c,ink,flare:Dictionary,clock:float,z:float):
+	var f=c.field
+	for i in 6:
+		var elapsed:float=(clock-flare.tick)*.2-float(i/2)*.093
+		if elapsed<0. or elapsed>=1.78: continue
+		var power:=1.-smoothstep(.50,1.78,elapsed)
+		var head:=flare_point(flare,i,elapsed)
+		var at:=path_position(f,head)
+		if not Rect2(Vector2.ZERO,Layout.FIELD).grow(90.).has_point(at): continue
+		if f.volume: ink.air(Vector2(head.x,head.y),path_elevation(f,head),at)
+		for n in 4:
+			var age:=elapsed-.115*float(n+1)
+			if age<=0.: break
+			var tail:=path_position(f,flare_point(flare,i,age))
+			c.effects.stamp(ink,Fx.STEAM,i+n,tail,z*(1.3+.43*n),power*(.46-.085*n))
+		var rear:=path_position(f,flare_point(flare,i,maxf(0.,elapsed-.11)))
+		ink.pixel_trace(rear,at,Color(1.,.46,.11,.85*power),maxf(1.,z*.88))
+		c.effects.stamp(ink,Fx.FIRE,i+floori(clock*3.),at,z*1.75,power)
+		c.effects.stamp(ink,Fx.FLASH,i,at,z*1.04,power)
+
 static func draw(c):
 	var field=c.field
 	var frame:Dictionary=c.frame
@@ -235,6 +264,7 @@ static func draw(c):
 	var ink=field.volume.particles if field.volume else c
 	var z:=clampf(field.scale_factor,.78,6.2)
 	for d in a.get("falls",[]): draw_fall(c,ink,d,clock,z)
+	for flare in a.get("decoys",[]): draw_decoys(c,ink,flare,clock,z)
 	for salvo in a.get("flak",[]):
 		draw_flak(c,ink,salvo,clock,z)
 	for r in a.rounds:
@@ -246,6 +276,11 @@ static func draw(c):
 		var path:PackedVector3Array=r[2]
 		var count:=path.size()-(0 if latest else 1)
 		var v:=path_position(field,r[7]).direction_to(at)
+		if r.size()>9 and r[9]:
+			# Falling stores have a short metal body, never a rocket plume.
+			ink.pixel_trace(at-v*2.6*z,at+v*1.6*z,Color("181f23"),maxf(2.,1.58*z))
+			ink.pixel_trace(at-v*1.9*z,at+v*.6*z,Color("bac0aa"),maxf(1.,z*.72))
+			continue
 		for j in range(1,mini(6,count)):
 			var rear:=path_position(field,path[count-1-j])
 			var front:=at if j==1 else path_position(field,path[count-j])

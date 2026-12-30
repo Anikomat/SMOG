@@ -232,7 +232,10 @@ func test_salvo():
 			fired[p.index]=maxi(fired[p.index],p.attacks())
 			if p.attacks()>2: clean=false
 		if took_off and b.air.stats[0].returned==C.FORMATION: break
-	print("PASS attacks ",fired," flight ticks ",max_time," returns ",b.air.stats[0].returned)
+	var report:Dictionary=b.air.stats[0]
+	print("PASS attacks ",fired," missiles ",report.missiles," bombs ",report.bombs," flight ticks ",max_time," returns ",report.returned)
+	check(report.missiles>0 and report.bombs>0 and report.strikes==report.missiles+report.bombs,"mixed weapons on a live pass")
+	check(report.missiles<=2*C.FORMATION and report.bombs<=2*C.FORMATION,"finite racks in flight")
 	check(run_height>=C.STRIKE_RUN-.01 and run_height<=C.RELEASE_LIMIT,"CAS never dives below the run-in")
 	check(fired.max()==2 and fired.min()>=1,"two forward opportunities used, third skipped")
 	check(clean and retasked and b.air.stats[0].returned==C.FORMATION,"task changes cannot revive an egressing aircraft")
@@ -245,12 +248,14 @@ func test_hits():
 	var p:=f.aircraft[0]
 	var origin:=Vector2(500,790)
 	const COUNT:=2000
-	for k in [Combat.BURST,Combat.SAM,Combat.AIR]:
+	for type in [Combat.BURST,Combat.SAM,Combat.AIR,3]:
+		var k:int=Combat.SAM if type==3 else type
 		var kills:=0
 		var returning:=0
 		var missed:=0
 		var r:=Combat.Round.new()
 		r.kind=k
+		r.portable=type==3
 		r.target=p
 		r.team=1
 		r.damage=[86.,81.,19.][k]
@@ -264,13 +269,15 @@ func test_hits():
 			r.chance=1.
 			a.combat.hit_air(b,a,r)
 			if not p.active and p.state==Jet.LOST: kills+=1
-			elif p.hp>0. and p.leaving(): returning+=1
+			elif p.hp>0. and p.leaving():
+				returning+=1
+				check(p.hp>=p.model.hp*.6599 and p.hp<=p.model.hp*.7351,"survivable damage does not scale with extra HP")
 			a.falls.clear()
 			a.combat.effects.clear()
 		var rate:=float(kills)/COUNT
-		print("HITS ",["AAM","SAM","gun"][k]," ",kills,"/",COUNT," rate ",rate," survivors ",returning)
+		print("HITS ",["AAM","SAM","gun","portable"][type]," ",kills,"/",COUNT," rate ",rate," survivors ",returning)
 		check(missed==COUNT,"misses do not deal damage")
-		check(absf(rate-Combat.LETHAL_ON_HIT[k])<.035 and kills+returning==COUNT,"confirmed hits cause loss or immediate withdrawal")
+		check(absf(rate-[.45,.46,.40,.28][type])<.035 and kills+returning==COUNT,"confirmed hits cause loss or immediate withdrawal")
 	var rotor:=spawn(b,0,C.HIND,Vector2(500,800))
 	rotor.altitude=65.
 	var shot:=Combat.Round.new()
@@ -409,6 +416,7 @@ func test_corridors():
 		check(departure.max()-departure.min()>150. and homeward.max()-homeward.min()>12.,"varied outbound legs")
 
 func test_ridge_height():
+	check(C.JETS[C.FIGHTER].alt>=5200. and C.JETS[C.INTERCEPTOR].alt>=6800. and C.JETS[C.STRIKER].alt>=2240. and C.STRIKE_RUN>=1240.,"doubled absolute altitude")
 	var sim:=arena()
 	var map:=sim.terrain
 	var crest:=Vector2(794,794)

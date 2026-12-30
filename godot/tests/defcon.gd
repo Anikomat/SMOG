@@ -39,7 +39,7 @@ func timeline():
 	var v=add(b,1,2,Vector2(225,190))
 	for tick in 100:
 		b.step()
-		if e.level!=5: break
+		if e.first_contact>=0: break
 	check(e.level==4 and e.first_contact==b.time,"first exchange")
 	check(not b.strike.request(b,v.pos),"level 4 lock")
 	var low:=Rules.new()
@@ -75,7 +75,7 @@ func timeline():
 		if e.progress()<bar or e.progress()>1.: check(false,"monotone progress")
 		bar=e.progress()
 		if e.level>1 and b.strike.ready(b): check(false,"premature authorization")
-	check(transitions==[3,2,1] and b.strike.ready(b),"all five stages in order")
+	check(transitions==[3,2,1] and b.strike.ready(b),"all playable stages in order")
 	check(not b.strike.request(b,Vector2.INF) and not b.strike.request(b,Vector2(-1,5)),"bad target")
 	check(not b.strike.request(b,Vector2(b.map.extent,15)),"off-map edge")
 	b.winner=0
@@ -135,7 +135,8 @@ func buildings():
 	var p:Vector2=b.environment.props.pos[index]
 	var e=b.escalation
 	e.level=1
-	b.strike.request(b,p)
+	b.points[0]=p
+	check(b.strike.request(b,p),"bridge objective")
 	b.time=b.strike.due
 	b.strike.step(b)
 	b.environment.flush(b)
@@ -146,7 +147,8 @@ func buildings():
 	var house:int=props.kind.find(1)
 	var pos:Vector2=props.pos[house]
 	city.escalation.level=1
-	city.strike.request(city,pos)
+	city.points[0]=pos
+	check(city.strike.request(city,pos),"block objective")
 	city.time=city.strike.due
 	city.strike.step(city)
 	city.environment.flush(city)
@@ -163,7 +165,9 @@ func buildings():
 	t.strike.request(t,t.points[1])
 	t.time=t.strike.due
 	t.strike.step(t)
-	check(t.winner==2,"last point tie")
+	check(t.deathmatch and t.winner<0,"last point opens deathmatch")
+	t.step()
+	check(t.winner==2,"simultaneous annihilation is a draw")
 
 func _init():
 	timeline()

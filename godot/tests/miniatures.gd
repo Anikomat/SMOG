@@ -1,13 +1,13 @@
 extends SceneTree
 
-# Render with --resolution 1440x900 --script tests/miniatures.gd -- --capture
+# Render with --resolution 1440x900 --script tests/miniatures.gd -- --world2d --capture
 # The test uses the game's normal snapshot, field, overlay and card code.
 const Main=preload("res://view/main.gd")
 const Field=Main.Field
 const Geo=Field.Geo
 const TestOrder:=[15,4,14,2,11,10,1,9,8,13,12,3,5,16,17,0,6,7]
 var ui:Main
-var out:=ProjectSettings.globalize_path("res://../work/miniatures/")
+const Capture=preload("res://tests/capture.gd")
 var errors:=0
 var graphical:=false
 var capture:=false
@@ -26,7 +26,7 @@ func picture(name:String):
 	await process_frame
 	await RenderingServer.frame_post_draw
 	if capture:
-		check(root.get_texture().get_image().save_png(out+name+".png")==OK,name)
+		check(Capture.save(root,"miniatures",name),name)
 
 func wait_for_surface():
 	for k in 200:
@@ -64,7 +64,7 @@ func deploy(session:Main.Session,id:int,point:Vector2,yaw:float,team:=0):
 func run():
 	graphical=DisplayServer.get_name()!="headless"
 	var args:=OS.get_cmdline_user_args()
-	capture="--capture" in args
+	capture=Capture.enabled()
 	var winter:="--winter" in args
 	if winter: Main.map_folder=Main.winter_folder(0)
 	ui=Main.new()
@@ -114,9 +114,11 @@ func run():
 		var tank:=field.mesh.get_instance_custom_data(3)
 		check(int(tank.g)/36!=int(tank.r)%32,"traverse independent of hull")
 	await picture("winter" if winter else "lineup")
-	ui.cursor=Vector2(1292,385)
+	ui.act("tab",1)
+	ui.cursor=ui.Hud.tile(1).get_center()
 	await picture("winter_card" if winter else "card")
-	ui.cursor=Vector2(1305,320)
+	ui.act("tab",0)
+	ui.cursor=ui.Hud.tile(0).get_center()
 	if not winter: await picture("infantry_card")
 	if capture and not winter:
 		ui.cursor=Vector2(-20,-20)

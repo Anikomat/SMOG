@@ -172,7 +172,7 @@ func indirect():
 		var b:=field()
 		var gun:=add(b,0,id,Vector2(200.,102.))
 		var w:Dictionary=gun.model.weapons[0]
-		b.zone=Vector3(200.,357.,17.)
+		b.zone=Vector3(200.,gun.pos.y+w.min+50.,17.)
 		var point:=Vector2.INF
 		var first:=-1
 		for t in 75:
@@ -190,7 +190,8 @@ func indirect():
 		check((id==15)==(diff(gun.heading,0.)>.1),"limited mount pivots chassis")
 		print("BATTERY ",id," tick ",first," hull ",rad_to_deg(gun.heading)," gun ",rad_to_deg(gun.gun_yaw))
 	var b:=field()
-	var u:=add(b,0,4,Vector2(185,180))
+	# Both replacement zones must clear the 600 m safety envelope.
+	var u:=add(b,0,4,Vector2(480,180))
 	b.zone=Vector3(180,390,8)
 	b.step()
 	var old:=u.mission
@@ -203,7 +204,7 @@ func indirect():
 
 func battery():
 	var b:=field()
-	b.zone=Vector3(200,357,2)
+	b.zone=Vector3(200,102.+Battle.Pace.units(Battle.Ballistics.MIN_METRES[4])+50.,2)
 	var guns:Array[Squad]=[]
 	for i in 3: guns.append(add(b,0,4,Vector2(197.+3.*i,102.)))
 	b.step()
@@ -253,7 +254,8 @@ func air_priority():
 func mobile_launcher():
 	var b:=field()
 	var launcher:=add(b,0,20,Vector2(110,150))
-	var sky:=add(b,1,18,Vector2(132,334))
+	# Stay outside the launcher's minimum slant range throughout the drive.
+	var sky:=add(b,1,18,Vector2(132,150+launcher.model.aa.min+40.))
 	sky.cooldown.fill(999.)
 	var reserve:=launcher.at_rounds
 	var tracking:=0

@@ -3,6 +3,7 @@ extends MultiMeshInstance3D
 ## is a closed volume. Its phase comes from the match clock, including pause.
 const Stage=preload("res://view/volume/stage.gd")
 const SIZE=Stage.SIZE
+const LIFETIME:=30.
 const SQ:=1.41421356
 var camera:Camera3D
 var viewport:SubViewport
@@ -85,7 +86,11 @@ func puff(p:Vector3,size:Vector3,heat:float,tone:float,opacity:float,spin:float)
 	count+=1
 
 func update(c,target:Vector2,t:float):
-	visible=t<30.
+	visible=t<LIFETIME
+	if not visible:
+		count=0
+		last=-1.
+		multimesh.visible_instance_count=0
 	if camera:
 		viewport.render_target_update_mode=SubViewport.UPDATE_ONCE
 		if not visible: return
@@ -102,15 +107,18 @@ func update(c,target:Vector2,t:float):
 	var rise:=1.-exp(-.24*t)
 	var swell:=1.-exp(-1.25*(t+.08))
 	var heat:=1.-smoothstep(.5,10.,t)
-	var fade:=1.-smoothstep(15.,30.,t)
-	var h:=9.+47.*swell+174.*rise+1.8*t
-	var w:=8.+66.*swell+43.*rise+1.4*t
+	# The stem lifts clear before the cap breaks apart. Derive all motion
+	# from strike age so pausing, seeking and the classic view agree.
+	var loft:=smoothstep(5.,22.,t)
+	var spread:=smoothstep(16.,LIFETIME,t)
+	var h:=9.+47.*swell+174.*rise+1.8*t+54.*loft
+	var w:=8.+66.*swell+43.*rise+1.4*t+28.*spread
 	var up:=Vector3.UP
 	var drift:=Vector3(1.5,0.,-.8)*t
 	var crown:=up*h+drift
 	var grow:=w*(1.-.5*rise)
 	# White core, then a darker column pierced by the hot central updraft.
-	puff(crown,Vector3(w*.76,grow*.78,w*.76),heat+.12,.41,fade,t*.06)
+	puff(crown,Vector3(w*.76,grow*.78,w*.76),heat+.12,.41,1.-smoothstep(20.,28.,t),t*.06)
 	# Low, rapidly dying incandescent foot.
 	var pulse:=1.-smoothstep(.16,1.12,t)
 	puff(up*12.,Vector3(1.,.58,1.)*(23.+66.*swell),1.,1.,pulse,t*.15)
@@ -118,7 +126,9 @@ func update(c,target:Vector2,t:float):
 		var k:=float(j)/28.
 		var a:=j*2.4+t*.19
 		var r:=w*(.14+.27*pow(absf(k-.37),1.6)+.034*sin(a*2.))
-		var p:=up*(h*k)+drift*k*k+Vector3(cos(a),0,sin(a))*w*.084
+		var lifted:=k+(1.-k)*.66*loft
+		var fade:=1.-smoothstep(7.+6.*k,14.+6.*k,t)
+		var p:=up*(h*lifted)+drift*lifted*lifted+Vector3(cos(a),0,sin(a))*w*.084
 		puff(p,Vector3(r,r*1.7,r),heat*(.84+.2*cos(a))-.08,.15+.14*k,fade,a)
 		for q in 2:
 			var v:=a+q*2.32
@@ -131,6 +141,8 @@ func update(c,target:Vector2,t:float):
 		for j in n:
 			var a:=TAU*j/n+band*1.7
 			var wave:=sin(j*43.71+band*6.3+t*.46)
+			var age:=t-.55*sin(j*3.7)
+			var fade:=1.-smoothstep(20.+1.6*band,27.4+band,age)
 			var roll:=t*.28+wave*.38
 			var r:=w*(.264+.065*wave+.041*band)
 			var rad:float=w*([.77,.58,.3][band]+.048*cos(roll)+.05*sin(j*3.7))
@@ -153,12 +165,16 @@ func update(c,target:Vector2,t:float):
 		puff(dir*rad+up*3.,Vector3(12.8,1.1,12.8),.78+.22*rim,.85,rim,0.)
 		var width:=swell*(20.+6.*noise)
 		var base:=dir*(14.+(1.-exp(-t*.73))*(76.+10.*noise+30.*cos(j*4.45)))
-		var dust:=1.-smoothstep(2.5+noise,9.+2.*noise,t)
+		base+=up*(22.+5.*sin(a*7.))*smoothstep(2.,11.,t)
+		var phase:=1.3*sin(a*17.)+.7*cos(a*7.)
+		var dust:=1.-smoothstep(2.5+phase,9.+phase,t)
 		puff(base+up*(3.+noise),Vector3(width*1.6,width*.32,width*1.6),heat*.29+.08*noise,.27+.18*noise,dust,j*3.74)
 		puff(base*.78+up*8.,Vector3(width,width*.6,width),heat*.47,.21+.19*noise,dust,j*2.45)
 	for j in 18:
 		var a:=TAU*j/18.
 		var p:=Vector3(cos(a),.18,sin(a))*w*(.30+.12*sin(a*8.))
 		var r:=w*(.225+.10*sin(j*3.8+t*.58))
-		puff(p,Vector3(r,r*.67,r),heat*.47,.22,1.-smoothstep(6.,17.,t),a+t*.05)
+		var lift:=smoothstep(4.,18.,t)
+		p+=up*(109.+14.*sin(a*8.))*lift+drift*lift*.5
+		puff(p,Vector3(r,r*.67,r),heat*.47,.22,1.-smoothstep(6.,16.+sin(a*7.),t),a+t*.05)
 	multimesh.visible_instance_count=count

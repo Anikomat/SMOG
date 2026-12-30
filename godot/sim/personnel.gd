@@ -60,7 +60,7 @@ static func catalog(data: Dictionary, rules: Dictionary):
 func setup(b,u):
 	foot=u.model.k==0
 	alive=u.model.seats
-	max_hp=float(u.model.hp)/alive if foot else 1.0
+	max_hp=float(u.model.hp)/alive if foot else Pace.UNIT_HP
 	health.resize(alive)
 	health.fill(max_hp)
 	if not foot: return
@@ -112,7 +112,9 @@ func deploy(b,u,g):
 	var min_gap:float=5.6+u.posture[0]*2.8 if trained else 6.2
 	var half:int=(b.time/8+u.id)%2
 	var seek:bool=relay and contact and g.mode==b.ADVANCE and u.leg<u.goals.size()
-	var probes:=[Vector2.ZERO,across*4,-across*4,forward*5,-forward*5]
+	var probes:=PackedVector2Array([Vector2.ZERO,across*4,-across*4,forward*5,-forward*5])
+	var candidates:=PackedFloat64Array()
+	var batch:bool=b.map.native and focus.is_finite()
 	if seek:
 		probes.append(forward*6.+across*5.)
 		probes.append(forward*6.-across*5.)
@@ -143,6 +145,9 @@ func deploy(b,u,g):
 			# of translating all six soldiers with the squad's anchor.
 			var ahead:float=2.+float((j*7+u.id*11+b.time/8)%5)
 			base+=u.pos.direction_to(u.goals[u.leg])*minf(ahead,u.pos.distance_to(u.goals[u.leg])*.35)
+		if batch:
+			candidates.append_array(PackedFloat64Array([base.x,base.y,pos[j].x,pos[j].y,reach2,lane_bonus,cover_bonus]))
+			continue
 		for delta in probes:
 			var p:Vector2=(base+delta).clampf(1,b.map.extent-1)
 			if not b.map.passable(u.pos,p,u.swim): continue
@@ -172,6 +177,16 @@ func deploy(b,u,g):
 		# while the anchor walks past it. Release anyone falling behind.
 		if relay:
 			shelter[j]=best if seek else Vector2.INF
+
+	if batch and not candidates.is_empty():
+		var flags:=int(u.swim)+2*int(contact)+4*int(seek)
+		taken=b.map.formation(u.pos,focus,flags,min_gap,candidates,probes,nearby)
+		var index:=0
+		for j in health.size():
+			if health[j]<=0: continue
+			offset[j]=taken[index]-u.pos
+			if relay: shelter[j]=taken[index] if seek else Vector2.INF
+			index+=1
 
 func spot(map,u,j:int) -> Vector2:
 	var compact:bool=u.boarding or u.house_goal>=0
@@ -270,11 +285,12 @@ func hit(b,u,amount:float,point:Vector2,seat:=-1,impact:=Vector2.INF,blast:=fals
 			# The last operator can always drive the hull out for service.
 			var i:int=b.rng.randi_range(0,health.size()-1)
 			while health[i]<=0: i=(i+1)%health.size()
-			health[i]=0
-			alive-=1
+			health[i]=maxf(0.,health[i]-1.)
+			if health[i]<=0.: alive-=1
 	return prior-u.hp
 
 func replace_one(b,u):
+	if b.deathmatch: return
 	for j in health.size():
 		if health[j]>0: continue
 		health[j]=max_hp
@@ -344,6 +360,7 @@ func fire(b,u,gun):
 					utility*=1.-.32*pos[j].distance_to(point)/w.range
 				var d:=pos[j].distance_to(point)
 				if d>w.range or d<w.min: continue
+				if not gun.viable(b,u,victim,w,pos[j],point,j): continue
 				if utility>best and ((b.tactics and victim.people.foot) or gun.Geometry.can_reach(b,u,victim,w,pos[j],point,j)):
 					best=utility
 					choice=k

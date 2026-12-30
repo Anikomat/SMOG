@@ -43,6 +43,10 @@ func orders():
 	check(g.units.size()==4 and g.units[-1].slot==0 and g.units[-1].goals[-1]==marks[0] and g.units[0].goals[-1]==marks[1],"same SKU gets its vacant slot")
 	g.org=.19
 	b.recover()
+	check(not g.retreat,"brief organization dip does not cancel a live order")
+	# Exercise the protected command buffer independently of the location
+	# and severity checks that now decide whether to fall back at all.
+	b.withdraw(g,g.entry)
 	var serial=g.order_id
 	var fallback=g.line.duplicate()
 	for kind in ["halt","back","undo","order"]:
@@ -188,6 +192,8 @@ func priority():
 	b.rotation.step(b)
 	check(low.state==S.WAITING and high.people.health[0]>0. and low.people.health[0]==0 and b.money[0]==0,"priority wins the last shared service bay")
 	# Surrender does not remove a vehicle already paid for at the gate.
+	high.pos=h.entry+Vector2(180,0)
+	h.center=high.pos
 	h.org=.17
 	h.cut=true
 	high.isolated=true
