@@ -17,12 +17,12 @@ func _init():
 	var u:=b.spawn(g,0,Vector2(120,120))
 	var v:=b.spawn(b.groups[1],0,Vector2(210,120))
 	var pk:Dictionary=b.data.units[1].weapons[2]
-	expect(u.model.directRange==50 and pk.range==100 and b.data.units[1].range==400,"catalog")
-	expect(b.Ballistics.power(pk,95)<b.Ballistics.power(pk,20),"damage falloff")
+	expect(Battle.Pace.metres(u.model.directRange)==500 and Battle.Pace.metres(pk.range)==1000 and Battle.Pace.metres(b.data.units[1].range)==4000,"catalog")
+	expect(b.Ballistics.power(pk,pk.range*.95)<b.Ballistics.power(pk,pk.range*.20),"damage falloff")
 	var hits:=[0,0]
 	var spread:=[0.,0.]
 	for i in 2:
-		var d:=20. if i==0 else 95.
+		var d:float=pk.range*(.20 if i==0 else .95)
 		for n in 3000:
 			var delta:=b.Ballistics.deviation(b.rng,pk,d,b.Ballistics.accuracy(pk,d),false)
 			hits[i]+=int(b.Ballistics.inside(delta))

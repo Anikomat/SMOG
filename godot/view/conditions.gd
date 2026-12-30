@@ -96,7 +96,7 @@ func keypress(ui,code:int) -> bool:
 	return false
 
 func mouse(ui,event:InputEvent) -> bool:
-	if ui.big_map or ui.drag!=-1 or ui.card_drag>=0 or ui.radar_drag or not ui.slider.is_empty(): return false
+	if ui.big_map or ui.router.captured(ui): return false
 	if not event is InputEventMouseButton or not event.pressed: return false
 	var inside:=STRIP.has_point(event.position) or (expanded and AREA.has_point(event.position))
 	if not inside:

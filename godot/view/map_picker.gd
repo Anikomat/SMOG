@@ -92,20 +92,22 @@ func draw(ui):
 		return
 	var focus:=cards[selected]
 	ui.label(310,221,"战场列表   %02d"%cards.size(),ui.DIM)
-	ui.label(597,221,"尺寸",ui.DIM)
+	ui.label(578,221,"边长",ui.DIM)
 	ui.label(656,221,"据点",ui.DIM)
+	var pitch:=mini(46, floori(363.0/cards.size()))
 	for i in cards.size():
 		var card:=cards[i]
-		var y:=233+i*46
-		var area:=Rect2(310,y,382,41)
+		var y:=233+i*pitch
+		var baseline:=y+floori(pitch*.5)+2
+		var area:=Rect2(310,y,382,pitch-5)
 		var accent:Color=ui.GOLD if i==selected else (ui.CYAN if area.has_point(ui.cursor) else ui.DIM)
 		ui.box(area,Color("163b49") if i==selected else ui.PANEL,accent)
 		ui.buttons.append([area,"map_choice",i])
-		ui.label(320,y+25,"%02d"%(i+1),accent)
-		ui.label(348,y+25,card.title,ui.GOLD if i==selected else ui.LIGHT)
-		if card.folder==ui.map_folder: ui.label(525,y+25,"当前",ui.GREEN)
-		ui.label(592,y+25,"%d km"%card.km,accent)
-		ui.label(663,y+25,str(card.points.size()),accent)
+		ui.label(320,baseline,"%02d"%(i+1),accent)
+		ui.label(348,baseline,card.title,ui.GOLD if i==selected else ui.LIGHT)
+		if card.folder==ui.map_folder: ui.label(525,baseline,"当前",ui.GREEN)
+		ui.label(592,baseline,"%d km"%card.km,accent)
+		ui.label(663,baseline,str(card.points.size()),accent)
 	var origin:=Vector2(750,232)
 	ui.box(Rect2(origin-Vector2.ONE*3,Vector2.ONE*(SIDE+6)),ui.INK,ui.CYAN)
 	if focus.get("texture"): ui.draw_texture_rect(focus.texture,Rect2(origin,Vector2.ONE*SIDE),false)
@@ -129,7 +131,7 @@ func draw(ui):
 	ui.label(1005,607,"▌  入口",ui.LIGHT)
 	ui.label(311,622,focus.title,ui.CYAN,24)
 	ui.label(311,650,focus.brief,ui.LIGHT)
-	ui.label(749,642,"%s     %d × %d km    目标 %d 分"%["雪地" if focus.cold else "温带",focus.km,focus.km,focus.target],ui.LIGHT)
+	ui.label(749,642,"%s    %d × %d km    目标 %d 分"%["雪地" if focus.cold else "温带",focus.km,focus.km,focus.target],ui.LIGHT)
 	ui.label(749,662,"种子 %d     %d 个据点    25 分钟"%[focus.seed,focus.points.size()],ui.DIM)
 	ui.pixel_block(Rect2(309,675,815,1),Color("2b5365"))
 	var hint:="开局 $%d    收入 %.2f×    战场时间与天气可在 F6 调整"%[ui.frame.opening,ui.frame.income]

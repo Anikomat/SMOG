@@ -1,4 +1,5 @@
 extends RefCounted
+const Pace=preload("res://sim/pace.gd")
 # Per-model gameplay ranges in metres, indexed by the original weapon slots.
 # The infantry catalogue subsequently copies the RPK and AKS slots.
 const METRES:=[
@@ -23,6 +24,9 @@ const MATCHUPS:={
 	"rocket": [0.,1.65,1.85,1.11,1.18,.42,1.36],
 	"missile":[0.,1.52,1.96,1.06,1.18,.3,1.32],
 	"shell":  [1.35,.83,.29,1.06,1.23,1.48,.92]}
+# Gameplay arming distances in metres. Keep close support launchers usable
+# in towns while denying artillery fire inside the battery safety radius.
+const MIN_METRES:={1:65.,7:50.,4:600.,14:600.,15:600.}
 const BLAST:={14:21.,4:26.,15:33.}
 const AT_LOAD:={0:3,7:5,1:4}
 const AT_SUPPLY:=6.
@@ -53,7 +57,8 @@ static func configure(data:Dictionary):
 				w.blast=BLAST[m.id]
 				w.cost=6.25 if m.id==14 else (10. if m.id==15 else 8.)
 			if not w.anti_tank: m.min_cost=minf(m.min_cost,w.cost)
-			w.range=slots[i]*.1
+			w.range=Pace.units(slots[i])
+			w.min=Pace.units(MIN_METRES.get(int(m.id),0.)) if w.min>0 else 0.
 			m.range=maxf(m.range,w.range)
 			if not w.indirect: m.directRange=maxf(m.directRange,w.range)
 

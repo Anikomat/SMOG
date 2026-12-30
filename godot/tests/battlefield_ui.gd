@@ -30,6 +30,14 @@ func click(x:int,y:int):
 	e.pressed=false
 	ui._input(e)
 
+func choose_map(id:String):
+	for hit in ui.buttons:
+		if hit[1]=="map_choice" and ui.picker.cards[hit[2]].id==id:
+			var at:Vector2=hit[0].get_center()
+			click(roundi(at.x),roundi(at.y))
+			return
+	check(false,"missing map "+id)
+
 func settle(name:=""):
 	for j in 240:
 		await process_frame
@@ -206,7 +214,11 @@ func run():
 	key(KEY_N)
 	await settle("theatres")
 	check(ui.popup=="newMap","theatre menu")
-	click(457,296)
+	choose_map("freight")
+	await settle("freight_scale")
+	var freight:Dictionary=ui.picker.cards[ui.picker.selected]
+	check(freight.id=="freight" and freight.km==2 and freight.extent==800,"freight 2 km")
+	choose_map("crossing")
 	await settle()
 	check(ui.picker.cards[ui.picker.selected].id=="crossing","crossing preview")
 	click(981,707)

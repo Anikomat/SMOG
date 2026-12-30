@@ -19,7 +19,9 @@ static func actor(b,id:int):
 # Use the same warm-up and camera anchor for both versions. Toggling
 # happens just before the first decision that is visible in the recording.
 static func stage(b,index:int,compare:bool) -> Vector2:
-	var preset:Dictionary=CASES[index]
+	return stage_case(b,CASES[index],compare)
+
+static func stage_case(b,preset:Dictionary,compare:bool) -> Vector2:
 	setup(b,preset.start-1,preset.origin)
 	var anchor:Vector2=b.groups[0].center
 	var u=actor(b,preset.unit)

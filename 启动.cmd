@@ -4,11 +4,13 @@ cd /d "%~dp0" || exit /b 1
 set "DRIVER=vulkan"
 set "METHOD=mobile"
 set "CHECK="
+set "EXERCISE="
 :args
 if "%~1"=="" goto run
 if /i "%~1"=="--status" goto status
 if /i "%~1"=="dx12" set "DRIVER=d3d12"
 if /i "%~1"=="--opengl" set "DRIVER=opengl3"
+if /i "%~1"=="--defcon-test" set "EXERCISE=--script res://tests/defcon_ui.gd"
 if /i "%~1"=="--check-launch" set "CHECK=1"
 shift
 goto args
@@ -33,7 +35,7 @@ if not exist "%GAME%" (
   if errorlevel 1 exit /b 1
 )
 rem The main scene already defaults to 3D. Forward optional game flags unchanged.
-set "OPTIONS=--rendering-method %METHOD% --rendering-driver %DRIVER%"
+set "OPTIONS=--rendering-method %METHOD% --rendering-driver %DRIVER% %EXERCISE%"
 if defined CHECK (
   start "" /wait /b "%GAME%" --path "%CD%\godot" %OPTIONS% --quit-after 60 --log-file "%CD%\work\battlefield\launch-%DRIVER%.log" -- %*
   if errorlevel 1 exit /b 1

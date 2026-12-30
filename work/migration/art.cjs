@@ -160,7 +160,8 @@ if(!custom&&!bare&&!process.argv.includes('--maps')&&!process.argv.includes('--l
  if(process.argv.includes('--lod'))return;
  for(const top of [false]){
  const images=await page.evaluate(top=>{
- const scale=Math.min(2,3200/N),L=tileSize+4,canvas=surface((top?N:2*N)*scale,N*scale),ctx=canvas.getContext('2d');
+ // Depth output is disabled below 0.95 by the material painter.
+ const scale=Math.max(1,Math.min(2,3200/N)),L=tileSize+4,canvas=surface((top?N:2*N)*scale,N*scale),ctx=canvas.getContext('2d');
  const dep=surface(canvas.width,canvas.height),dc=dep.getContext('2d');
  let banks=new Float32Array(Math.ceil(W*4+2)*2);
  for(let i=0;i<banks.length;i+=2){let y=i/8-off;banks[i]=river(y);banks[i+1]=waterWidth(y)}

@@ -16,7 +16,7 @@ static func price(b,sku:int) -> int:
 
 static func debt(b,g) -> int:
 	var cost:=0
-	for sku in g.losses: cost+=price(b,sku)
+	for ticket in g.vacancies: cost+=price(b,ticket.sku)
 	return cost
 
 static func before(a,c) -> bool:
@@ -28,7 +28,7 @@ func purchase(b):
 	if b.time%WINDOW: return
 	var claimants:=[]
 	for g in b.groups:
-		if not g.alive or g.size==0 or not g.replenish or g.cut or g.losses.is_empty(): continue
+		if not g.alive or g.size==0 or not g.replenish or g.cut or g.vacancies.is_empty(): continue
 		if b.front.linked[g.team][b.front.cell(g.entry)]: claimants.append(g)
 	claimants.sort_custom(before)
 	# Equal priorities rotate by last paid window. Complete one pass before
@@ -38,19 +38,38 @@ func purchase(b):
 	for rank in [Group.Priority.HIGH,Group.Priority.NORMAL,Group.Priority.LOW]:
 		for wave in MAX_BUYS:
 			for g in claimants:
-				if g.priority!=rank or g.losses.is_empty() or floor_rank[g.team]>rank: continue
+				if g.priority!=rank or g.vacancies.is_empty() or floor_rank[g.team]>rank: continue
 				var index:int=b.economy.replacement(b,g)
-				if index<0 or b.money[g.team]<price(b,g.losses[index]):
+				if index<0 or b.money[g.team]<price(b,g.vacancies[index].sku):
 					floor_rank[g.team]=rank
 					continue
-				var sku:int=g.losses.pop_at(index)
+				var sku:int=g.vacancies[index].sku
 				var fee:=price(b,sku)
 				b.money[g.team]-=fee
 				b.replacements_paid[g.team]+=fee
 				g.spent+=fee
 				g.last_fill=b.time
-				g.queue.append(sku)
-				g.replacements.append(g.queue.size()-1)
+				g.fund(index)
+
+func admit_wave(b,g:Group):
+	if b.time%5!=0 or g.arrivals.is_empty(): return
+	if not b.front.linked[g.team][b.front.cell(g.entry)]: return
+	for j in mini(2, g.arrivals.size()):
+		var delta := Vector2(4 if g.team == 0 else -4, ((g.units.size() * 7 + g.id*3) % 19 - 9) * 9)
+		var ticket:=g.arrivals[0]
+		var model:=ticket.sku
+		var at_gate:Vector2=(g.entry+delta).clampf(1,b.map.extent-1)
+		var origin:Vector2=b.transport.near_entry(b,g,model,at_gate)
+		var arrival:Group.Squad=b.spawn(g,model,origin,ticket)
+		if g.mode==b.HOLD:
+			# A held line has no march goals. Send newly purchased
+			# elements back to its last order, keeping defenders in place.
+			var anchor:=g.line[-1] if not g.line.is_empty() else g.center
+			if anchor.distance_to(g.entry)>38.:
+				var index:=maxi(0,arrival.slot)
+				var at:Vector2=(anchor+Vector2.from_angle(index*2.4)*sqrt(index)*7.).clampf(1.,b.map.extent-1.)
+				arrival.goals.append(at if arrival.aerial else b.map.landing(at,arrival.swim,index,arrival.clearance))
+		stage(b,g,arrival)
 
 static func stage(b,g,u):
 	if u.staging or g.tempo==Group.Tempo.PRESSURE or g.release_until>=b.time or g.retreat: return
@@ -89,8 +108,8 @@ func assemble(b,g):
 		return
 	# Let a fresh purchase clear the gate. Replacements join returning
 	# repair crews in smaller packets instead of trickling in one by one.
-	var pending:bool=g.replenish and not g.losses.is_empty()
-	var fresh:bool=g.queue.size()>g.replacements.size()
+	var pending:bool=g.replenish and not g.vacancies.is_empty()
+	var fresh:bool=g.fresh_count()>0
 	var contacts:=false
 	var main:=0
 	for u in g.units:
@@ -105,16 +124,16 @@ func assemble(b,g):
 		release(b,g)
 		return
 	if fresh: return
-	var remaining:int=g.queue.size()+(g.losses.size() if g.replenish else 0)
+	var remaining:int=g.arrivals.size()+(g.vacancies.size() if g.replenish else 0)
 	if remaining==1 and g.staged>=threshold:
 		var arrival:int=5-b.time%5
 		var funded:=true
-		if g.queue.is_empty():
+		if g.arrivals.is_empty():
 			arrival=WINDOW-b.time%WINDOW
-			funded=b.money[g.team]+arrival*180.*b.income/300.>=price(b,g.losses[0])
+			funded=b.money[g.team]+arrival*180.*b.income/300.>=price(b,g.vacancies[0].sku)
 		if funded and b.time+arrival<=g.next_wave: return
 	var joining_fight:=false
-	if g.staged==1 and main>0 and not pending and g.queue.is_empty():
+	if g.staged==1 and main>0 and not pending and g.arrivals.is_empty():
 		for u in g.units:
 			if not u.staging and maxi(u.last_clash,u.last_shot)>=b.time-55:
 				joining_fight=true
@@ -123,7 +142,7 @@ func assemble(b,g):
 	# windows. Give a lone replacement time to meet the next one.
 	var pause:=10
 	if joining_fight: pause=80 if g.tempo==Group.Tempo.CAREFUL else 35
-	if g.staged>=threshold or (g.queue.is_empty() and not pending and (main==0 or b.time-g.wave_started>=pause)):
+	if g.staged>=threshold or (g.arrivals.is_empty() and not pending and (main==0 or b.time-g.wave_started>=pause)):
 		release(b,g)
 
 # Bound how far an unengaged advance can outrun its main body. A quorum
@@ -146,7 +165,7 @@ func pace(b,g):
 	if moving.is_empty(): return
 	distances.sort()
 	var limit:=distances[floori((distances.size()-1)*(.35 if careful else .55))]+(37. if careful else 62.)
-	var lacking:bool=g.replenish and g.losses.size()+g.staged+g.queue.size()>=g.size*(.4 if careful else .62)
+	var lacking:bool=g.replenish and g.vacancies.size()+g.staged+g.arrivals.size()>=g.size*(.4 if careful else .62)
 	for u in moving:
 		if u.engaged_until>=b.time or u.leg>=u.goals.size() or u.avoid_until>=b.time or u.rider and b.transport.collecting(u): continue
 		if not lacking and u.pos.dot(axis)<=limit:

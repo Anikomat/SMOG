@@ -5,7 +5,8 @@ manifest=json.loads((here/'manifest.json').read_bytes())
 src=pathlib.Path(sys.argv[1])
 if src.suffix=='.zip':
     with zipfile.ZipFile(src) as z:
-        assert z.namelist()==['Play.exe']
+        names=['Play.exe','LICENSE','licenses/attributions.json','licenses/godot/LICENSE.txt','licenses/godot/COPYRIGHT.txt']
+        assert z.namelist() in (names,names+['VERSION.txt'])
         assert z.testzip()==None
         print('ZIP',z.namelist(),src.stat().st_size)
         assert hashlib.sha256(z.read('Play.exe')).digest()==hashlib.sha256((here/'dist/Play.exe').read_bytes()).digest()

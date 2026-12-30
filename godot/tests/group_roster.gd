@@ -151,8 +151,7 @@ func run():
 	await frame()
 	check(not table.folded and table.area.size.y>170,"unfold")
 	# A paid replacement moves from missing to pending, with a fixed target.
-	g.queue.append(g.losses.pop_front())
-	g.replacements.append(g.queue.size()-1)
+	g.fund(0)
 	position(sim,[0])
 	await frame()
 	check(row(0).missing==0 and row(0).pending==2 and row(0).target==5,"paid replacement")

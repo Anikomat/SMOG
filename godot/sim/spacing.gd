@@ -52,7 +52,7 @@ func apply(units: Array, map):
 			# A fixed push can cancel an entire slow stride close to a vehicle
 			# or a corner. Reserve forward progress even on rough ground.
 			var stride:=travel.length()
-			var delta:=(travel+force.limit_length(minf(.72,stride*.72))).limit_length(stride)
+			var delta:=(travel+force.limit_length(minf(.72,stride*.32))).limit_length(stride)
 			var next: Vector2 = (u.prev+delta).clampf(1,map.extent-1)
 			if not u.aerial and u.leg>=u.goals.size() and not u.goals.is_empty() and map.hex.cell(next)!=map.hex.cell(u.goals[-1]): continue
 			if map.passable(u.pos,next,u.swim,u.clearance) and map.passable(u.prev,next,u.swim,u.clearance):

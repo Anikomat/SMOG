@@ -19,15 +19,15 @@ const JETS:=[
 	{"name":"MiG-31","role":"截击机","price":620,"tasks":[INTERCEPT],"hp":89.,"fuel":154.,"ordnance":4,"turn":59.,"speed":270.,"dash":410.,"alt":3400.,"sensor":910.,"reach":590.,"service":35.,"note":"雷达引导，高速迎击来袭目标"},
 	{"name":"Su-25","role":"攻击机","price":420,"tasks":[CAS],"hp":105.,"fuel":166.,"ordnance":3,"turn":58.,"speed":195.,"dash":245.,"alt":1120.,"sensor":270.,"reach":214.,"service":31.,"note":"支援本区交火，投射后转弯脱离"}
 ]
-# Tunable tactical envelopes. One horizontal unit represents 10 metres.
+# Tunable tactical envelopes. Legacy horizontal tables are in tens of metres.
 const DEFENCE:={
 	GUN:{"sensor":296.,"range":202.,"min":3.,"ceiling":1620.,"acquire":.65,"damage":19.,"cycle":1.20},
 	SAM:{"sensor":545.,"range":416.,"min":46.,"ceiling":4400.,"acquire":2.25,"damage":81.,"cycle":5.4}
 }
-# Table speeds are true airspeed in m/s. The old air clock was 1.8
-# seconds per turn-second. Keep tracking windows proportional to flight time.
+# Table speeds are true airspeed in m/s. Heading, timers and travel share battle seconds.
 const AIR_TIME:=Pace.TRAVEL_SECONDS
-const FLIGHT_RATE:=AIR_TIME/1.8
+const FLIGHT_RATE:=1.
+const TABLE_UNIT:=10./Pace.METRES
 const LOOKAHEAD:=5.5/FLIGHT_RATE
 const SUBSTEPS:=4
 const HIND_KMH:=[260.,270.,270.]
@@ -42,8 +42,8 @@ static func spare(model:Dictionary) -> int:
 # inventory rather than overloading the four ground-fire weapon slots.
 static func shoulder(era:int) -> Dictionary:
 	return {"name":["Strela-2","Igla-1","Igla"][era],
-		"sensor":[149.,187.,216.][era],"range":[132.,167.,196.][era],
-		"min":12.,"ceiling":[930.,1320.,1570.][era],
+		"sensor":[149.,187.,216.][era]*TABLE_UNIT,"range":[132.,167.,196.][era]*TABLE_UNIT,
+		"min":12.*TABLE_UNIT,"ceiling":[930.,1320.,1570.][era],
 		"acquire":[.90,.66,.47][era],"chance":[.46,.56,.64][era],"rounds":1}
 # Air-to-ground identification range, distinct from the air-search radar.
 # Fighters fly higher, while the strike crew uses a wider ground scan.
@@ -55,7 +55,7 @@ const STRIKE_RUN:=620.
 const RELEASE_LIMIT:=810.
 
 static func weapon(title:String,kind:String,distance:float,damage:float,cycle:float,accuracy:float,minimum:float,trace:Array,sky:=false) -> Dictionary:
-	return {"name":title,"kind":kind,"range":distance,"min":minimum,"accuracy":accuracy,"moving":.68,
+	return {"name":title,"kind":kind,"range":distance*TABLE_UNIT,"min":minimum*TABLE_UNIT,"accuracy":accuracy,"moving":.68,
 		"damage":damage,"cycle":cycle,"indirect":false,"vs":Ballistics.MATCHUPS[kind],
 		"cost":Ballistics.COST[kind],"anti_tank":kind=="missile","air_only":sky,"trace":trace}
 
@@ -105,9 +105,9 @@ static func jet(kind:int,era:int) -> Dictionary:
 	model.ordnance=LOADS[era][kind]
 	model.price=FORMATION*roundi(model.price/float(FORMATION)*[.66,1.,1.54][era])
 	model.hp*= [.87,1.,1.09][era]
-	model.sensor*= [.71,1.,1.32][era]
-	model.ground_sight=GROUND_SIGHT[kind]*[.80,1.,1.18][era]
-	model.reach*= [.73,1.,1.27][era]
+	model.sensor*= TABLE_UNIT*[.71,1.,1.32][era]
+	model.ground_sight=GROUND_SIGHT[kind]*TABLE_UNIT*[.80,1.,1.18][era]
+	model.reach*= TABLE_UNIT*[.73,1.,1.27][era]
 	model.fuel*= [.91,1.,1.08][era]
 	model.turn+= [-5.,0.,2.][era]
 	model.acquire= [.35,0.,-.21][era]
@@ -123,9 +123,9 @@ static func update_defence(data:Dictionary):
 		if m.id not in [GUN,SAM]: continue
 		var cfg:Dictionary=DEFENCE[m.id].duplicate()
 		var e:int=m.era
-		cfg.sensor*= [.71,1.,1.31][e]
-		cfg.range*= [.77,1.,1.23][e]
-		cfg.min*= [1.18,1.,.72][e]
+		cfg.sensor*= TABLE_UNIT*[.71,1.,1.31][e]
+		cfg.range*= TABLE_UNIT*[.77,1.,1.23][e]
+		cfg.min*= TABLE_UNIT*[1.18,1.,.72][e]
 		cfg.ceiling*= [.9,1.,1.16][e]
 		cfg.acquire*= [1.45,1.,.62][e]
 		cfg.cycle*= [1.19,1.,.84][e]

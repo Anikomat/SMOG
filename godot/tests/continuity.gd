@@ -43,14 +43,17 @@ func inspect(b:B):
 		paid[g.team]+=value+g.spent
 		var staged:=0
 		var occupied:={}
+		var frontage:={}
 		for u in g.units:
 			if u.staging: staged+=1
-			check(u.group==g.id and u.team==g.team and not occupied.has(u.slot),"unique slot "+key)
-			check(u.slot>=0 and u.slot<g.size and g.roster[u.slot]==u.model.sku,"model restored to valid slot "+key)
-			if u.slot<0 or u.slot>=g.size: return
-			occupied[u.slot]=true
-			roster[u.slot]=-1
-			var slot:=Vector2i(g.id,u.slot)
+			check(u.slot>=0 and u.slot<g.size and g.roster[u.slot]==u.model.sku and not frontage.has(u.slot),"unique frontage "+key)
+			frontage[u.slot]=true
+			check(u.group==g.id and u.team==g.team and not occupied.has(u.roster_slot),"unique slot "+key)
+			check(u.roster_slot>=0 and u.roster_slot<g.size and g.roster[u.roster_slot]==u.model.sku,"model restored to valid slot "+key)
+			if u.roster_slot<0 or u.roster_slot>=g.size: return
+			occupied[u.roster_slot]=true
+			roster[u.roster_slot]=-1
+			var slot:=Vector2i(g.id,u.roster_slot)
 			if not original.has(slot): original[slot]=u.id
 			elif original[slot]!=u.id: seen_again[slot]=true
 		check(g.staged==staged,"staging count "+key)
@@ -59,8 +62,10 @@ func inspect(b:B):
 		if g.last_wave==b.time:
 			var w:Dictionary=waves[g.team]
 			w[g.wave_size]=int(w.get(g.wave_size,0))+1
-		for i in g.replacements:
-			check(i>=0 and i<g.queue.size(),"replenishment queue "+key)
+		for ticket in g.arrivals+g.vacancies:
+			var slot:int=ticket.index
+			check(slot>=0 and slot<g.size and g.roster[slot]==ticket.sku and not occupied.has(slot),"unique pending slot "+key)
+			occupied[slot]=true
 		roster=roster.filter(func(id):return id>=0)
 		var outstanding:=g.queue+g.losses
 		roster.sort()

@@ -484,7 +484,7 @@ func damage(b, v, w: Dictionary, attacker=null, point:=Vector2.INF, factor:=1.0,
 	loss=minf(v.hp,loss/v.health_scale())
 	var old:float=v.people.effective(v)
 	var was:int=v.people.alive
-	var explosive:bool=v.people.foot and w.get("kind","") in ["shell","bomb","rocket","missile","mortar","grenade","collapse"]
+	var explosive:bool=v.people.foot and w.get("kind","") in ["shell","bomb","rocket","missile","mortar","grenade","collapse","nuclear"]
 	var impact:=point if explosive and point.is_finite() else muzzle
 	if not impact.is_finite() and attacker!=null: impact=attacker.pos
 	loss=v.people.hit(b,v,loss,point if point.is_finite() else v.pos,seat,impact,explosive)
@@ -515,6 +515,7 @@ func damage(b, v, w: Dictionary, attacker=null, point:=Vector2.INF, factor:=1.0,
 			v.source=attacker.id
 	var g = b.groups[v.group]
 	g.org = maxf(0, g.org - loss / (maxf(g.maximum, 80) * maxi(1, g.units.size())))
+	if not friendly and team>=0: b.report_contact()
 	if not friendly: b.heat = minf(1, b.heat + loss * 0.0027)
 
 static func hit_chance(map,v,w:Dictionary,start:Vector2,end:Vector2,d:float,retained:float) -> float:
@@ -599,6 +600,7 @@ func shoot(b,u,v,i:int,person:=-1,aim_point:=Vector2.INF) -> bool:
 	var source:=Vector4(u.model.id,i,u.heading,u.gun_yaw if person<0 else u.people.facing[person])
 	if person>=0:
 		source.z=float(not moving and (u.people.planted(person,b.time) or w.kind=="missile"))
+	b.report_contact()
 	shots.append([start,end,w.kind,u.team,u.seen>=b.time,w.trace,round_id,hit and struck.model.k!=0,0.,source,8*u.id+person+1])
 	fired += 1
 	return true
@@ -696,6 +698,7 @@ func barrage(b,u:Squad,w:Dictionary) -> bool:
 	shells.append([b.time+flight,dest,1-u.team,w,u])
 	u.last_shot=b.time
 	var source:=Vector4(u.model.id,0,u.heading,u.gun_yaw)
+	if zone==Vector3.ZERO: b.report_contact()
 	shots.append([u.pos,dest,w.kind,u.team,u.seen>=b.time,[1,0,flight*b.DT],0,false,w.blast,source,8*u.id])
 	u.cooldown[0] = w.cycle * u.crew_delay() * 100.0 / (65 if u.team else b.budget)
 	consume(b,u,w)

@@ -53,11 +53,11 @@ func decide(b,s:int,empty):
 		if g.replenish: due+=b.Reinforcements.debt(b,g)
 		var gate:int=lanes.find(g.entry)
 		if gate>=0:
-			load_by_gate[gate]+=g.units.size()+g.queue.size()
-			if g.size==10 and not g.cut and not g.retreat and g.queue.size()<=2 and not g.units.is_empty():
+			load_by_gate[gate]+=g.units.size()+g.arrivals.size()
+			if g.size==10 and not g.cut and not g.retreat and g.arrivals.size()<=2 and not g.units.is_empty():
 				eligible[gate]=g
-		for id in g.queue:
-			roles[b.data.units[id].k]+=1
+		for ticket in g.arrivals:
+			roles[b.data.units[ticket.sku].k]+=1
 			total+=1
 		for u in g.units:
 			if g.replenish: due+=b.Rotation.quote(b,u)

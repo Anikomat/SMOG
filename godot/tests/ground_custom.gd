@@ -51,7 +51,7 @@ func load_fixture(folder:String,aligned:bool):
 	var f:=ui.field
 	var art=f.ground_art
 	check(Main.map_folder==folder and ui.session.data.seed==74219,"requested custom folder")
-	check(f.map.source_extent==800 and f.extent==1000,"10 km")
+	check(f.map.source_extent==800 and f.extent==1000,"2 km")
 	check((f.volume==null)==classic,"renderer")
 	check(f.land.get_shader_parameter("grain_ready")==true,"generic textures available")
 	check(f.land.get_shader_parameter("cover_ready")==aligned,"cover mode")

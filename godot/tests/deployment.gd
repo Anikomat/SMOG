@@ -36,10 +36,10 @@ func test_limits():
 	check(b.money[0]==0. and g.size==10 and g.entry==p and g.queue.size()==10,"exact affordable route")
 	check(g.queue==a.formation.base[a.formation.prices.find(minimum)],"cheapest legal composition")
 	b.money[0]=260.
-	g.losses=[11,11]
+	for i in 2: g.vacancies.append(g.Slot.new(i,11,true))
 	b.strategy(0)
 	check(b.money[0]==260. and a.purchases[0]==1,"losses funded before purchases")
-	g.losses.clear()
+	g.vacancies.clear()
 	b.money[0]=20000.
 	for step in 15: b.strategy(0)
 	check(a.purchases[0]>10,"multiple groups without army cap")

@@ -1,4 +1,5 @@
 extends RefCounted
+const Pace=preload("res://sim/pace.gd")
 ## One contract for the picker, new sessions, headless simulations and training.
 ## The map owns terrain, POIs and climate. Purchases always use the game catalogue.
 const Terrain=preload("res://sim/terrain.gd")
@@ -48,7 +49,7 @@ static func rule(row:Array,index:int) -> Dictionary:
 static func validate(raw:Dictionary) -> String:
 	if not number(raw.get("extent")): return "缺少地图尺寸"
 	var n:=int(raw.extent)
-	if raw.extent!=n or n<80 or n>3200 or n%Terrain.CELL!=0: return "地图尺寸无效"
+	if raw.extent!=n or n<80 or n>4000 or n%Terrain.CELL!=0: return "地图尺寸无效"
 	var count:=int(n/Terrain.CELL)**2
 	for key in ["grid","elevation"]:
 		if not raw.get(key) is Array or raw[key].size()!=count: return "地形数据不完整"
@@ -89,7 +90,7 @@ static func validate(raw:Dictionary) -> String:
 			if not number(prop[j]): return "地物数据无效"
 		if prop[2]!=int(prop[2]) or prop[2]<0 or prop[2]>4 or minf(prop[4],minf(prop[5],prop[6]))<=0: return "地物尺寸或种类无效"
 	var street=raw.get("landscape",{}).get("street",[])
-	if not street is Array or street.size()>4096: return "街道遗存数据无效"
+	if not street is Array or street.size()>maxi(4096,ceili(n*n/2500.)): return "街道遗存数据无效"
 	for item in street:
 		if not coordinate(item,n) or item.size()!=5: return "街道遗存坐标无效"
 		for j in range(2,5):
@@ -108,7 +109,7 @@ static func terrain_error(path:String,raw:Dictionary,spatial:bool) -> String:
 		return "地形层级与地图尺寸不符"
 	if spatial:
 		var layout:=read_json(lod+"/surface3d/layout.json")
-		if not number(layout.get("count")) or layout.count<1 or layout.count>32 or layout.get("extent")!=raw.extent or not FileAccess.file_exists(lod+"/surface3d/region.png"):
+		if not number(layout.get("count")) or layout.count<1 or layout.count>40 or layout.get("extent")!=raw.extent or not FileAccess.file_exists(lod+"/surface3d/region.png"):
 			return "三维地表不完整"
 		if layout.count!=int(layout.count) or layout.get("tile")!=levels.tile or layout.get("surface_build")!=levels.get("surface_build"):
 			return "三维地表版本不匹配"
@@ -176,5 +177,5 @@ static func preview(path:String,spatial:bool) -> Dictionary:
 	var climate:String=config.get("environment",{}).get("climate",config.get("landscape",{}).get("climate","temperate"))
 	return {"folder":path,"id":config.map_id,"title":config.title,"seed":config.seed,
 		"brief":meta.get("brief","自定义地图，保存在本机。"),"cold":climate=="continental",
-		"km":roundi(config.extent*Terrain.FIELD_SCALE/100.),"extent":config.extent,"points":config.points,
+		"km":Pace.map_km(config.extent*Terrain.FIELD_SCALE),"extent":config.extent,"points":config.points,
 		"rules":keys,"roofs":roofs,"decks":decks,"tanks":tanks,"entries":config.entries,"target":config.target_score,"image":directory(path)+"/lod/top.png"}

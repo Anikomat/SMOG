@@ -181,7 +181,7 @@ func offer(b,air,t:int) -> Dictionary:
 	for g in b.groups:
 		if g.team!=t: continue
 		resources+=b.cost(g.roster)+g.spent
-		if g.alive: land+=g.units.size()+g.queue.size()
+		if g.alive: land+=g.units.size()+g.arrivals.size()
 	if land<6: return {}
 	var tuning:=economy.current(b,t)
 	var limit:float=tuning.get("air",AIR_SHARE)

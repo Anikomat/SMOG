@@ -33,7 +33,7 @@ func charge(b,v,attacker,team:int,actual:float,was:int,kind:=""):
 	if minf(v.pos.x,b.map.extent-v.pos.x)<45.: entry[team]+=amount
 	if attacker!=null:
 		b.groups[attacker.group].tk_cost+=amount
-	else:
+	elif kind!="nuclear":
 		from_air[team]+=amount
 
 # A scan may consider many weapons and many possible enemy soldiers.

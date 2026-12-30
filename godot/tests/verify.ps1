@@ -36,7 +36,7 @@ $entries = foreach ($name in $Tests) {
     [pscustomobject]@{Name = $name; Path = Resolve-SmogTestEntry $name}
 }
 if ($ResolveOnly) { $entries; return }
-if ($Renderer -eq "headless" -and ($Capture -or ($Tests | Where-Object {$_ -in "ingame_ui","air_ui","combined_ui","group_roster","volume_entry","battlefield_ui","field_orders","field_losses","architecture","neighborhood"}))) {
+if ($Renderer -eq "headless" -and ($Capture -or ($Tests | Where-Object {$_ -in "ingame_ui","spearhead_ui","defcon_ui","metric_bench","air_ui","combined_ui","group_roster","volume_entry","battlefield_ui","four_lakes","field_orders","field_losses","architecture","neighborhood"}))) {
     throw "This request needs actual draw frames. Use -Renderer vulkan or -Renderer gl."
 }
 

@@ -52,7 +52,7 @@ var id: int
 var team: int
 var label: String
 var units: Array[Squad] = []
-var queue: Array = []
+
 var entry: Vector2
 var center: Vector2
 var mode := 0
@@ -67,21 +67,75 @@ var cut := false
 var isolation:=0.
 var replenish := true
 var feed := true
-var losses := []
-var replacements:=[]
 var columns := 3
+const Spearhead=preload("res://sim/spearhead.gd")
+var spear:Spearhead
 var roster := []
 var maximum := 0
 var history := []
 var alive := true
 
-# A replacement takes the free slot of the original SKU. Other squads
-# keep their frontage even if the order of arrival changes.
-func take_slot(model:int) -> int:
+# The roster index is stable for the lifetime of this group. An unoccupied
+# slot is either unpaid (vacancies) or paid (arrivals), never both.
+class Slot:
+	var index:int
+	var sku:int
+	var replacement:bool
+	func _init(at:int,model:int,refill:bool):
+		index=at
+		sku=model
+		replacement=refill
+
+var arrivals:Array[Slot]=[]
+var vacancies:Array[Slot]=[]
+
+# Read-only SKU projections for drills and reporting. Runtime systems use
+# the tickets directly, so they never need to renumber an unrelated queue.
+var queue:Array:
+	get: return arrivals.map(func(ticket): return ticket.sku)
+var losses:Array:
+	get: return vacancies.map(func(ticket): return ticket.sku)
+
+func expand(models:Array):
+	for model in models:
+		arrivals.append(Slot.new(roster.size(),model,false))
+		roster.append(int(model))
+	size=roster.size()
+
+func fund(index:int):
+	assert(index>=0 and index<vacancies.size())
+	arrivals.append(vacancies.pop_at(index))
+
+func fresh_count() -> int:
+	var count:=0
+	for ticket in arrivals:
+		if not ticket.replacement: count+=1
+	return count
+
+func admit(u:Squad,tick:int,arrival:Slot=null):
+	assert(u.group==id and u.team==team)
+	if arrival:
+		assert(arrivals.front()==arrival and arrival.sku==u.model.sku)
+		arrivals.pop_front()
+		if arrival.replacement: record(tick,0,1)
+	units.append(u)
+
+func lose(u:Squad):
+	assert(u.group==id and units.has(u))
+	units.erase(u)
+	vacancies.append(Slot.new(u.roster_slot,u.model.sku,true))
+
+# Preserve the original frontage policy even when two identical models
+# are funded in reverse slot order. A direct exercise spawn has no ticket.
+func open_slot(model:int,nominal:=false) -> int:
 	var busy:=PackedByteArray()
 	busy.resize(roster.size())
+	if nominal:
+		for ticket in arrivals+vacancies:
+			if ticket.index>=0 and ticket.index<busy.size(): busy[ticket.index]=1
 	for v in units:
-		if v.slot>=0 and v.slot<busy.size(): busy[v.slot]=1
+		var index:=v.roster_slot if nominal else v.slot
+		if index>=0 and index<busy.size(): busy[index]=1
 	for i in roster.size():
 		if not busy[i] and roster[i]==model: return i
 	return -1
@@ -108,4 +162,4 @@ func position_in_rank(models:Array,u:Squad,index:int) -> Vector2i:
 
 func remember(mode_id:int,route:PackedVector2Array):
 	if history.size()>=16: history.pop_front()
-	history.append([mode_id,route.duplicate()])
+	history.append([mode_id,route.duplicate(),spear])

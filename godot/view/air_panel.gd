@@ -1,4 +1,5 @@
 extends RefCounted
+const Commands=preload("res://sim/player_commands.gd")
 const C=preload("res://sim/air_catalog.gd")
 const Hud=preload("res://view/hud_layout.gd")
 const Jet=preload("res://sim/airframe.gd")
@@ -39,12 +40,8 @@ func toggle(c,on:bool):
 	if c.air_mode!=on: c.message=""
 	c.air_mode=on
 	c.big_map=false
-	c.radar_drag=false
+	c.router.cancel(c)
 	c.menu=-1
-	c.card_drag=-1
-	c.drag=-1
-	c.mode=0
-	c.line.clear()
 	c.group_boxes.clear()
 	if on:
 		refresh(c)
@@ -79,10 +76,10 @@ func act(c,key:String,value:int) -> bool:
 			if f.is_empty() or not f.alive or value not in C.JETS[f.kind].tasks: return true
 			task=value
 			armed=task==C.CAS
-			if not armed: c.pending.append(["air_assign",selected,task,-1])
+			if not armed: c.pending.append(Commands.assignment(selected,task,-1))
 		"jet_recall":
 			if f.is_empty(): return true
-			c.pending.append(["air_assign",selected,C.NONE,-1])
+			c.pending.append(Commands.assignment(selected,C.NONE,-1))
 			armed=false
 		"jet_auto":
 			if not f.is_empty(): c.pending.append(["air_auto",selected])
@@ -120,7 +117,7 @@ func assign(c,idx:int):
 	if not armed or task!=C.CAS:
 		c.notify("点击近地支援，再点选战区" if f.kind==C.STRIKER else "制空和拦截全场生效，点击任务即可启用")
 		return
-	c.pending.append(["air_assign",selected,task,idx])
+	c.pending.append(Commands.assignment(selected,task,idx))
 	armed=false
 	c.big_map=false
 	c.queue_redraw()
@@ -353,7 +350,7 @@ func market(c):
 		c.skin.portrait(c,Rect2(1092,y+7,144,82),c.era,Era.COUNT+hovered)
 		c.label(921,y+23,m.name+"   "+m.role,c.GOLD)
 		c.label(921,y+43,"巡航 %d km/h"%roundi(3.6*m.speed),c.LIGHT)
-		c.label(921,y+63,"对空 %.1f  对地 %.1f km"%[m.sensor*.01,m.ground_sight*.01],c.LIGHT)
+		c.label(921,y+63,"对空 %.1f  对地 %.1f km"%[m.sensor/c.Battle.Pace.WORLD_PER_KM,m.ground_sight/c.Battle.Pace.WORLD_PER_KM],c.LIGHT)
 		c.label(921,y+83,"挂载 %d   整备 %ds"%[m.ordnance,m.service],c.LIGHT)
 		c.pixel_block(Rect2(920,y+94,315,1),c.DIM)
 		c.label(921,y+113,m.note,c.CYAN)
@@ -364,7 +361,7 @@ func market(c):
 		for i in 3:
 			var candidate:=C.jet(hovered,i)
 			var ypos:=y+176+i*17
-			var values:=[Era.LABELS[i],candidate.name,"%.1f"%(candidate.sensor*.01),str(candidate.ordnance),"$%d"%candidate.price]
+			var values:=[Era.LABELS[i],candidate.name,"%.1f"%(candidate.sensor/c.Battle.Pace.WORLD_PER_KM),str(candidate.ordnance),"$%d"%candidate.price]
 			if c.era==i: c.pixel_block(Rect2(918,ypos-13,317,17),Color("213b43"))
 			for k in 5: c.label(xvalues[k],ypos,values[k],c.GOLD if c.era==i else c.LIGHT)
 		c.label(921,y+235,"沿途侦察地面，每架次最多攻击两次",c.DIM)

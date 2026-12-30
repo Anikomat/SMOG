@@ -71,7 +71,7 @@ function generateLayout(){
 function prepare(size,id,style,old,withoutBridge=false){
  noBridge=!old&&withoutBridge;
  classic=old;N=old?800:size*100;seed=old?3821:id;biome=old?0:style;
- off=N*.12;W=N+off*2;S=({800:2060,1600:2480,2400:2760,3200:3100})[N];Q=S/W;
+ off=N*.12;W=N+off*2;S=({800:2060,1600:2480,2400:2760,3200:3100,4000:3600})[N];Q=S/W;
  rand=rng(seed);noiseData=Float32Array.from({length:65536},()=>rand());
  roads=[];towns=[];hills=[];notes=[];trees=[];buildings=[];
  if(classic){originalLayout();objectives=bridges}else if(biome===3)plainsLayout();else generateLayout();

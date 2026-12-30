@@ -28,7 +28,7 @@ static func advance(u:Squad,map:Terrain,dest:Vector2,speed:float,seconds:float,e
 	if reverse: error=angle_difference(yaw+PI,heading)
 	# Do not mix two unrelated curves in one frame. Collinear waypoints
 	# still consume the remaining time, including dense hand-drawn lines.
-	if u.moving and (absf(error)>.005 or reverse or absf(angle_difference(u.heading,yaw))>.005): return 0.
+	if u.moving and (absf(error)>.0001 or reverse or absf(angle_difference(u.heading,yaw))>.0001): return 0.
 	var rate:float=u.model.hull_step/(Squad.DT*u.crew_delay())
 	var budget:=rate*seconds
 	if not is_inf(u.drive_yaw): budget=minf(budget,u.turn_left)

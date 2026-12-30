@@ -49,7 +49,7 @@ func run():
 	if index<0: quit(1);return
 	ui.act("map_choice",index)
 	var preview:Dictionary=ui.picker.cards[index]
-	check(preview.title=="河湾货场" and preview.points.size()==9 and preview.km==10,"map information")
+	check(preview.title=="河湾货场" and preview.points.size()==9 and preview.km==2,"map information")
 	check(preview.roofs.size()==49 and preview.decks.size()==1 and preview.tanks.size()==6,"preview footprints")
 	await settle("picker")
 	ui.act("map_start")

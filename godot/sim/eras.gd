@@ -1,4 +1,5 @@
 extends RefCounted
+const Pace=preload("res://sim/pace.gd")
 # These are balance ratings for the RTS, not millimetres of steel or a
 # historical equipment inventory. Model.id is the art/role slot, .sku is the
 # permanent procurement identity. Legacy queues use 0..20 (the eighties).
@@ -71,9 +72,8 @@ static func setup(data:Dictionary,ballistics):
 			if m.k==0 or m.k==5: price=lerpf(price,1.,.34)
 			m.price=maxi(m.wage*m.seats+1,roundi(original.price*price))
 			m.equipment=m.price-m.wage*m.seats
-			m.sight=roundi(m.sight*[.81,1.,1.22][era])
+			m.sight=roundi(Pace.units(m.sight*10.)*[.81,1.,1.22][era])
 			if m.k!=0:
-				m.speed*= [.92,1.,1.07][era]
 				m.hp=roundi(m.hp*[.94,1.,1.08][era])
 			if m.k==4: m.spread*=[1.21,1.,.78][era]
 			if id==20: m.at_capacity=[4,6,8][era]
@@ -111,7 +111,7 @@ static func swap_weapon(w:Dictionary,kind:String,dmg:float,cycle:float,distance:
 	w.vs=b.MATCHUPS[kind]
 	w.damage=dmg
 	w.cycle=cycle
-	w.range=distance
+	w.range=Pace.units(distance*10.)
 	w.cost=b.COST[kind]
 	w.trace=[1,0,.17] if kind=="light" else [4,.065,.12]
 

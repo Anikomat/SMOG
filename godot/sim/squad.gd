@@ -4,7 +4,11 @@ const FireSite=preload("res://sim/fire_site.gd")
 const Personnel=preload("res://sim/personnel.gd")
 const DT:=.2
 const ISOLATED_HEALTH:=.92
+# The formation fills the first open position of this model, independent
+# of which sanctioned vacancy was funded. Neither ID is the unit ID.
+var spear_depth:=0.
 var slot:=-1
+var roster_slot:=-1
 var staging:=false
 var brush_until:=-1
 # No owning link to the threat or to a friendly screen.

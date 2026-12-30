@@ -154,7 +154,7 @@ func priority():
 	var h=b.create(0,"reserve",1)
 	var cost:=R.price(b,0)
 	for g in [a,h]:
-		g.losses=[0]
+		g.vacancies.append(g.Slot.new(0,0,true))
 		g.roster=[0]
 		g.size=1
 	s._apply(["priority",[a.id],0])
@@ -192,16 +192,14 @@ func priority():
 	h.cut=true
 	high.isolated=true
 	high.state=S.FRONT
-	h.queue=[2]
-	h.roster.append(2)
-	h.size=2
+	h.expand([2])
 	b.recover()
 	b.recover()
 	check(h.alive and h.queue==[2] and h.losses==[0] and h.units.size()==0,"rebuild after pocket")
 	b.money[0]=200.
 	b.time+=25
 	b.advance()
-	check(h.units.size()==2 and h.units[0].model.id==2 and h.replacements.is_empty() and h.id==2,"reformed on original slots")
+	check(h.units.size()==2 and h.units[0].model.id==2 and h.arrivals.is_empty() and h.id==2,"reformed on original slots")
 
 func _init():
 	orders()

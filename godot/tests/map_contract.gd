@@ -58,7 +58,7 @@ func _init():
 			worst=maxf(worst,display.project(hit).distance_to(target))
 		print("ground inverse ",row.id," error ",worst)
 		check(worst<.001,"click inverse on slopes "+row.id)
-		check(b.points.size()==info.points.size() and b.map.extent==info.km*100 and b.victory_target==info.target,"match preview")
+		check(b.points.size()==info.points.size() and b.map.extent*2==info.km*1000 and b.victory_target==info.target,"match preview")
 		for i in b.points.size():
 			check(b.points[i].is_equal_approx(Vector2(info.points[i][0],info.points[i][1])*Maps.Terrain.FIELD_SCALE),"scale "+row.id)
 			var holder:int=b.owner[i]

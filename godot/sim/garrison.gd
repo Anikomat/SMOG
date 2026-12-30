@@ -75,8 +75,8 @@ func prioritize(b,groups:Array,p:Vector2):
 				best=distance
 				lead=group
 		elif not pending:
-			for sku in group.queue:
-				if b.data.units[sku].k==0:
+			for ticket in group.arrivals:
+				if b.data.units[ticket.sku].k==0:
 					pending=group
 					break
 	if not lead: lead=pending

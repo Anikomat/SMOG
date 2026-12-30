@@ -41,7 +41,7 @@ var terminal:=[]
 var focus:={}
 
 static func locate(u) -> Vector3:
-	return Vector3(u.pos.x,u.pos.y,u.altitude*.1)
+	return Vector3(u.pos.x,u.pos.y,u.altitude/Pace.METRES)
 
 static func ground(v:Vector3) -> Vector2:
 	return Vector2(v.x,v.y)
@@ -65,6 +65,7 @@ func add(b,air,who,target,kind:int,aim:Vector3,speed:float,damage:float,chance:f
 	r.first=b.time
 	r.shown=who.team==0 or who.seen>=b.time
 	r.trail.append(r.pos)
+	b.report_contact()
 	rounds.append(r)
 	if kind==ROCKET: return
 	focus[target.id]=int(focus.get(target.id,0))+1
@@ -88,9 +89,9 @@ func attack_air(b,air,p:Jet,target):
 	if p.lock<( .85 if p.kind==Catalog.INTERCEPTOR else 1.10)+p.model.acquire or ahead<.78 or range3>envelope: return
 	if focus.get(target.id,0)>0: return
 	if not target.fixed and not b.map.air_clear(p.pos,p.altitude,target.pos,target.altitude): return
-	var speed:=(147. if p.kind==Catalog.INTERCEPTOR else 132.)*Catalog.FLIGHT_RATE
+	var speed:=(817. if p.kind==Catalog.INTERCEPTOR else 733.)*Pace.MAP_PER_MPS
 	var aim:Vector2=air.lead(p.pos,target.pos,target.velocity,speed,4./Catalog.FLIGHT_RATE)
-	add(b,air,p,target,AIR,Vector3(aim.x,aim.y,target.altitude*.1),speed,86.,clampf(.89-.21*range3/envelope+p.model.guidance,.15,.98),(max_range*1.43)/speed+.48/Catalog.FLIGHT_RATE)
+	add(b,air,p,target,AIR,Vector3(aim.x,aim.y,target.altitude/Pace.METRES),speed,86.,clampf(.89-.21*range3/envelope+p.model.guidance,.15,.98),(max_range*1.43)/speed+.48/Catalog.FLIGHT_RATE)
 	p.released(b.time,b.DT,target.id,air.extent,3.8*Pace.RELOAD/Catalog.FLIGHT_RATE)
 	p.seen=maxi(p.seen,b.time+5)
 	air.stats[p.team].air_shots+=1
@@ -112,7 +113,7 @@ func attack_ground(b,air,p:Jet,target):
 	if target.embarked() or not b.map.air_clear(p.pos,p.altitude,target.pos,2.,-1,target.garrison): return
 	# Once committed the rocket packet flies to its predicted impact point.
 	# It cannot change targets, even if the observer loses the contact.
-	var speed:=93.*Catalog.FLIGHT_RATE
+	var speed:=517.*Pace.MAP_PER_MPS
 	var duration:=locate(p).distance_to(locate(target))/speed
 	var aim:Vector2=target.pos+(target.pos-target.prev)*(duration/b.DT)*.78
 	aim+=Vector2.from_angle(air.rng.randf()*TAU)*air.rng.randf_range(.7,2.8+.027*d)*p.model.scatter
@@ -172,7 +173,7 @@ func ground_fire(b,air,u):
 		var d:=origin.distance_to(locate(v))
 		if d>spec.range or d<spec.min: continue
 		var rise:float=v.altitude+b.map.altitude(v.pos)-b.map.altitude(u.pos)-3.
-		if rise>u.pos.distance_to(v.pos)*(115. if sam else 57.): continue
+		if rise>u.pos.distance_to(v.pos)*Pace.METRES*(11.5 if sam else 5.7): continue
 		if not b.map.air_clear(u.pos,3.,v.pos,v.altitude): continue
 		var score:float=1.-d/spec.range
 		if v.id==u.air_target: score+=.37
@@ -195,8 +196,8 @@ func ground_fire(b,air,u):
 	# a stationary chassis, even after an in-place turn.
 	var transit:bool=sam and (u.moving or u.slewing)
 	u.air_lock=0. if transit else u.air_lock+b.DT
-	var speed:=(114. if sam else 156.)*Catalog.FLIGHT_RATE
-	var velocity:=Vector3(candidate.velocity.x,candidate.velocity.y,(candidate.altitude-candidate.old_alt)*.1/b.DT)
+	var speed:=(633. if sam else 867.)*Pace.MAP_PER_MPS
+	var velocity:=Vector3(candidate.velocity.x,candidate.velocity.y,(candidate.altitude-candidate.old_alt)/Pace.METRES/b.DT)
 	var intercept:=gun_lead(air,origin,locate(candidate),velocity,speed)
 	var aim:=ground(intercept)
 	if not u.track(b.time,candidate.id,0,aim,w) or transit: return
@@ -228,7 +229,7 @@ func shoulder_fire(b,air,u):
 	var man:int=u.people.health.size()-1
 	var spec:Dictionary=u.model.manpads
 	var p:Vector2=u.people.pos[man]
-	var origin:=Vector3(p.x,p.y,.15)
+	var origin:=Vector3(p.x,p.y,1.5/Pace.METRES)
 	var chosen=null
 	var best:=-INF
 	var distance:=0.
@@ -257,8 +258,8 @@ func shoulder_fire(b,air,u):
 		return
 	u.air_lock+=b.DT
 	if u.air_lock<spec.acquire: return
-	var speed:=87.*Catalog.FLIGHT_RATE
-	var velocity:=Vector3(chosen.velocity.x,chosen.velocity.y,(chosen.altitude-chosen.old_alt)*.1/b.DT)
+	var speed:=483.*Pace.MAP_PER_MPS
+	var velocity:=Vector3(chosen.velocity.x,chosen.velocity.y,(chosen.altitude-chosen.old_alt)/Pace.METRES/b.DT)
 	var aim:=gun_lead(air,origin,locate(chosen),velocity,speed)
 	var chance:float=spec.chance-.19*distance/spec.range+(.12 if not chosen.fixed else 0.)
 	add(b,air,u,chosen,SAM,aim,speed,48.,chance,spec.range*1.48/speed+.25,origin)
@@ -330,7 +331,7 @@ func travel(b,air,r:Round) -> bool:
 		if not v or v.hp<=0 or (v.fixed and not v.active): return false
 		if v.seen<b.time-2: r.guidance=false
 		var at:=locate(v)
-		var last:=Vector3(v.prev.x,v.prev.y,v.old_alt*.1)
+		var last:=Vector3(v.prev.x,v.prev.y,v.old_alt/Pace.METRES)
 		if r.guidance and r.kind!=BURST:
 			var speed:=r.velocity.length()
 			var delta:=last-r.pos

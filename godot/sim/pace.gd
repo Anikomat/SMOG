@@ -1,20 +1,28 @@
 extends RefCounted
 # Game seconds per wall second at 1x. Battle still advances in fixed 200 ms
 # simulation steps. Offline training runs those same steps without sleeping.
-const CLOCK := 0.85
-const MARCH := 0.88
-# Keep rifle, machine-gun and launcher teams in their original load order.
-# A soldier closing a gap has a small reserve over the marching squad.
-const ON_FOOT := 0.45
+const CLOCK := 1.
 const REGROUP := 1.30
 const RELOAD := 1.20
 
-# One tactical travel clock for tracked units, rotorcraft and fixed wings.
-# The original BMP-2 road pace (9 x MARCH x 1.5) represents 65 km/h.
-# This is solely a distance conversion. Income, service and reloads use DT.
-const METRES:=10.
-const TRAVEL_SECONDS:=9.*MARCH*1.5*METRES*3.6/65.
-const MAP_PER_MPS:=TRAVEL_SECONDS/METRES
+# Horizontal world space is shared by the renderer, mobility and every weapon.
+# An authored map coordinate expands to 1.25 world units (2.5 metres).
+const METRES := 2.
+const TRAVEL_SECONDS := 1.
+const MAP_PER_MPS := TRAVEL_SECONDS / METRES
+const WORLD_PER_KM := 1000. / METRES
+# Mid-era design speeds in km/h. Foot and rotorcraft use open terrain.
+# Vehicles use a road reference so the terrain bonus is not counted twice.
+const SPEED_KMH := [5.2,65.,60.,90.,60.,80.,4.8,4.2,80.,70.,50.,70.,65.,44.,60.,50.,60.,80.,270.,50.,80.]
+
+static func units(metres:float) -> float:
+	return metres / METRES
+
+static func metres(distance:float) -> float:
+	return distance * METRES
+
+static func map_km(extent:float) -> int:
+	return roundi(extent / WORLD_PER_KM)
 
 static func kmh(map_speed:float) -> float:
 	return map_speed*3.6/MAP_PER_MPS
@@ -27,12 +35,14 @@ static func elapsed(real_seconds:float, speed:int) -> float:
 
 # Called once on fresh, era-expanded models. Keep nominal speed and cycle
 # common to simulation, UI, ammunition, anti-air fire, and individual weapons.
-static func configure(models:Array):
+static func configure(models:Array,mobility:Array):
 	for m in models:
 		if m.has("cruise_kmh"):
 			m.speed=from_kmh(m.cruise_kmh[m.era])
 		else:
-			m.speed *= MARCH * (ON_FOOT if m.k==0 else 1.)
+			var reference:float=SPEED_KMH[m.id]
+			if m.k!=0: reference*= [.92,1.,1.07][m.era]/mobility[m.k][1]
+			m.speed=from_kmh(reference)
 		for w in m.weapons:
 			w.cycle *= RELOAD
 		if m.has("aa"):

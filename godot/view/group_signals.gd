@@ -71,13 +71,15 @@ func badge(c,g:Dictionary,at:Vector2,wide:bool):
 	var rect:=Rect2(at.round(),Vector2(55 if wide else 17,17))
 	c.pixel_block(rect.grow(1),Color("031019"))
 	c.pixel_block(rect,c.INK)
-	c.pixel_block(rect,tint.darkened(.38),false)
+	var lead:bool=g.get("tip",false)
+	c.pixel_block(rect,c.GOLD if lead else tint.darkened(.38),false)
 	c.draw_texture(icons[key],rect.position+Vector2(4,4),tint)
-	if wide: c.label(at.x+20,at.y+13,WORD[key],tint)
+	if wide: c.label(at.x+20,at.y+13,"矛头" if lead and key==3 else WORD[key],c.GOLD if lead else tint)
 	if rect.has_point(c.cursor) and c.popup=="" and c.mode==0:
 		pointer=rect.position
 		hint_color=tint
 		tooltip="%02d  %s   %s   补员%s"%[g.number,WORD[key],R.TEMPOS[g.tempo],R.PRIORITIES[g.priority] if g.replenish else "关"]
+		if lead: tooltip+="    穿插前锋"
 		if g.deferred>=0: tooltip+="    恢复后"+c.MODES[g.deferred]
 		elif g.staged: tooltip+="    集结 %d"%g.staged
 		elif g.gathering: tooltip+="    先头等候主力"
@@ -191,3 +193,21 @@ func draw(c):
 					var goal:Vector2=center+c.field.screen(f.intent[id])-c.field.screen(origin)
 					arrow(c,center,goal,radius,WALK if not f.hiding.has(id) else c.GOLD)
 			first=stop
+
+# Draw the common thrust once, even when the user selects every wing.
+# Screen-sized arrowheads stay legible in both orthographic renderers.
+static func axis(c,points:PackedVector2Array):
+	if points.size()<2: return
+	var tip:=points[-1]
+	var back:=points.size()-2
+	while back>0 and points[back].distance_to(tip)<16.: back-=1
+	var forward:=points[back].direction_to(tip)
+	if forward==Vector2.ZERO: return
+	var side:=forward.orthogonal()
+	var span:=clampf(points[back].distance_to(tip)*.52,7.,19.)
+	var arrow:=PackedVector2Array([tip-forward*span+side*span*.63,tip,tip-forward*span-side*span*.63])
+	for pass_id in 2:
+		var ink:Color=Color(c.INK,.8) if pass_id==0 else c.GOLD
+		c.pixel_path(points,ink,5 if pass_id==0 else 3)
+		c.pixel_path(arrow,ink,7 if pass_id==0 else 4)
+		c.pixel_trace(tip-forward*span*.52+side*span*.35,tip-forward*span*.52-side*span*.35,ink,4 if pass_id==0 else 3)

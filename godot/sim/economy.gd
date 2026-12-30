@@ -69,7 +69,7 @@ func observe(b,t:int) -> PackedFloat32Array:
 		if g.team!=t: continue
 		capital+=b.cost(g.roster)+g.spent
 		if not g.alive: continue
-		arrivals+=g.queue.size()
+		arrivals+=g.arrivals.size()
 		if g.replenish: arrears+=b.Reinforcements.debt(b,g)
 		for u in g.units:
 			if u.hp<=0: continue
@@ -182,9 +182,9 @@ func replacement(b,g) -> int:
 		floor_cost=maxf(0.,(.55-p.refill)*p.service*p.stress)
 	var pick:=-1
 	var best:=-INF
-	for i in g.losses.size():
-		var m:Dictionary=b.data.units[g.losses[i]]
-		if cash<b.Reinforcements.price(b,g.losses[i])+floor_cost: continue
+	for i in g.vacancies.size():
+		var m:Dictionary=b.data.units[g.vacancies[i].sku]
+		if cash<b.Reinforcements.price(b,g.vacancies[i].sku)+floor_cost: continue
 		var value:float=.5*p.refill*(m.price/100.-.4)-.055*i
 		if m.k==5: value+=p.stress*.75
 		if m.k==2 or m.id==7: value+=.35*p.armour

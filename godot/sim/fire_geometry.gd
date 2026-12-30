@@ -1,8 +1,9 @@
 extends RefCounted
+const Pace=preload("res://sim/pace.gd")
 const SAFETY_FAN:=2.35
 
 # Heights in metres above the terrain. Positions in the horizontal plane
-# use the simulation's 10 metres per unit scale.
+# use the simulation's horizontal scale.
 static func height(u) -> float:
 	if u.aerial and u.altitude>3.: return u.altitude
 	if u.garrison>=0: return 3.25
@@ -13,7 +14,7 @@ static func air_capable(w:Dictionary) -> bool:
 
 static func within_arc(u,w:Dictionary,horizontal:float,rise:float) -> bool:
 	if absf(rise)<.01: return true
-	var slope:=rise/maxf(.5,horizontal*10.)
+	var slope:=rise/maxf(.5,horizontal*Pace.METRES)
 	if u.aerial: return slope>=-1.32 and slope<=.75
 	if u.people.foot:
 		if w.anti_tank: return slope>=-.48 and slope<=.61
@@ -48,7 +49,7 @@ static func can_reach(b,u,v,w:Dictionary,a:Vector2,p:Vector2,seat:=-1,safety:=tr
 	var end:float=b.map.altitude(p)+hb
 	var d:=a.distance_to(p)
 	if d<w.min or d>w.range or not within_arc(u,w,d,end-start): return false
-	if (airborne or u.aerial) and d*d+(end-start)*(end-start)*.01>w.range*w.range: return false
+	if (airborne or u.aerial) and d*d+(end-start)*(end-start)/(Pace.METRES*Pace.METRES)>w.range*w.range: return false
 	if ha>4. or hb>4.:
 		if not b.map.air_clear(a,ha,p,hb,u.garrison,v.garrison): return false
 	elif not b.map.foliage(a,p): return false

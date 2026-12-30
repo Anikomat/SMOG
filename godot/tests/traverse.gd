@@ -262,7 +262,7 @@ func mobile_launcher():
 	for t in 90:
 		b.step()
 		bounds(launcher)
-		var status:=Session.sight_state(launcher,b.time)
+		var status:=Session.FrameProjection.sight_state(launcher,b.time)
 		if launcher.moving or launcher.slewing:
 			if launcher.sight_tick==b.time: check(status.z==-1,"readout requires a stop")
 			rest=0

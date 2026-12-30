@@ -89,7 +89,7 @@ func valid_motion(p:Jet,old:Vector2,yaw:float) -> bool:
 	return p.pos.distance_to(old)<=max_step+.001 and absf(angle_difference(yaw,p.heading))<=max_turn+.001
 
 func test_flight():
-	var b:=field(1600)
+	var b:=field(4000)
 	var flight:=order(b,0,C.FIGHTER,C.CAP,4)
 	var p:=flight.aircraft[0]
 	var limited:=true
@@ -100,14 +100,14 @@ func test_flight():
 	var state_ok:=true
 	var latest:=-1
 	var last:=Jet.READY
-	for i in 1250:
+	for i in 2050:
 		b.step()
 		if p.active:
 			if not valid_motion(p,p.prev,p.turn_from) or p.velocity.length()<p.model.speed*.69*Battle.Pace.MAP_PER_MPS: limited=false
 			if latest!=p.first_tick:
 				latest=p.first_tick
 				last=Jet.INBOUND
-			if p.state==Jet.PATROL and p.pos.x>800.: swept=true
+			if p.state==Jet.PATROL and p.pos.x>2000.: swept=true
 			if p.state==Jet.EXTEND and absf(p.bank)>.5: turned=true
 			if p.state==Jet.RETURN and p.velocity.x<0.: homeward=true
 			if p.state<last or p.attacks()!=0: state_ok=false
@@ -115,11 +115,11 @@ func test_flight():
 			longest=maxi(longest,b.time-p.first_tick)
 	print("longest empty sweep ",longest," ticks, launches ",flight.launches," bounded ",limited)
 	check(limited and swept and turned and homeward,"bounded airspeed, central sweep and banked egress")
-	check(state_ok and longest<128,"no loiter, attack or re-entry on a silent patrol")
+	check(state_ok and longest<375,"no loiter, attack or re-entry on a silent patrol")
 	check(flight.launches>=4 and b.air.stats[0].lost==0 and b.air.stats[0].returned>=6,"physical return, service and repeated duty")
 	var aim:=Air.lead(Vector2.ZERO,Vector2(100,0),Vector2(0,15),25.,10.)
 	check(is_equal_approx(aim.y,75.),"moving interception point")
-	var f:=field(800)
+	var f:=field(2400)
 	var intc:=order(f,0,C.INTERCEPTOR,C.INTERCEPT,0)
 	for i in 20: f.step()
 	check(intc.launches==0,"no blind scramble")
@@ -222,7 +222,7 @@ func test_alerts():
 	for i in 12: b.step()
 	var d:=field()
 	var sam=add(d,0,C.SAM,Vector2(120,190))
-	var rotor=add(d,1,C.HIND,Vector2(338,215))
+	var rotor=add(d,1,C.HIND,Vector2(530,215))
 	rotor.cooldown.fill(100.)
 	d.issue(d.groups[0],Battle.MOVE,PackedVector2Array([Vector2(260,315)]))
 	for i in 24: d.step()
@@ -380,7 +380,7 @@ func test_frozen_burst():
 	scene.draw_flak(sink,sink,burst,zero-.01,2.)
 	check(sink.points.is_empty(),"no shot before its muzzle flash")
 	var muzzle:Vector2=sink.screen(burst.origin)+sink.shot_offset(null,null)
-	var aim:=scene.position(sink,Vector2(shot.x,shot.y),shot.z*10.,false)
+	var aim:=scene.position(sink,Vector2(shot.x,shot.y),shot.z*Battle.Pace.METRES,false)
 	var old_trace:=PackedVector2Array()
 	for k in rounds.size():
 		var shell:=rounds[k]

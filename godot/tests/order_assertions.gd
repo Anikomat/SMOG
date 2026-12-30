@@ -202,7 +202,7 @@ func run(bundle=null)->bool:
 	var order=b.weapons.shells.size()
 	b.weapons.barrage(b,gun,w)
 	check(b.weapons.shells.size()==order,"no blind automatic bombardment")
-	var x=b.spawn(e,5,Vector2(275,100))
+	var x=b.spawn(e,5,Vector2(364,100))
 	x.seen=b.time+5
 	for t in 5:
 		gun.orient(b.time)
@@ -212,7 +212,7 @@ func run(bundle=null)->bool:
 	check(b.weapons.shells.size()==order+1 and gun.contact==x.pos,"friendly spotting")
 	x.seen=-1
 	gun.cooldown[0]=0
-	b.zone=Vector3(280,180,10)
+	b.zone=Vector3(356,180,10)
 	for t in 16:
 		b.time+=1
 		gun.orient(b.time)

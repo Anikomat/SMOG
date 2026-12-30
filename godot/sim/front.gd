@@ -1,5 +1,8 @@
 extends "res://sim/hex_grid.gd"
 
+const Blocks=preload("res://sim/front_blocks.gd")
+var neutral:Blocks
+var supply:Blocks
 var zones := PackedByteArray()
 var pressure := PackedInt32Array()
 var linked := [PackedByteArray(),PackedByteArray()]
@@ -25,9 +28,20 @@ func _init(map):
 		linked[0].append(1)
 		linked[1].append(1)
 
+	if zones.size()>40000: enable_blocks()
+
+func enable_blocks():
+	neutral=Blocks.new(width,neighbors,edge)
+	supply=Blocks.new(width,supply_links,edge)
+
+func split_cell(idx:int):
+	neutral.split(idx,edge)
+	supply.split(idx,edge)
+
 func refresh_routes(map,patch:PackedInt32Array):
 	previous_zones.clear()
 	for idx in patch:
+		if supply: supply.split(idx,edge)
 		var passable:bool=map.land.has_point(idx)
 		dry[idx]=int(passable)
 		supply_links[idx]=map.land.get_point_connections(idx) if passable else PackedInt64Array()
@@ -59,6 +73,10 @@ func fill_pockets(disputed:={}):
 			for i in region: zones[i]=boundary
 
 func update(b):
+	# Replays and drills may directly restore ownership outside update().
+	if neutral and previous_zones!=zones and (not previous_zones.is_empty() or zones.count(0)!=zones.size()):
+		for i in zones.size():
+			if zones[i]: split_cell(i)
 	pressure.fill(0)
 	var touched:=PackedInt32Array()
 	for u in b.living:
@@ -72,10 +90,12 @@ func update(b):
 			pressure[n]+=value
 	var disputed:={}
 	for i in touched:
+		if neutral: split_cell(i)
 		if pressure[i]!=0: zones[i]=1 if pressure[i]>0 else 2
 		elif not zones[i]: disputed[i]=true
 	if previous_zones!=zones or disputed!=previous_disputed:
-		fill_pockets(disputed)
+		if neutral: neutral.pockets(self,disputed,supply)
+		else: fill_pockets(disputed)
 		previous_disputed=disputed
 	# Supply depends only on the ownership raster and entry cells. A stationary
 	# front can reuse both flood fills, but moving squads still need isolation.
@@ -88,6 +108,10 @@ func update(b):
 		previous_gates=gates
 	for s in 2:
 		if reuse: break
+		if supply:
+			var offset:int=0 if not s else b.data.entries[0].size()
+			linked[s]=supply.reachable(self,gates.slice(offset,offset+b.data.entries[s].size()),s)
+			continue
 		var queue := PackedInt32Array()
 		var reach := PackedByteArray()
 		reach.resize(zones.size())

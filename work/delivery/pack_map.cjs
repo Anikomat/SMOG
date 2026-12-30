@@ -16,6 +16,6 @@ const generator=[generators,require('../ground/chart.cjs').toString(),require('.
 if(/<\/script>|require\(|http:|https:|node_modules|playwright|fetch\(|\.bat\b/.test(generator))throw Error('unexpected dependencies');
 const source='(function(){"use strict";try{'+generator+'}catch(error){document.body.textContent="ERROR "+error.stack;const fail=new XMLHttpRequest();fail.open("POST","error",false);fail.send(null);}})();';
 new Function(source);
-const result=cp.execFileSync(path.resolve(__dirname,'esbuild.exe'),['--minify-whitespace','--minify-identifiers','--target=chrome100','--legal-comments=none','--charset=ascii'],{input:source,windowsHide:true});
+const result=cp.execFileSync(process.env.SMOG_ESBUILD || path.resolve(__dirname,'esbuild.exe'),['--minify-whitespace','--minify-identifiers','--target=chrome100','--legal-comments=none','--charset=ascii'],{input:source,windowsHide:true});
 fs.writeFileSync(output,result);
 console.log('Game terrain runtime:',result.length,'bytes');

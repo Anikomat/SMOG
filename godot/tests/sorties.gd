@@ -44,23 +44,23 @@ func task(b:Battle,t:int,kind:int,mission:int,sector:=-1,era:=1) -> Air.Flight:
 	return b.air.flights[id]
 
 func test_scout(team:int):
-	var sim:=arena()
+	var sim:=arena(4000)
 	var b:=sim._battle
-	var gun:=spawn(b,team,4,Vector2(185 if not team else 1415,800))
+	var gun:=spawn(b,team,4,Vector2(185 if not team else 3815,2000))
 	gun.heading=0. if not team else PI
 	gun.gun_yaw=gun.heading
 	gun.face=gun.heading
-	var target:=spawn(b,1-team,2,Vector2(800,800))
+	var target:=spawn(b,1-team,2,Vector2(2000,2000))
 	# A return leg may now cross a flank. Place the negative control
 	# beyond the patrol's deepest reach, including its longer sensor.
-	var hidden:=spawn(b,1-team,2,Vector2(1540 if not team else 60,1510))
+	var hidden:=spawn(b,1-team,2,Vector2(3940 if not team else 60,3910))
 	var gun_spec:Dictionary=gun.model.weapons[0]
 	var f:=task(b,team,C.FIGHTER,C.CAP)
 	var fow:=Field.new()
 	root.add_child(fow)
 	fow.setup(sim.terrain,"",sim.scenery)
 	var cell:=Field.Hex.at(target.pos)
-	var empty:=Field.Hex.at(Vector2(800 if not team else 1275,745))
+	var empty:=Field.Hex.at(Vector2(2000 if not team else 3750,1860))
 	check(not b.weapons.select_barrage(b,gun,gun_spec).is_finite(),"gun cannot see the distant target")
 	var arrived:=-1
 	var shared:=false
@@ -71,7 +71,7 @@ func test_scout(team:int):
 	var regained:=false
 	var enemy_revealed:=false
 	var enemy_visible:=false
-	for tick in 143:
+	for tick in 330:
 		if team==1: f.aircraft[0].seen=b.time+5
 		b.step()
 		var snapshot:=sim._snapshot(false)
@@ -99,7 +99,7 @@ func test_scout(team:int):
 			# well as the fixed negative control above.
 			for plane in snapshot.air.planes:
 				if plane.team!=1 or not C.is_inside(plane.pos,b.map.extent): continue
-				if plane.pos.distance_to(target.pos)<410. or plane.pos.distance_to(hidden.pos)<410. or plane.pos.distance_to(gun.pos)<160.: continue
+				if plane.pos.distance_to(target.pos)<1450. or plane.pos.distance_to(hidden.pos)<1450. or plane.pos.distance_to(gun.pos)<160.: continue
 				enemy_visible=true
 				if fow.fog.get_pixelv(Field.Hex.at(plane.pos)).r>.95: enemy_revealed=true
 	print("SCOUT team ",team," first ",arrived," shared ",shared," fired ",fired," expired ",expired," fog ",[cleared,regained])
@@ -114,14 +114,14 @@ func test_flight_observers():
 	# airframes, including returning, off-map and still-servicing aircraft.
 	for era in 3:
 		for kind in 3:
-			var sim:=arena()
+			var sim:=arena(2640)
 			var b:=sim._battle
 			b.map.visibility=1.
 			var mission:int=[C.CAP,C.INTERCEPT,C.CAS][kind]
 			var f:=task(b,0,kind,mission,4 if mission==C.CAS else -1,era)
 			var p:=f.aircraft[0]
 			var base:=Vector2(800.,800.)
-			var radius:=roundf(C.GROUND_SIGHT[kind]*[.80,1.,1.18][era])
+			var radius:=roundf(C.GROUND_SIGHT[kind]*5.*[.80,1.,1.18][era])
 			var near:=spawn(b,1,2,base+Vector2.RIGHT*(radius-.5))
 			var far:=spawn(b,1,2,base+Vector2.RIGHT*(radius+.5))
 			var edge:=spawn(b,1,2,Vector2(25.,800.))
@@ -167,7 +167,7 @@ func test_obstacles():
 	b.air.scout(b)
 	check(t.seen<10,"ridge blocks a low look")
 	b.map.heights[ridge]=0
-	b.map.visibility=.55
+	b.map.visibility=.10
 	b.air.scout(b)
 	check(t.seen<10,"weather reduces ground identification range")
 	b.map.visibility=1.
@@ -210,7 +210,7 @@ func test_salvo():
 	var took_off:=false
 	var run_height:=INF
 	var max_time:=0
-	for i in 180:
+	for i in 340:
 		for v in targets:
 			v.seen=b.time+10
 			v.last_clash=b.time
@@ -310,7 +310,7 @@ func test_routes():
 						# Deliberately lose the contact after takeoff on CAS/alert.
 						b.time=0
 						a.launch(b,f)
-						var limit:=f.aircraft[0].sortie_until+ceili((size/(f.aircraft[0].model.speed*C.Pace.MAP_PER_MPS*.7)+17.)/b.DT)
+						var limit:=f.aircraft[0].sortie_until+ceili((size/(f.aircraft[0].model.speed*C.Pace.MAP_PER_MPS*.7)+TAU*f.aircraft[0].model.speed/(9.81*tan(deg_to_rad(f.aircraft[0].model.turn))))/b.DT)
 						var continuous:=true
 						for tick in range(1,limit):
 							b.time=tick
@@ -352,7 +352,7 @@ func test_first_sweeps():
 			var gap:=INF
 			var deepest:=0.
 			var inside:=true
-			for tick in 150:
+			for tick in 450:
 				b.time+=1
 				b.air.Ingress.depart(b,b.air,f)
 				for p in f.aircraft:
@@ -390,7 +390,7 @@ func test_corridors():
 			check((rear<1. or (rear<1600*.4 and side<1.)) and Vector2.from_angle(lead.heading).dot(lead.ingress)>.31,"inward launch from friendly perimeter")
 			var gate:=Vector2.INF
 			var fixed:=true
-			for k in 200:
+			for k in 480:
 				b.time+=1
 				a.Ingress.depart(b,a,f)
 				for p in f.aircraft:
@@ -427,7 +427,7 @@ func test_ridge_height():
 			var clearance:float=map.project(crest).y*zoom-strike.y
 			check(clearance>=air.height(C.STRIKE_RUN,zoom,true)*.81-.51,"clear the ridge at all zoom levels")
 			check(patrol.y<strike.y and strike.y<rotor.y,"patrol, support, rotor vertical separation")
-			check(strike==air.path_position(field,Vector3(crest.x,crest.y,C.STRIKE_RUN*.1)),"air effect meets the airframe")
+			check(strike==air.path_position(field,Vector3(crest.x,crest.y,C.STRIKE_RUN/C.Pace.METRES)),"air effect meets the airframe")
 			check(air.fall_screen(field,air.fall_pose(field,crash,1.))==strike,"wreck starts exactly on aircraft")
 			check(air.fall_screen(field,air.fall_pose(field,crash,8.))==(map.project(crash.dest)*zoom).round(),"wreck lands on terrain")
 

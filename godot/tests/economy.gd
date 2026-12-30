@@ -72,7 +72,7 @@ func _init():
 	b.pilot[0]=false
 	check(brain.current(b,0).is_empty() and b.air.director.reserve(b,0)==0,"manual override releases funds")
 	var g:=b.groups[0]
-	g.losses=[Era.sku(11,2),Era.sku(0,0)]
+	for sku in [Era.sku(11,2),Era.sku(0,0)]: g.vacancies.append(g.Slot.new(g.vacancies.size(),sku,true))
 	b.money[0]=30.
 	check(brain.replacement(b,g)==0,"manual group keeps FIFO")
 	b.pilot[0]=true

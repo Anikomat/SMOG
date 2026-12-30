@@ -124,7 +124,10 @@ func test():
 		if w=="newMap":
 			verify(ui.picker.cards.size()>=Main.Maps.presets.size(),"all presets have cards")
 			if DisplayServer.get_name()!="headless":
-				mouse(Vector2(458,438),MOUSE_BUTTON_LEFT,true)
+				for hit in ui.buttons:
+					if hit[1]=="map_choice" and ui.picker.cards[hit[2]].id=="lake":
+						mouse(hit[0].get_center(),MOUSE_BUTTON_LEFT,true)
+						break
 				verify(ui.picker.cards[ui.picker.selected].id=="lake","lake preview")
 				mouse(Vector2(789,176),MOUSE_BUTTON_LEFT,true)
 				verify(ui.custom_tab,"custom map tab")

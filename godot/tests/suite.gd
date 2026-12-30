@@ -86,7 +86,7 @@ func _init():
 	b.issue_many([0,second.id],Battle.ADVANCE,PackedVector2Array([Vector2(100,600),Vector2(100,1000)]))
 	check(g.line[-1].is_equal_approx(second.line[0]) and g.line[0]!=second.line[0], "split frontage")
 	b.issue_many([0,second.id],Battle.COLUMN,PackedVector2Array([Vector2(100,600),Vector2(100,1000)]))
-	check(is_equal_approx(g.line[0].distance_to(second.line[0]),37.0),"parallel lanes")
+	check(g.spear!=null and g.spear==second.spear and g.line==second.line,"shared spearhead")
 	var test := Battle.new()
 	var walker := test.spawn(test.groups[0],0,Vector2(12,800))
 	var origin := walker.pos
@@ -98,45 +98,45 @@ func _init():
 	var spot := test.front.cell(walker.pos)
 	for n in test.front.neighbors[spot]:
 		check(test.front.zones[n]==1,"pressure crosses six sides")
-	var c := Battle.new()
+	# Keep the cooldown fixture on level ground with no buildings, smoke or cover.
+	var tiles:=PackedByteArray()
+	tiles.resize(200*200)
+	var c := Battle.new(740,{"extent":1600,"grid":tiles,"elevation":[]})
 	c.pilot[1] = false
 	var p := Vector2(72, 740)
-	while not c.map.clear(p, p + Vector2(50,0), true) or not c.map.clear(p, p + Vector2(50,0), false):
-		p.y += 12
-		if p.y > 1500:
-			quit(1)
-			return
 	var u := c.spawn(c.groups[0],1,p)
-	var v := c.spawn(c.groups[1],0,p + Vector2(30,0))
+	var v := c.spawn(c.groups[1],5,p + Vector2(47,0))
 	var tank := c.spawn(c.groups[1],2,p + Vector2(40,0))
 	# Isolate the three cooldowns from crew losses and the withdrawal AI.
-	v.people.reload_at.fill(100)
+	v.cooldown.fill(100)
 	tank.cooldown.fill(100)
 	u.cooldown.fill(0)
 	var first := u.round_index.duplicate()
 	v.seen = 100
 	tank.seen = 100
-	c.step()
+	for tick in 8:
+		c.step()
+		if not c.weapons.shots.is_empty(): break
 	for slot in u.cooldown.size():
 		check(u.round_index[slot]==first[slot]+int(u.model.weapons[slot].trace[0]),"each slot advances its own belt")
 	check(is_equal_approx(u.ammo,95.4) and u.at_rounds==3 and c.weapons.shots.size() >= 3, "independent slots")
-	check(c.weapons.shots[1][1].distance_to(tank.pos) <= 9.1, "ATGM")
+	check(c.weapons.shots.size()>=2 and c.weapons.shots[1][1].distance_to(tank.pos) <= 9.1, "ATGM")
 	for i in 8:
 		c.step()
 	check(is_equal_approx(u.cooldown[1],7.2*Battle.Pace.RELOAD-8*Battle.DT) and is_equal_approx(u.cooldown[2],1.6*Battle.Pace.RELOAD-8*Battle.DT), "independent reload")
 	for i in 2: c.step()
 	check(u.cooldown[2]>1 and u.cooldown[1]>6 and u.at_rounds==3,"machine gun reloads before ATGM")
-	var d := Battle.new()
+	var d := Battle.new(740,{"extent":1600,"grid":tiles,"elevation":[]})
 	d.pilot[1] = false
 	var cannon := d.spawn(d.groups[0],4,p)
 	cannon.cooldown.fill(0)
-	d.zone = Vector3(p.x+200,p.y,60)
+	d.zone = Vector3(p.x+420,p.y,1)
 	d.step()
 	check(cannon.ammo == 92 and d.weapons.shells.size() == 1,"barrage")
 	for i in 16:
 		d.step()
 	check(d.weapons.shells.is_empty(), "shell impact")
-	for count in [200, 1000, 2000]:
+	for count in ([] if "--functional" in OS.get_cmdline_user_args() else [200, 1000, 2000]):
 		bench(count)
 	print("FAILURES ", failures)
 	quit(1 if failures else 0)

@@ -197,7 +197,7 @@ func radius(at_speed:=-1.) -> float:
 	var v:=speed if at_speed<0. else at_speed
 	return v*v/(Catalog.Pace.METRES*9.81*tan(deg_to_rad(model.turn)))
 
-# Both distance and heading use the same compressed flight clock. Roll takes
+# Both distance and heading use the same simulation clock. Roll takes
 # time. Airspeed stays positive and the vehicle is never pinned to a map edge.
 func steer(aim:Vector2,want_speed:float,want_alt:float,seconds:float):
 	before=prev

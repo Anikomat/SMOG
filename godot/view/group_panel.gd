@@ -1,4 +1,5 @@
 extends RefCounted
+const Commands=preload("res://sim/player_commands.gd")
 const F=preload("res://sim/formation_policy.gd")
 const Era=preload("res://sim/eras.gd")
 const R=preload("res://sim/reinforcements.gd")
@@ -62,7 +63,7 @@ func handle(c,key:String,option:int) -> bool:
 					for existing in c.frame.groups:
 						if not existing.team: c.new_after=maxi(c.new_after,existing.id)
 				else:
-					c.pending.append(["buy",g.id,kit,name if g.size==0 else g.label])
+					c.pending.append(Commands.buy(g.id,kit,name if g.size==0 else g.label))
 				c.popup=""
 				c.notify("%s  已提交 %d 单位  $%d"%[name,kit.size(),fee])
 		_: return false

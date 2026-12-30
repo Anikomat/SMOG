@@ -1,8 +1,8 @@
 extends RefCounted
 
 const CELL := 8
-# Keep the baked terrain raster, but expand distances in the simulation.
-# Navigation, capture radii and weapon ranges stay in world units.
+# One source coordinate is 2.5 metres. Use the same 2 m world grid for
+# terrain, navigation, capture, weapon ranges and the physical ruler.
 const FIELD_SCALE:=1.25
 var pitch:=float(CELL)
 var source_extent:=1600
@@ -61,7 +61,7 @@ var has_relief:=false
 var relief_area:=PackedInt32Array()
 var planes:=PackedVector4Array()
 
-# 1 map distance = 10 m. Read the same integer source under headless and GPU play.
+# Read the same integer source under headless and GPU play.
 func altitude(p:Vector2) -> float:
 	if not has_relief: return heights[index(p)]*3.
 	var q:Vector2=(p/pitch-Vector2.ONE*.5).clampf(0,width-1)

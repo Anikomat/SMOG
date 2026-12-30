@@ -1,4 +1,5 @@
 extends RefCounted
+const Pace=preload("res://sim/pace.gd")
 
 # Only current, allied observations enter this query. No access to a
 # hostile unit's remaining ammunition, route, assigned target or cooldown.
@@ -93,7 +94,7 @@ static func danger(v:Squad,u:Squad,d:float) -> float:
 	# read the hostile gunner's health, reload progress or ammunition here.
 	if u.altitude>3. and v.people.foot and v.garrison<0:
 		var aa:Dictionary=v.model.manpads
-		var slant:=Vector2(d,(u.altitude-1.5)*.1).length()
+		var slant:=Vector2(d,(u.altitude-1.5)/Pace.METRES).length()
 		if slant>=aa.min and slant<=aa.range and u.altitude<=aa.ceiling: strength=8.
 	for w in v.model.weapons:
 		if w.min>d or w.range<d: continue

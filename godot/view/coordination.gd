@@ -1,4 +1,5 @@
 extends RefCounted
+const Pace=preload("res://sim/pace.gd")
 # Inspect only friendly snapshots. No simulation requests, enemy coordinates,
 # persistent waypoints or new orders are created by this display.
 const Hud=preload("res://view/hud_layout.gd")
@@ -102,7 +103,7 @@ static func site_marker(ui,at:Vector2,site:Vector4,j:int,captions:Array):
 	# or cover a unit that is arriving at its destination.
 	if captions.size()>=3 or ui.field.scale_factor<5.: return
 	var desc:String=["","移射","短停","稳瞄"][int(site.z)]
-	var metres:=roundi(ui.frame.pos[j].distance_to(Vector2(site.x,site.y))*10.)
+	var metres:=roundi(ui.frame.pos[j].distance_to(Vector2(site.x,site.y))*Pace.METRES)
 	if site.z!=3. and metres>0: desc+=" %dm"%metres
 	var width:=ceili(ui.font.get_string_size(desc,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x)+10
 	var y:=goal.y+14. if goal.y+6.>=at.y else goal.y-34.

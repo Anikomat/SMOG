@@ -56,7 +56,22 @@ func run():
 	var brakes:=0
 	var secondary:=0
 	var visible:=0
-	for tick in 135:
+	# Keep all 135 contact ticks. The current opening now produces a vehicle
+	# slowdown only. A second live encounter exercises the infantry stop.
+	for tick in 180:
+		if tick==135:
+			ui.queue_free()
+			await process_frame
+			ui=Main.new(Main.Layout.POSITION)
+			root.add_child(ui)
+			ui.set_process(false)
+			ui.set_process_input(false)
+			sim=ui.session
+			sim.finish()
+			b=sim._battle
+			ui.interp=1.
+			ui.message=""
+			await process_frame
 		b.step()
 		var f:=sim._snapshot(true)
 		var own:={}

@@ -1,4 +1,5 @@
 extends RefCounted
+const Pace=preload("res://sim/pace.gd")
 const Layout=preload("res://view/hud_layout.gd")
 const WINGS=preload("res://assets/air_wings.png")
 const Rhythm=preload("res://view/rhythm.gd")
@@ -71,9 +72,9 @@ static func position(field,p:Vector2,alt:float,fixed:bool) -> Vector2:
 
 static func path_elevation(field,p:Vector3) -> float:
 	var xy:=Vector2(p.x,p.y)
-	if p.z<=12.: return elevation(field,xy,p.z*10.,false)
-	if p.z>=34.: return elevation(field,xy,p.z*10.,true)
-	return lerpf(elevation(field,xy,p.z*10.,false),elevation(field,xy,p.z*10.,true),smoothstep(12.,34.,p.z))
+	if p.z*Pace.METRES<=120.: return elevation(field,xy,p.z*Pace.METRES,false)
+	if p.z*Pace.METRES>=340.: return elevation(field,xy,p.z*Pace.METRES,true)
+	return lerpf(elevation(field,xy,p.z*Pace.METRES,false),elevation(field,xy,p.z*Pace.METRES,true),smoothstep(120.,340.,p.z*Pace.METRES))
 
 static func path_position(field,p:Vector3) -> Vector2:
 	return project_air(field,Vector2(p.x,p.y),path_elevation(field,p))
@@ -136,7 +137,7 @@ static func draw_flak(c,ink,burst:Dictionary,clock:float,z:float):
 		var start:Vector2=burst.origin+burst.drift*delay
 		var muzzle:Vector2=f.screen(start)+offset
 		var dest:=Vector2(end.x,end.y)
-		var altitude:=end.z*10.
+		var altitude:=end.z*Pace.METRES
 		var height_at_end:=elevation(f,dest,altitude,burst.fixed)
 		var mark:=project_air(f,dest,height_at_end)
 		var frac:=clampf(t/end.w,0.,1.)

@@ -10,6 +10,7 @@ var field
 var data:Dictionary
 var geometry:Geometry
 var bins:={}
+var bounds:=Rect2i()
 var transforms:Array[Transform3D]=[]
 var footprints:Array[AABB]=[]
 var picks:={}
@@ -89,7 +90,10 @@ func build(source:Dictionary):
 		footprints[j]=AABB(pos-Vector3(dim.x*.5,.04,dim.z*.5),dim)
 		var q:=Vector2(p.x-p.y,(p.x+p.y)*.5-h)
 		var bin:=Vector2i((q/STEP).floor())
-		if not bins.has(bin): bins[bin]=[]
+		if not bins.has(bin):
+			bins[bin]=[]
+			var cell:=Rect2i(bin,Vector2i.ONE)
+			bounds=cell if not bounds.has_area() else bounds.merge(cell)
 		bins[bin].append(j)
 	field.volume.terrain.rebuild_decks()
 
@@ -132,12 +136,35 @@ func remove(j:int):
 	current.erase(j)
 	operations+=1
 
+# Only visit strips that entered or left the camera. A pan of one bin used
+# to walk every key in both passes, even with most of a large map offscreen.
+func visit_strip(area:Rect2i,adding:bool,known:PackedByteArray):
+	for y in range(area.position.y,area.end.y):
+		for x in range(area.position.x,area.end.x):
+			var cell:=Vector2i(x,y)
+			if not bins.has(cell): continue
+			if adding:
+				for j:int in bins[cell]: insert(j,known)
+			else:
+				for j:int in bins[cell]: remove(j)
+
+func difference(full:Rect2i,shared:Rect2i,adding:bool,known:PackedByteArray):
+	if full==shared: return
+	visit_strip(Rect2i(full.position,Vector2i(full.size.x,shared.position.y-full.position.y)),adding,known)
+	visit_strip(Rect2i(full.position.x,shared.end.y,full.size.x,full.end.y-shared.end.y),adding,known)
+	visit_strip(Rect2i(full.position.x,shared.position.y,shared.position.x-full.position.x,shared.size.y),adding,known)
+	visit_strip(Rect2i(shared.end.x,shared.position.y,full.end.x-shared.end.x,shared.size.y),adding,known)
+
 func update(rect:Rect2,zoom:float,known:PackedByteArray):
 	# Include the offscreen casters of the low evening sun. The fixed camera
 	# makes these bounds stable between changes in simulation time.
 	var lo:=Vector2i(((rect.position-Vector2(50,36))/STEP).floor())
 	var hi:=Vector2i(((rect.end+Vector2(50,36))/STEP).ceil())
-	var bucket:=Rect2i(lo,hi-lo)
+	# Keep the full overview resident when its edges are only a few
+	# screen pixels outside the camera. No need to recopy the whole forest
+	# every time a corner crosses one projection bucket.
+	var bucket:=Rect2i(lo,hi-lo).intersection(bounds)
+	if zoom<.4 and bucket.grow(ceili(96./(STEP*zoom))).encloses(bounds): bucket=bounds
 	var z:float=zoom*sqrt(clampf(float(field.scaler.internal.y)/900.,.61,2.25))
 	var target:=clampi(floori(z*STEPS),0,MAX_LEVEL)
 	if last==bucket and level==target and not changed: return
@@ -153,18 +180,16 @@ func update(rect:Rect2,zoom:float,known:PackedByteArray):
 		members.clear()
 		current.clear()
 	elif last!=bucket:
-		for cell:Vector2i in bins:
-			if not last.has_point(cell) or bucket.has_point(cell): continue
-			for j:int in bins[cell]: remove(j)
+		difference(last,last.intersection(bucket),false,known)
 	if not rebuild:
 		for j:int in changes:
 			if not current.has(j): continue
 			remove(j)
 			insert(j,known)
-	if rebuild or last!=bucket:
-		for cell:Vector2i in bins:
-			if not bucket.has_point(cell) or (not rebuild and last.has_point(cell)): continue
-			for j:int in bins[cell]: insert(j,known)
+	if rebuild:
+		visit_strip(bucket,true,known)
+	elif last!=bucket:
+		difference(bucket,last.intersection(bucket),true,known)
 	last=bucket
 	changes.clear()
 	changed=false

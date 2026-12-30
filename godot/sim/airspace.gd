@@ -204,8 +204,8 @@ func replenish(b):
 		var fee:=Catalog.spare(chosen.aircraft[0].model)
 		var reserve:=0
 		for g in b.groups:
-			if g.team!=team or g.cut or g.priority<chosen.priority or not g.replenish or g.losses.is_empty(): continue
-			if b.front.linked[team][b.front.cell(g.entry)]: reserve+=b.Reinforcements.price(b,g.losses[0])
+			if g.team!=team or g.cut or g.priority<chosen.priority or not g.replenish or g.vacancies.is_empty(): continue
+			if b.front.linked[team][b.front.cell(g.entry)]: reserve+=b.Reinforcements.price(b,g.vacancies[0].sku)
 		if b.pilot[team]:
 			var p:Dictionary=b.economy.current(b,team)
 			reserve=maxi(reserve,int(p.get("floor",Director.LAND_FLOOR)))
@@ -214,7 +214,7 @@ func replenish(b):
 			for g in b.groups:
 				if g.team!=team: continue
 				resources+=b.cost(g.roster)+g.spent
-				land+=g.units.size()+g.queue.size()
+				land+=g.units.size()+g.arrivals.size()
 			var allowance:float=resources*p.get("air",Director.AIR_SHARE)-stats[team].spent
 			if crews[team].size()==1 and chosen.kind!=Catalog.STRIKER and chosen.alive()>=2 and land>=24:
 				allowance-=Catalog.jet(Catalog.STRIKER,0).price
@@ -388,10 +388,10 @@ func threat_rank(u,p:Jet,origin:Vector2,b=null) -> float:
 	if u.garrison>=0 or spec.ceiling<Catalog.STRIKE_RUN: return 0.
 	var d:=origin.distance_to(u.pos)
 	var height:float=p.altitude if p else Catalog.STRIKE_RUN
-	var slant:=Vector2(d,height*.1).length()
+	var slant:=Vector2(d,height/Catalog.Pace.METRES).length()
 	var covered:bool=slant>=spec.min and slant<=spec.range and height<=spec.ceiling
 	if covered and b: covered=b.map.air_clear(u.pos,1.5,origin,height)
-	var feasible:bool=spec.range>Catalog.STRIKE_RUN*.1 and spec.min<spec.range
+	var feasible:bool=spec.range>Catalog.STRIKE_RUN/Catalog.Pace.METRES and spec.min<spec.range
 	if not feasible: return 0.
 	if not u.defence:
 		# Known infantry can carry a launcher. A reported firing position
@@ -460,7 +460,14 @@ func return_leg(b,p:Jet,forecast:=false):
 		speed*=Jet.BREAK_SPEED
 	else: aim=p.exit_gate+outward*(p.radius()+width*.45)
 	p.steer(aim,speed,maxf(p.altitude,p.model.alt*.9),b.DT)
-	if p.state==Jet.RETURN and p.exit_gate.is_finite() and (p.pos-p.exit_gate).dot(outward)>.10:
+	# A full radius turn can exceed a compact map. Transfer the flight
+	# to off-map service on the actual crossing, never draw a second pass.
+	if not Catalog.is_inside(p.pos,extent):
+		var edge:=p.pos.clampf(0.,extent)
+		if not p.exit_gate.is_finite(): p.exit_gate=edge
+		# Keep the planned gate for the debrief and record the actual
+		# boundary normal, including an overshoot onto the next side.
+		p.outward=(p.pos-edge).normalized()
 		p.turnaround()
 		if forecast: return
 		stats[p.team].returned+=1

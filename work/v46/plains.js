@@ -49,4 +49,20 @@ function plainsLayout(){
   }
   for(const v of [-1,1])road(0,[cx+sign*.255*N,cy+2*v*gap],[cx+sign*.15*N,cy+2.34*v*gap],[cx,cy+2.34*v*gap])
  }
+ // Lakeside routes and a ring road around the central town on the 10 km field.
+ if(N===4000){
+  for(const sign of [-1,1]){
+   const side=(d,v)=>[cx+sign*d*N,cy+v*gap];
+   for(let k=-2;k<2;k++){
+    const port=side(.081,k+.5);
+    road(1,side(.048,k),port,side(.048,k+1));
+    road(0,port,side(.10,k+.5),side(.17,k+.5));
+    towns.push([...port,scale*(k===-1||k===0?18:13)]);
+   }
+   for(const v of [-1,1]){
+    road(1,side(.048,0),side(.032,v*.15),side(0,v*.18));
+    road(0,side(.032,v*.15),side(.081,v*.5));
+   }
+  }
+ }
 }

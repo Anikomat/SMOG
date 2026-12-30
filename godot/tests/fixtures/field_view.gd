@@ -4,6 +4,7 @@ enum Layout { EMPTY, SERVICE, CONTACT, BRIDGE, TURRET, POSITION }
 var layout:=Layout.EMPTY
 var sample:=0
 var baseline:=false
+var position_case:Dictionary={}
 
 func _init(which:=Layout.EMPTY,index:=0,compare:=false):
 	super()
@@ -38,8 +39,9 @@ func prepare_field():
 			field.scale_factor=Unit.ZOOM
 		Layout.POSITION:
 			const Unit=preload("res://tests/fixtures/position.gd")
-			field.center=field.project(Unit.stage(b,sample,baseline))
-			field.scale_factor=Unit.CASES[sample].zoom
+			var preset:Dictionary=Unit.CASES[sample] if position_case.is_empty() else position_case
+			field.center=field.project(Unit.stage_case(b,preset,baseline))
+			field.scale_factor=preset.zoom
 		_: return
 	live=not show_service
 	field.reframe()

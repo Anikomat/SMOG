@@ -1,6 +1,7 @@
 shader_type canvas_item;
 #include "res://view/weather.gdshaderinc"
 #include "res://view/ground_detail.gdshaderinc"
+#include "res://view/scorched.gdshaderinc"
 uniform sampler2D relief : filter_linear,repeat_disable;
 uniform sampler2D horizons : filter_nearest,repeat_disable;
 uniform bool baked = false;
@@ -100,6 +101,7 @@ void fragment(){
 			col=mix(col,vec3(.745,.821,.87)*(.95+.11*grit.g+light*.33),white*.9);
 		}
 	}
+	if(blast_scar.z>0. && (!baked || round(texture(horizons,p/extent).b*7.96875)!=5.))col=scar_color(col,p);
 	col=local_light(daylight(col,cloud(projected)),projected*zoom+origin);
 	// One odd-row address drives both layers, including at tile boundaries.
 	vec2 a=floor(p/period+.5);

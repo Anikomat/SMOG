@@ -204,7 +204,7 @@ func blocked_transport():
 	var car=spawn(b,1,9,Vector2(1468.101,1606.442))
 	b.issue(g,b.MOVE,PackedVector2Array([target]))
 	var initial:Vector2=car.goals[-1]
-	for tick in 440:
+	for tick in 940:
 		b.step()
 		if squad.garrison>=0: break
 	expect(b.transport.pickups[1]==1 and b.transport.drops[1]==1,"one vehicle journey in a town")
@@ -221,9 +221,9 @@ func blocked_transport():
 		c.step()
 		if walkers.embarked(): break
 	expect(walkers.embarked(),"board before breakdown")
-	stuck.crash_until=c.time+250
+	stuck.crash_until=c.time+350
 	var origin:Vector2=stuck.pos
-	for tick in 179: c.step()
+	for tick in 310: c.step()
 	expect(not walkers.ride and not stuck.rider and c.transport.pickups[0]==1,"leave immobilized transport without a reboarding loop")
 	expect(walkers.pos.x>origin.x+17. and stuck.pos==origin,"walk the remaining route independently")
 
@@ -235,7 +235,7 @@ func field_orders():
 	var target:=Vector2(120,120)
 	b.issue_many([g.id],b.MOVE,PackedVector2Array([target]))
 	expect(g.shelter_squad==squad.id and squad.goals[0].distance_to(target)<8.,"nearest foot squad gets the door despite a late formation slot")
-	for n in 355:
+	for n in 960:
 		b.step()
 		if squad.garrison>=0: break
 	expect(squad.garrison==0 and b.quarters.entries[0]==1,"walk to exact house")
@@ -250,7 +250,7 @@ func field_orders():
 	r.issue(fresh,r.MOVE,PackedVector2Array([target]))
 	var arriving=spawn(r,0,0,Vector2(92,117))
 	expect(fresh.shelter_squad==arriving.id,"deploy after order")
-	for n in 135: r.step()
+	for n in 300: r.step()
 	expect(arriving.garrison==0,"reinforcements also enter")
 	var p:=arena(false)
 	var car=spawn(p,0,2,Vector2(65,120))
@@ -386,7 +386,7 @@ func combined_orders():
 		expect(g.shelter_squad==at.id and other.shelter_id<0,"infantry closest to house even when selected second")
 		var aboard:=false
 		var on_foot:=false
-		for n in 320:
+		for n in 780:
 			b.step()
 			if at.embarked(): aboard=true
 			elif aboard and not at.ride and at.garrison<0: on_foot=true
@@ -423,7 +423,7 @@ func cover_and_continue():
 		var rounds:int=at.at_rounds
 		var exchange:=-1
 		var departure:=-1
-		for tick in (330 if mode==Battle.ADVANCE else 86):
+		for tick in (1150 if mode==Battle.ADVANCE else 86):
 			b.step()
 			if at.garrison>=0 and at.at_rounds<rounds and exchange<0:
 				expect(at.house_cover_until>0 and at.leg<at.goals.size(),"fire from temporary cover with a pending leg")
@@ -561,7 +561,7 @@ func reinforcement_rides():
 			v.started=0
 			v.depart_strength=.75
 			c.rotation.send_back(c,group,v)
-		for n in 330: c.step()
+		for n in 700: c.step()
 		expect(c.transport.pickups[0]==1 and c.transport.drops[0]==1,"carry returning crew "+str(returning))
 		expect(not unit.ride and not hull.rider and unit.pos.x>170. and hull.pos.x>170.,"ride terminates near destination")
 		expect(not unit.state and not hull.state and c.rotation.completed==(2 if returning==3 else 1),"resume each exactly once")

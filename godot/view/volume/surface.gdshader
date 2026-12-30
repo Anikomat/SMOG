@@ -3,6 +3,7 @@ render_mode cull_disabled, ambient_light_disabled, specular_disabled, fog_disabl
 #include "res://view/weather.gdshaderinc"
 #include "res://view/volume/pixel.gdshaderinc"
 #include "res://view/ground_detail.gdshaderinc"
+#include "res://view/scorched.gdshaderinc"
 
 uniform sampler2D heights : filter_linear,repeat_disable;
 uniform sampler2D soil : filter_linear_mipmap,repeat_disable;
@@ -128,6 +129,7 @@ void fragment(){
 	// Soften terrain noise only, maintaining easy separation of live units.
 	c=mix(c,vec3(tone(c)),.085*far_view);
 	c=stepped_paint(c,mix(30.,42.,pixel_profile.z),.5+(checker(floor(plane*5.))-.5)*(.30-.22*far_view)*brush*(1.-near_ground));
+	if(blast_scar.z>0. && (!baked || round(texture(horizons,uv).b*7.96875)!=5.))c=scar_color(c,cell);
 	c=daylight(c,cloud(plane));
 	vec2 stamp_at=plane*stamp_view.z+stamp_view.xy;
 	// Reconstruct a world-ground UV before the camera's height offset.

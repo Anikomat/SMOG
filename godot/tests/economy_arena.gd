@@ -50,7 +50,7 @@ func damaged_start(b:Battle,seed_id:int):
 			g.roster.append(sku)
 			g.size+=1
 			if j in [1,4]:
-				g.losses.append(sku)
+				g.vacancies.append(g.Slot.new(j,sku,true))
 				continue
 			var p:Vector2=(base+Vector2(-sign_t*(j*9),18.*(j%4-2))).clampf(5.,b.map.extent-5.)
 			var u:=b.spawn(g,sku,p)

@@ -1,7 +1,6 @@
 extends SceneTree
 # Test the real viewport, HUD, picking, and snapshots from this encounter.
 const Main=preload("res://tests/fixtures/field_view.gd")
-const Drill=preload("res://tests/fixtures/position.gd")
 const Readout=Main.FireReadout
 var ui:Main
 var folder:=ProjectSettings.globalize_path("res://../work/positions/render/")
@@ -9,6 +8,13 @@ var failures:=0
 var checks:=0
 var saved:={}
 var scenes:={}
+# Viewport samples for the current map and model. Leave the historical
+# training/replay cases unchanged. No hard-coded positions after deployment.
+const VIEW_CASES:=[
+	{"origin":Vector2(806,384),"start":37,"unit":5,"zoom":12.},
+	{"origin":Vector2(695,979),"start":120,"unit":6,"zoom":16.},
+	{"origin":Vector2(1530,404),"start":63,"unit":7,"zoom":11.},
+]
 
 func check(ok:bool,why:String):
 	checks+=1
@@ -61,6 +67,7 @@ func watch(f:Dictionary,j:int,tag:String):
 func run():
 	var sample:=1 if "--site-at" in OS.get_cmdline_user_args() else (2 if "--site-mobile" in OS.get_cmdline_user_args() else 0)
 	ui=Main.new(Main.Layout.POSITION,sample)
+	ui.position_case=VIEW_CASES[sample]
 	root.add_child(ui)
 	ui.set_process(false)
 	ui.set_process_input(false)
@@ -68,7 +75,7 @@ func run():
 	sim.finish()
 	var b:=sim._battle
 	var args:=OS.get_cmdline_user_args()
-	var current:Dictionary=Drill.CASES[sample]
+	var current:Dictionary=ui.position_case
 	folder+=["armor/","infantry/","mobile/"][sample]
 	DirAccess.make_dir_recursive_absolute(folder)
 	check(ui.live and ui.paused and b.time==current.start,"ready and paused")

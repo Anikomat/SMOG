@@ -1,4 +1,5 @@
 extends RefCounted
+const Pace=preload("res://sim/pace.gd")
 # Hold C over a friendly, then point at the ground. Only terrain and the
 # player's own snapshot enter these two independent geometry checks.
 const Geometry=preload("res://sim/fire_geometry.gd")
@@ -99,7 +100,7 @@ static func channels(map,observer:Vector2,origin:Vector2,end:Vector2,sight:float
 
 static func measure(map,observer:Vector2,origin:Vector2,end:Vector2,sight:float,w:Dictionary,ctx:={}) -> Dictionary:
 	var state:=channels(map,observer,origin,end,sight,w,ctx)
-	return {"distance":roundi(origin.distance_to(end)*10.),"eye":EYES[state.x],"shot":SHOTS[state.y],"tile":TILE[map.tiles[map.index(end)]],"channels":state}
+	return {"distance":roundi(origin.distance_to(end)*Pace.METRES),"eye":EYES[state.x],"shot":SHOTS[state.y],"tile":TILE[map.tiles[map.index(end)]],"channels":state}
 
 # Each tick is an independent query to a ground point on the same ruler.
 # An observer and the muzzle can be on different sides of the same trees.
@@ -195,7 +196,7 @@ static func draw(ui,key:Vector2i) -> bool:
 		var motion:=FireReadout.disturbance(f,j,data)
 		var r:=FireReadout.S.retention(gun,motion,origin.distance_to(end))
 		ui.label(x+154,y+17,FireReadout.value(gun,r),ui.CYAN if r>=.6 else ui.GOLD)
-	ui.label(x+9,y+35,"班组视野  %dm"%roundi(sight*10),ui.DIM)
+	ui.label(x+9,y+35,"班组视野  %dm"%roundi(sight*Pace.METRES),ui.DIM)
 	ui.label(x+168,y+35,result.eye,eye)
 	for i in SAMPLES:
 		ui.pixel_block(Rect2(x+9+i*10,y+40,8,3),tint(ui,row[i].x,true))
@@ -209,6 +210,6 @@ static func draw(ui,key:Vector2i) -> bool:
 			var gap:=absf(angle_difference(f.actions[j].z,(end-origin).angle()))
 			if gap>gun.cone: status="需转 %d°"%roundi(rad_to_deg(gap))
 		ui.label(x+168,y+62,status,ui.GREEN if status=="就绪" else ui.GOLD)
-		ui.label(x+9,y+80,"射程  %d - %dm"%[roundi(gun.min*10),roundi(gun.range*10)],ui.DIM)
+		ui.label(x+9,y+80,"射程  %d - %dm"%[roundi(gun.min*Pace.METRES),roundi(gun.range*Pace.METRES)],ui.DIM)
 	ui.label(x+168,y+80,result.shot,color)
 	return true

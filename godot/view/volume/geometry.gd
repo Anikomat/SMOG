@@ -102,6 +102,11 @@ class Batch:
 	func flush():
 		if dirty and count>0:
 			var capacity:=buffer.size()/stride
+			# A full-map pass may reserve hundreds of thousands of slots.
+			# Release excess storage on zoom-in before the next buffer upload.
+			if capacity>=4096 and count*4<capacity:
+				capacity=nearest_po2(maxi(256,count*2))
+				buffer.resize(capacity*stride)
 			if table.instance_count!=capacity: table.instance_count=capacity
 			table.buffer=buffer.to_byte_array().to_float32_array()
 		if table.visible_instance_count!=count: table.visible_instance_count=count
