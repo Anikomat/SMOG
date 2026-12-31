@@ -1,0 +1,725 @@
+{
+  "engine": "Godot 4.5.1 stable Windows x86-64",
+  "processor": "Intel Core 7 245HX",
+  "graphics": "RTX 5060 Laptop, Vulkan, 1440x900",
+  "before": "a7fb25339fb01c968e4721d0ffc2cdee9f9014f5",
+  "after": "d0e1b406ffcd747d92970a1984c97216ae1f8d1d",
+  "native": true,
+  "workers": true,
+  "step_seconds": 0.2,
+  "headless_timings": "b.step and session snapshot, excludes logging and state digest",
+  "stress_setup": "880 units, 500 steps per run, sequence before-after-after-before",
+  "seed": 870912,
+  "map_sha256": "68e749c329029df6e3e8f47740cf52d700d2f9b4c663788b30352a07a40dbea2",
+  "ai": {
+    "meta": {
+      "final_state": 2448537592,
+      "score": [
+        349,
+        349
+      ],
+      "ticks": 7600,
+      "sampled_digests": 304,
+      "shots": 11572,
+      "peak": 1118
+    },
+    "terrain_ticks": [
+      4109,
+      4472,
+      4984,
+      5245,
+      5347,
+      5797,
+      5934,
+      6297,
+      6609
+    ],
+    "before": {
+      "overall": {
+        "first": 1,
+        "last": 7600,
+        "mean_ms": {
+          "total": 73.845,
+          "orders": 0.76,
+          "motion": 37.231,
+          "front": 1.976,
+          "combat": 22.753,
+          "recovery": 1.891,
+          "snapshot": 9.231
+        },
+        "latency_ms": {
+          "p50": 68.957,
+          "p95": 162.47,
+          "p99": 202.354,
+          "max": 508.947
+        },
+        "over_budget": {
+          "1x": 83,
+          "2x": 2469,
+          "5x": 5040
+        }
+      },
+      "late": {
+        "first": 7001,
+        "last": 7600,
+        "mean_ms": {
+          "total": 151.569,
+          "orders": 1.059,
+          "motion": 74.143,
+          "front": 3.142,
+          "combat": 50.932,
+          "recovery": 3.377,
+          "snapshot": 18.911
+        },
+        "latency_ms": {
+          "p50": 147.415,
+          "p95": 205.6,
+          "p99": 225.066,
+          "max": 249.875
+        },
+        "over_budget": {
+          "1x": 39,
+          "2x": 588,
+          "5x": 600
+        }
+      },
+      "terrain_recovery_ms": [
+        135.463,
+        136.23,
+        173.282,
+        233.784,
+        196.906,
+        215.021,
+        205.644,
+        212.902,
+        271.182
+      ],
+      "terrain_step_ms": [
+        220.957,
+        216.003,
+        346.64,
+        317.221,
+        298.533,
+        326.552,
+        332.148,
+        330.642,
+        508.947
+      ],
+      "slowest_tick": {
+        "tick": 6609,
+        "ms": {
+          "total": 508.947,
+          "orders": 0.043,
+          "motion": 162.071,
+          "front": 0.0,
+          "combat": 58.188,
+          "recovery": 271.182,
+          "snapshot": 17.456
+        }
+      },
+      "cadence": {
+        "ai_and_front": {
+          "ticks": 380,
+          "mean_ms": {
+            "total": 98.558,
+            "orders": 11.207,
+            "motion": 45.559,
+            "front": 9.89,
+            "combat": 22.05,
+            "recovery": 0.594,
+            "snapshot": 9.255
+          },
+          "latency_ms": {
+            "p50": 95.764,
+            "p95": 209.418,
+            "p99": 256.547,
+            "max": 320.681
+          },
+          "over_budget": {
+            "1x": 26,
+            "2x": 184,
+            "5x": 287
+          }
+        },
+        "front_no_ai": {
+          "ticks": 1140,
+          "mean_ms": {
+            "total": 77.292,
+            "orders": 0.023,
+            "motion": 36.586,
+            "front": 9.877,
+            "combat": 20.953,
+            "recovery": 0.599,
+            "snapshot": 9.251
+          },
+          "latency_ms": {
+            "p50": 73.264,
+            "p95": 166.393,
+            "p99": 194.549,
+            "max": 221.573
+          },
+          "over_budget": {
+            "1x": 7,
+            "2x": 411,
+            "5x": 775
+          }
+        },
+        "between_front_updates": {
+          "ticks": 6080,
+          "mean_ms": {
+            "total": 71.654,
+            "orders": 0.245,
+            "motion": 36.831,
+            "front": 0.0,
+            "combat": 23.134,
+            "recovery": 2.215,
+            "snapshot": 9.226
+          },
+          "latency_ms": {
+            "p50": 66.639,
+            "p95": 158.679,
+            "p99": 195.749,
+            "max": 508.947
+          },
+          "over_budget": {
+            "1x": 50,
+            "2x": 1874,
+            "5x": 3978
+          }
+        }
+      }
+    },
+    "after": {
+      "overall": {
+        "first": 1,
+        "last": 7600,
+        "mean_ms": {
+          "total": 68.808,
+          "orders": 0.655,
+          "motion": 34.522,
+          "front": 1.874,
+          "combat": 21.434,
+          "recovery": 1.622,
+          "snapshot": 8.698
+        },
+        "latency_ms": {
+          "p50": 65.4,
+          "p95": 152.261,
+          "p99": 189.781,
+          "max": 300.04
+        },
+        "over_budget": {
+          "1x": 46,
+          "2x": 2084,
+          "5x": 4974
+        }
+      },
+      "late": {
+        "first": 7001,
+        "last": 7600,
+        "mean_ms": {
+          "total": 134.778,
+          "orders": 0.805,
+          "motion": 65.816,
+          "front": 2.946,
+          "combat": 44.486,
+          "recovery": 3.138,
+          "snapshot": 17.582
+        },
+        "latency_ms": {
+          "p50": 129.91,
+          "p95": 192.225,
+          "p99": 212.902,
+          "max": 231.638
+        },
+        "over_budget": {
+          "1x": 21,
+          "2x": 551,
+          "5x": 600
+        }
+      },
+      "terrain_recovery_ms": [
+        43.085,
+        39.708,
+        39.497,
+        26.719,
+        27.698,
+        34.546,
+        60.973,
+        28.992,
+        50.711
+      ],
+      "terrain_step_ms": [
+        136.55,
+        116.014,
+        181.255,
+        111.882,
+        139.708,
+        133.904,
+        197.84,
+        160.395,
+        285.064
+      ],
+      "slowest_tick": {
+        "tick": 5981,
+        "ms": {
+          "total": 300.04,
+          "orders": 12.586,
+          "motion": 193.193,
+          "front": 18.725,
+          "combat": 52.106,
+          "recovery": 1.545,
+          "snapshot": 21.88
+        }
+      },
+      "cadence": {
+        "ai_and_front": {
+          "ticks": 380,
+          "mean_ms": {
+            "total": 90.892,
+            "orders": 9.335,
+            "motion": 41.785,
+            "front": 9.445,
+            "combat": 20.997,
+            "recovery": 0.58,
+            "snapshot": 8.747
+          },
+          "latency_ms": {
+            "p50": 88.256,
+            "p95": 198.322,
+            "p99": 250.772,
+            "max": 300.04
+          },
+          "over_budget": {
+            "1x": 17,
+            "2x": 158,
+            "5x": 279
+          }
+        },
+        "front_no_ai": {
+          "ticks": 1140,
+          "mean_ms": {
+            "total": 71.614,
+            "orders": 0.02,
+            "motion": 33.549,
+            "front": 9.345,
+            "combat": 19.44,
+            "recovery": 0.549,
+            "snapshot": 8.707
+          },
+          "latency_ms": {
+            "p50": 67.788,
+            "p95": 151.721,
+            "p99": 185.143,
+            "max": 216.234
+          },
+          "over_budget": {
+            "1x": 5,
+            "2x": 343,
+            "5x": 767
+          }
+        },
+        "between_front_updates": {
+          "ticks": 6080,
+          "mean_ms": {
+            "total": 66.902,
+            "orders": 0.231,
+            "motion": 34.251,
+            "front": 0.0,
+            "combat": 21.835,
+            "recovery": 1.889,
+            "snapshot": 8.693
+          },
+          "latency_ms": {
+            "p50": 63.937,
+            "p95": 148.73,
+            "p99": 183.105,
+            "max": 285.064
+          },
+          "over_budget": {
+            "1x": 24,
+            "2x": 1583,
+            "5x": 3928
+          }
+        }
+      }
+    }
+  },
+  "stress_ABBA": {
+    "meta": {
+      "final_state": 56974370,
+      "score": [
+        5,
+        0
+      ],
+      "ticks": 500,
+      "sampled_digests": 20,
+      "shots": 15902,
+      "peak": 880
+    },
+    "before": [
+      {
+        "first": 1,
+        "last": 500,
+        "mean_ms": {
+          "total": 150.837,
+          "orders": 0.261,
+          "motion": 62.278,
+          "front": 1.424,
+          "combat": 70.421,
+          "recovery": 2.406,
+          "snapshot": 14.043
+        },
+        "latency_ms": {
+          "p50": 141.034,
+          "p95": 259.982,
+          "p99": 306.702,
+          "max": 460.26
+        },
+        "over_budget": {
+          "1x": 82,
+          "2x": 419,
+          "5x": 500
+        }
+      },
+      {
+        "first": 1,
+        "last": 500,
+        "mean_ms": {
+          "total": 150.674,
+          "orders": 0.253,
+          "motion": 61.684,
+          "front": 1.417,
+          "combat": 70.786,
+          "recovery": 2.399,
+          "snapshot": 14.131
+        },
+        "latency_ms": {
+          "p50": 147.345,
+          "p95": 224.639,
+          "p99": 260.019,
+          "max": 361.925
+        },
+        "over_budget": {
+          "1x": 68,
+          "2x": 445,
+          "5x": 500
+        }
+      }
+    ],
+    "before_pooled": {
+      "mean_ms": {
+        "total": 150.756,
+        "orders": 0.257,
+        "motion": 61.981,
+        "front": 1.421,
+        "combat": 70.603,
+        "recovery": 2.403,
+        "snapshot": 14.087
+      },
+      "latency_ms": {
+        "p50": 144.483,
+        "p95": 242.763,
+        "p99": 292.947,
+        "max": 460.26
+      },
+      "over_budget": {
+        "1x": 150,
+        "2x": 864,
+        "5x": 1000
+      },
+      "ticks": 1000
+    },
+    "after": [
+      {
+        "first": 1,
+        "last": 500,
+        "mean_ms": {
+          "total": 127.078,
+          "orders": 0.236,
+          "motion": 53.717,
+          "front": 1.379,
+          "combat": 55.936,
+          "recovery": 2.197,
+          "snapshot": 13.61
+        },
+        "latency_ms": {
+          "p50": 123.697,
+          "p95": 202.738,
+          "p99": 254.904,
+          "max": 450.909
+        },
+        "over_budget": {
+          "1x": 26,
+          "2x": 341,
+          "5x": 500
+        }
+      },
+      {
+        "first": 1,
+        "last": 500,
+        "mean_ms": {
+          "total": 126.389,
+          "orders": 0.241,
+          "motion": 53.498,
+          "front": 1.374,
+          "combat": 55.113,
+          "recovery": 2.139,
+          "snapshot": 14.02
+        },
+        "latency_ms": {
+          "p50": 120.264,
+          "p95": 198.588,
+          "p99": 230.887,
+          "max": 353.529
+        },
+        "over_budget": {
+          "1x": 22,
+          "2x": 371,
+          "5x": 500
+        }
+      }
+    ],
+    "after_pooled": {
+      "mean_ms": {
+        "total": 126.734,
+        "orders": 0.238,
+        "motion": 53.608,
+        "front": 1.376,
+        "combat": 55.524,
+        "recovery": 2.168,
+        "snapshot": 13.815
+      },
+      "latency_ms": {
+        "p50": 121.635,
+        "p95": 199.204,
+        "p99": 238.919,
+        "max": 450.909
+      },
+      "over_budget": {
+        "1x": 48,
+        "2x": 712,
+        "5x": 1000
+      },
+      "ticks": 1000
+    }
+  },
+  "live": {
+    "start_tick": 7000,
+    "initial_units": 1030,
+    "initial_state": 2866724562,
+    "seconds_per_rate": 15,
+    "phase_ms_window": "last completed F3 interval ~2 seconds at the end of each rate",
+    "fps_cap": 144,
+    "terrain_tick_crater_count": [
+      [
+        4109,
+        1
+      ],
+      [
+        4472,
+        2
+      ],
+      [
+        4984,
+        3
+      ],
+      [
+        5245,
+        3
+      ],
+      [
+        5347,
+        4
+      ],
+      [
+        5797,
+        5
+      ],
+      [
+        5934,
+        6
+      ],
+      [
+        6297,
+        7
+      ],
+      [
+        6609,
+        8
+      ]
+    ],
+    "before": {
+      "1x": {
+        "ticks": 75,
+        "effective_rate": 1.0,
+        "fps": 131.0,
+        "simulation_ms": {
+          "p50": 99.8,
+          "p95": 112.02,
+          "max": 125.07
+        },
+        "arrival_ms": {
+          "p50": 199.51,
+          "p95": 222.19,
+          "max": 224.74
+        },
+        "frame_ms": {
+          "p50": 6.99,
+          "p95": 11.06,
+          "max": 32.17
+        },
+        "frozen_pct": 0.0,
+        "reverse_frames": 0,
+        "phase_ms": {
+          "move": 49.83,
+          "front": 2.11,
+          "fire": 31.56,
+          "snap": 11.09
+        }
+      },
+      "2x": {
+        "ticks": 150,
+        "effective_rate": 2.0,
+        "fps": 118.2,
+        "simulation_ms": {
+          "p50": 97.47,
+          "p95": 115.65,
+          "max": 136.67
+        },
+        "arrival_ms": {
+          "p50": 98.9,
+          "p95": 121.27,
+          "max": 134.92
+        },
+        "frame_ms": {
+          "p50": 7.03,
+          "p95": 18.78,
+          "max": 26.45
+        },
+        "frozen_pct": 0.1,
+        "reverse_frames": 0,
+        "phase_ms": {
+          "move": 49.73,
+          "front": 2.11,
+          "fire": 33.15,
+          "snap": 12.19
+        }
+      },
+      "5x": {
+        "ticks": 146,
+        "effective_rate": 1.95,
+        "fps": 123.0,
+        "simulation_ms": {
+          "p50": 100.45,
+          "p95": 118.69,
+          "max": 128.52
+        },
+        "arrival_ms": {
+          "p50": 101.07,
+          "p95": 118.06,
+          "max": 133.81
+        },
+        "frame_ms": {
+          "p50": 6.83,
+          "p95": 18.09,
+          "max": 23.82
+        },
+        "frozen_pct": 0.0,
+        "reverse_frames": 0,
+        "phase_ms": {
+          "move": 50.16,
+          "front": 2.17,
+          "fire": 35.01,
+          "snap": 11.09
+        }
+      }
+    },
+    "after": {
+      "1x": {
+        "ticks": 75,
+        "effective_rate": 1.0,
+        "fps": 128.8,
+        "simulation_ms": {
+          "p50": 101.16,
+          "p95": 113.89,
+          "max": 117.63
+        },
+        "arrival_ms": {
+          "p50": 199.5,
+          "p95": 221.08,
+          "max": 227.16
+        },
+        "frame_ms": {
+          "p50": 6.95,
+          "p95": 12.94,
+          "max": 33.54
+        },
+        "frozen_pct": 0.0,
+        "reverse_frames": 0,
+        "phase_ms": {
+          "move": 49.31,
+          "front": 2.22,
+          "fire": 32.25,
+          "snap": 12.54
+        }
+      },
+      "2x": {
+        "ticks": 149,
+        "effective_rate": 1.99,
+        "fps": 110.9,
+        "simulation_ms": {
+          "p50": 98.06,
+          "p95": 115.82,
+          "max": 136.21
+        },
+        "arrival_ms": {
+          "p50": 100.02,
+          "p95": 119.68,
+          "max": 141.43
+        },
+        "frame_ms": {
+          "p50": 7.29,
+          "p95": 20.91,
+          "max": 25.41
+        },
+        "frozen_pct": 0.1,
+        "reverse_frames": 0,
+        "phase_ms": {
+          "move": 48.49,
+          "front": 2.23,
+          "fire": 34.31,
+          "snap": 13.72
+        }
+      },
+      "5x": {
+        "ticks": 147,
+        "effective_rate": 1.96,
+        "fps": 116.3,
+        "simulation_ms": {
+          "p50": 100.09,
+          "p95": 119.08,
+          "max": 126.58
+        },
+        "arrival_ms": {
+          "p50": 100.47,
+          "p95": 118.45,
+          "max": 132.19
+        },
+        "frame_ms": {
+          "p50": 6.94,
+          "p95": 19.03,
+          "max": 25.03
+        },
+        "frozen_pct": 0.1,
+        "reverse_frames": 0,
+        "phase_ms": {
+          "move": 48.13,
+          "front": 2.28,
+          "fire": 34.79,
+          "snap": 12.83
+        }
+      }
+    }
+  }
+}

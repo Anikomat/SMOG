@@ -1,7 +1,10 @@
 """Combine the predeclared, paired live-policy holdouts. Never deploy a model."""
 import argparse
 import hashlib
+import io
 import json
+import subprocess
+import tarfile
 from pathlib import Path
 from statistics import mean
 
@@ -39,18 +42,36 @@ def review(blocks, seeds=SEEDS):
                 checks=checks, passed=all(checks.values()))
 
 
-def verify(record):
+CITY_SOURCE = '82956125261d22f35e030d8b2aa2b54183282aab'
+
+
+def archived_inputs():
+    """Read the original run inputs from Git, without replacing the working tree."""
+    paths = ['godot/sim/*.gd', 'godot/assets/*.json',
+             'godot/tests/formation_arena.gd', 'godot/tests/arenas.gd']
+    try:
+        pack = subprocess.check_output(['git', 'archive', '--format=tar', CITY_SOURCE, *paths],
+                                       cwd=GAME.parent, stderr=subprocess.PIPE)
+    except (FileNotFoundError, subprocess.CalledProcessError) as exc:
+        raise SystemExit(f'Archive verification needs Git and commit {CITY_SOURCE} in this checkout.') from exc
+    with tarfile.open(fileobj=io.BytesIO(pack), mode='r:') as tar:
+        return {item.name.removeprefix('godot/'): tar.extractfile(item).read()
+                for item in tar if item.isfile() and item.name.startswith('godot/')}
+
+
+def verify(record, *, archive=None):
     """Recompute the screens from the published summaries, without private run directories."""
     if record['schema'] != 'SMOG-city-1':
         raise ValueError('Unknown validation format')
     fingerprints = record['baseline_sha256']
     for name in ('formation_policy', 'validated_ai', 'fire_selection', 'mobile_fire', 'ground_pace'):
-        data = (GAME / 'assets' / (name + '.json')).read_bytes()
+        path = f'assets/{name}.json'
+        data = (GAME / path).read_bytes() if archive is None else archive[path]
         if hashlib.sha256(data).hexdigest() != fingerprints[name]:
-            raise ValueError(f'Current {name} does not match the evaluated policy')
+            raise ValueError(f'Input {name} does not match the evaluated policy')
     # The raw run hash includes all input bytes. Git normalizes .gd scripts
     # on checkout. Reconstruct their recorded endings, leaving JSON untouched.
-    rules = rules_digest(record['crlf_scripts'])
+    rules = rules_digest(record['crlf_scripts'], archive=archive)
     form = record['formation']
     parent = form['residual']
     final = parent['presets']
@@ -80,11 +101,15 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=LOCAL)
     parser.add_argument('--residual', action='store_true', help='evaluate a new policy on fresh seeds')
-    parser.add_argument('--verify', action='store_true', help='check the published record against this checkout')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--verify-archive', action='store_true', help='check the original inputs from Git commit 8295612')
+    mode.add_argument('--verify', action='store_true', help='check the published record against this checkout')
     args = parser.parse_args()
-    if args.verify:
+    if args.verify or args.verify_archive:
+        archive = archived_inputs() if args.verify_archive else None
+        print('Inputs:', CITY_SOURCE if args.verify_archive else 'current checkout')
         path = Path(__file__).with_name('validation-city.json')
-        print(verify(json.loads(path.read_text(encoding='utf8'))))
+        print(verify(json.loads(path.read_text(encoding='utf8')), archive=archive))
         raise SystemExit(0)
     prefix, seeds = ('city_parent', RESIDUAL_SEEDS) if args.residual else ('city_pack', SEEDS)
     data = []

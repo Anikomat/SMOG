@@ -12,16 +12,19 @@ from episodes import GAME, LOCAL, NETWORK, worker
 PRESETS = ("moscow", "four_lakes", "plains", "crossing", "basin", "west", "lake", "freight")
 
 
-def rules_digest(crlf_scripts=None):
+def rules_digest(crlf_scripts=None, *, archive=None):
     """Hash exact inputs. Restore recorded script line endings only for archived runs."""
     rules = hashlib.sha256()
-    paths = [*GAME.glob("sim/*.gd"), *GAME.glob("assets/**/*.json"),
-             GAME / "tests/formation_arena.gd", GAME / "tests/arenas.gd"]
-    for path in sorted(paths, key=lambda p: p.relative_to(GAME).parts):
-        name = path.relative_to(GAME).as_posix()
+    if archive is None:
+        paths = [*GAME.glob("sim/*.gd"), *GAME.glob("assets/**/*.json"),
+                 GAME / "tests/formation_arena.gd", GAME / "tests/arenas.gd"]
+        names = [p.relative_to(GAME).as_posix() for p in paths]
+    else:
+        names = list(archive)
+    for name in sorted(names, key=lambda n: Path(n).parts):
         rules.update(name.encode("utf8"))
-        data = path.read_bytes()
-        if crlf_scripts is not None and path.suffix == ".gd":
+        data = (GAME / name).read_bytes() if archive is None else archive[name]
+        if crlf_scripts is not None and name.endswith(".gd"):
             data = data.replace(b"\r\n", b"\n")
             endings = crlf_scripts.get(name)
             if endings == "all":

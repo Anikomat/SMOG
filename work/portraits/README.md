@@ -1,10 +1,22 @@
 # SMOG 单位兵牌
 
-游戏直接读取 [portraits.png](../../godot/assets/portraits.png) 和 [chips.png](../../godot/assets/chips.png)。用 [启动.cmd](../../启动.cmd) 玩游戏时不需要部署模型。
+游戏直接读取 [unit_focus.png](../../godot/assets/unit_focus.png) 和 [unit_cards.png](../../godot/assets/unit_cards.png)。[全部 72 张游戏内卡片](../../docs/screens/unit-gallery.png)使用同一套主体遮罩、双像素网格和弱扫描线。图标在制作阶段生成，启动与切换分类均无需运行模型。
+
+## 重建游戏图集
+
+从仓库根目录执行。使用 Godot 4.5.1 的命令行程序，脚本以 [portraits.png](../../godot/assets/portraits.png)、[chips.png](../../godot/assets/chips.png) 和 [monitor_masks.png](monitor_masks.png) 为输入。无需重新生成原画。
+
+```powershell
+$script = (Resolve-Path work/portraits/monitor.gd).Path
+godot --headless --path godot --script $script
+godot --headless --path godot --import
+```
+
+在原开发机重新提取透明主体遮罩时，可在首条 Godot 命令后添加 `-- --extract`。普通重建不加此参数。图标旁的价格、型号、数量和选中框在游戏内绘制。
 
 ## 画面与来源
 
-每个年代有 21 个陆军栏位和 3 个固定翼栏位。三代共 72 幅独立画面。每幅图各有两张按目标尺寸生成的 PNG。右栏小图为 60 × 34，悬停和拖动为 144 × 82。两张图集均为六列，每代连续四行。取图时用年代和图鉴位置，不使用跨年代的采购编号。
+每个年代有 21 个陆军栏位和 3 个固定翼栏位。三代共 72 幅独立画面。每幅图保留 60 × 34 和 144 × 82 两份像素原稿。处理后的右栏小图为 60 × 46，悬停和拖动为 144 × 82。两张图集均为六列，每代连续四行。取图时用年代和图鉴位置，不使用跨年代的采购编号。
 
 | 工序 | 输入与处理 | 本地文件 |
 | --- | --- | --- |
@@ -22,7 +34,7 @@
 - `outputs/兵牌/index.html` 可直接离线打开。左右键换型号，切年代保留兵种。选「对照」拖动分界线可比较拟真与像素图。
 - `outputs/兵牌/80s/03-T-72B/` 是单卡示例。`source.psd` 保留带蒙版的摆姿、SDXL 构图、拟真原画、带可编辑蒙版的主体、大图和小图。默认显示拟真原画。另有透明 PNG 和各阶段独立图。
 - `portraits.psd` 和 `chips.psd` 各 72 层，每层只占实际图块位置。要手修一张卡，可单独改对应图层后以原尺寸导出整张 PNG。两张都要改。程序用 Pillow 和 psd-tools 读回检查图层、蒙版、坐标与合成像素。原开发机未用 Photoshop 本体打开。
-- 模型、试验原图、图册和整套 PSD 保存在开发机。仓库保留两张运行时 PNG、[小网络](ink.safetensors)、[训练结果](training.json)、[选稿记录](selection.json)和制图脚本。
+- 模型、试验原图、图册和整套 PSD 保存在开发机。仓库保留制图输入、遮罩、两张运行时 PNG、[小网络](ink.safetensors)、[训练结果](training.json)、[选稿记录](selection.json)和制图脚本。
 
 ## 在 ComfyUI 里改一张
 
