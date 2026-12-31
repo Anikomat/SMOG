@@ -230,10 +230,10 @@ static void initialize(void *ctx, GDExtensionInitializationLevel level) {
         sine=utility(&primitive,2140049587);
         destructor(V(STRING_NAME))(&primitive);
         make_name(&primitive,"from_angle",0);
-        axis_from_angle=builtin(VEC,&primitive,889263119);
+        axis_from_angle=builtin(V(VECTOR2),&primitive,889263119);
         destructor(V(STRING_NAME))(&primitive);
         make_name(&primitive,"angle",0);
-        vector_angle=builtin(VEC,&primitive,466405837);
+        vector_angle=builtin(V(VECTOR2),&primitive,466405837);
         destructor(V(STRING_NAME))(&primitive);
     }
     // Internal namespace for class_call_static. There is no constructor,
@@ -272,7 +272,10 @@ __attribute__((visibility("default")))
 #endif
 GDExtensionBool smog_init(GDExtensionInterfaceGetProcAddress get, GDExtensionClassLibraryPtr lib, GDExtensionInitialization *init) {
     library=lib;
-#define GET(var, type, name) do { var=(IV(type))get(#name); if (!var) return 0; } while(0)
+    // Godot returns an unprototyped pointer. Use C's generic void(void)
+    // function pointer as the intermediate type before restoring the ABI.
+    typedef void (*GenericProc)(void);
+#define GET(var, type, name) do { var=(IV(type))(GenericProc)get(#name); if (!var) return 0; } while(0)
     GET(add_class,ClassdbRegisterExtensionClass5,classdb_register_extension_class5);
     GET(add_method,ClassdbRegisterExtensionClassMethod,classdb_register_extension_class_method);
     GET(remove_class,ClassdbUnregisterExtensionClass,classdb_unregister_extension_class);
@@ -281,7 +284,7 @@ GDExtensionBool smog_init(GDExtensionInterfaceGetProcAddress get, GDExtensionCla
     GET(constructor,VariantGetPtrConstructor,variant_get_ptr_constructor);
     GET(destructor,VariantGetPtrDestructor,variant_get_ptr_destructor);
     GET(builtin,VariantGetPtrBuiltinMethod,variant_get_ptr_builtin_method);
-    utility=(IV(VariantGetPtrUtilityFunction))get("variant_get_ptr_utility_function");
+    utility=(IV(VariantGetPtrUtilityFunction))(GenericProc)get("variant_get_ptr_utility_function");
     GET(bytes,PackedByteArrayOperatorIndexConst,packed_byte_array_operator_index_const);
     GET(out_ids,PackedInt32ArrayOperatorIndex,packed_int32_array_operator_index);
     GET(ids,PackedInt32ArrayOperatorIndexConst,packed_int32_array_operator_index_const);

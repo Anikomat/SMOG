@@ -192,7 +192,7 @@ static bool acquire_rows(const Arg *a,Result *r,bool orders) {
     }
     Result seats={0};
     if (foot?(needs_members || (orders && probes)):probes>=4) {
-        Arg rays[28]={{.real=rank,.len=count},{0},a[3],a[4],a[5]};
+        Arg rays[28]={{.real=rank,.len=count},[2]=a[3],a[4],a[5]};
         double params[11+SLOTS*GUN_FIELDS+2*MAX_PEOPLE];
         size_t size;
         if (foot) {
