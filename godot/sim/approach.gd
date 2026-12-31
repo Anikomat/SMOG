@@ -220,6 +220,28 @@ static func exposure(map:Terrain,u:Squad,p:Vector2,intel:Array) -> PackedFloat32
 	for i in 3: cost[i]/=total
 	return cost
 
+# Low byte holds the passable alternatives. The next byte holds either
+# clear firing lanes (Doctrine) or bends that pass the exposure comparison.
+static func route_mask(map:Terrain,u:Squad,end:Vector2,points:PackedVector2Array,reports:PackedFloat64Array) -> int:
+	var buildings:=map.structures
+	if not buildings.bins.is_empty() and buildings.rows.is_empty(): return -1
+	return ClassDB.class_call_static(&"SmogKernel",&"plan_routes",u.pos,end,points,reports,u.speed,
+		float(map.extent-1),map.steep,map.shelter,buildings.FOOT,map.width,map.pitch,map.has_relief,
+		map.planes,map.relief_area,map.tiles,map.obscurity,map.smoke,buildings.stride,buildings.BIN,
+		buildings.rows,buildings.bounds_data,buildings.standing)
+
+static func exposure_mask(map:Terrain,u:Squad,end:Vector2,options:Array,intel:Array) -> int:
+	var reports:=PackedFloat64Array()
+	for report:Array in intel:
+		var pos:Vector2=report[0]
+		var interval:Vector2=report[2]
+		reports.append(pos.x)
+		reports.append(pos.y)
+		reports.append(report[1])
+		reports.append(interval.x)
+		reports.append(interval.y)
+	return route_mask(map,u,end,PackedVector2Array(options),reports)
+
 func plan(brain,b,g,u:Squad,neighbors:Array,preferred:=Vector2.INF) -> bool:
 	if not enabled[u.team] or (observer==null and layers.is_empty()) or u.state!=0 or g.retreat or u.aerial or u.defence: return false
 	if g.mode not in [b.ADVANCE,b.COLUMN] or u.leg>=u.goals.size() or b.time<u.avoid_until: return false
@@ -244,21 +266,28 @@ func plan(brain,b,g,u:Squad,neighbors:Array,preferred:=Vector2.INF) -> bool:
 	if preferred.is_finite(): reference=u.pos.move_toward(preferred,reach)
 	var options:=[reference,base+across,base-across]
 	if reference.distance_squared_to(base)>16.: options.append(base)
-	for mark in options:
-		var p:Vector2=mark
-		if not points.is_empty() and p.distance_squared_to(reference)<5.: continue
-		if p.x<1. or p.y<1. or p.x>b.map.extent-1 or p.y>b.map.extent-1: continue
-		if not b.map.traversable(u.pos,p) or not b.map.traversable(p,end): continue
-		points.append(p)
-	if points.size()<2 or points[0]!=reference: return false
+	var mask:=-1
+	if observer==null and b.map.native: mask=exposure_mask(b.map,u,end,options,intel)
+	if mask>=0:
+		if not (mask&1) or not (mask&254): return false
+		for i in options.size():
+			if mask&(256<<i): points.append(options[i])
+	else:
+		for p:Vector2 in options:
+			if not points.is_empty() and p.distance_squared_to(reference)<5.: continue
+			if p.x<1. or p.y<1. or p.x>b.map.extent-1 or p.y>b.map.extent-1: continue
+			if not b.map.traversable(u.pos,p) or not b.map.traversable(p,end): continue
+			points.append(p)
+		if points.size()<2 or points[0]!=reference: return false
 	choices+=1
 	if observer==null:
 		u.recheck=b.time+10
-		var prior:=exposure(b.map,u,reference,intel)
-		for i in range(points.size()-1,0,-1):
-			var risk:=exposure(b.map,u,points[i],intel)
-			if risk[0]>prior[0]+.05 or risk[1]>prior[1]+.05 or (risk[0]>=prior[0] and risk[1]>=prior[1] and risk[2]<=prior[2]):
-				points.remove_at(i)
+		if mask<0:
+			var prior:=exposure(b.map,u,reference,intel)
+			for i in range(points.size()-1,0,-1):
+				var risk:=exposure(b.map,u,points[i],intel)
+				if risk[0]>prior[0]+.05 or risk[1]>prior[1]+.05 or (risk[0]>=prior[0] and risk[1]>=prior[1] and risk[2]<=prior[2]):
+					points.remove_at(i)
 		if points.size()==1: return false
 	var support:=friends(b,g,u,intel)
 	var crowd:=neighbors.duplicate()

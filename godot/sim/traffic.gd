@@ -12,7 +12,17 @@ const SAFETY_FAN=Geometry.SAFETY_FAN
 const Structures=preload("res://sim/structures.gd")
 const IMPACT:={"kind":"ram","vs":[1.,1.,1.,1.,1.,1.,1.],"damage":1.,"indirect":true}
 var stamp:=-1
-var bins:={}
+# Sparse fallback, also exposed to the grid parity tests. The dense
+# simulation reads offsets directly and never copies every occupied bin.
+var _bins:={}
+var bins:Dictionary:
+	get:
+		if _packed and _bins.is_empty():
+			var w:=_grid[0]
+			for j in range(_grid.size()-_grid[1],_grid.size()):
+				var cell:=_grid[j]
+				_bins[(cell/w-1)*STRIDE+cell%w-1]=_grid.slice(_grid[2+cell],_grid[3+cell])
+		return _bins
 var active:=[]
 var owners:=[]
 var points:=PackedVector2Array()
@@ -25,15 +35,17 @@ var count:=0
 var native:=preload("res://sim/compute.gd").enabled
 var _identity:=PackedInt32Array()
 var _grid:=PackedInt32Array()
+var _clearance2:=PackedFloat32Array()
 var _tried:=false
 var _packed:=false
 
 func rebuild(b):
 	stamp=b.time
 	_grid.clear()
+	_clearance2.clear()
 	_tried=false
 	var bulk:bool=native and b.living.size()>=96
-	if _packed or bulk: bins.clear()
+	if _packed or bulk: _bins.clear()
 	else:
 		for list in active: list.clear()
 	active.clear()
@@ -47,7 +59,9 @@ func rebuild(b):
 			for j in u.people.health.size():
 				if u.people.health[j]>0.: add(b,u,u.people.pos[j],j,.34,bulk)
 		else:
-			if not u.aerial: hulls.append(count)
+			if not u.aerial:
+				u.traffic_body=count
+				hulls.append(count)
 			add(b,u,u.pos,-1,1.14 if u.role==2 else .89,bulk)
 	for i in range(count,old): owners[i]=null
 
@@ -57,12 +71,9 @@ func rebuild(b):
 		var m=b.map
 		floors=ClassDB.class_call_static(&"SmogKernel",&"body_heights",points,count,m.width,m.pitch,m.planes,m.has_relief,m.heights)
 		if prepare_safety(b):
-			var w:=_grid[0]
-			for j in range(_grid.size()-_grid[1],_grid.size()):
-				var cell:=_grid[j]
-				var key:=(cell/w-1)*STRIDE+cell%w-1
-				bins[key]=_grid.slice(_grid[2+cell],_grid[3+cell])
 			_packed=true
+			if not hulls.is_empty():
+				_clearance2=ClassDB.class_call_static(&"SmogKernel",&"hull_clearance",_grid,points,_identity,hulls,count,CELL,16.)
 		else:
 			for i in count:
 				insert(i,points[i],.34 if seats[i]>=0 else (1.14 if owners[i].role==2 else .89))
@@ -95,16 +106,24 @@ func insert(i:int,p:Vector2,radius:float):
 	for y in range(floori((p.y-margin)/CELL),floori((p.y+margin)/CELL)+1):
 		for x in range(floori((p.x-margin)/CELL),floori((p.x+margin)/CELL)+1):
 			var key:=y*STRIDE+x
-			if not bins.has(key): bins[key]=[]
-			var list:Array=bins[key]
+			if not _bins.has(key): _bins[key]=[]
+			var list:Array=_bins[key]
 			if list.is_empty(): active.append(list)
 			list.append(i)
+
+func bucket(x:int,y:int):
+	if not _packed: return _bins.get(x+y*STRIDE)
+	var w:=_grid[0]
+	if x< -1 or x>w-2 or y< -1 or y>w-2: return null
+	var k:=2+(y+1)*w+x+1
+	if _grid[k]==_grid[k+1]: return null
+	return _grid.slice(_grid[k],_grid[k+1])
 
 func friendly_at(b,team:int,p:Vector2,r:float,exclude=null) -> bool:
 	if stamp!=b.time: rebuild(b)
 	for y in range(floori((p.y-r)/CELL),floori((p.y+r)/CELL)+1):
 		for x in range(floori((p.x-r)/CELL),floori((p.x+r)/CELL)+1):
-			var list=bins.get(x+y*STRIDE)
+			var list=bucket(x,y)
 			if list==null: continue
 			for i:int in list:
 				var v=owners[i]
@@ -175,7 +194,7 @@ func trace_live(u,v,seat:int,a:Vector2,end:Vector2,za:float,zb:float,safety:bool
 	var tx:=((c.x+int(d.x>0))*CELL-a.x)/d.x if d.x else INF
 	var ty:=((c.y+int(d.y>0))*CELL-a.y)/d.y if d.y else INF
 	while true:
-		var list=bins.get(c.x+c.y*STRIDE)
+		var list=bucket(c.x,c.y)
 		if list!=null:
 			for i:int in list:
 				var q=owners[i]
@@ -221,7 +240,7 @@ func forward_bodies(u:Squad,axis:Vector2,reach:float) -> PackedInt32Array:
 	var results:=PackedInt32Array()
 	for y in range(floori((a.y-reach)/CELL),floori((a.y+reach)/CELL)+1):
 		for x in range(floori((a.x-reach)/CELL),floori((a.x+reach)/CELL)+1):
-			var list=bins.get(x+y*STRIDE)
+			var list=bucket(x,y)
 			if list==null: continue
 			for j:int in list:
 				var rel:=points[j]-a
@@ -236,10 +255,18 @@ func safe_speed(u:Squad,dest:Vector2,speed:float,dt:float,map=null) -> float:
 	u.bypass_mark=Vector2.INF
 	if count==0 or speed<=0.: return speed
 	var a:Vector2=u.pos
+	var distance:=a.distance_to(dest)
+	var stride:=minf(speed*dt,distance)
+	var passing:bool=map!=null and distance>8. and stamp>=u.bypass_after and u.shunt_left==0.
+	var reach:=maxf(15. if passing else 7.,stride*2.3+3.8)
+	# A subsequent leg can start away from the indexed point. A fresh
+	# reinforcement or a dismounted passenger may have no current row.
+	var i:=u.traffic_body
+	if i>=0 and i<_clearance2.size() and reach*reach<_clearance2[i] and native and owners[i]==u and points[i]==a and _identity[i]==u.id*2+u.team:
+		return speed
 	var aim:=a.direction_to(dest)
 	var axis:=Vector2.from_angle(u.heading)
 	if axis.dot(aim)<0.: axis=-axis
-	var distance:=a.distance_to(dest)
 	# Reserve tight parking clearances for the final approach. An occupied
 	# intermediate bend still needs enough room to pivot onto its tangent.
 	var maneuver:bool=map!=null and u.route_attempt>0 and u.leg==u.goals.size()-1 and u.shunt_left==0.
@@ -248,15 +275,19 @@ func safe_speed(u:Squad,dest:Vector2,speed:float,dt:float,map=null) -> float:
 		# steering. Test the tangent of its next short arc, not the
 		# infinite line along its old heading.
 		axis=axis.rotated(clampf(axis.angle_to(aim),-.26,.26))
-	var stride:=minf(speed*dt,distance)
-	var passing:bool=map!=null and distance>8. and stamp>=u.bypass_after and u.shunt_left==0.
-	var reach:=maxf(15. if passing else 7.,stride*2.3+3.8)
 	var obstacle:=-1
 	var nearest:=minf(distance-2.,reach)
 	var own:=1.14 if u.role==2 else .89
+	var bodies:PackedInt32Array
+	if _packed and native and reach<=4096.:
+		bodies=ClassDB.class_call_static(&"SmogKernel",&"driving_bodies",a,axis,reach,CELL,u.id*2+u.team,
+			_grid,points,_identity,seats,motions,radii,own,stride)
+	else:
+		bodies=forward_bodies(u,axis,reach)
+	if bodies.is_empty(): return speed
 	var result:=speed
 	var loading=u.rider.get_ref() if u.rider else null
-	for j:int in forward_bodies(u,axis,reach):
+	for j:int in bodies:
 		var rel:=points[j]-a
 		var v:Squad=owners[j]
 		if v==loading or v.aerial or v.garrison>=0 or v.hp<=0. or v.embarked(): continue
@@ -330,8 +361,18 @@ func safe_speed(u:Squad,dest:Vector2,speed:float,dt:float,map=null) -> float:
 		u.bypass_after=stamp+(18 if u.bypass_mark.is_finite() else 6)
 	return result
 
+func hull_pairs() -> PackedInt32Array:
+	return ClassDB.class_call_static(&"SmogKernel",&"hull_pairs",_grid,points,motions,hulls,count,CELL)
+
 func contacts(b):
 	if stamp!=b.time: rebuild(b)
+	if _packed and native and not hulls.is_empty():
+		var pairs:=hull_pairs()
+		if not pairs.is_empty():
+			for k in range(1,pairs.size(),2):
+				var i:=pairs[k]
+				touch(b,i,pairs[k+1],motions[i])
+			return
 	for idx in hulls:
 		var u=owners[idx]
 		if u.hp<=0. or u.crash_until>=b.time: continue
@@ -342,7 +383,7 @@ func contacts(b):
 		var reach:=maxf(6.,path.length()+3.)
 		for y in range(floori((p.y-reach)/CELL),floori((p.y+reach)/CELL)+1):
 			for x in range(floori((p.x-reach)/CELL),floori((p.x+reach)/CELL)+1):
-				var list=bins.get(x+y*STRIDE)
+				var list=bucket(x,y)
 				if list==null: continue
 				for j:int in list:
 					if j==idx or checked.has(j) or p.distance_squared_to(points[j])>reach*reach: continue

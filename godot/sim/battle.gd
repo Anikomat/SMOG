@@ -135,6 +135,7 @@ func _init(seed_value := 74219, custom := {}):
 	economy=air.director.economy
 	weapons = Weapons.new(map.extent)
 	front = Front.new(map)
+	map.prepare_corridors()
 	victory_target=Maps.target(data)
 	for p in data.points:
 		var spec:=Maps.rule(p,points.size())
@@ -202,8 +203,7 @@ func buy(g: Group, ids: Array) -> bool:
 	# Frontage needs repartitioning as the roster grows. Adding to a
 	# column must not send its leaders back to the first waypoint.
 	if g.mode==ADVANCE:
-		for i in g.units.size():
-			assign(g, g.units[i], i)
+		Motion.assign_all(self,g)
 	return true
 
 func spawn(g: Group, m: int, pos: Vector2, ticket:Group.Slot=null) -> Squad:
@@ -307,6 +307,7 @@ func activate(g:Group,mode:int,line:PackedVector2Array,plan:Spearhead=null):
 	g.gathering=false
 	g.order_id+=1
 	g.issued_at=time
+	if g.units.size()>=3 and mode!=HOLD: _orders_changed=true
 	g.mode=mode
 	g.line=line.duplicate()
 	quarters.direct(self,g)
@@ -314,8 +315,7 @@ func activate(g:Group,mode:int,line:PackedVector2Array,plan:Spearhead=null):
 	if mode == ADVANCE:
 		for p in line:
 			g.path.add_point(p)
-	for i in g.units.size():
-		assign(g, g.units[i], i)
+	Motion.assign_all(self,g)
 
 func assign(g:Group,u:Squad,i:int):
 	Motion.assign(self,g,u,i)
@@ -373,6 +373,52 @@ func strategy(s: int):
 			selected = create(s, kit.name, front_count % 3)
 		selected.label = kit.name
 		buy(selected, kit.kinds)
+
+# Anticipate only a burst of long routes after a group order, terrain
+# revision or an exhausted search budget. A prediction may miss: steering,
+# cover, boarding and the live anchor check always have the final say.
+var _orders_changed:=false
+var _routing_epoch:=0
+
+# A large order can spill over several steps. For a retry, the previous
+# step already gave us the exact anchors and the order in which drivers
+# reached the budget. Do not guess again from the whole roster.
+func _retry_routes():
+	if not parallel or not map.native or not map.dry_graph or map.extent<2200 or map.budget<3: return
+	var remaining:=map.budget
+	var work:={}
+	for key:Vector3i in map.deferred_corridors:
+		if map.corridors.has(key): continue
+		if map.deferred_corridors[key]:
+			work[key]=map.swim_graph if key.z else map.dry_graph
+		remaining-=1
+		if not remaining: break
+	_dispatch_routes(work)
+
+func _prime_routes():
+	if not (parallel and map.native and map.dry_graph) or map.extent<2200 or map.budget<3: return
+	var work:={}
+	for g:Group in groups:
+		if not g.alive or not g.size: continue
+		for u:Squad in g.units:
+			if u.aerial or u.ride or u.staging or u.garrison>=0 or u.house_goal>=0 or not u.route.is_empty(): continue
+			if u.leg>=u.goals.size() or u.retry>time or u.route_attempt>0 or time<=u.crash_until: continue
+			if u.state==Rotation.WAITING or u.state==Rotation.WORKING or (u.state==Rotation.FRONT and (u.regroup or u.avoid_until>time) and not g.retreat): continue
+			var goal:=u.goals[u.leg]
+			if u.pos.distance_squared_to(goal)<Terrain.LONG_ROUTE_SQ: continue
+			var key:=Vector3i(map.hex.cell(u.pos),map.hex.cell(goal),int(u.swim))
+			if work.has(key) or map.corridors.has(key): continue
+			var routes:=map.swim_graph if u.swim else map.dry_graph
+			if routes.costs[key.x]<=0. or routes.costs[key.y]<=0.: continue
+			work[key]=routes
+			if work.size()>=map.budget: break
+		if work.size()>=map.budget: break
+	_dispatch_routes(work)
+
+func _dispatch_routes(work:Dictionary):
+	if work.size()<3: return
+	for key:Vector3i in work:
+		work[key].dispatch(key.x,key.y)
 
 func advance():
 	reinforcements.purchase(self)
@@ -542,7 +588,7 @@ func step():
 	if winner >= 0:
 		return
 	time += 1
-	map.budget = 24
+	map.budget = Terrain.ROUTES_PER_STEP
 	var start := Time.get_ticks_usec()
 	environment.step(self)
 	quarters.flush(self)
@@ -555,7 +601,17 @@ func step():
 			strategy(s)
 	heat = maxf(0, heat - 0.003)
 	var t1 := Time.get_ticks_usec()
+	if _orders_changed or _routing_epoch!=map.routing_epoch:
+		_prime_routes()
+		_routing_epoch=map.routing_epoch
+		_orders_changed=false
+	elif not map.deferred_corridors.is_empty():
+		_retry_routes()
+	map.deferred_corridors.clear()
 	advance()
+	if map.dry_graph:
+		map.dry_graph.finish()
+		map.swim_graph.finish()
 	spacing.apply(living,map)
 	transport.after_move(self)
 	follow_members()

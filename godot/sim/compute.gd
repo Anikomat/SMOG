@@ -1,7 +1,16 @@
 extends RefCounted
 ## Numeric kernels are optional. The script version is also the reference
 ## used by parity tests, editor-only projects and other CPU architectures.
-static var enabled:=ClassDB.class_exists(&"SmogKernel") and ClassDB.class_has_method(&"SmogKernel",&"restore_gaps") and not OS.has_feature("double") and "--script-only" not in OS.get_cmdline_user_args()
+static var enabled:=_available()
+
+static func _available() -> bool:
+	if OS.has_feature("double") or "--script-only" in OS.get_cmdline_user_args(): return false
+	if not ClassDB.class_exists(&"SmogKernel"): return false
+	# Editors may still have an earlier extension loaded during a rebuild.
+	for method:StringName in [&"plan_routes",&"ranked_sight",&"volley_aim",&"hex_corridor",&"trim_corridor",
+			&"friendly_spacing",&"hull_pairs",&"hull_clearance",&"driving_bodies"]:
+		if not ClassDB.class_has_method(&"SmogKernel",method): return false
+	return true
 
 static var parallel:=OS.get_processor_count()>=4 and "--sim-serial" not in OS.get_cmdline_user_args()
 

@@ -51,8 +51,29 @@ func predict(brain,x:PackedFloat32Array) -> float:
 	out=brain.evaluate(x,layers,h,z,out)
 	return out[0]
 
+# Route and firing-position planners can ask for the same two reports.
+# The scope ends before the squad moves. Later squads must see any earlier
+# movement, even in the same tick. Training probes outside this scope get
+# their own live read.
+var _review_id:=-1
+var _reports
+
+func begin_review(id:int):
+	_review_id=id
+	_reports=null
+
+func end_review():
+	_review_id=-1
+	_reports=null
+
+func contacts(b,u:Squad,for_path:=false) -> Array:
+	if for_path and _review_id>=0 and u.id==_review_id:
+		if _reports==null: _reports=_scan(b,u,true)
+		return _reports
+	return _scan(b,u,for_path)
+
 # At most two lines of sight per option. Reuse the visible spatial index.
-func contacts(b,u,for_path:=false) -> Array:
+func _scan(b,u:Squad,for_path:bool) -> Array:
 	if not for_path and (not enabled[u.team] or (observer==null and (layers.is_empty() or strength==0.))): return []
 	var gun=b.weapons
 	if gun.active.is_empty(): return []
@@ -91,11 +112,11 @@ func contacts(b,u,for_path:=false) -> Array:
 					second=v
 					c=d
 	var result:=[]
-	for target in [first,second]:
+	for target:Squad in [first,second]:
 		if not target: continue
 		# Public unit type is known. Hidden ammunition and reloads are not.
 		var interval:=Vector2(INF,0.)
-		for w in target.model.weapons:
+		for w:Dictionary in target.model.weapons:
 			if w.indirect or w.get("air_only",false) or w.vs[u.model.protection]<=.02: continue
 			interval.x=minf(interval.x,w.min)
 			interval.y=maxf(interval.y,w.range)

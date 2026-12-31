@@ -41,9 +41,26 @@ const Hex = preload("res://sim/hex_grid.gd")
 var hex: Hex
 var land := AStar2D.new()
 var amphibious := AStar2D.new()
+const ROUTES_PER_STEP:=24
+const LONG_ROUTE_SQ:=150.*150.
 var budget := 0
 var searches := 0
 var corridors := {}
+# Actual cache misses beyond this step's budget. Keep even the nearby
+# keys in order, since they too may spend next step's allowance.
+var deferred_corridors:={}
+const Routes=preload("res://sim/route_graph.gd")
+var dry_graph:Routes
+var swim_graph:Routes
+
+# Only the simulation needs search copies. Tiny test grids and the display
+# terrain use AStar2D directly, without the extra storage.
+func prepare_corridors():
+	var count:=hex.rows*hex.width
+	if not native or count<256 or count>1500000: return
+	dry_graph=Routes.new(land,count)
+	swim_graph=Routes.new(amphibious,count)
+
 # Summed area of sight-blocking tiles on the immutable battle raster.
 # Authored test grids may be edited at runtime and stay on the ray path.
 var blockers:=PackedInt32Array()
@@ -278,9 +295,14 @@ func patch_routes(changed:Dictionary) -> PackedInt32Array:
 				if not connected and valid: amphibious.connect_points(id,n)
 			if land.has_point(id) and land.has_point(n) and ground_segment(land.get_point_position(id),land.get_point_position(n),false):
 				land.connect_points(id,n)
+	var changed_rows:=PackedInt32Array(supply.keys())
+	if dry_graph:
+		dry_graph.refresh(land,changed_rows)
+		swim_graph.refresh(amphibious,changed_rows)
 	corridors.clear()
+	deferred_corridors.clear()
 	routing_epoch+=1
-	return PackedInt32Array(supply.keys())
+	return changed_rows
 
 func put_smoke(values:PackedByteArray,cells:=PackedInt32Array()):
 	smoke=values
@@ -660,7 +682,10 @@ func hex_route(a: Vector2,b: Vector2,swim: bool) -> PackedVector2Array:
 	# Share only the static hex chain. Unit positions and final offsets differ.
 	var key := Vector3i(start,finish,int(swim))
 	if not corridors.has(key):
-		if budget<=0: return result
+		if budget<=0:
+			if dry_graph and deferred_corridors.size()<ROUTES_PER_STEP:
+				deferred_corridors[key]=a.distance_squared_to(b)>=LONG_ROUTE_SQ
+			return result
 		budget-=1
 		searches+=1
 		if corridors.size()>=1024:
@@ -670,11 +695,22 @@ func hex_route(a: Vector2,b: Vector2,swim: bool) -> PackedVector2Array:
 				oldest=id
 				break
 			corridors.erase(oldest)
-		corridors[key]=graph.get_point_path(start,finish)
+		var cached:=swim_graph if swim else dry_graph
+		corridors[key]=cached.get_path(start,finish,graph) if native and cached else graph.get_point_path(start,finish)
+	var chain:PackedVector2Array=corridors[key]
+	if chain.is_empty(): return result
+	return trim_corridor(a,b,chain,swim)
+
+func trim_corridor(a:Vector2,b:Vector2,chain:PackedVector2Array,swim:bool) -> PackedVector2Array:
+	if native:
+		return ClassDB.class_call_static(&"SmogKernel",&"trim_corridor",a,b,chain,swim,Hex.DX*.92,width,pitch,has_relief,tiles,steep)
+	return trim_samples(a,b,chain,swim)
+
+func trim_samples(a:Vector2,b:Vector2,chain:PackedVector2Array,swim:bool) -> PackedVector2Array:
+	var result:=PackedVector2Array()
 	# The endpoint is private to this order. A packed array assignment
 	# aliases the cached corridor and would append a new point on every hit.
-	var path:PackedVector2Array=corridors[key].duplicate()
-	if path.is_empty(): return result
+	var path:=chain.duplicate()
 	var crosses_water := false
 	if swim:
 		for p in path:

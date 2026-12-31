@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Squad=preload("res://sim/squad.gd")
+const Group=preload("res://sim/battlegroup.gd")
 const Catalog=preload("res://sim/air_catalog.gd")
 const Jet=preload("res://sim/airframe.gd")
 const Combat=preload("res://sim/air_combat.gd")
@@ -330,7 +332,9 @@ static func flight_time(c:float,radial:float,velocity2:float,speed:float,limit:f
 	return clampf(t,0.,limit)
 
 func collect(b):
-	observed_at=b.time
+	var now:int=b.time
+	var final_duel:bool=b.deathmatch
+	observed_at=now
 	assigned.clear()
 	for team in 2:
 		active[team].clear()
@@ -342,34 +346,38 @@ func collect(b):
 		for p in f.aircraft:
 			if p.active and p.hp>0 and Catalog.is_inside(p.pos,extent):
 				active[f.team].append(p)
-	for u in b.living:
+	for u:Squad in b.living:
 		if u.hp<=0 or u.embarked(): continue
 		if u.aerial and u.altitude>3.:
 			active[u.team].append(u)
 			continue
-		var group=b.groups[u.group]
-		var leaving:bool=group.retreat and not group.covering(u)
-		if u.can_watch_air(leaving):
-			shoulders[u.team].append(u)
-		elif u.people.foot:
-			u.air_lock=0.
-			u.man_hold=-1
-		if u.defence and u.state==0 and not leaving:
-			defences[u.team].append(u)
+		# A non-AA ground vehicle has no air watch or lock to refresh.
+		if u.people.foot or u.defence:
+			var group:Group=b.groups[u.group]
+			var leaving:=group.retreat and not group.covering(u)
+			if u.people.foot:
+				if u.can_watch_air(leaving):
+					shoulders[u.team].append(u)
+				else:
+					u.air_lock=0.
+					u.man_hold=-1
+			if u.defence and u.state==0 and not leaving:
+				defences[u.team].append(u)
 		# With no capturable objectives, a final visible ground unit might
 		# never initiate a clash. Keep the sector and sight checks intact.
-		var engaged:bool=u.defence or u.last_aa_fire>=b.time-30 or (u.last_clash>=b.time-30 and u.state==0)
-		if u.seen>=b.time and not u.aerial and not u.staging and (b.deathmatch or engaged):
+		if u.seen<now or u.aerial or u.staging: continue
+		var engaged:bool=u.defence or u.last_aa_fire>=now-30 or (u.last_clash>=now-30 and u.state==0)
+		if final_duel or engaged:
 			clashes[1-u.team].append(u)
 	for team in 2:
 		for v in active[1-team]:
-			if v.seen<b.time+1 and (v.fixed or (b.time+v.id)%3==0):
+			if v.seen<now+1 and (v.fixed or (b.time+v.id)%3==0):
 				# Early warning is strongest over friendly territory. Low
 				# aircraft need actual local observers or radar coverage.
 				var depth:float=v.pos.x if team==0 else extent-v.pos.x
 				var contact:bool=v.altitude>1450. and depth<=extent*.53*b.map.atomic_visibility
 				if not contact:
-					for u in defences[team]:
+					for u:Squad in defences[team]:
 						var reach:float=u.model.aa.sensor*b.map.atomic_visibility
 						if u.moving: reach*=.58
 						if v.altitude<180.: reach*=.67
@@ -378,7 +386,7 @@ func collect(b):
 						contact=true
 						break
 				if not contact and v.altitude<=1570.:
-					for u in shoulders[team]:
+					for u:Squad in shoulders[team]:
 						var spec:Dictionary=u.model.manpads
 						var reach:float=spec.sensor*b.map.visibility
 						if v.altitude<=spec.ceiling and u.pos.distance_squared_to(v.pos)<=reach*reach and b.map.air_clear(u.pos,1.5,v.pos,v.altitude):
@@ -394,8 +402,8 @@ func collect(b):
 						if minf(v.altitude,p.altitude)<130. and not b.map.air_clear(p.pos,p.altitude,v.pos,v.altitude): continue
 						contact=true
 						break
-				if contact: v.seen=b.time+5
-			if v.seen>=b.time: enemies[team].append(v)
+				if contact: v.seen=now+5
+			if v.seen>=now: enemies[team].append(v)
 
 # CAP and alert fighters use the same detected tracks on the whole map.
 # A lost contact cannot be recovered by looking into the opposing roster.

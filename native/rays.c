@@ -282,6 +282,67 @@ static bool walk(const Arg *map,const uint8_t *steep,Point start,Point end,bool 
     }
 }
 
+// Collapse a cached hex corridor onto the individual unit's start and
+// sub-hex destination. Test each retained chord against the same raster
+// walker used by the script path. Never append to the cached array.
+bool trim_corridor(const Arg *a,Result *r) {
+    size_t n=a[2].len;
+    Point start=a[0].p,goal=a[1].p;
+    if (!valid(start,goal,a[5].i,a[6].f) || n>1500000 || !(a[4].f>0)) return false;
+    if (!n) return true;
+    int width=(int)a[5].i;
+    if (a[8].len!=(size_t)width*width || a[9].len!=a[8].len) return false;
+    Arg map[]={[WIDTH]=a[5],[PITCH]=a[6],[RELIEF]=a[7],[TILES]=a[8]};
+    const Point *path=a[2].points;
+    const uint8_t *steep=a[9].bytes;
+    bool swim=a[3].b,water=false;
+    for (size_t j=0;j<n;j++) {
+        if (!valid(start,path[j],width,a[6].f)) return false;
+        if (swim && a[8].bytes[index_at(path[j],(float)a[6].f,width)]==5) water=true;
+    }
+    Point *out=malloc((n+1)*sizeof(*out));
+    if (!out) return false;
+    r->owned=out;
+    size_t used=0;
+    Point from=start;
+    for (size_t i=0;i<=n;) {
+        size_t stop=n;
+        Point dest=goal;
+        while (stop>i) {
+            if (!walk(map,steep,from,dest,water)) {
+                stop=i+(stop-i)/2;
+                dest=path[stop];
+                continue;
+            }
+            Point axis=sub(dest,from);
+            float len=sqrtf(axis.x*axis.x+axis.y*axis.y);
+            if (len>0.f) { axis.x/=len; axis.y/=len; }
+            else axis=(Point){0};
+            double worst=a[4].f;
+            size_t selected=stop;
+            for (size_t j=i;j<stop;j++) {
+                Point delta=sub(path[j],from);
+                float bend=fabsf(delta.x*axis.y-delta.y*axis.x);
+                if (bend>worst) {
+                    worst=bend;
+                    selected=j;
+                }
+            }
+            if (selected==stop) break;
+            stop=selected;
+            dest=path[stop];
+        }
+        if (!walk(map,steep,from,dest,swim)) return true;
+        if (stop || !walk(map,steep,start,n==1?goal:path[1],swim)) {
+            out[used++]=dest;
+            from=dest;
+        }
+        i=stop+1;
+    }
+    r->value.len=used;
+    return true;
+}
+
 static float squared(Point a,Point b) {
     Point d=sub(a,b);
     return d.x*d.x+d.y*d.y;
@@ -425,13 +486,16 @@ bool passable(const Arg *a,Result *r) {
 // Test individual infantry in the same cyclic order as Weapons.member_target.
 // Result: selected seat (-1 for none), then the friendly bodies vetoing shots.
 // An empty result asks script to perform the original search, without effects.
-bool members(const Arg *a,Result *r) {
+enum { MAX_SEATS=1024 };
+// A ranked batch reuses stack space for its temporary veto indices. The
+// public single-contact call instead returns an owned copy to the bridge.
+static bool sample_aim(const Arg *a,Result *r,int32_t *scratch,bool hull) {
     enum { SEED,BEARING,TURN,CONE,MIN_D,MAX_D,CHECKS,HA,HB,ORIGIN,TARGET,OWNER,
            SEAT,LOWER,UPPER,HEAVY,MOVING,FAN,METRES,CELL,PARAM_COUNT };
     const Arg *map=a+10;
     size_t n=a[1].len;
     Point start=a[0].p;
-    if (a[3].len!=PARAM_COUNT || !n || n>1024 || n!=a[2].len ||
+    if (a[3].len!=PARAM_COUNT || !n || n>MAX_SEATS || n!=a[2].len ||
         !valid(start,start,map[WIDTH].i,map[PITCH].f)) return false;
     int w=(int)map[WIDTH].i;
     float pitch=(float)map[PITCH].f;
@@ -440,9 +504,12 @@ bool members(const Arg *a,Result *r) {
     if (!(p[SEED]>=0. && p[SEED]<2147483648.) || !(fabs(p[CHECKS])<1.e9) ||
         !(fabs(p[ORIGIN])<1.e10) || !(fabs(p[TARGET])<1.e10) ||
         !(fabs(p[OWNER])<1.e10) || !(fabs(p[SEAT])<1.e9)) return false;
-    int32_t *hits=malloc((n+1)*sizeof(*hits));
-    r->owned=hits;
-    if (!hits) return false;
+    int32_t *hits=scratch;
+    if (!hits) {
+        hits=malloc((n+1)*sizeof(*hits));
+        r->owned=hits;
+        if (!hits) return false;
+    }
     hits[0]=-1;
     int checks=(int)p[CHECKS],used=1;
     double za=elevation(start,pitch,w,map[PLANES].planes)+p[HA];
@@ -452,7 +519,7 @@ bool members(const Arg *a,Result *r) {
         Point end=a[1].points[j],d=sub(end,start);
         if (!valid(start,end,w,pitch)) return true;
         bool reachable=true;
-        if (isfinite(p[BEARING])) {
+        if (!hull && isfinite(p[BEARING])) {
             const double tau=6.28318530717958647692;
             double angle=fabs(remainder((double)atan2f(d.y,d.x)-p[BEARING],tau));
             double margin=angle-(p[CONE]+p[TURN]);
@@ -462,7 +529,9 @@ bool members(const Arg *a,Result *r) {
         }
         if (!reachable && (p[TURN]==0. || hits[0]>=0)) continue;
         double d2=d.x*d.x+d.y*d.y;
-        if (d2>p[MAX_D]*p[MAX_D] || d2<p[MIN_D]*p[MIN_D]) continue;
+        // Only member_target prefilters squared distances. A hull uses the
+        // same float distance as Geometry.can_reach at either range limit.
+        if (!hull && (d2>p[MAX_D]*p[MAX_D] || d2<p[MIN_D]*p[MIN_D])) continue;
         if (checks--<=0) break;
         double dist=sqrtf((float)d2);
         if (dist<p[MIN_D] || dist>p[MAX_D]) continue;
@@ -487,11 +556,42 @@ bool members(const Arg *a,Result *r) {
     return true;
 }
 
-// Ranked ground searches use the same member test as a locked sight. Keep
-// the original order, and hand any possible friendly veto back to the live
-// script before a weapon can reserve a target or update its discipline state.
-// -2 = run ordinary sight_point, -1 = no line, nonnegative = seat index.
-bool ranked_aim(const Arg *a,Result *r) {
+bool members(const Arg *a,Result *r) {
+    return sample_aim(a,r,NULL,false);
+}
+
+// Every candidate has one fixed entry and at most ten vetoes plus two
+// fields in the variable tail. The bridge copies only the used prefix.
+enum { AIM_CHECKS=10 };
+static bool begin_aim(Result *r,size_t count) {
+    int32_t *seats=malloc(count*(AIM_CHECKS+3)*sizeof(*seats));
+    if (!seats) return false;
+    r->owned=seats;
+    r->value.len=count;
+    for (size_t i=0;i<count;i++) seats[i]=-2;
+    return true;
+}
+
+// The fixed entries are -3 (clear hull), -2 (live check), -1 (occluded)
+// or a seat. A smaller value points into the tail: [seat, count, bodies...].
+// Only the caller knows which candidate is actually reached, and whether
+// any friendly body in the traffic snapshot has died or moved indoors.
+static void save_aim(Result *r,size_t index,int32_t *hits,size_t total,bool hull) {
+    int32_t *seats=r->owned;
+    int seat=hull && hits[0]>=0 ? -3 : hits[0];
+    if (total==1) {
+        seats[index]=seat;
+        return;
+    }
+    size_t at=r->value.len;
+    seats[index]=-4-(int32_t)at;
+    seats[at++]=seat;
+    seats[at++]=(int32_t)total-1;
+    for (size_t i=1;i<total;i++) seats[at++]=hits[i];
+    r->value.len=at;
+}
+
+bool ranked_sight(const Arg *a,Result *r) {
     enum { SX,SY,CAP,ID,TEAM,YAW,SLEW,LATE,CLOSE_SQ,DRIVING,MUZZLE,GARRISON,
            FAN_MAX,CELL_SIZE,SCALE,SLOTS,FOOT_HEIGHT,BASE };
     enum { NEAR_D,FAR_D,ARC,LOW,HIGH,BIG,GUN };
@@ -500,15 +600,13 @@ bool ranked_aim(const Arg *a,Result *r) {
         !(q[CAP]>=2 && q[CAP]<=12) || !(q[SLOTS]>=0 && q[SLOTS]<16)) return false;
     int cap=(int)q[CAP],mask=(int)q[SLOTS],width=1+2*cap;
     if (a[0].len!=1+4*(size_t)width) return false;
-    int32_t *seats=malloc(4*(size_t)cap*sizeof(*seats));
-    if (!seats) return false;
-    r->owned=seats;r->value.len=4*cap;
-    for (int j=0;j<4*cap;j++) seats[j]=-2;
+    if (!begin_aim(r,4*(size_t)cap)) return false;
     Arg args[23]={0};
     Point start={(float)q[SX],(float)q[SY]};
     args[0].p=start;
     for (int i=0;i<19;i++) args[i+4]=a[i+5];
     const int32_t *meta=a[2].ids;
+    int32_t hits[MAX_SEATS+1];
     for (int slot=0;slot<4;slot++) {
         if (!(mask&(1<<slot))) continue;
         const double *list=rank+1+slot*width,*w=q+BASE+GUN*slot;
@@ -521,22 +619,69 @@ bool ranked_aim(const Arg *a,Result *r) {
             double index=list[1+2*j];
             if (!(index>=0. && index<(double)(a[2].len/3))) return false;
             const int32_t *row=meta+3*(size_t)index;
-            if (row[2]<3) continue;
-            size_t n=(size_t)row[2],offset=(size_t)row[1];
-            if (offset>=a[3].len || n>=a[3].len-offset) return false;
+            bool hull=row[2]<0;
+            if (!hull && row[2]<3) continue;
+            size_t n=hull?1:(size_t)row[2],offset=(size_t)row[1];
+            if (offset>=a[3].len || (!hull && n>=a[3].len-offset)) return false;
             Point centre=a[3].points[offset],d=sub(centre,start);
             bool limited=q[LATE]>=0. && d.x*d.x+d.y*d.y>q[CLOSE_SQ];
             params[0]=q[ID]+row[0]+(limited?q[LATE]:0.);
-            params[6]=limited?2.:10.;
-            args[1]=(Arg){.points=a[3].points+offset+1,.len=n};
-            args[2]=(Arg){.single=a[4].single+offset+1,.len=n};
+            params[6]=limited?2.:AIM_CHECKS;
+            // A negative record encodes hull sight height in centimetres.
+            // A foot record starts with the squad centre, then one entry
+            // per seat. A hull only needs its centre, with no turret seed.
+            params[8]=hull?-(double)row[2]/100.:q[FOOT_HEIGHT];
+            if (!hull) offset++;
+            args[1]=(Arg){.points=a[3].points+offset,.len=n};
+            args[2]=(Arg){.single=a[4].single+offset,.len=n};
             Result sampled={0};
-            bool ok=members(args,&sampled);
-            if (ok && sampled.value.len==1)
-                seats[cap*slot+j]=((int32_t *)sampled.owned)[0];
-            free(sampled.owned);
-            if (!ok) return false;
-            if (seats[cap*slot+j]>=0) break;
+            if (!sample_aim(args,&sampled,hits,hull)) return false;
+            if (!sampled.value.len) continue;
+            save_aim(r,cap*slot+j,hits,sampled.value.len,hull);
+            if (hits[0]>=0) break;
+        }
+    }
+    return true;
+}
+
+// One infantry shortlist, two weapons per shooter, two contacts per weapon.
+// Precompute rays only. Personnel.fire still owns every decision in order,
+// including whether to visit a contact and whether to expend ammunition.
+bool volley_aim(const Arg *a,Result *r) {
+    enum { TICK,ID,TEAM,DRIVING,MUZZLE,GARRISON,FAN,CELL,SCALE,HEIGHT,SLEW,BASE };
+    enum { NEAR_D,FAR_D,ARC,LOW,HIGH,BIG,GUN };
+    const double *rank=a[0].real,*q=a[1].real;
+    size_t n=a[5].len;
+    if (!n || n>MAX_SEATS || a[6].len!=n || a[7].len!=2*n || a[8].len!=n ||
+        a[0].len!=21 || a[1].len!=BASE+4*GUN+2*n || a[2].len%3 || a[3].len!=a[4].len) return false;
+    if (!begin_aim(r,4*n)) return false;
+    int32_t hits[MAX_SEATS+1];
+    Arg args[23]={0};
+    for (int i=0;i<19;i++) args[i+4]=a[i+9];
+    for (size_t k=0;k<2*n;k++) {
+        size_t seat=k/2;
+        double slot=q[BASE+4*GUN+k];
+        if (slot<0. || a[8].single[seat]<=0.f || a[7].ids[k]>q[TICK]) continue;
+        if (!(slot<4.)) return false;
+        const double *list=rank+1+(int)slot*5,*w=q+BASE+GUN*(int)slot;
+        if (!(list[0]>=0. && list[0]<=2)) return false;
+        args[0].p=a[5].points[seat];
+        double params[]={q[ID]+seat+high(1.,a[7].ids[k]),a[6].single[seat],q[SLEW],w[ARC],w[NEAR_D],
+            w[FAR_D],AIM_CHECKS,q[MUZZLE],q[HEIGHT],q[GARRISON],-1.,q[ID]*2+q[TEAM],seat,w[LOW],w[HIGH],
+            w[BIG],q[DRIVING],q[FAN],q[SCALE],q[CELL]};
+        args[3]=(Arg){.real=params,.len=sizeof(params)/sizeof(*params)};
+        for (int j=0;j<(int)list[0];j++) {
+            double index=list[1+2*j];
+            if (!(index>=0. && index<(double)(a[2].len/3))) return false;
+            const int32_t *row=a[2].ids+3*(size_t)index;
+            if (row[2]<3) continue;
+            size_t count=(size_t)row[2],offset=(size_t)row[1];
+            if (offset>=a[3].len || count>=a[3].len-offset) return false;
+            args[1]=(Arg){.points=a[3].points+offset+1,.len=count};
+            args[2]=(Arg){.single=a[4].single+offset+1,.len=count};
+            Result sampled={0};
+            if (!sample_aim(args,&sampled,hits,false)) return false;
+            if (sampled.value.len) save_aim(r,2*k+j,hits,sampled.value.len,false);
         }
     }
     return true;

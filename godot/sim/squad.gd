@@ -95,6 +95,7 @@ var failed_lift_order:=-1
 var ride_origin:=Vector2.INF
 var ride_check:=0
 var clearance:=.26
+var traffic_body:=-1
 var yield_until:=-1
 var blocked_tick:=-1
 var crash_until:=-1

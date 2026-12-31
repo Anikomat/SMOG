@@ -162,8 +162,17 @@ func path():
 	a.observer=ForceBranch.new()
 	check(not a.plan(brain,b,g,u,[]),"no route answer out of fog")
 	spot(b,v)
+	brain.siting.begin_review(u.id)
 	var intel:Array=brain.siting.contacts(b,u,true)
 	check(intel.size()==1,"team observation")
+	check(is_same(intel,brain.siting.contacts(b,u,true)),"share reports within a single review")
+	check(not is_same(intel,brain.siting.contacts(b,v,true)),"other side cannot reuse reports")
+	brain.siting.end_review()
+	var mark:=v.pos
+	v.pos+=Vector2(1.,0.)
+	var current:Array=brain.siting.contacts(b,u,true)
+	check(current.size()==1 and current[0][0]==v.pos and intel[0][0]==mark,"fresh report after movement in the same tick")
+	v.pos=mark
 	var ref:=Vector2(100,160)
 	var x:PackedFloat32Array=a.features(b,g,u,ref,u.goals[-1],intel,[],PackedVector2Array())
 	check(x.size()==32 and x[12]>.99 and x[13]>.99 and x[14]>.9,"time on exposed segment")

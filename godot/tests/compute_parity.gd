@@ -89,6 +89,26 @@ func ray_tests(key:String,n:int):
 		else: comparisons+=1
 	print("PARITY ",key," rays ",n," errors ",errors)
 
+func reference_contacts(grid) -> PackedInt32Array:
+	# Use the script's original iteration order including border copies.
+	var pairs:=PackedInt32Array([0])
+	for idx in grid.hulls:
+		var path:Vector2=grid.motions[idx]
+		if path.length_squared()<.0001: continue
+		var p:Vector2=grid.points[idx]
+		var reach:=maxf(6.,path.length()+3.)
+		var seen:={}
+		for y in range(floori((p.y-reach)/grid.CELL),floori((p.y+reach)/grid.CELL)+1):
+			for x in range(floori((p.x-reach)/grid.CELL),floori((p.x+reach)/grid.CELL)+1):
+				var list=grid.bins.get(x+y*grid.STRIDE)
+				if list==null: continue
+				for j:int in list:
+					if j==idx or seen.has(j) or p.distance_squared_to(grid.points[j])>reach*reach: continue
+					seen[j]=true
+					pairs.append(idx)
+					pairs.append(j)
+	return pairs
+
 func grid_tests():
 	var b:=toggled("four_lakes",true,false,951)._battle
 	Profile.deploy(b,240)
@@ -105,12 +125,20 @@ func grid_tests():
 	for i in 6:
 		b.living=roster.slice(0,48) if i==3 else roster
 		probe.pos=[Vector2.ZERO,Vector2.ONE*b.map.extent,Vector2(-70,12),Vector2.ZERO,Vector2(24,48),Vector2(71.5,48.5)][i]
+		for u:Battle.Squad in b.living:
+			if u.people.foot: continue
+			u.prev=u.pos-Vector2.from_angle(u.id*.61)*float((u.id+3*i)%18)
 		var grid:=b.traffic
 		grid.rebuild(b)
 		reference.rebuild(b)
 		check(grid._packed==(i!=2 and i!=3),"grid path %d"%i)
 		check(grid.count==reference.count,"body count %d"%i)
 		check(grid.floors.slice(0,grid.count)==reference.floors.slice(0,grid.count),"body height %d"%i)
+		if grid._packed:
+			var expected:=reference_contacts(reference)
+			var pairs:=grid.hull_pairs()
+			check(pairs==expected and pairs.size()>1,"moving contact order %d (%d/%d)"%[i,pairs.size(),expected.size()])
+			check(grid._bins.is_empty(),"dense collision pass skipped the script grid")
 		var cells:=0
 		var matches:=true
 		for key in reference.bins:
@@ -321,14 +349,24 @@ func ranked_tests():
 	check(vehicles.size()>20 and squads.size()>12,"combined shortlist setup")
 	if squads.size()<12 or vehicles.is_empty(): return
 	var gun=b.weapons
-	var group=gun.table.infantry[1]
+	var group=gun.table.aim_rows[1]
 	group.setup(squads,b.map.routing_epoch)
 	b.traffic.rebuild(b)
 	var probed:=0
 	var selected:=0
 	var blocked:=0
+	# Switch from pure infantry to a mixed roster. Hull confirmations
+	# must agree with the live arc, terrain and friendly-fire tests.
 	var deferred:=0
-	for k in 256:
+	var vetoes:=0
+	var stale:=0
+	var hull_clear:=0
+	var hull_blocked:=0
+	for k in 512:
+		if k==256:
+			for enemy:Battle.Squad in b.living:
+				if enemy.team==1 and not enemy.aerial and not enemy.people.foot: squads.append(enemy)
+			group.setup(squads,b.map.routing_epoch)
 		var u:Battle.Squad=vehicles[k%vehicles.size()]
 		var cap:=(6 if k%2==0 else 12)
 		var urgent:=cap==12
@@ -346,7 +384,7 @@ func ranked_tests():
 		var v:Battle.Squad=squads[k%squads.size()]
 		u.gun_yaw=(v.pos-u.pos).angle()+(.12 if k%3==1 else 0.)
 		var results:PackedInt32Array=gun.table.sight(b,gun,u,ranks,urgent,cap)
-		if results.size()!=4*cap:
+		if results.size()<4*cap:
 			check(false,"shortlist shape")
 			return
 		for i in gun.direct_slots:
@@ -357,6 +395,34 @@ func ranked_tests():
 					deferred+=1
 					continue
 				v=squads[int(ranks[2+i*stride+j*2])]
+				u.blocked_tick=-1
+				if seat<gun.table.CLEAR_HULL:
+					# A stale first blocker must force a live search without
+					# charging any of the speculative vetoes in the batch.
+					if stale<12:
+						var body:int=results[-4-seat+2]
+						var ally:Battle.Squad=b.traffic.owners[body]
+						var hp:=ally.hp
+						ally.hp=0.
+						var fallback:int=gun.checked_seat(b,u,v,results,seat)
+						check(fallback==gun.table.LIVE and u.blocked_tick<0,"stale shortlist veto")
+						ally.hp=hp
+						stale+=1
+					seat=gun.checked_seat(b,u,v,results,seat)
+					vetoes+=1
+				var veto:=u.blocked_tick
+				if not v.people.foot:
+					u.blocked_tick=-1
+					b.traffic.native=false
+					var clear:=Battle.Weapons.Geometry.can_reach(b,u,v,w,u.pos,v.pos)
+					b.traffic.native=true
+					check(seat==(gun.table.CLEAR_HULL if clear else gun.table.OCCLUDED) and u.blocked_tick==veto,"vehicle arc or safety %s/%s/%s"%[k,i,j])
+					if clear: hull_clear+=1
+					else: hull_blocked+=1
+					continue
+				if seat==gun.table.CLEAR_HULL:
+					check(false,"unexpected vehicle flag on infantry")
+					continue
 				var limited:bool=not urgent and u.pos.distance_squared_to(v.pos)>gun.CLOSE*gun.CLOSE
 				var seed_id:int=u.id+v.id+(b.time/3 if limited else 0)
 				u.blocked_tick=-1
@@ -364,23 +430,29 @@ func ranked_tests():
 				var aim:Vector2=gun.member_target(b,u.pos,v,w,seed_id,u.altitude,u.gun_yaw,maxf(.001,u.model.ring_step),u,-1,2 if limited else 10)
 				b.traffic.native=true
 				var sample:Vector2=v.people.pos[seat] if seat>=0 else Vector2.INF
-				check(sample==aim and u.blocked_tick<0,"batch agrees and never skips a live safety veto %s/%s/%s"%[k,i,j])
+				check(sample==aim and u.blocked_tick==veto,"batch agrees and never skips a live safety veto %s/%s/%s"%[k,i,j])
 				probed+=1
 				if seat>=0: selected+=1
 				else: blocked+=1
 		if k%32==31:
 			b.time+=7
 			b.traffic.rebuild(b)
+	check(hull_clear>0 and hull_blocked>0,"visible and blocked hulls")
+	check(vetoes>0 and stale>0,"friendly vetoes and stale blockers")
 	check(selected>0 and blocked>0 and deferred>0,"accepted, occluded and deferred samples")
 	gun.direct_slots.clear()
 	gun.direct_slots.append(0)
 	gun.table.offsets[squads[0].id]=0
 	gun.table.records[1].resize(gun.table.TARGET)
+	squads[0].people.health[0]=0.
+	gun.table.refresh(squads[0],true)
+	check(group.rows[2]>0 and group.health[group.rows[1]+1]==0.,"updated infantry roster")
 	gun.table.refresh(squads[0])
 	check(group.rows[2]==0,"casualties invalidate the individual snapshot")
 	b.map.routing_epoch+=1
 	check(gun.table.sight(b,gun,vehicles[0],PackedFloat64Array(),false,6).is_empty(),"topology invalidates cached positions")
-	print("PARITY batch ",probed," seen ",selected," occluded ",blocked," deferred ",deferred)
+	print("PARITY hulls clear ",hull_clear," occluded ",hull_blocked)
+	print("PARITY batch ",probed," seen ",selected," occluded ",blocked," deferred ",deferred," vetoes ",vetoes," stale ",stale)
 
 func network_tests():
 	var brain:=Battle.Tactics.new()
@@ -441,6 +513,95 @@ func delivery_commands(index:int,center:Vector2) -> Array:
 		6: return [["undo",ids]]
 	return []
 
+func spacing_tests():
+	var a:=toggled("freight",true,false,105)._battle
+	var b:=toggled("freight",true,false,105)._battle
+	for field:Battle in [a,b]: Profile.deploy(field,640,true)
+	a.spacing.native=false
+	var center:=Vector2.ONE*a.map.extent*.5
+	var reference:=0
+	var packed:=0
+	var shifted:=0
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=719
+	for step in 32:
+		var first:=center if step%4!=0 else Vector2.ONE*2.
+		if step%4==2: first=Vector2.ONE*(b.map.extent-200.)
+		for i in a.living.size():
+			var pos:=first+Vector2((i/32)*9,(i%32)*6)+Vector2(rng.randf(),rng.randf())
+			var prev:=pos-Vector2(rng.randf_range(-1.,1.),rng.randf_range(-1.,1.))
+			if step==31 and i in [2,4]: pos=first
+			for field:Battle in [a,b]:
+				var u:Battle.Squad=field.living[i]
+				u.pos=pos
+				u.prev=prev
+				u.moving=(i+step)%5!=0 or i in [2,4]
+				u.house_goal=1 if i%23==0 else -1
+				u.garrison=0 if i%71==0 else -1
+				u.boarding=i%29==0
+				u.steering_force=Vector2.ONE
+				u.goals=PackedVector2Array([pos+Vector2(0,step%3*6)])
+				u.leg=i%2
+				u.people.nearby=PackedVector2Array([Vector2.ONE])
+		var t0:=Time.get_ticks_usec()
+		a.spacing.apply(a.living,a.map)
+		var t1:=Time.get_ticks_usec()
+		var success:bool=b.spacing._packed(b.living,b.map)
+		var t2:=Time.get_ticks_usec()
+		check(success==(step<31),"spacing path at step %d"%step)
+		if not success:
+			b.spacing.apply(b.living,b.map)
+		else:
+			reference+=t1-t0
+			packed+=t2-t1
+		for i in a.living.size():
+			var u:Battle.Squad=a.living[i]
+			var v:Battle.Squad=b.living[i]
+			if u.people.foot and step%3==0 and u.pos!=u.goals[0]: shifted+=1
+			check(u.pos==v.pos and u.steering_force==v.steering_force and u.people.nearby==v.people.nearby,
+				"spacing step %d unit %d pos %s/%s force %s/%s contacts %s/%s"%[step,i,u.pos,v.pos,u.steering_force,v.steering_force,u.people.nearby,v.people.nearby])
+	check(shifted>0,"exercise pedestrian displacement")
+	print("PARITY spacing 640 units, 31 steps script %.2f ms, packed %.2f ms, shifted %d"%[reference*.001,packed*.001,shifted])
+
+func parking_tests():
+	# Bulk orders, previously parked allies and incoming replacements must
+	# choose the same stops as a sequence of independent single assignments.
+	var one:=toggled("freight",Compute.enabled,false,73215)._battle
+	var many:=toggled("freight",Compute.enabled,false,73215)._battle
+	for b:Battle in [one,many]:
+		Profile.deploy(b,640,true)
+		for v:Battle.Squad in b.living:
+			if v.id%19==0: v.staging=true
+			if v.id%23==0: v.state=Battle.Rotation.WAITING
+			if v.id%29==0: v.goals.clear()
+			if v.id%31==0: v.leg=v.goals.size()
+	var single_us:=0
+	var batch_us:=0
+	var center:=Vector2.ONE*one.map.extent*.5
+	for order in 4:
+		var goal:=center+Vector2(18*order-36,9*order-18)
+		for i in [0,2,4,3,1,8,9]:
+			for b:Battle in [one,many]:
+				var g:Battle.Group=b.groups[i]
+				g.line=PackedVector2Array([goal-Vector2(23,38),goal+Vector2(23,38)])
+				g.path.clear_points()
+				for p in g.line: g.path.add_point(p)
+				g.mode=Battle.MOVE if order==1 else Battle.ADVANCE
+				if order!=3: g.order_id+=1
+			var a:Battle.Group=one.groups[i]
+			var z:Battle.Group=many.groups[i]
+			var start:=Time.get_ticks_usec()
+			for j in a.units.size(): one.assign(a,a.units[j],j)
+			single_us+=Time.get_ticks_usec()-start
+			start=Time.get_ticks_usec()
+			Battle.Motion.assign_all(many,z)
+			batch_us+=Time.get_ticks_usec()-start
+			for j in a.units.size():
+				var u:Battle.Squad=a.units[j]
+				var v:Battle.Squad=z.units[j]
+				check(u.goals==v.goals and u.leg==v.leg and u.formation_mark==v.formation_mark,"bulk parking %d/%d/%d"%[order,i,j])
+	print("PARITY parking 28 group orders, single %.2f ms, batch %.2f ms"%[single_us*.001,batch_us*.001])
+
 func queue_tests():
 	var serial:=toggled("freight",Compute.enabled,false,73451)
 	var worker:=toggled("freight",Compute.enabled,true,73451)
@@ -483,9 +644,11 @@ func queue_tests():
 
 func _init():
 	rand.seed=984147
+	parking_tests()
 	queue_tests()
 	pressure_tests()
 	if Compute.enabled:
+		spacing_tests()
 		network_tests()
 		body_tests()
 		supply_link_tests()

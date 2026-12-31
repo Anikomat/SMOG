@@ -29,15 +29,23 @@ typedef struct {
 
 bool vision(const Arg *, Result *);
 bool observe(const Arg *, Result *);
+bool plan_routes(const Arg *, Result *);
+bool hex_corridor(const Arg *, Result *);
+bool trim_corridor(const Arg *, Result *);
 bool ground_segment(const Arg *, Result *);
 bool body_heights(const Arg *, Result *);
 bool traffic_index(const Arg *, Result *);
+bool friendly_spacing(const Arg *, Result *);
+bool hull_clearance(const Arg *, Result *);
+bool hull_pairs(const Arg *, Result *);
+bool driving_bodies(const Arg *, Result *);
 bool forward_bodies(const Arg *, Result *);
 bool intercept(const Arg *, Result *);
 bool safety(const Arg *, Result *);
 int blocker(const Arg *,Point,Point,double,double,int64_t,int64_t,double,double);
 bool members(const Arg *, Result *);
-bool ranked_aim(const Arg *, Result *);
+bool ranked_sight(const Arg *, Result *);
+bool volley_aim(const Arg *, Result *);
 bool passable(const Arg *, Result *);
 bool formation(const Arg *, Result *);
 bool sight(const Arg *, Result *);

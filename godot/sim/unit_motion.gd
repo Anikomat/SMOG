@@ -13,8 +13,51 @@ const Defilade=preload("res://sim/defilade.gd")
 const Rotation = preload("res://sim/rotation.gd")
 const Group=preload("res://sim/battlegroup.gd")
 const DT:=Squad.DT
+const PLAN_SPEED:=[1.,.94,.97]
+const CONTACT_SPEED:=[1.,.62,.76]
 
 const GAP:=5.6
+
+# One command can reassign a whole column. Outside reservations do not
+# change during that command. Insert our own vehicles in roster order,
+# always *after* their final landing point has been chosen.
+class Parking:
+	const RADIUS:=18.
+	var bins:={}
+	var ready:=false
+
+	func reserve(v:Squad,own:bool):
+		if v.hp<=0. or v.aerial or v.people.foot or v.staging or v.state!=Rotation.FRONT: return
+		if own and v.goals.is_empty(): return
+		var p:=v.pos if v.leg>=v.goals.size() else v.goals[-1]
+		var cell:=Vector2i(floori(p.x/RADIUS),floori(p.y/RADIUS))
+		if not bins.has(cell): bins[cell]=[]
+		bins[cell].append(p)
+
+	func near(b,g:Group,p:Vector2) -> PackedVector2Array:
+		if not ready:
+			for wing:Group in b.groups:
+				if wing==g or not wing.alive or wing.team!=g.team: continue
+				for v:Squad in wing.units: reserve(v,false)
+			ready=true
+		var result:=PackedVector2Array()
+		var cell:=Vector2i(floori(p.x/RADIUS),floori(p.y/RADIUS))
+		for y in range(cell.y-1,cell.y+2):
+			for x in range(cell.x-1,cell.x+2):
+				var list=bins.get(Vector2i(x,y))
+				if list==null: continue
+				for mark:Vector2 in list:
+					if mark.distance_squared_to(p)<RADIUS*RADIUS: result.append(mark)
+		return result
+
+static func assign_all(b,g:Group):
+	var batch:Parking
+	if g.units.size()>1 and not g.retreat and (g.mode==b.ADVANCE or g.mode==b.MOVE):
+		batch=Parking.new()
+	for i in g.units.size():
+		var u:Squad=g.units[i]
+		assign(b,g,u,i,batch)
+		if batch: batch.reserve(u,true)
 
 static func occupied(nearby:PackedVector2Array,p:Vector2) -> bool:
 	for point in nearby:
@@ -24,8 +67,8 @@ static func occupied(nearby:PackedVector2Array,p:Vector2) -> bool:
 # Reserve a place once at assignment, including the final stops of other
 # friendly groups. A neighbouring formation must not continuously push a
 # parked tank off its spot as friends pass by. No enemy positions are used.
-static func parking(b,g:Group,u:Squad,p:Vector2) -> Vector2:
-	var map:Terrain=b.map
+static func nearby_marks(b,g:Group,u:Squad,p:Vector2) -> PackedVector2Array:
+	# A single replacement joining an existing order does not need a grid.
 	var nearby:=PackedVector2Array()
 	for wing:Group in b.groups:
 		if not wing.alive or wing.team!=g.team: continue
@@ -35,7 +78,12 @@ static func parking(b,g:Group,u:Squad,p:Vector2) -> Vector2:
 			if v.hp<=0. or v.aerial or v.people.foot or v.staging or v.state!=Rotation.FRONT: continue
 			if wing==g and v.goals.is_empty(): continue
 			var mark:=v.pos if v.leg>=v.goals.size() else v.goals[-1]
-			if mark.distance_squared_to(p)<18.*18.: nearby.append(mark)
+			if mark.distance_squared_to(p)<Parking.RADIUS*Parking.RADIUS: nearby.append(mark)
+	return nearby
+
+static func parking(b,g:Group,u:Squad,p:Vector2,batch:Parking=null) -> Vector2:
+	var map:Terrain=b.map
+	var nearby:=batch.near(b,g,p) if batch else nearby_marks(b,g,u,p)
 	if not occupied(nearby,p): return p
 	var cell:=map.hex.cell(p)
 	var best:=p
@@ -55,7 +103,7 @@ static func parking(b,g:Group,u:Squad,p:Vector2) -> Vector2:
 		if cost<radius+1.: break
 	return best
 
-static func assign(b,g:Group,u:Squad,i:int):
+static func assign(b,g:Group,u:Squad,i:int,batch:Parking=null):
 	var map:Terrain=b.map
 	var time:int=b.time
 	if u.state!=Rotation.FRONT: return
@@ -161,7 +209,7 @@ static func assign(b,g:Group,u:Squad,i:int):
 				u.formation_mark=goal
 			u.goals[j]=map.landing(goal,u.swim,g.id*31+u.slot if u.slot>=0 else u.id,u.clearance)
 			if same_front or (g.mode==b.MOVE and not g.retreat and not u.people.foot and not u.rider):
-				u.goals[j]=parking(b,g,u,u.goals[j])
+				u.goals[j]=parking(b,g,u,u.goals[j],batch)
 			if u.id==g.shelter_squad and g.shelter_id>=0 and g.mode==b.MOVE:
 				var gate:=Garrison.door(b,u,g.shelter_id)
 				if gate.is_finite(): u.goals[j]=gate
@@ -189,7 +237,7 @@ static func move(b,u:Squad,g:Group):
 	if u.aerial:
 		b.air.helicopter(b,g,u)
 		return
-	if u.state in [Rotation.WAITING,Rotation.WORKING]: return
+	if u.state==Rotation.WAITING or u.state==Rotation.WORKING: return
 	if u.state==Rotation.FRONT and time<u.avoid_until and not g.retreat:
 		var cell:=map.index(u.pos)
 		var drift:float=b.environment.mobility(cell,u.people.foot,u.tracked)
@@ -234,7 +282,7 @@ static func move(b,u:Squad,g:Group):
 					speed_limit=minf(speed_limit,(headroom-3.)/1.1)
 	if u.leg >= u.goals.size() or time < u.retry:
 		return
-	var tactical:=u.state==Rotation.FRONT and not g.retreat and not u.resume_order and g.mode in [b.ADVANCE,b.COLUMN]
+	var tactical:bool=u.state==Rotation.FRONT and not g.retreat and not u.resume_order and (g.mode==b.ADVANCE or g.mode==b.COLUMN)
 	if tactical and time<=u.settle_until: return
 	var braking:=0
 	if tactical and time<=u.fire_window.x:
@@ -253,8 +301,8 @@ static func move(b,u:Squad,g:Group):
 			# riflemen still bound, take cover or steady their own weapon.
 			cruise=GroundPace.foot_pace(u.pace)
 		else:
-			cruise=u.approach_speed*[1.,.62,.76][u.pace]
-	if tactical and u.pace==1 and u.response>=time and u.model.k>=4: return
+			cruise=u.approach_speed*CONTACT_SPEED[u.pace]
+	if tactical and u.pace==1 and u.response>=time and u.role>=4: return
 	if not u.people.foot and tactical:
 		# Keep a clear firing lane on contact. Only a visible, engageable
 		# enemy directly ahead limits travel. Passing and egress stay free.
@@ -276,9 +324,9 @@ static func move(b,u:Squad,g:Group):
 		var ground_cell:=map.index(u.pos)
 		var speed := float(u.model.speed)*u.speed[map.tiles[ground_cell]]
 		speed*=b.environment.mobility(ground_cell,u.people.foot,u.tracked)
-		if tactical and b.tactics: speed*=[1.,.94,.97][u.pace]
+		if tactical and b.tactics: speed*=PLAN_SPEED[u.pace]
 		if braking==FirePace.SLOW: speed*=FirePace.CREEP
-		if u.model.k!=0:
+		if u.role!=0:
 			speed/=u.crew_delay()
 			if u.brush_until>=time: speed*=.60 if u.tracked else .42
 		var final_mark:bool=site.stop if site else (u.leg==u.goals.size()-1 and u.waypoint==u.route.size()-1)

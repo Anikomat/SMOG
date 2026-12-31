@@ -1,6 +1,10 @@
 extends RefCounted
 # Continuous preferences, shared by every member of a squad. The local
 # planner may insert a bend, never replace the order or its final hex.
+const Squad=preload("res://sim/squad.gd")
+const Terrain=preload("res://sim/terrain.gd")
+const Approach=preload("res://sim/approach.gd")
+const SIDES:=[0.,1.,-1.,.52,-.52]
 const PATH:="res://assets/doctrine.json"
 const SIZE:=[20,16,12,11]
 var weights:=[]
@@ -30,20 +34,22 @@ func load_model(path:=PATH) -> bool:
 	z.resize(12)
 	return true
 
-func plan(brain,b,g,u,contact:bool,focus:Vector2):
-	var k:int=u.model.k
-	var tile:int=b.map.tiles[b.map.index(u.pos)]
+func plan(brain,b,g,unit,contact:bool,focus:Vector2):
+	var u:Squad=unit
+	var map:Terrain=b.map
+	var k:=u.role
+	var tile:=map.tiles[map.index(u.pos)]
 	var leader:=Vector2.INF
 	var nearest:=90.*90.
 	var crowd:=0.
 	var neighbors:=[]
-	for v in g.units:
+	for v:Squad in g.units:
 		if v==u or v.embarked() or v.hp<=0 or v.state!=0: continue
 		var d:float=u.pos.distance_squared_to(v.pos)
 		if d<2500.:
 			neighbors.append(v.pos)
 			if d<324.: crowd+=.24
-		if v.model.k==0 and d<nearest:
+		if v.role==0 and d<nearest:
 			nearest=d
 			leader=v.pos
 	var terrain:=0.
@@ -52,9 +58,9 @@ func plan(brain,b,g,u,contact:bool,focus:Vector2):
 	var travelling:bool=g.mode in [b.ADVANCE,b.COLUMN] and u.leg<u.goals.size()
 	if travelling: direction=u.pos.direction_to(u.goals[u.leg])
 	for i in range(1,5):
-		var t:int=b.map.tiles[b.map.index(u.pos+direction*(i*9.))]
-		if t in [2,3,4,5]: terrain+=.25
-		if t in [1,6]: road+=.25
+		var t:=map.tiles[map.index(u.pos+direction*(i*9.))]
+		if t>=2 and t<=5: terrain+=.25
+		if t==1 or t==6: road+=.25
 	var dist:=minf(1.,u.pos.distance_to(focus)/maxf(1,u.model.range)) if contact else 1.
 	var x:=PackedFloat32Array([0,0,0,0,0,0,u.hp/u.model.hp,u.ammo_level()*.01,float(g.mode==b.COLUMN),
 		float(contact),float(u.response>=b.time),float(tile in [2,3]),float(u.isolated),minf(1.,crowd),
@@ -85,7 +91,7 @@ func plan(brain,b,g,u,contact:bool,focus:Vector2):
 	# or cut across the bank. Adjust a long open segment just once.
 	if not u.route.is_empty() and u.waypoint<u.route.size()-1: return
 	var end:Vector2=u.goals[u.leg]
-	if not b.map.traversable(u.pos,end): return
+	if not map.traversable(u.pos,end): return
 	var fwd:Vector2=u.pos.direction_to(end)
 	var lateral:=fwd.orthogonal()
 	var reach:=minf(34.,u.pos.distance_to(end)*.52)
@@ -99,22 +105,33 @@ func plan(brain,b,g,u,contact:bool,focus:Vector2):
 	var inputs:=[]
 	var prior:=[]
 	var preferred:float=(1 if u.id%2 else -1)*[0.,.55,1.][u.shape]
-	for side in [0.,1.,-1.,.52,-.52]:
-		var p:Vector2=(base+lateral*width*side).clampf(1,b.map.extent-1)
-		if not b.map.traversable(u.pos,p) or not b.map.traversable(p,end): continue
-		var t:int=b.map.tiles[b.map.index(p)]
+	var points:=PackedVector2Array()
+	for side:float in SIDES:
+		points.append((base+lateral*width*side).clampf(1,map.extent-1))
+	var mask:=-1
+	if map.native:
+		var target:=PackedFloat64Array([focus.x,focus.y]) if contact else PackedFloat64Array()
+		mask=Approach.route_mask(map,u,end,points,target)
+	for i in points.size():
+		var p:=points[i]
+		if mask>=0:
+			if not (mask&(1<<i)): continue
+		elif not map.traversable(u.pos,p) or not map.traversable(p,end): continue
+		var side:float=SIDES[i]
+		var cell:=map.index(p)
+		var t:=map.tiles[cell]
 		var score:float=-absf(side)*.26-.16*absf(side-preferred)
-		if b.map.sheltered(p): score+=values[1]-.25
-		score-=b.map.debris[b.map.index(p)]*(.15 if u.people.foot else 1.05)
+		if map.cover_at(cell)>=.34: score+=values[1]-.25
+		score-=map.debris[cell]*(.15 if u.people.foot else 1.05)
 		if t in [1,6]: score+=values[2]*.63
 		if t==4: score-=.65
 		if b.front.zones[b.front.cell(p)]==2-u.team: score-=values[4]*1.4
 		if leader.is_finite() and k in [1,2]:
 			score-=absf(leader.distance_to(p)-26.)*.032*values[3]
-		for q in neighbors:
+		for q:Vector2 in neighbors:
 			score-=maxf(0.,1.-p.distance_to(q)/18.)*(1.+values[0])
 		if contact:
-			var clear:bool=b.map.clear(p,focus,true)
+			var clear:=bool(mask&(256<<i)) if mask>=0 else map.clear(p,focus,true)
 			if clear: score+=values[10] if k<4 else -values[4]
 			if k>=4: score+=clampf((p.distance_to(focus)-base.distance_to(focus))*.08,-1.,1.)*values[5]
 		if not intel.is_empty():

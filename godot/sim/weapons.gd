@@ -124,6 +124,9 @@ var targets := [null, null, null, null]
 var aim_points:=PackedVector2Array([Vector2.ZERO,Vector2.ZERO,Vector2.ZERO,Vector2.ZERO])
 var scores := PackedFloat32Array([0, 0, 0, 0])
 var direct_slots := PackedInt32Array()
+# Valid only inside one Personnel.fire. A casualty or a shot that can
+# change cover clears all pending rays before the next soldier acts.
+var volley:=PackedInt32Array()
 var max_dist:=PackedFloat64Array([0.,0.,0.,0.])
 var min_dist:=PackedFloat64Array([0.,0.,0.,0.])
 var base_range:=PackedFloat64Array([0.,0.,0.,0.])
@@ -234,6 +237,7 @@ func resolve_ready(b):
 			scores.fill(0)
 			if scan(b,u,u.model.directRange+(16 if b.tactics else 4)):
 				u.people.fire(b,u,self)
+				volley.clear()
 			continue
 		# Air defence resolves after aircraft movement. A self-defence burst
 		# may only use the mount if the air director leaves it free.
@@ -393,6 +397,22 @@ func direct_fire(b,u:Squad,limit:=INF):
 func safe_impact(b,u:Squad,v:Squad,w:Dictionary,point:Vector2) -> bool:
 	return not (point.is_finite() and w.kind=="cannon" and v.people.foot and b.traffic.friendly_at(b,u.team,point,10.,u))
 
+# Validate vetoes only as their candidate is reached. A previous shot may
+# have killed a blocker, requiring a fresh search before counting anything.
+func checked_seat(b,u:Squad,v:Squad,seats:PackedInt32Array,code:int) -> int:
+	var at:=-4-code
+	for j in range(at+2,at+2+seats[at+1]):
+		if not b.traffic.live_blocker(seats[j],u,v): return table.LIVE
+	b.discipline.blocked(u,b.time)
+	return seats[at]
+
+func volley_target(b,u:Squad,v:Squad,w:Dictionary,j:int,k:int,index:int,seed_id:int) -> Vector2:
+	if not volley.is_empty():
+		var seat:=volley[4*j+2*k+index]
+		if seat<table.CLEAR_HULL: seat=checked_seat(b,u,v,volley,seat)
+		if seat!=table.LIVE: return v.people.pos[seat] if seat>=0 else Vector2.INF
+	return member_target(b,u.people.pos[j],v,w,seed_id,0.,u.people.old_face[j],u.model.hull_step,u,j)
+
 func member_target(b,start:Vector2,v:Squad,w:Dictionary,seed_id:int,alt:=0.,bearing:=INF,turn:=0.,shooter:Squad=null,seat:=-1,checks:=10) -> Vector2:
 	var people:=v.people
 	var size:int=people.health.size()
@@ -507,6 +527,7 @@ func ranked_scan(b,u:Squad,radius:float,pad:float,source:int,urgent:bool,tick:in
 	var list:Array=table.contacts[1-u.team]
 	var seats:=table.sight(b,self,u,result,urgent,cap) if not pad else PackedInt32Array()
 	var found:=false
+	var foot:=false
 	for i in direct_slots:
 		var base:=1+i*(1+2*cap)
 		var n:=int(result[base])
@@ -514,19 +535,22 @@ func ranked_scan(b,u:Squad,radius:float,pad:float,source:int,urgent:bool,tick:in
 		if pad>0.:
 			targets[i]=list[int(result[base+1])]
 			scores[i]=result[base+2]
+			if targets[i].people.foot: foot=true
 			if n>1:
 				alternate[i]=list[int(result[base+3])]
 				alt_scores[i]=result[base+4]
+				if alternate[i].people.foot: foot=true
 			found=true
 			continue
 		var w:Dictionary=u.model.weapons[i]
 		for j in n:
 			var v:Squad=list[int(result[base+1+2*j])]
-			var seat:=seats[i*cap+j] if not seats.is_empty() else -2
-			if seat==-1: continue
+			var seat:=seats[i*cap+j] if not seats.is_empty() else table.LIVE
+			if seat<table.CLEAR_HULL: seat=checked_seat(b,u,v,seats,seat)
+			if seat==table.OCCLUDED: continue
 			var point:Vector2
-			if seat>=0:
-				point=v.people.pos[seat]
+			if seat!=table.LIVE:
+				point=v.pos if seat==table.CLEAR_HULL else v.people.pos[seat]
 				if not viable(b,u,v,w,u.pos,point): continue
 			else: point=sight_point(b,u,v,w,not urgent)
 			if not point.is_finite() or not safe_impact(b,u,v,w,point): continue
@@ -535,6 +559,7 @@ func ranked_scan(b,u:Squad,radius:float,pad:float,source:int,urgent:bool,tick:in
 			targets[i]=v
 			found=true
 			break
+	if foot: volley=table.volley(b,u,result)
 	return found
 
 func script_scan(b,u:Squad,radius:float,source:int,urgent:bool,pad:float,limit:int) -> bool:
@@ -652,7 +677,7 @@ func damage(b, v, w: Dictionary, attacker=null, point:=Vector2.INF, factor:=1.0,
 		factor*=Armour.factor(v,w,origin,origin.distance_to(v.pos),true)
 		v.last_hit=b.time
 		if factor<=0.:
-			if table.active: table.refresh(v)
+			if table.active: table.refresh(v,true)
 			return
 	var cover_point:Vector2=point if v.people.foot and point.is_finite() else v.pos
 	var cover:float=1.-.22*b.map.cover_at(b.map.index(cover_point)) if v.altitude<=3. else 1.
@@ -666,7 +691,8 @@ func damage(b, v, w: Dictionary, attacker=null, point:=Vector2.INF, factor:=1.0,
 	var impact:=point if explosive and point.is_finite() else muzzle
 	if not impact.is_finite() and attacker!=null: impact=attacker.pos
 	loss=v.people.hit(b,v,loss,point if point.is_finite() else v.pos,seat,impact,explosive)
-	if table.active: table.refresh(v)
+	if was!=v.people.alive: volley.clear()
+	if table.active: table.refresh(v,true)
 	if loss<=0.: return
 	var team:int=attacker.team if attacker!=null else responsible
 	v.last_hit_team=team
@@ -790,6 +816,7 @@ func shoot(b,u,v,i:int,person:=-1,aim_point:=Vector2.INF) -> bool:
 		else:
 			damage(b,struck,w,u,point,scale,seat,start)
 	if struck.altitude<=3. and w.kind not in ["rifle","mg","hmg"]:
+		volley.clear()
 		b.environment.impact(end,w)
 		b.quarters.flush(b,u,u.team)
 	consume(b,u,w)

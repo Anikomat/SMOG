@@ -110,7 +110,9 @@ func project_groups():
 		elif g.alive:
 			append_group(g)
 	if not split: return
-	var job:=WorkerThreadPool.add_group_task(_project.bind(parts,ranges),parts.size(),4,true,"Battle snapshots")
+	# Many simultaneous packed-array writers spend more time contending
+	# for allocations. Leave spare workers for the map and renderer.
+	var job:=WorkerThreadPool.add_group_task(_project.bind(parts,ranges),parts.size(),2,true,"Battle snapshots")
 	WorkerThreadPool.wait_for_group_task_completion(job)
 	for part in parts: _merge(part)
 
@@ -368,36 +370,40 @@ func append_rows(g:Battle.Group,u:Battle.Squad,sku:int,id:int,cost:float) -> Vec
 	var ready:=0
 	var begin:=positions.size()
 	var vision:=true
+	var tick:=b.time
+	var team:=g.team
+	var scale:=u.health_scale()
 	for j in (people.health.size() if people.foot else 1):
 		if people.foot and people.health[j]<=0: continue
 		var slot:=people.active[j] if people.foot else 0
-		if not g.team:
+		if not team:
 			var lock:=-2147483648
 			if people.foot:
-				if j==people.health.size()-1 and u.man_hold>=b.time: lock=u.air_target
-				elif people.selected_ticks[j]>=b.time-2: lock=people.selected_ids[j]
-			elif u.sight_tick==b.time and not (u.role==4 and u.sight_slot==0):
+				if j==people.health.size()-1 and u.man_hold>=tick: lock=u.air_target
+				elif people.selected_ticks[j]>=tick-2: lock=people.selected_ids[j]
+			elif u.sight_tick==tick and not (u.role==4 and u.sight_slot==0):
 				lock=u.sight_id
-			if observed.has(lock): tracks[positions.size()]=observed[lock]
-			if not people.foot and u.sight_tick==b.time and u.sight_slot>=0 and u.sight_slot<u.cooldown.size(): slot=u.sight_slot
+			if lock!=-2147483648 and observed.has(lock): tracks[positions.size()]=observed[lock]
+			if not people.foot and u.sight_tick==tick and u.sight_slot>=0 and u.sight_slot<u.cooldown.size(): slot=u.sight_slot
 			var wait:Vector4i=people.fire_windows[j] if people.foot else u.fire_window
-			if wait.y and wait.x>=b.time and wait.w==slot and u.state==0 and u.avoid_until<=b.time and not g.retreat:
-				braking[positions.size()]=Vector2i(wait.y,wait.x-b.time)
+			if wait.y and wait.x>=tick and wait.w==slot and u.state==0 and u.avoid_until<=tick and not g.retreat:
+				braking[positions.size()]=Vector2i(wait.y,wait.x-tick)
 			var site:=u.fire_site
-			if site and site.member==(j if people.foot else -1) and u.state==0 and u.avoid_until<=b.time and not g.retreat:
+			if site and site.member==(j if people.foot else -1) and u.state==0 and u.avoid_until<=tick and not g.retreat:
 				# Only a friendly waypoint and action. Do not copy the target,
 				# an object reference, enemy state or an unobserved position.
 				var phase:=1 if not site.stop else (2 if site.arrived<0 else 3)
-				var pending:=site.slot==slot and site.wait_from>=0 and b.time-site.wait_from<3 and (site.arrived<0 or b.time<=site.arrived)
+				var pending:=site.slot==slot and site.wait_from>=0 and tick-site.wait_from<3 and (site.arrived<0 or tick<=site.arrived)
 				site_slots[positions.size()]=site.slot
 				site_marks[positions.size()]=Vector4(site.point.x,site.point.y,phase,float(pending))
 		# Only retain starts visible in one of the two interpolation intervals.
 		var onset:int=people.motion_start[j] if people.foot else u.motion_start
-		if onset>=b.time-1: starts[positions.size()]=onset
+		if onset>=tick-1: starts[positions.size()]=onset
 		var code:=id
 		if id>=Battle.Catalog.BASE:
 			code=1
 			special[positions.size()]=Vector3(u.last_alt,u.old_alt,u.altitude)
+		# Enemy rows suppress reloads and never publish weapon readiness.
 		var remain:=0.0
 		if people.foot:
 			var w:Dictionary=u.model.weapons[slot]
@@ -406,13 +412,14 @@ func append_rows(g:Battle.Group,u:Battle.Squad,sku:int,id:int,cost:float) -> Vec
 			positions.append(people.pos[j])
 			previous.append(people.prev[j])
 			motion.append(Vector3(people.old_face[j],people.facing[j],people.walked[j]+(u.id+j)*.73))
-			actions.append(Vector4(float(people.planted(j,b.time)),float(u.contact_until>=b.time),0.,people.last_shot[j]))
-			health.append(people.health[j]*u.health_scale()/people.max_hp)
-			var channel:int=u.model.kits[j].find(float(slot))
-			remain=maxf(0,(people.reload_at[j*2+maxi(0,channel)]-b.time)*Battle.DT)
-			if not u.can_fire(w): remain=-1
-			total+=1
-			if remain==0: ready+=1
+			actions.append(Vector4(float(people.planted(j,tick)),float(u.contact_until>=tick),0.,people.last_shot[j]))
+			health.append(people.health[j]*scale/people.max_hp)
+			if not team:
+				var channel:int=u.model.kits[j].find(float(slot))
+				remain=maxf(0,(people.reload_at[j*2+maxi(0,channel)]-tick)*Battle.DT)
+				if not u.can_fire(w): remain=-1
+				total+=1
+				if remain==0: ready+=1
 		else:
 			history.append(Vector3(u.before.x,u.before.y,u.turn_before))
 			positions.append(u.pos)
@@ -420,22 +427,23 @@ func append_rows(g:Battle.Group,u:Battle.Squad,sku:int,id:int,cost:float) -> Vec
 			motion.append(Vector3(u.turn_from,u.heading,u.travel+u.id*.73))
 			if u.model.k==4: carriages[u.id]=u.carriage
 			actions.append(Vector4(u.gun_before,u.gun_from,u.gun_yaw,u.last_shot))
-			health.append(u.hp*u.health_scale()/u.model.hp)
-			for k in u.cooldown.size():
-				total+=1
-				if u.cooldown[k]<=0 and u.can_fire(u.model.weapons[k]): ready+=1
-			if not u.cooldown.is_empty(): remain=maxf(0,u.cooldown[slot]) if u.can_fire(u.model.weapons[slot]) else -1.
+			health.append(u.hp*scale/u.model.hp)
+			if not team:
+				for k in u.cooldown.size():
+					total+=1
+					if u.cooldown[k]<=0 and u.can_fire(u.model.weapons[k]): ready+=1
+				if not u.cooldown.is_empty(): remain=maxf(0,u.cooldown[slot]) if u.can_fire(u.model.weapons[slot]) else -1.
 		sight.append(u.model.sight*b.map.visibility if vision else 0)
 		vision=false
-		sprites.append((g.team*18+code)*32)
+		sprites.append((team*18+code)*32)
 		members.append(j if people.foot else -1)
 		squads.append(u.id)
 		equipment.append(sku*8+slot)
-		reloads.append(-1. if g.team else remain)
-		states.append(0 if g.team else u.state)
+		reloads.append(-1. if team else remain)
+		states.append(0 if team else u.state)
 		headcounts.append(people.alive)
 		prices.append(cost)
-	if g.team and u.seen==b.time:
+	if team and u.seen==tick:
 		var pose:={"at":u.pos,"tick":u.seen,"heads":people.alive,"rows":[]}
 		for k in range(begin,positions.size()):
 			pose.rows.append([positions[k],motion[k].y,actions[k].z,sprites[k],members[k],equipment[k],health[k],u.altitude if special.has(k) else -1.])
@@ -505,7 +513,7 @@ static func badge_row(points:PackedVector2Array,rows:PackedInt32Array,course:=Ve
 			nearest=j
 	return nearest
 
-static func intention(b,g,u) -> Vector2:
+static func intention(b:Battle,g:Battle.Group,u:Battle.Squad) -> Vector2:
 	if u.staging or u.ride or u.garrison>=0 or u.regroup or u.state in [Battle.Rotation.WAITING,Battle.Rotation.WORKING]: return Vector2.INF
 	if u.house_goal>=0: return u.house_gate
 	if u.state==0 and u.avoid_until>b.time and not g.retreat: return u.avoid

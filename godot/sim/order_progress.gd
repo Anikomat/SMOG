@@ -65,7 +65,7 @@ static func progressing(b,u:Squad) -> bool:
 
 static func track(b,g:Group,u:Squad):
 	u.resume_order=false
-	if u.staging or u.ride or u.leg>=u.goals.size() or u.state in [Rotation.WAITING,Rotation.WORKING]:
+	if u.staging or u.ride or u.leg>=u.goals.size() or u.state==Rotation.WAITING or u.state==Rotation.WORKING:
 		u.march_since=-1
 		return
 	if u.march_leg!=u.leg or u.march_since<0:

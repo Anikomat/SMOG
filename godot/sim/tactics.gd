@@ -3,6 +3,7 @@ extends RefCounted
 const PATH:="res://assets/tactics.json"
 const SHAPE:=[20,16,12,11]
 const BRANCHES:=[[3,3,3,2],[3,4]]
+const Group=preload("res://sim/battlegroup.gd")
 const Squad=preload("res://sim/squad.gd")
 const Commander=preload("res://sim/command_policy.gd")
 const Doctrine=preload("res://sim/doctrine.gd")
@@ -119,7 +120,7 @@ func decide(x:PackedFloat32Array,level:int,team:int,tick:int,id:int,role:int,bra
 	if sample: samples.append([(tick-1)/5,id,role,Array(x),actions,logs])
 	return actions
 
-func squad(b,g,u):
+func squad(b,g:Group,u:Squad):
 	if u.fire_site:
 		if not enabled[u.team]: u.fire_site=null
 		else: positions.review(b,g,u)
@@ -148,9 +149,11 @@ func squad(b,g,u):
 	if close and spread_plans:
 		# Vary phases across successive five-unit rows and across teams.
 		u.next_plan+=(u.id+u.id/5+u.team*2)%5-2
+	siting.begin_review(u.id)
 	if not u.aerial and not u.defence: doctrine.plan(self,b,g,u,contact,focus)
 	if u.people.foot: u.people.deploy(b,u,g)
 	if positions.enabled[u.team]: positions.plan(b,g,u,contact,focus)
+	siting.end_review()
 
 func command(b,g,reserved:Dictionary,pressure=null):
 	if commanders[g.team]:

@@ -194,30 +194,42 @@ func spot(map,u,j:int) -> Vector2:
 	return p if map.passable(u.pos,p,u.swim) else u.pos
 
 func follow(b,u):
-	var holding_line:bool=relay and u.state==0 and u.leg>=u.goals.size() and b.groups[u.group].mode==b.ADVANCE and not b.groups[u.group].retreat
-	var front:Vector2=b.groups[u.group].entry.direction_to(u.pos) if holding_line else Vector2.ZERO
+	# Only the member's guard, aim and fire window can change inside
+	# this pass. Resolve the common orders once for the whole squad.
+	var now:int=b.time
+	var group=b.groups[u.group]
+	var retreating:bool=group.retreat
+	var open:bool=not u.boarding and u.house_goal<0
+	var forward:bool=open and u.state==0 and not retreating
+	var hiding:bool=u.concealment>0 and u.state==0 and open
+	var prone:bool=hiding and u.prone and u.avoid==u.pos and u.concealment==1
+	var holding_line:bool=relay and u.state==0 and u.leg>=u.goals.size() and group.mode==b.ADVANCE and not retreating
+	var front:Vector2=group.entry.direction_to(u.pos) if holding_line else Vector2.ZERO
+	var guard_ready:=forward and not hiding
+	var braking:bool=forward and u.avoid_until<=now
+	var settled:bool=open and not hiding and not u.moving
+	var keep_cover:bool=forward and u.avoid_until<=now and u.contact_until>=now
 	for j in health.size():
 		if health[j]<=0: continue
 		before[j]=prev[j]
 		prev[j]=pos[j]
 		last_face[j]=old_face[j]
 		old_face[j]=facing[j]
-		if j==health.size()-1 and u.man_hold>=b.time and u.has_launcher() and not u.boarding and u.state==0 and not b.groups[u.group].retreat: continue
-		var hiding:bool=u.concealment>0 and u.state==0 and not u.boarding and u.house_goal<0
-		if hiding and u.prone and u.avoid==u.pos and u.concealment==1:
-			guard[j]=b.time+1
+		if j==health.size()-1 and u.man_hold>=now and u.has_launcher() and not u.boarding and u.state==0 and not retreating: continue
+		if prone:
+			guard[j]=now+1
 			continue
-		if not hiding and not u.boarding and u.house_goal<0 and u.state==0 and guard[j]>b.time and not b.groups[u.group].retreat and (relay or pos[j].distance_squared_to(u.pos)<196):
-			if relay and b.time-last_shot[j]>2:
+		if guard_ready and guard[j]>now and (relay or pos[j].distance_squared_to(u.pos)<196):
+			if relay and now-last_shot[j]>2:
 				facing[j]=rotate_toward(facing[j],pos[j].direction_to(watch_focus).angle(),u.model.hull_step)
 			continue
 		var positioning:bool=u.fire_site!=null and u.fire_site.member==j
-		if not hiding and not u.boarding and u.house_goal<0 and not positioning and not u.moving and pos[j].is_equal_approx(u.pos+offset[j]):
-			if relay and b.time-last_shot[j]>2: look_out(u,j,b.time,holding_line,front)
+		if settled and not positioning and pos[j].is_equal_approx(u.pos+offset[j]):
+			if relay and now-last_shot[j]>2: look_out(u,j,now,holding_line,front)
 			continue
 		var dest:Vector2=spot(b.map,u,j)
-		if not u.boarding and u.house_goal<0 and relay and shelter[j].is_finite():
-			if u.state!=0 or u.avoid_until>b.time or b.groups[u.group].retreat or u.pos.distance_squared_to(shelter[j])>16.*16. or u.contact_until<b.time: shelter[j]=Vector2.INF
+		if open and relay and shelter[j].is_finite():
+			if not keep_cover or u.pos.distance_squared_to(shelter[j])>16.*16.: shelter[j]=Vector2.INF
 			else: dest=shelter[j]
 		if positioning: dest=u.fire_site.point
 		if hiding:
@@ -226,7 +238,7 @@ func follow(b,u):
 			dest=u.pos+shadow
 			if not b.map.passable(u.pos,dest,u.swim): dest=u.pos
 		var stride:=Pace.foot_step(b,u,pos[j])
-		if not u.boarding and u.house_goal<0 and fire_windows[j].x>=b.time and u.state==0 and u.avoid_until<=b.time and not b.groups[u.group].retreat and pos[j].distance_squared_to(u.pos)<=256.:
+		if braking and fire_windows[j].x>=now and pos[j].distance_squared_to(u.pos)<=256.:
 			if fire_windows[j].y==FirePace.STOP: continue
 			if fire_windows[j].y==FirePace.SLOW: stride*=FirePace.CREEP
 		var next:=pos[j].move_toward(dest,stride)
@@ -234,16 +246,17 @@ func follow(b,u):
 			next=pos[j].move_toward(u.prev,stride)
 			if not b.map.passable(pos[j],next,u.swim):
 				next=pos[j]
-				if (u.id+j+b.time)%4==0:
+				if (u.id+j+now)%4==0:
 					var path:PackedVector2Array=b.map.structures.detour(b.map,pos[j],u.pos,u.swim,u.clearance)
 					if not path.is_empty(): next=pos[j].move_toward(path[0],stride)
 		# Keep the shoulders aligned with the burst for its short duration.
-		if next.distance_squared_to(pos[j])>.001 and b.time-last_shot[j]>2:
+		var travel:=next.distance_squared_to(pos[j])
+		if travel>.001 and now-last_shot[j]>2:
 			facing[j]=rotate_toward(facing[j],pos[j].direction_to(next).angle(),u.model.hull_step)
-		elif relay and next.distance_squared_to(pos[j])<=.001 and b.time-last_shot[j]>2:
-			look_out(u,j,b.time,holding_line,front)
-		if positioning and next==dest and u.fire_site.arrived<0: u.fire_site.arrived=b.time
-		if before[j]==prev[j] and pos[j].distance_squared_to(next)>.0001: motion_start[j]=b.time
+		elif relay and travel<=.001 and now-last_shot[j]>2:
+			look_out(u,j,now,holding_line,front)
+		if positioning and next==dest and u.fire_site.arrived<0: u.fire_site.arrived=now
+		if before[j]==prev[j] and travel>.0001: motion_start[j]=now
 		walked[j]+=pos[j].distance_to(next)
 		pos[j]=next
 
@@ -355,7 +368,7 @@ func fire(b,u,gun):
 						# A burst keeps its target through the turn. At short range
 						# prefer a visible member reachable within this turn budget.
 						var seed_id:int=u.id+j+maxi(1,reload_at[2*j+k])
-						point=gun.member_target(b,pos[j],victim,w,seed_id,0.,old_face[j],u.model.hull_step,u,j)
+						point=gun.volley_target(b,u,victim,w,j,k,index,seed_id)
 						if not point.is_finite(): continue
 					utility*=1.-.32*pos[j].distance_to(point)/w.range
 				var d:=pos[j].distance_to(point)

@@ -129,7 +129,7 @@ func step(now:int):
 
 func speed(tile:int,foot:bool,tracked:bool) -> float:
 	if tile==5: return 1.
-	if tile in [1,6]: return 1.-.04*wet-.08*pack
+	if tile==1 or tile==6: return 1.-.04*wet-.08*pack
 	var soft:=1. if tile!=3 else .44
 	return 1.-soft*wet*(.12 if foot else (.16 if tracked else .29))-.15*pack
 

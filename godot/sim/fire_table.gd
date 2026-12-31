@@ -16,10 +16,13 @@ var catalog:=PackedFloat64Array()
 var offsets:={}
 var active:=false
 
-# Ground vehicles can test several infantry contacts in one call. Keep
-# these positions for one resolve phase only. A casualty or a topology
-# change sends the affected contact back through the live search.
-class Infantry:
+# Test a mix of hulls and individual infantry in a single call. Keep
+# these positions for one resolve phase only. Damage refreshes the roster.
+# Other invalidations and topology changes require a live search.
+const CLEAR_HULL:=-3
+const LIVE:=-2
+const OCCLUDED:=-1
+class TargetRows:
 	var rows:=PackedInt32Array()
 	var points:=PackedVector2Array()
 	var health:=PackedFloat32Array()
@@ -32,19 +35,66 @@ class Infantry:
 		health.clear()
 		for i in list.size():
 			var v:Squad=list[i]
-			if not v.people.foot or v.garrison>=0 or v.aerial or v.altitude>3. or v.people.health.size()<3: continue
+			if v.garrison>=0 or v.aerial or v.altitude>3. or v.embarked(): continue
+			if v.people.foot and v.people.health.size()<3: continue
 			rows[3*i]=v.id
 			rows[3*i+1]=points.size()
-			rows[3*i+2]=v.people.health.size()
 			points.append(v.pos)
-			points.append_array(v.people.pos)
-			health.append(0.)
-			health.append_array(v.people.health)
+			if v.people.foot:
+				rows[3*i+2]=v.people.health.size()
+				points.append_array(v.people.pos)
+				health.append(0.)
+				health.append_array(v.people.health)
+			else:
+				# A negative count stores the sight height in centimetres.
+				# Zero always means that the contact requires a live check.
+				rows[3*i+2]=-roundi(Geometry.height(v)*100.)
+				health.append(1.)
 
-var infantry:=[Infantry.new(),Infantry.new()]
+var aim_rows:=[TargetRows.new(),TargetRows.new()]
+var kits:={}
+
+# The model supplies the four gun records and two slots per shooter.
+# Fill in the first six fields for this squad without mutating its template.
+func volley(b,u:Squad,result:PackedFloat64Array) -> PackedInt32Array:
+	var team:TargetRows=aim_rows[1-u.team]
+	var m=b.map
+	var t=b.traffic
+	if not m.native or not t.native or not t._packed or t.stamp!=b.time or team.epoch!=m.routing_epoch or team.points.is_empty():
+		return PackedInt32Array()
+	if not kits.has(u.model.sku):
+		var row:=PackedFloat64Array([0.,0.,0.,0.,0.,0.,t.SAFETY_FAN,t.CELL,Geometry.Pace.METRES,Geometry.INFANTRY_HEIGHT,u.model.hull_step])
+		var base:=row.size()
+		row.resize(base+4*6)
+		for slot in u.model.weapons.size():
+			var w:Dictionary=u.model.weapons[slot]
+			var arc:=Geometry.arc_limits(u,w)
+			var at:int=base+slot*6
+			row[at]=w.min
+			row[at+1]=w.range
+			row[at+2]=w.cone
+			row[at+3]=arc[0]
+			row[at+4]=arc[1]
+			row[at+5]=float(w.kind in Geometry.HEAVY)
+		for loadout:Array in u.model.kits:
+			row.append(loadout[0])
+			row.append(loadout[1] if loadout.size()>1 else -1)
+		kits[u.model.sku]=row
+	var query:PackedFloat64Array=kits[u.model.sku].duplicate()
+	query[0]=b.time
+	query[1]=u.id
+	query[2]=u.team
+	query[3]=int(u.moving)
+	query[4]=Geometry.height(u)
+	query[5]=u.garrison
+	var p=u.people
+	var s=m.structures
+	return ClassDB.class_call_static(&"SmogKernel",&"volley_aim",result,query,team.rows,team.points,team.health,
+		p.pos,p.old_face,p.reload_at,p.health,t._grid,t.points,t.radii,t.floors,t._identity,t.seats,
+		m.width,m.pitch,m.has_relief,m.planes,m.relief_area,m.tiles,m.obscurity,m.smoke,s.stride,s.BIN,s.rows,s.bounds_data,s.standing)
 
 func sight(b,grid,u:Squad,result:PackedFloat64Array,urgent:bool,cap:int) -> PackedInt32Array:
-	var team:Infantry=infantry[1-u.team]
+	var team:TargetRows=aim_rows[1-u.team]
 	var m=b.map
 	var t=b.traffic
 	if u.aerial or u.altitude>3. or not m.native or not t.native or not t._packed or t.stamp!=b.time or team.epoch!=m.routing_epoch or team.points.is_empty():
@@ -71,7 +121,7 @@ func sight(b,grid,u:Squad,result:PackedFloat64Array,urgent:bool,cap:int) -> Pack
 		query[base+4]=arc[1]
 		query[base+5]=float(w.kind in Geometry.HEAVY)
 	var s=m.structures
-	return ClassDB.class_call_static(&"SmogKernel",&"ranked_aim",result,query,team.rows,team.points,team.health,
+	return ClassDB.class_call_static(&"SmogKernel",&"ranked_sight",result,query,team.rows,team.points,team.health,
 		t._grid,t.points,t.radii,t.floors,t._identity,t.seats,m.width,m.pitch,m.has_relief,m.planes,m.relief_area,m.tiles,m.obscurity,m.smoke,
 		s.stride,s.BIN,s.rows,s.bounds_data,s.standing)
 
@@ -107,7 +157,7 @@ func prepare(b,grid):
 			data[at+11]=axis.y
 			data[at+12]=float(u.aerial)
 		records[team]=data
-		infantry[team].setup(targets,b.map.routing_epoch)
+		aim_rows[team].setup(targets,b.map.routing_epoch)
 	if active and catalog.is_empty(): build_catalog(b.data.units)
 
 static func panel(u:Squad) -> float:
@@ -138,10 +188,18 @@ func build_catalog(models:Array):
 			for k in 7: catalog[pos+9+k]=w.vs[k]
 			catalog[pos+16]=float(w.indirect)
 
-func refresh(v:Squad):
+func refresh(v:Squad,damage_only:=false):
 	var pos:int=offsets.get(v.id,-1)
 	if pos<0: return
-	infantry[v.team].rows[(pos/TARGET)*3+2]=0
+	var team:TargetRows=aim_rows[v.team]
+	var row:int=(pos/TARGET)*3
+	if not damage_only or v.hp<=0.:
+		team.rows[row+2]=0
+	elif team.rows[row+2]>0:
+		# Damage changes the live seats without moving the squad. Keep
+		# later shooters on the updated roster in the same firing phase.
+		var offset:=team.rows[row+1]+1
+		for j in team.rows[row+2]: team.health[offset+j]=v.people.health[j]
 	records[v.team][pos+6]=v.hp
 	records[v.team][pos+7]=panel(v)
 

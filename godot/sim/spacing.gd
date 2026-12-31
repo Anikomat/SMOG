@@ -5,13 +5,73 @@ const OFFSETS:=[-513,-512,-511,-1,0,1,511,512,513]
 const PITCH := 16.0
 var buckets := {}
 var active:Array[int]=[]
-var parallel:=preload("res://sim/compute.gd").parallel
+const Structures=preload("res://sim/structures.gd")
+const Hex=preload("res://sim/hex_grid.gd")
+const Compute=preload("res://sim/compute.gd")
+var native:=Compute.enabled
+var parallel:=Compute.parallel
 var sides:=[[],[]]
+var positions:=PackedVector2Array()
+var starts:=PackedVector2Array()
+var stops:=PackedVector2Array()
+var flags:=PackedByteArray()
+
+# Flags and the five-vector result row are shared with native/spacing.c.
+enum { ACTIVE=1, MOVING=2, FOOT=4, AIR=8, RED=16, SWIM=32, WIDE=64, AT_END=128 }
+func _packed(units:Array,map) -> bool:
+	var n:=units.size()
+	positions.resize(n)
+	starts.resize(n)
+	stops.resize(n)
+	flags.resize(n)
+	for i in n:
+		var u:Squad=units[i]
+		if u.garrison>=0 or u.embarked() or u.house_goal>=0 or u.boarding:
+			flags[i]=0
+			continue
+		var f:=ACTIVE
+		positions[i]=u.pos
+		if u.moving: f|=MOVING
+		if u.aerial: f|=AIR
+		if u.team==1: f|=RED
+		if u.role==0: f|=WIDE
+		if u.people.foot:
+			if u.clearance!=Structures.FOOT: return false
+			f|=FOOT
+			starts[i]=u.prev
+			if u.swim: f|=SWIM
+			if u.moving and not u.aerial and u.leg>=u.goals.size() and not u.goals.is_empty():
+				f|=AT_END
+				stops[i]=u.goals[-1]
+		flags[i]=f
+	var h:Hex=map.hex
+	var s:Structures=map.structures
+	var cfg:=PackedFloat64Array([map.extent,PITCH,Hex.PERIOD.x,Hex.PERIOD.y,h.width,h.rows,Structures.FOOT])
+	var out:PackedVector2Array=ClassDB.class_call_static(&"SmogKernel",&"friendly_spacing",positions,starts,stops,flags,cfg,
+		map.width,map.pitch,map.has_relief,map.tiles,map.steep,s.stride,Structures.BIN,s.rows,s.bounds_data,s.standing)
+	# Exact coincidences use Godot's rotated direction. Only publish once
+	# the kernel has resolved the whole phase, otherwise replay in script.
+	if out.size()!=n*5: return false
+	for i in n:
+		var u:Squad=units[i]
+		var j:=i*5
+		if (flags[i]&FOOT)==0:
+			u.steering_force=out[j]
+			continue
+		u.pos=out[j]
+		u.steering_force=Vector2.ZERO
+		u.people.nearby.clear()
+		for k in range(j+1,j+5):
+			if out[k].x<0.: break
+			u.people.nearby.append(out[k])
+	return true
 
 func apply(units: Array, map):
 	for key in active:
 		buckets[key].clear()
 	active.clear()
+	if native and units.size()>=192 and map.native and map.extent<510.*PITCH and not map.structures.rows.is_empty():
+		if _packed(units,map): return
 	var split:bool=parallel and units.size()>=240 and map.extent<510.*PITCH
 	sides[0].clear()
 	sides[1].clear()

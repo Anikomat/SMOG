@@ -83,6 +83,10 @@ func _init():
 			print("AT ",b.time," live ",b.living.size()," shots ",b.weapons.fired," state ",digest(b))
 		if b.winner>=0: break
 	if out: out.close()
+	if b.map.dry_graph:
+		var dry:=b.map.dry_graph
+		var wet:=b.map.swim_graph
+		print("ROUTES searches ",b.map.searches," predicted ",dry.launched+wet.launched," used ",dry.used+wet.used)
 	series.sort()
 	var n:=series.size()
 	print("PROFILE ",key," steps ",n," peak ",peak," shots ",b.weapons.fired," score ",b.scores," state ",digest(b),
