@@ -40,13 +40,26 @@ func run(b:Battle):
 		houses.append(i)
 		from.append(u.pos)
 		next+=1
-		if next==3: break
-	check(next==3,"same cell, next cell and hidden garrison available")
-	if next<3: return
-	var reserved:=foot[3]
+		if next==4: break
+	check(next==4,"test garrisons available")
+	if next<4: return
+	var reserved:=foot[4]
+	foot[1].seen=b.time+1
 	foot[2].seen=-1
+	foot[3].seen=-1
 	b.traffic.rebuild(b)
 	gun.prepare(b)
+	# Shells land before this step's sight scan builds the contact list.
+	var first:=foot[3]
+	var former:=Vector2i(from[3]/gun.CELL)
+	b.environment.damage(houses[3],props.full[houses[3]]*2.,false)
+	b.quarters.flush(b)
+	var gate_cell:=Vector2i(first.pos/gun.CELL)
+	check(first.hp>0. and first.seen<b.time and former!=gate_cell,"shell dislodges an unseen garrison")
+	check(not gun.pending[first.team][former.x+former.y*gun.side].has(first),"old observation cell cleared")
+	check(gun.pending[first.team][gate_cell.x+gate_cell.y*gun.side].has(first),"eligible in new cell")
+	gun.observe(b,0,first.pos,50.,.01)
+	check(first.seen==b.time+3,"scout sees survivors at their actual position")
 	for u in b.living:
 		if u.seen>=b.time: gun.add_contact(u)
 	if gun.native: gun.table.prepare(b,gun)
@@ -68,6 +81,8 @@ func run(b:Battle):
 		check(gun.bins[u.team][key].has(u)==present,"visibility preserved")
 		if old!=cell:
 			check(not gun.bins[u.team][original].has(u),"old cell cleared")
+			check(not gun.pending[u.team][original].has(u),"old observation bucket cleared")
+			check(gun.pending[u.team][key].count(u)==1,"scout can still find the squad")
 			check(gun.occupied[u.team].has(original)==(not gun.bins[u.team][original].is_empty()),"occupied cells")
 		if gun.native:
 			var table:=gun.table
@@ -82,6 +97,9 @@ func run(b:Battle):
 	if gun.table.active: gun.table.finish()
 	gun.prepare(b)
 	check(gun.bins[1].all(func(cell:Array): return cell.is_empty()),"next tick clears moved contact")
+	for u in [foot[1],foot[2]]:
+		var cell:=Vector2i(u.pos/gun.CELL)
+		check(gun.pending[u.team][cell.x+cell.y*gun.side].count(u)==1,"no duplicate on next scan")
 
 func _init():
 	var b:=Profile.Session.new(Maps.load_map(Maps.folder("moscow"),true,false))._battle

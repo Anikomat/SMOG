@@ -201,13 +201,28 @@ func add_contact(u:Squad):
 		live_right[u.team][p.y]=maxi(p.x+1,live_right[u.team][p.y])
 	bucket.append(u)
 
-# A building may be destroyed between shooters. Move only an already
-# reported squad. Never reveal a hidden resident on leaving the building.
+# A resident can be ejected before ground observation (arriving shell)
+# or between two shooters (direct hit). Scouts may still inspect pending
+# targets later. Reindex only existing entries. A move grants no sight.
+func move_observation(u:Squad,index:int,cell:Vector2i):
+	var prior:Array=pending[u.team][index]
+	if not prior.has(u): return
+	if prior.size()==1: noticed.erase(prior)
+	prior.erase(u)
+	var next:Array=pending[u.team][cell.x+cell.y*side]
+	# A previous sighting may have emptied an already registered bucket.
+	if next.is_empty():
+		if not noticed.any(func(row:Array): return is_same(row,next)): noticed.append(next)
+		fog_left[u.team][cell.y]=mini(cell.x,fog_left[u.team][cell.y])
+		fog_right[u.team][cell.y]=maxi(cell.x+1,fog_right[u.team][cell.y])
+	next.append(u)
+
 func relocate_contact(b,u:Squad,previous:Vector2):
-	if active.is_empty() or u.hp<=0.: return
+	if u.hp<=0. or (active.is_empty() and noticed.is_empty()): return
 	var old_cell:=Vector2i(previous/CELL).clampi(0,side-1)
 	var cell:=Vector2i(u.pos/CELL).clampi(0,side-1)
 	var index:=old_cell.x+old_cell.y*side
+	if cell!=old_cell: move_observation(u,index,cell)
 	var old:Array=bins[u.team][index]
 	if not old.has(u): return
 	volley.clear()
