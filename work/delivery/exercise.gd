@@ -212,10 +212,20 @@ func run():
 	check(ui.picker.cards.size()>=items.size() and items.size()>=6,"all presets in catalogue")
 	await shot("selection")
 	ui.act("close")
-	var masks=range(items.size())
-	if "quick" in args: masks=[0]
+	# The startup preset need not be the first card in the map picker.
+	var startup:=0
+	if not ui.initial_map.is_empty():
+		startup=items.find_custom(func(item): return item.id==ui.initial_map)
+		if startup<0:
+			check(false,"startup preset missing from catalogue")
+			quit(1)
+			return
+	var masks=[startup]
+	if "quick" not in args:
+		for i in range(items.size()):
+			if i!=startup: masks.append(i)
 	for mode in masks:
-		if mode!=0:
+		if mode!=startup:
 			ui.act("newMap")
 			ui.act("map_choice",mode)
 			ui.act("map_start")
