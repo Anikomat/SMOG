@@ -56,6 +56,7 @@ Thumbs.db
 !/work/ingame/validation.json
 !/work/ingame/validation-city.json
 !/work/sim_perf/moscow-100.json
+!/work/sim_perf/dispatch.json
 !/work/ingame/field.png
 !/work/ingame/battlefields.png
 !/work/ingame/air-support.png
