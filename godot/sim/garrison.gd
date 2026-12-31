@@ -209,6 +209,7 @@ func enter(b,u):
 
 func leave(b,u,fallen:=false,attacker=null,team:=-1):
 	if u.garrison<0: return
+	var from:Vector2=u.pos
 	claims.erase(u.garrison)
 	u.garrison=-1
 	u.house_cover_until=-1
@@ -229,7 +230,9 @@ func leave(b,u,fallen:=false,attacker=null,team:=-1):
 		if fallen and squad.health[j]>0.:
 			var injury:float=squad.max_hp*b.rng.randf_range(.23,.7)
 			b.weapons.damage(b,u,COLLAPSE,attacker,p,injury,j,Vector2.INF,team)
-	if fallen: evacuations[u.team]+=1
+	if fallen:
+		evacuations[u.team]+=1
+		b.weapons.relocate_contact(b,u,from)
 
 func flush(b,attacker=null,team:=-1):
 	for id:int in b.environment.fallen:

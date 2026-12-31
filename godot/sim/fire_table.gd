@@ -193,6 +193,9 @@ func refresh(v:Squad,damage_only:=false):
 	if pos<0: return
 	var team:TargetRows=aim_rows[v.team]
 	var row:int=(pos/TARGET)*3
+	if not damage_only:
+		records[v.team][pos]=v.pos.x
+		records[v.team][pos+1]=v.pos.y
 	if not damage_only or v.hp<=0.:
 		team.rows[row+2]=0
 	elif team.rows[row+2]>0:

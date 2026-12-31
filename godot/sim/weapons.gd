@@ -201,6 +201,32 @@ func add_contact(u:Squad):
 		live_right[u.team][p.y]=maxi(p.x+1,live_right[u.team][p.y])
 	bucket.append(u)
 
+# A building may be destroyed between shooters. Move only an already
+# reported squad. Never reveal a hidden resident on leaving the building.
+func relocate_contact(b,u:Squad,previous:Vector2):
+	if active.is_empty() or u.hp<=0.: return
+	var old_cell:=Vector2i(previous/CELL).clampi(0,side-1)
+	var cell:=Vector2i(u.pos/CELL).clampi(0,side-1)
+	var index:=old_cell.x+old_cell.y*side
+	var old:Array=bins[u.team][index]
+	if not old.has(u): return
+	volley.clear()
+	if cell==old_cell:
+		if table.active: table.refresh(u)
+		return
+	if old.size()==1:
+		active.erase(old)
+		occupied[u.team].erase(index)
+	old.erase(u)
+	add_contact(u)
+	if not table.active: return
+	# Restore the new bucket order for ties, retaining prior commitments.
+	table.finish()
+	table.prepare(b,self)
+	for list:Array in table.contacts:
+		for v:Squad in list:
+			if selection.pending.has(v.id): table.committed(v,selection.pending[v.id])
+
 # Impacts and fire decisions can read hull and turret orientation.
 func resolve_ready(b):
 	for i in range(shells.size() - 1, -1, -1):
