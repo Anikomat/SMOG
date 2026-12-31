@@ -3,6 +3,8 @@ const Battle=preload("res://sim/battle.gd")
 func _init():
 	var b:=Battle.new(44115)
 	var args:=OS.get_cmdline_user_args()
+	# verify.ps1 runs the active policy. Training passes its candidate path.
+	if args.is_empty(): args.append("res://assets/validated_ai.json")
 	if args.size()!=1 or not b.install_bundle(JSON.parse_string(FileAccess.get_file_as_string(args[0]))):
 		quit(1)
 		return

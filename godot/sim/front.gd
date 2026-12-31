@@ -4,6 +4,7 @@ const Compute=preload("res://sim/compute.gd")
 var native:=Compute.enabled
 var _neighbors:=PackedInt32Array()
 var _links:=PackedInt32Array()
+var _votes:=PackedByteArray()
 const Blocks=preload("res://sim/front_blocks.gd")
 var neutral:Blocks
 var supply:Blocks
@@ -50,12 +51,15 @@ func split_cell(idx:int):
 
 func refresh_routes(map,patch:PackedInt32Array):
 	previous_zones.clear()
-	_links.clear()
 	for idx in patch:
 		if supply: supply.split(idx,edge)
 		var passable:bool=map.land.has_point(idx)
 		dry[idx]=int(passable)
 		supply_links[idx]=map.land.get_point_connections(idx) if passable else PackedInt64Array()
+
+	if native and not supply:
+		_links=Compute.patch_links(_links,supply_links,patch)
+	else: _links.clear()
 
 # White components sealed by exactly one colour inherit it in this same
 # supply pass. Contact ties, mixed borders and open edges stay neutral.
@@ -114,6 +118,40 @@ func _reach(gates:PackedInt32Array,side:int):
 # banks enclose a narrow slit. Three votes close a concave bend, and
 # two separated flanks beat a single uncontested boundary. Evaluate all
 # votes before writing, so a colour cannot crawl across an empty map.
+static func margin_vote(blue:int,red:int,bm:int,rm:int) -> int:
+	if blue==red or maxi(blue,red)<2: return 0
+	var side:=1 if blue>red else 2
+	var mask:=bm if blue>red else rm
+	var opposed:bool=mask in [33,18,12]
+	var open_corner:bool=mini(blue,red)==1 and mask not in [3,10,40,48,20,5]
+	if maxi(blue,red)<3 and not opposed and not open_corner: return 0
+	return side
+
+# Each of the six neighbours casts one of three votes. Calculate all
+# patterns with our ordinary rule, once per battlefield, on first restore.
+func restore_gaps(guarded:Dictionary):
+	if _votes.is_empty():
+		for code in 729:
+			var value:=code
+			var blue:=0
+			var red:=0
+			var bm:=0
+			var rm:=0
+			for j in 6:
+				match value%3:
+					1:
+						blue+=1
+						bm|=1<<j
+					2:
+						red+=1
+						rm|=1<<j
+				value=value/3
+			_votes.append(margin_vote(blue,red,bm,rm))
+	var edits:PackedInt32Array=ClassDB.class_call_static(&"SmogKernel",&"restore_gaps",zones,_neighbors,edge,dry,PackedInt32Array(guarded.keys()),_votes)
+	for edit in edits:
+		zones[edit>>1]=1+(edit&1)
+		inferred[edit>>1]=true
+
 func close_gaps(candidates:Dictionary,guarded:Dictionary):
 	var edits:={}
 	for i:int in candidates:
@@ -132,13 +170,8 @@ func close_gaps(candidates:Dictionary,guarded:Dictionary):
 			elif zones[n]==2:
 				red+=1
 				rm|=1<<j
-		if blue==red or maxi(blue,red)<2: continue
-		var side:=1 if blue>red else 2
-		var mask:=bm if blue>red else rm
-		var opposed:bool=mask in [33,18,12]
-		var open_corner:bool=mini(blue,red)==1 and mask not in [3,10,40,48,20,5]
-		if maxi(blue,red)<3 and not opposed and not open_corner: continue
-		if zones[i]!=side: edits[i]=side
+		var side:=margin_vote(blue,red,bm,rm)
+		if side and zones[i]!=side: edits[i]=side
 	for i:int in edits:
 		if neutral: split_cell(i)
 		zones[i]=edits[i]
@@ -168,7 +201,8 @@ func update(b):
 			pressure[n]+=value
 	var disputed:={}
 	var changed:={}
-	if restored:
+	var scan_all:=restored and native and not neutral and not _neighbors.is_empty()
+	if restored and not scan_all:
 		for i in zones.size():
 			if zones[i]: changed[i]=true
 	for i in touched:
@@ -184,7 +218,8 @@ func update(b):
 	for old:int in last_margin_pressure:
 		if not protected_cells.has(old): changed[old]=true
 	last_margin_pressure=protected_cells
-	if not changed.is_empty():
+	if scan_all: restore_gaps(protected_cells)
+	elif not changed.is_empty():
 		var candidates:={}
 		for i:int in changed:
 			candidates[i]=true

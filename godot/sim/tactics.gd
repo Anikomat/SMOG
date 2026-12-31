@@ -152,9 +152,11 @@ func squad(b,g,u):
 	if u.people.foot: u.people.deploy(b,u,g)
 	if positions.enabled[u.team]: positions.plan(b,g,u,contact,focus)
 
-func command(b,g,reserved:Dictionary):
+func command(b,g,reserved:Dictionary,pressure=null):
 	if commanders[g.team]:
-		commanders[g.team].command(self,b,g,reserved)
+		# Training can call an isolated decision without a batch.
+		if pressure==null: pressure=PackedFloat32Array()
+		commanders[g.team].command(self,b,g,reserved,pressure)
 		return
 	if g.retreat or b.points.is_empty(): return
 	if b.time<g.plan_due and g.mode!=b.HOLD:

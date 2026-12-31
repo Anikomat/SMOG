@@ -27,7 +27,11 @@ static Method methods[] = {
         INT,FLOAT,BOOL,PLANES,IDS,BYTES,BYTES,BYTES,INT,FLOAT,IDS,REAL,BYTES}},
     {"body_heights",body_heights,SINGLE,7,{POINTS,INT,INT,FLOAT,PLANES,BOOL,IDS}},
     {"traffic_index",traffic_index,IDS,6,{POINTS,SINGLE,INT,INT,FLOAT,FLOAT}},
+    {"forward_bodies",forward_bodies,IDS,8,{VEC,VEC,FLOAT,FLOAT,INT,IDS,POINTS,IDS}},
+    {"intercept",intercept,VEC,14,{VEC,VEC,FLOAT,FLOAT,INT,INT,INT,FLOAT,IDS,POINTS,SINGLE,SINGLE,IDS,IDS}},
     {"safety",safety,INT,14,{VEC,VEC,FLOAT,FLOAT,INT,INT,FLOAT,FLOAT,IDS,POINTS,SINGLE,SINGLE,IDS,IDS}},
+    {"ranked_aim",ranked_aim,IDS,24,{REAL,REAL,IDS,POINTS,SINGLE,IDS,POINTS,SINGLE,SINGLE,IDS,IDS,
+        INT,FLOAT,BOOL,PLANES,IDS,BYTES,BYTES,BYTES,INT,FLOAT,IDS,REAL,BYTES}},
     {"members",members,IDS,23,{VEC,POINTS,SINGLE,REAL,IDS,POINTS,SINGLE,SINGLE,IDS,IDS,
         INT,FLOAT,BOOL,PLANES,IDS,BYTES,BYTES,BYTES,INT,FLOAT,IDS,REAL,BYTES}},
     {"ground_segment",ground_segment,BOOL,8,{VEC,VEC,BOOL,INT,FLOAT,BOOL,BYTES,BYTES}},
@@ -42,6 +46,8 @@ static Method methods[] = {
     {"foliage_clear",foliage_clear,BOOL,9,{VEC,VEC,INT,INT,FLOAT,BOOL,BYTES,BYTES,BYTES}},
     {"air_clear",air_clear,BOOL,12,{VEC,VEC,FLOAT,FLOAT,INT,INT,FLOAT,INT,IDS,BYTES,BYTES,BYTES}},
     {"oriented_hit",structure_hit,VEC,13,{VEC,VEC,FLOAT,FLOAT,FLOAT,INT,INT,FLOAT,INT,FLOAT,IDS,REAL,BYTES}},
+    {"restore_gaps",restore_gaps,IDS,6,{BYTES,IDS,BYTES,BYTES,IDS,BYTES}},
+    {"patch_links",patch_links,IDS,3,{IDS,IDS,IDS}},
     {"reach",reach,BYTES,4,{BYTES,IDS,IDS,INT}},
     {"pockets",pockets,BYTES,4,{BYTES,IDS,BYTES,IDS}},
 };
@@ -71,6 +77,7 @@ static IV(PackedVector2ArrayOperatorIndex) out_points;
 static IV(PackedVector4ArrayOperatorIndexConst) planes;
 static IV(PackedByteArrayOperatorIndex) out_bytes;
 static IV(PackedFloat64ArrayOperatorIndex) out_real;
+static GDExtensionVariantGetInternalPtrFunc borrow[V(VARIANT_MAX)];
 static GDExtensionTypeFromVariantConstructorFunc from_variant[V(VARIANT_MAX)];
 static GDExtensionVariantFromTypeConstructorFunc to_variant[V(VARIANT_MAX)];
 static GDExtensionPtrBuiltInMethod length[V(VARIANT_MAX)], resize[V(VARIANT_MAX)];
@@ -87,24 +94,23 @@ static void call(void *ud, void *instance, const GDExtensionConstVariantPtr *arg
         return;
     }
     Arg a[MAX_ARGS];
-    Packed pins[MAX_ARGS];
-    int count=0;
     for (int i=0;i<argc;i++) {
         unsigned t=m->args[i];
         if ((unsigned)type_of(argv[i])!=t) {
             error->error=GDEXTENSION_CALL_ERROR_INVALID_ARGUMENT;
             error->argument=i;
             error->expected=t;
-            goto done;
+            return;
         }
         if (t<BYTES) {
             from_variant[t](&a[i],(void *)argv[i]);
         } else {
-            // Keep a COW reference alive until the result has been marshalled.
-            Packed *p=pins+i;
-            from_variant[t](p,(void *)argv[i]);
+            // The checked argument owns its packed array until call() returns.
+            // Use only the const index functions. No kernel changes an input,
+            // retains this pointer, calls back into Godot or publishes it.
+            const void *p=borrow[t]((void *)argv[i]);
             int64_t n=0;
-            length[t](p,NULL,&n,0);
+            length[t]((void *)p,NULL,&n,0);
             a[i].len=(size_t)n;
             if (t==BYTES) a[i].bytes=n?bytes(p,0):NULL;
             if (t==IDS) a[i].ids=n?ids(p,0):NULL;
@@ -113,7 +119,6 @@ static void call(void *ud, void *instance, const GDExtensionConstVariantPtr *arg
             if (t==POINTS) a[i].points=n?points(p,0):NULL;
             if (t==PLANES) a[i].planes=n?planes(p,0):NULL;
         }
-        count++;
     }
     Result result={0};
     if (!m->fn(a,&result)) {
@@ -140,8 +145,7 @@ static void call(void *ud, void *instance, const GDExtensionConstVariantPtr *arg
         destroy[t](&p);
     }
     free(result.owned);
-done:
-    for (int i=0;i<count;i++) if (m->args[i]>=BYTES) destroy[m->args[i]](&pins[i]);
+
 }
 
 static void initialize(void *ctx, GDExtensionInitializationLevel level) {
@@ -216,13 +220,18 @@ GDExtensionBool smog_init(GDExtensionInterfaceGetProcAddress get, GDExtensionCla
     GET(planes,PackedVector4ArrayOperatorIndexConst,packed_vector4_array_operator_index_const);
     GET(out_bytes,PackedByteArrayOperatorIndex,packed_byte_array_operator_index);
     GET(out_real,PackedFloat64ArrayOperatorIndex,packed_float64_array_operator_index);
+    IV(GetVariantGetInternalPtrFunc) internal;
+    GET(internal,GetVariantGetInternalPtrFunc,variant_get_ptr_internal_getter);
     IV(GetVariantToTypeConstructor) to;
     IV(GetVariantFromTypeConstructor) from;
     GET(to,GetVariantToTypeConstructor,get_variant_to_type_constructor);
     GET(from,GetVariantFromTypeConstructor,get_variant_from_type_constructor);
     unsigned used[]={VEC,BOOL,INT,FLOAT,BYTES,IDS,REAL,PLANES,SINGLE,POINTS};
     for (unsigned i=0;i<sizeof(used)/sizeof(*used);i++) {
-        from_variant[used[i]]=to(used[i]);
+        if (used[i]>=BYTES) {
+            borrow[used[i]]=internal(used[i]);
+            if (!borrow[used[i]]) return 0;
+        } else from_variant[used[i]]=to(used[i]);
         to_variant[used[i]]=from(used[i]);
     }
     init->initialize=initialize;

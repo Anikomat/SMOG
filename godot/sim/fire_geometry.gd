@@ -9,13 +9,14 @@ static func in_woods(map,point:Vector2,altitude:float) -> bool:
 	return map.tiles[cell]==2 and map.obscurity[cell]<3
 const Pace=preload("res://sim/pace.gd")
 const SAFETY_FAN:=2.35
+const INFANTRY_HEIGHT:=1.48
 
 # Heights in metres above the terrain. Positions in the horizontal plane
 # use the simulation's horizontal scale.
 static func height(u) -> float:
 	if u.aerial and u.altitude>3.: return u.altitude
 	if u.garrison>=0: return 3.25
-	return 1.48 if u.people.foot else (2.38 if u.role==2 else 2.15)
+	return INFANTRY_HEIGHT if u.people.foot else (2.38 if u.role==2 else 2.15)
 
 static func air_capable(w:Dictionary) -> bool:
 	return w.kind in ["auto","rifle","mg","hmg"] or w.get("air_only",false)

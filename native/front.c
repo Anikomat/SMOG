@@ -10,6 +10,86 @@ static bool graph(const Arg *a) {
     return n>0 && n<=INT32_MAX && a[1].len>n && a[1].len<=INT32_MAX;
 }
 
+// Replace sorted, distinct adjacency rows after a bridge or crater changes
+// the terrain. The two reach jobs share this immutable packed copy. GDScript
+// only needs to cross the engine boundary for the changed rows.
+bool patch_links(const Arg *a,Result *r) {
+    const int32_t *old=a[0].ids,*indices=a[1].ids,*rows=a[2].ids;
+    size_t count=a[1].len;
+    if (!a[0].len || a[0].len>INT32_MAX || count>=a[2].len || a[2].len>INT32_MAX ||
+        old[0]<1 || (size_t)old[0]>a[0].len || (size_t)rows[0]!=count+1) return false;
+    int n=old[0]-1;
+    if ((size_t)old[n]!=a[0].len || (size_t)rows[count]!=a[2].len) return false;
+    size_t capacity=a[0].len+(a[2].len-count-1);
+    if (capacity>INT32_MAX) return false;
+    int32_t *out=malloc(capacity*sizeof(*out));
+    if (!out) return false;
+    r->owned=out;
+    size_t cursor=0,pos=(size_t)n+1;
+    for (int i=0;i<n;i++) {
+        if (old[i+1]<old[i] || (size_t)old[i+1]>a[0].len) return false;
+        out[i]=(int32_t)pos;
+        const int32_t *src=old+old[i];
+        size_t length=(size_t)(old[i+1]-old[i]);
+        if (cursor<count && indices[cursor]==i) {
+            int lo=rows[cursor],hi=rows[cursor+1];
+            if (hi<lo || (size_t)hi>a[2].len) return false;
+            src=rows+lo;
+            length=(size_t)(hi-lo);
+            cursor++;
+        }
+        if (length>capacity-pos) return false;
+        memcpy(out+pos,src,length*sizeof(*out));
+        pos+=length;
+    }
+    if (cursor!=count) return false;
+    out[n]=(int32_t)pos;
+    r->value.len=pos;
+    return true;
+}
+
+// A restored control layer has no inferred votes yet. A cell needs at
+// least two coloured neighbours to flip, so a linear read-only sweep is
+// equivalent to building the union of all coloured cells and their rings.
+// Legal voting patterns are provided by the same rules as the sparse pass.
+bool restore_gaps(const Arg *a,Result *r) {
+    size_t n=a[0].len;
+    if (!graph(a) || n>INT32_MAX/2 || a[2].len!=n || a[3].len!=n ||
+        a[5].len!=729) return false;
+    const uint8_t *zone=a[0].bytes,*edge=a[2].bytes,*dry=a[3].bytes,*votes=a[5].bytes;
+    const int32_t *rows=a[1].ids;
+    int32_t *edits=malloc(n*sizeof(*edits));
+    if (!edits) return false;
+    r->owned=edits;
+    uint8_t *guard=calloc(n,1);
+    if (!guard) return false;
+    for (size_t j=0;j<a[4].len;j++) {
+        int k=a[4].ids[j];
+        if ((size_t)k>=n) goto invalid;
+        guard[k]=1;
+    }
+    size_t count=0;
+    for (size_t i=0;i<n;i++) {
+        if (!dry[i] || edge[i] || guard[i]) continue;
+        int first=rows[i],end=rows[i+1];
+        if (first<0 || end<first || (size_t)end>a[1].len || end-first!=6) goto invalid;
+        unsigned pattern=0;
+        for (int j=end-1;j>=first;j--) {
+            int k=rows[j];
+            if ((size_t)k>=n || zone[k]>2) goto invalid;
+            pattern=pattern*3+(dry[k]?zone[k]:0);
+        }
+        uint8_t side=votes[pattern];
+        if (side && side!=zone[i]) edits[count++]=(int32_t)(2*i+side-1);
+    }
+    free(guard);
+    r->value.len=count;
+    return true;
+invalid:
+    free(guard);
+    return false;
+}
+
 bool reach(const Arg *a,Result *r) {
     if (!graph(a) || (a[3].i!=0 && a[3].i!=1)) return false;
     const uint8_t *zones=a[0].bytes;

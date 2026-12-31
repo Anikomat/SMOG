@@ -122,6 +122,28 @@ func grid_tests():
 			if not bucket.is_empty(): populated+=1
 		check(cells==populated and matches,"ordered traffic cells %d"%i)
 
+func pressure_tests():
+	var b:=toggled("freight",Compute.enabled,false,2201)._battle
+	Profile.deploy(b,96)
+	b.time=100
+	for i in b.living.size():
+		var u:Battle.Squad=b.living[i]
+		u.seen=b.time-1 if i%7==2 else b.time
+		u.pos=b.points[(i/2)%b.points.size()]+Vector2([3.,104.,105.,106.][(i/5)%4],0.)
+		if i%13==4: u.hp=0.
+	var pressure:=PackedFloat32Array()
+	for side in 2:
+		Battle.Tactics.Commander.point_pressure(b,side,pressure)
+		for i in b.points.size():
+			var expected:=0.
+			for v:Battle.Squad in b.living:
+				if v.team!=side and v.seen>=b.time and v.hp>0. and v.model.k<4 and b.points[i].distance_squared_to(v.pos)<105*105:
+					expected+=.25
+			check(pressure[i]==minf(1.,expected),"pressure scope and boundary %d/%d"%[side,i])
+	b.time+=1
+	Battle.Tactics.Commander.point_pressure(b,0,pressure)
+	check(pressure.count(0.)==b.points.size(),"expired observations excluded")
+
 func body_tests():
 	var b:=toggled("plains",true,false,3281)._battle
 	Profile.deploy(b,240)
@@ -134,6 +156,9 @@ func body_tests():
 		elif u.team and u.people.foot: red.append(u)
 	var blocked:=0
 	var selected:=0
+	var hits:=0
+	var neighbors:=0
+	var stale:=0
 	for i in 3000:
 		var u:Battle.Squad=blue[rand.randi()%blue.size()]
 		var v:Battle.Squad=red[rand.randi()%red.size()]
@@ -148,6 +173,27 @@ func body_tests():
 		var expected:=b.traffic.intercept(b,u,v,seat,a,p,za,zb,true,fan).y>=0.
 		if expected: blocked+=1
 		check(b.traffic.risky(b,u,v,seat,a,p,za,zb,fan)==expected,"friendly body %s"%i)
+		var first:=b.traffic.trace_live(u,v,seat,a,p,za,zb,false)
+		var hit:=b.traffic.intercept(b,u,v,seat,a,p,za,zb,false)
+		check(first==hit,"physical intercept %s"%i)
+		if hit.y>=0.:
+			hits+=1
+			if i%29==0:
+				# A second impact can pass a body that died in this tick.
+				var body:Battle.Squad=b.traffic.owners[int(hit.y)]
+				var hp:=body.hp
+				body.hp=0.
+				var next:=b.traffic.trace_live(u,v,seat,a,p,za,zb,false)
+				check(next.y!=first.y and b.traffic.intercept(b,u,v,seat,a,p,za,zb,false)==next,"stale blocker %s"%i)
+				body.hp=hp
+				stale+=1
+		var axis:=Vector2.from_angle(i*.37)
+		var reach:=float([7.,15.,24.,39.5][i%4])
+		b.traffic.native=false
+		var order:=b.traffic.forward_bodies(u,axis,reach)
+		b.traffic.native=true
+		check(order==b.traffic.forward_bodies(u,axis,reach),"traffic broad phase order %s"%i)
+		if order.size(): neighbors+=1
 		if i==1500:
 			# A previously indexed body disappears within this same fire phase.
 			for j in range(0,blue.size(),4):
@@ -171,7 +217,170 @@ func body_tests():
 		check(ref==actual and veto==u.blocked_tick,"individual fire %s"%i)
 		if actual.is_finite(): selected+=1
 	check(blocked>0 and selected>0,"friendly vetoes and acquired targets exercised")
+	check(hits>0 and neighbors>0 and stale>0,"projectiles, stale bodies and traffic exercised")
+	print("PARITY intercepts ",hits," stale rechecks ",stale," yielding candidates ",neighbors)
 	print("PARITY bodies blocked ",blocked," selected ",selected," errors ",errors)
+
+func supply_link_tests():
+	var rows:=[]
+	for i in 47: rows.append(PackedInt64Array([(i+1)%47,(i+46)%47]))
+	var packed:=Compute.rows(rows)
+	var before:=packed.duplicate()
+	check(Compute.patch_links(packed,rows,PackedInt32Array())==packed,"empty route update")
+	for t in 64:
+		var changed:=PackedInt32Array()
+		for j in (47 if t%9==0 else 1+t%6):
+			var i:=(46-13*j+t*7)%47
+			if i<0: i+=47
+			var links:=PackedInt64Array()
+			for k in (i+t)%7: links.append((i+3*k+1)%47)
+			rows[i]=links
+			changed.append(i)
+		var original:=changed.duplicate()
+		var fresh:=Compute.patch_links(packed,rows,changed)
+		check(packed==before and original==changed,"published graph and patch untouched %d"%t)
+		check(fresh==Compute.rows(rows),"all packed offsets and connections %d"%t)
+		packed=fresh
+		before=packed.duplicate()
+
+func city_vote_tests(f):
+	# A large irregular line, open flanks, inland water and guarded cells.
+	# Generate exactly the old candidate set. The fast scan reads all hexes.
+	var original:PackedByteArray=f.zones.duplicate()
+	var seeded:=RandomNumberGenerator.new()
+	seeded.seed=45903
+	var guarded:={}
+	for i in f.zones.size():
+		if i%39==0: guarded[i]=true
+		if i%f.width>f.width*.55 or not f.dry[i]: continue
+		if seeded.randf()<.29: f.zones[i]=1+int(seeded.randi()%2)
+	var start:PackedByteArray=f.zones.duplicate()
+	var t0:=Time.get_ticks_usec()
+	var candidates:={}
+	for i in f.zones.size():
+		if not f.zones[i]: continue
+		candidates[i]=true
+		for n in f.neighbors[i]: candidates[n]=true
+	f.close_gaps(candidates,guarded)
+	var t1:=Time.get_ticks_usec()
+	var expected:PackedByteArray=f.zones
+	var inferred:Dictionary=f.inferred
+	f.zones=start
+	f.inferred={}
+	var t2:=Time.get_ticks_usec()
+	f.restore_gaps(guarded)
+	var t3:=Time.get_ticks_usec()
+	check(f.inferred.size()>500 and f.inferred==inferred and f.zones==expected,"full-front restore matches ordinary neighbourhood votes")
+	print("PARITY city votes ",candidates.size()," candidates, ",inferred.size()," changes, script %.2f ms, native %.2f ms"%[(t1-t0)*.001,(t3-t2)*.001])
+	f.zones=original
+	f.inferred.clear()
+
+func city_route_tests():
+	# Check a real bridge cut and successive terrain edits. A row-count
+	# match alone would miss an exchanged neighbour or a stale connection.
+	var b:=toggled("moscow",true,true,870912)._battle
+	var f:=b.front
+	city_vote_tests(f)
+	var env:=b.environment
+	var p:=env.props
+	var deck:=-1
+	for i in p.kind.size():
+		if p.kind[i]==env.Props.BRIDGE:
+			deck=i
+			break
+	check(deck>=0,"bridge to remove")
+	if deck<0: return
+	for i in [-1,2,3,7]:
+		var previous:=f._links
+		var stamp:=hash(previous)
+		if i<0: env.damage(deck,p.full[deck]*2.,false)
+		else: env.nuclear_crater(b,b.points[i],b.ranges.core,b.ranges.edge)
+		var patch:=b.map.patch_routes(env.topology)
+		env.topology.clear()
+		var at:=Time.get_ticks_usec()
+		f.refresh_routes(b.map,patch)
+		var updated:=Time.get_ticks_usec()
+		var rebuilt:=Compute.rows(f.supply_links)
+		var end:=Time.get_ticks_usec()
+		check(patch.size()>0 and patch.size()<f.supply_links.size()/10,"localized map edit")
+		check(hash(previous)==stamp and rebuilt==f._links,"city link order and prefix sums %d"%i)
+		check(f.previous_zones.is_empty(),"supply masks invalidated after map edit")
+		f.update(b)
+		check(f.previous_zones==f.zones,"supply recomputed after map edit")
+		print("PARITY city edit ",i," changed ",patch.size(),"/",f.supply_links.size()," patch incl. graph queries %.2f ms, full pack %.2f ms"%[(updated-at)*.001,(end-updated)*.001])
+
+func ranked_tests():
+	var b:=toggled("freight",true,false,812)._battle
+	Profile.deploy(b,360)
+	var vehicles:=[]
+	var squads:=[]
+	for u in b.living:
+		if u.team==0 and not u.aerial and not u.people.foot and not u.model.weapons.is_empty():
+			vehicles.append(u)
+		if u.team==1 and u.people.foot: squads.append(u)
+	check(vehicles.size()>20 and squads.size()>12,"combined shortlist setup")
+	if squads.size()<12 or vehicles.is_empty(): return
+	var gun=b.weapons
+	var group=gun.table.infantry[1]
+	group.setup(squads,b.map.routing_epoch)
+	b.traffic.rebuild(b)
+	var probed:=0
+	var selected:=0
+	var blocked:=0
+	var deferred:=0
+	for k in 256:
+		var u:Battle.Squad=vehicles[k%vehicles.size()]
+		var cap:=(6 if k%2==0 else 12)
+		var urgent:=cap==12
+		var stride:=2*cap+1
+		var ranks:=PackedFloat64Array()
+		ranks.resize(1+4*stride)
+		gun.direct_slots.clear()
+		for i in u.model.weapons.size():
+			var w:Dictionary=u.model.weapons[i]
+			if w.indirect or w.get("air_only",false): continue
+			gun.direct_slots.append(i)
+			ranks[1+i*stride]=cap
+			for j in cap: ranks[2+i*stride+j*2]=(k+i+j*3)%squads.size()
+		if gun.direct_slots.is_empty(): continue
+		var v:Battle.Squad=squads[k%squads.size()]
+		u.gun_yaw=(v.pos-u.pos).angle()+(.12 if k%3==1 else 0.)
+		var results:PackedInt32Array=gun.table.sight(b,gun,u,ranks,urgent,cap)
+		if results.size()!=4*cap:
+			check(false,"shortlist shape")
+			return
+		for i in gun.direct_slots:
+			var w:Dictionary=u.model.weapons[i]
+			for j in cap:
+				var seat:=results[i*cap+j]
+				if seat==-2:
+					deferred+=1
+					continue
+				v=squads[int(ranks[2+i*stride+j*2])]
+				var limited:bool=not urgent and u.pos.distance_squared_to(v.pos)>gun.CLOSE*gun.CLOSE
+				var seed_id:int=u.id+v.id+(b.time/3 if limited else 0)
+				u.blocked_tick=-1
+				b.traffic.native=false
+				var aim:Vector2=gun.member_target(b,u.pos,v,w,seed_id,u.altitude,u.gun_yaw,maxf(.001,u.model.ring_step),u,-1,2 if limited else 10)
+				b.traffic.native=true
+				var sample:Vector2=v.people.pos[seat] if seat>=0 else Vector2.INF
+				check(sample==aim and u.blocked_tick<0,"batch agrees and never skips a live safety veto %s/%s/%s"%[k,i,j])
+				probed+=1
+				if seat>=0: selected+=1
+				else: blocked+=1
+		if k%32==31:
+			b.time+=7
+			b.traffic.rebuild(b)
+	check(selected>0 and blocked>0 and deferred>0,"accepted, occluded and deferred samples")
+	gun.direct_slots.clear()
+	gun.direct_slots.append(0)
+	gun.table.offsets[squads[0].id]=0
+	gun.table.records[1].resize(gun.table.TARGET)
+	gun.table.refresh(squads[0])
+	check(group.rows[2]==0,"casualties invalidate the individual snapshot")
+	b.map.routing_epoch+=1
+	check(gun.table.sight(b,gun,vehicles[0],PackedFloat64Array(),false,6).is_empty(),"topology invalidates cached positions")
+	print("PARITY batch ",probed," seen ",selected," occluded ",blocked," deferred ",deferred)
 
 func network_tests():
 	var brain:=Battle.Tactics.new()
@@ -275,9 +484,13 @@ func queue_tests():
 func _init():
 	rand.seed=984147
 	queue_tests()
+	pressure_tests()
 	if Compute.enabled:
 		network_tests()
 		body_tests()
+		supply_link_tests()
+		city_route_tests()
+		ranked_tests()
 		grid_tests()
 		for key in ["freight","plains","four_lakes"]: ray_tests(key,3500)
 	elif "--require-native" in OS.get_cmdline_user_args():

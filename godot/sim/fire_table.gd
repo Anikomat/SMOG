@@ -16,6 +16,65 @@ var catalog:=PackedFloat64Array()
 var offsets:={}
 var active:=false
 
+# Ground vehicles can test several infantry contacts in one call. Keep
+# these positions for one resolve phase only. A casualty or a topology
+# change sends the affected contact back through the live search.
+class Infantry:
+	var rows:=PackedInt32Array()
+	var points:=PackedVector2Array()
+	var health:=PackedFloat32Array()
+	var epoch:=-1
+	func setup(list:Array,revision:int):
+		epoch=revision
+		rows.clear()
+		rows.resize(3*list.size())
+		points.clear()
+		health.clear()
+		for i in list.size():
+			var v:Squad=list[i]
+			if not v.people.foot or v.garrison>=0 or v.aerial or v.altitude>3. or v.people.health.size()<3: continue
+			rows[3*i]=v.id
+			rows[3*i+1]=points.size()
+			rows[3*i+2]=v.people.health.size()
+			points.append(v.pos)
+			points.append_array(v.people.pos)
+			health.append(0.)
+			health.append_array(v.people.health)
+
+var infantry:=[Infantry.new(),Infantry.new()]
+
+func sight(b,grid,u:Squad,result:PackedFloat64Array,urgent:bool,cap:int) -> PackedInt32Array:
+	var team:Infantry=infantry[1-u.team]
+	var m=b.map
+	var t=b.traffic
+	if u.aerial or u.altitude>3. or not m.native or not t.native or not t._packed or t.stamp!=b.time or team.epoch!=m.routing_epoch or team.points.is_empty():
+		return PackedInt32Array()
+	var mask:=0
+	var probes:=0
+	for slot in grid.direct_slots:
+		mask|=1<<slot
+		probes+=int(result[1+slot*(1+2*cap)])
+	if probes<4: return PackedInt32Array()
+	var late:int=b.time/3 if not urgent and b.living.size()>160 else -1
+	var query:=PackedFloat64Array([u.pos.x,u.pos.y,cap,u.id,u.team,u.gun_yaw,maxf(.001,u.model.ring_step),
+		late,grid.CLOSE*grid.CLOSE,int(u.moving),Geometry.height(u),u.garrison,t.SAFETY_FAN,t.CELL,Geometry.Pace.METRES,mask,Geometry.INFANTRY_HEIGHT])
+	var header:=query.size()
+	query.resize(header+4*6)
+	for slot in grid.direct_slots:
+		var w:Dictionary=u.model.weapons[slot]
+		var arc:=Geometry.arc_limits(u,w)
+		var base:int=header+slot*6
+		query[base]=w.min
+		query[base+1]=w.range
+		query[base+2]=w.cone
+		query[base+3]=arc[0]
+		query[base+4]=arc[1]
+		query[base+5]=float(w.kind in Geometry.HEAVY)
+	var s=m.structures
+	return ClassDB.class_call_static(&"SmogKernel",&"ranked_aim",result,query,team.rows,team.points,team.health,
+		t._grid,t.points,t.radii,t.floors,t._identity,t.seats,m.width,m.pitch,m.has_relief,m.planes,m.relief_area,m.tiles,m.obscurity,m.smoke,
+		s.stride,s.BIN,s.rows,s.bounds_data,s.standing)
+
 func prepare(b,grid):
 	if not b.tactics or b.living.size()<MIN_CONTACTS*2: return
 	for team in 2:
@@ -48,6 +107,7 @@ func prepare(b,grid):
 			data[at+11]=axis.y
 			data[at+12]=float(u.aerial)
 		records[team]=data
+		infantry[team].setup(targets,b.map.routing_epoch)
 	if active and catalog.is_empty(): build_catalog(b.data.units)
 
 static func panel(u:Squad) -> float:
@@ -81,6 +141,7 @@ func build_catalog(models:Array):
 func refresh(v:Squad):
 	var pos:int=offsets.get(v.id,-1)
 	if pos<0: return
+	infantry[v.team].rows[(pos/TARGET)*3+2]=0
 	records[v.team][pos+6]=v.hp
 	records[v.team][pos+7]=panel(v)
 

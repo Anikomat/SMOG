@@ -69,7 +69,20 @@ func exposure(b,team:int,start:Vector2,end:Vector2) -> float:
 		if b.front.zones[b.front.cell(p)]==2-team: total+=.65
 	return total/8.
 
-func command(brain,b,g,reserved:Dictionary):
+# One pass per side, scoped to Battle.strategy. Four qualifying contacts
+# saturate a point. Never persist this observation between planning rounds.
+static func point_pressure(b,s:int,pressure:PackedFloat32Array):
+	var now:int=b.time
+	var points:PackedVector2Array=b.points
+	pressure.resize(points.size())
+	pressure.fill(0.)
+	for u in b.living:
+		if u.team==s or u.seen<now or u.hp<=0. or u.model.k>=4: continue
+		var p:Vector2=u.pos
+		for i in points.size():
+			if pressure[i]<1. and points[i].distance_squared_to(p)<105*105: pressure[i]+=.25
+
+func command(brain,b,g,reserved:Dictionary,pressure:PackedFloat32Array):
 	if g.retreat or b.points.is_empty(): return
 	var s:int=g.team
 	var active:bool=g.objective>=0 and g.plan_order==g.order_id and g.mode!=b.HOLD
@@ -101,9 +114,7 @@ func command(brain,b,g,reserved:Dictionary):
 					finish=i
 					break
 			if finish>=0: break
-	var visible:=[]
-	for u in b.living:
-		if u.team!=s and u.seen>=b.time and u.hp>0 and u.model.k<4: visible.append(u.pos)
+	if pressure.is_empty(): point_pressure(b,s,pressure)
 	for i in b.points.size():
 		if not b.point_masks[i]: continue
 		if (deploy and i!=g.objective) or (finish>=0 and i!=finish): continue
@@ -112,10 +123,7 @@ func command(brain,b,g,reserved:Dictionary):
 		var risk:=exposure(b,s,g.center,p)
 		var owned:bool=b.owner[i]==s
 		var rival:bool=b.owner[i]==1-s
-		var pressure:=0.
-		for v in visible:
-			if p.distance_squared_to(v)<105*105: pressure+=.25
-		var contested:=minf(1.,pressure)
+		var contested:=pressure[i]
 		var same:bool=active and g.objective==i
 		var paying:bool=b.scoring_point(s,i)
 		var priority:bool=b.scoring_point(1-s,i)

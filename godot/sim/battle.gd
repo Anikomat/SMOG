@@ -328,6 +328,9 @@ func strategy(s: int):
 		Deathmatch.hunt(self,s)
 		return
 	economy.decide(self,s)
+	# Each command phase gets a fresh per-side observation. Issuing an
+	# order changes reservations, never the opponents already observed.
+	var pressure:=PackedFloat32Array()
 	var reserved:={}
 	var front_count := 0
 	var selected: Group
@@ -341,7 +344,7 @@ func strategy(s: int):
 			continue
 		if points.is_empty() or point_masks.count(0)==points.size(): continue
 		if tactics and tactics.enabled[s]:
-			tactics.command(self,g,reserved)
+			tactics.command(self,g,reserved,pressure)
 			front_count+=1
 			continue
 		var goals:=PackedInt32Array()

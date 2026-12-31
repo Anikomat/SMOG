@@ -60,6 +60,7 @@ func _init():
 	var dropped:=0
 	var peak:=0
 	var frame:Dictionary
+	var epoch:=b.map.routing_epoch
 	for i in ticks:
 		var start:=Time.get_ticks_usec()
 		b.step()
@@ -67,6 +68,9 @@ func _init():
 		frame=sim._snapshot(true)
 		var end:=Time.get_ticks_usec()
 		var total:=end-start
+		if b.map.routing_epoch!=epoch:
+			epoch=b.map.routing_epoch
+			print("TERRAIN ",epoch," tick ",b.time," craters ",b.map.craters.size()," recovery_ms %.2f total_ms %.2f"%[b.timings[3]*.001,total*.001])
 		peak=maxi(peak,b.living.size())
 		series.append(total*.001)
 		if total>40000: dropped+=1

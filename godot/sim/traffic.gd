@@ -150,6 +150,19 @@ func risky(b,u:Squad,v:Squad,seat:int,a:Vector2,end:Vector2,za:float,zb:float,fa
 # friendly silhouettes only. Ballistic resolution includes both teams.
 func intercept(b,u,v,seat:int,a:Vector2,end:Vector2,za:float,zb:float,safety:bool,fan:=0.) -> Vector2:
 	if stamp!=b.time: rebuild(b)
+	if not safety and _packed and native and v!=null:
+		var candidate:Vector2=ClassDB.class_call_static(&"SmogKernel",&"intercept",a,end,za,zb,u.id*2+u.team,
+			v.id*2+v.team,seat,CELL,_grid,points,radii,floors,_identity,seats)
+		var i:=int(candidate.y)
+		if i<0: return candidate
+		var q:Squad=owners[i]
+		if q!=v and q.hp>0. and q.garrison<0 and not q.embarked() and (seats[i]<0 or q.people.health[seats[i]]>0.):
+			return candidate
+		# An earlier shot killed the first blocker, or a squad went indoors.
+		# Only the ordered live trace can find the next valid body.
+	return trace_live(u,v,seat,a,end,za,zb,safety,fan)
+
+func trace_live(u,v,seat:int,a:Vector2,end:Vector2,za:float,zb:float,safety:bool,fan:=0.) -> Vector2:
 	var d:=end-a
 	var length2:=d.length_squared()
 	var best:=Vector2(1.,-1.)
@@ -198,6 +211,24 @@ static func shoulder(map,u:Squad,center:Vector2,offset:Vector2,dest:Vector2) -> 
 			return via
 	return Vector2.INF
 
+# The narrow phase below still reads each current rider, order, casualty
+# and lane. Only positions, allegiance and the current driver's axis
+# participate in the native broad phase.
+func forward_bodies(u:Squad,axis:Vector2,reach:float) -> PackedInt32Array:
+	var a:=u.pos
+	if _packed and native and reach<=4096.:
+		return ClassDB.class_call_static(&"SmogKernel",&"forward_bodies",a,axis,reach,CELL,u.id*2+u.team,_grid,points,_identity)
+	var results:=PackedInt32Array()
+	for y in range(floori((a.y-reach)/CELL),floori((a.y+reach)/CELL)+1):
+		for x in range(floori((a.x-reach)/CELL),floori((a.x+reach)/CELL)+1):
+			var list=bins.get(x+y*STRIDE)
+			if list==null: continue
+			for j:int in list:
+				var rel:=points[j]-a
+				if owners[j]!=u and owners[j].team==u.team and rel.length_squared()<=reach*reach and rel.dot(axis)>=.01:
+					results.append(j)
+	return results
+
 # Predict short crossings from the previous completed step. Every driver
 # sees the same motion snapshot, independent of the order of group updates.
 # A stopped vehicle may still pivot to clear a blocked route.
@@ -225,76 +256,70 @@ func safe_speed(u:Squad,dest:Vector2,speed:float,dt:float,map=null) -> float:
 	var own:=1.14 if u.role==2 else .89
 	var result:=speed
 	var loading=u.rider.get_ref() if u.rider else null
-	for y in range(floori((a.y-reach)/CELL),floori((a.y+reach)/CELL)+1):
-		for x in range(floori((a.x-reach)/CELL),floori((a.x+reach)/CELL)+1):
-			var list=bins.get(x+y*STRIDE)
-			if list==null: continue
-			for j:int in list:
-				var rel:=points[j]-a
-				if rel.length_squared()>reach*reach: continue
-				var v:Squad=owners[j]
-				if v==u or v==loading or v.team!=u.team or v.aerial or v.garrison>=0 or v.hp<=0. or v.embarked(): continue
-				if seats[j]>=0 and v.people.health[seats[j]]<=0.: continue
-				var ahead:=rel.dot(axis)
-				if ahead<.01: continue
-				var gap:=own+radii[j]+.38
-				var other:=motions[j]
-				if seats[j]<0 and v.leg<v.goals.size():
-					var lane:=Vector2.from_angle(v.heading)
-					var cross:=axis.cross(lane)
-					if absf(cross)>.75:
-						# Arbitrate a crossing before either bumper gets
-						# there, including the moment both vehicles stop.
-						var mine:=rel.cross(lane)/cross
-						var theirs:=rel.cross(axis)/cross
-						if mine>0. and theirs>0. and maxf(mine,theirs)<10.:
-							if mine>theirs+.6 or (absf(mine-theirs)<=.6 and u.id>v.id):
-								var wait:=maxf(0.,(mine-gap-1.1)*1.8)
-								if wait<result:
-									result=wait
-									u.yield_until=stamp+2
-								if wait==0.: return wait
-								continue
-							if theirs>gap+.1: continue
-				if passing and seats[j]<0 and ahead<nearest and absf(rel.cross(aim))<gap and rel.dot(aim)>4.:
-					var opposed:=other.dot(aim)<-.07
-					if opposed or (other.length_squared()<.001 and v.leg>=v.goals.size()):
-						obstacle=j
-						nearest=ahead
-				var closing:=axis*stride-other
-				var t:=rel.dot(closing)
-				if t<0.: continue
-				var following:=seats[j]<0 and other.dot(axis)>=-.01 and absf(other.cross(axis))<.24
-				t=minf(3.7 if following else 2.3,t/maxf(.0001,closing.length_squared()))
-				if (rel-closing*t).length_squared()>gap*gap: continue
-				# Speed-match a convoy. Meet an oncoming crossing at a crawl,
-				# with both drivers below the combined damage threshold.
-				var lead:=maxf(0.,other.dot(axis)/dt)
-				var cap:=maxf(1.36,lead+maxf(0.,ahead-gap-.6)*.88)
-				# Match the lead vehicle without the old rolling minimum.
-				# Use the previous completed tick for every neighbour so
-				# order of movement cannot change its perceived velocity.
-				if following:
-					var free:=ahead-gap-2.05
-					if maneuver and other.length_squared()<.01:
-						# While threading a stationary line the free longitudinal
-						# distance is measured to the hull, not its bounding box.
-						var side:=rel.cross(axis)
-						free=ahead-sqrt(maxf(0.,gap*gap-side*side))-.42
-					cap=maxf(0.,lead+free*1.65)
-					if cap<.18: cap=0.
-				if cap<result:
-					result=cap
-					u.yield_until=stamp+2
-					if cap==0.:
-						if map!=null and stamp>=u.bypass_after and u.route_attempt>0 and u.tracked and seats[j]<0 and v.leg>=v.goals.size():
-							# The preceding truck may have parked after our
-							# last approach. Leave the lane tangentially.
-							var turn:=axis.orthogonal()
-							if rel.dot(turn)>0.: turn=-turn
-							u.bypass_mark=shoulder(map,u,points[j],turn*4.8,u.goals[u.leg])
-							if u.bypass_mark.is_finite(): u.bypass_after=stamp+18
-						return cap
+	for j:int in forward_bodies(u,axis,reach):
+		var rel:=points[j]-a
+		var v:Squad=owners[j]
+		if v==loading or v.aerial or v.garrison>=0 or v.hp<=0. or v.embarked(): continue
+		if seats[j]>=0 and v.people.health[seats[j]]<=0.: continue
+		var ahead:=rel.dot(axis)
+		var gap:=own+radii[j]+.38
+		var other:=motions[j]
+		if seats[j]<0 and v.leg<v.goals.size():
+			var lane:=Vector2.from_angle(v.heading)
+			var cross:=axis.cross(lane)
+			if absf(cross)>.75:
+				# Arbitrate a crossing before either bumper gets
+				# there, including the moment both vehicles stop.
+				var mine:=rel.cross(lane)/cross
+				var theirs:=rel.cross(axis)/cross
+				if mine>0. and theirs>0. and maxf(mine,theirs)<10.:
+					if mine>theirs+.6 or (absf(mine-theirs)<=.6 and u.id>v.id):
+						var wait:=maxf(0.,(mine-gap-1.1)*1.8)
+						if wait<result:
+							result=wait
+							u.yield_until=stamp+2
+						if wait==0.: return wait
+						continue
+					if theirs>gap+.1: continue
+		if passing and seats[j]<0 and ahead<nearest and absf(rel.cross(aim))<gap and rel.dot(aim)>4.:
+			var opposed:=other.dot(aim)<-.07
+			if opposed or (other.length_squared()<.001 and v.leg>=v.goals.size()):
+				obstacle=j
+				nearest=ahead
+		var closing:=axis*stride-other
+		var t:=rel.dot(closing)
+		if t<0.: continue
+		var following:=seats[j]<0 and other.dot(axis)>=-.01 and absf(other.cross(axis))<.24
+		t=minf(3.7 if following else 2.3,t/maxf(.0001,closing.length_squared()))
+		if (rel-closing*t).length_squared()>gap*gap: continue
+		# Speed-match a convoy. Meet an oncoming crossing at a crawl,
+		# with both drivers below the combined damage threshold.
+		var lead:=maxf(0.,other.dot(axis)/dt)
+		var cap:=maxf(1.36,lead+maxf(0.,ahead-gap-.6)*.88)
+		# Match the lead vehicle without the old rolling minimum.
+		# Use the previous completed tick for every neighbour so
+		# order of movement cannot change its perceived velocity.
+		if following:
+			var free:=ahead-gap-2.05
+			if maneuver and other.length_squared()<.01:
+				# While threading a stationary line the free longitudinal
+				# distance is measured to the hull, not its bounding box.
+				var side:=rel.cross(axis)
+				free=ahead-sqrt(maxf(0.,gap*gap-side*side))-.42
+			cap=maxf(0.,lead+free*1.65)
+			if cap<.18: cap=0.
+		if cap<result:
+			result=cap
+			u.yield_until=stamp+2
+			if cap==0.:
+				if map!=null and stamp>=u.bypass_after and u.route_attempt>0 and u.tracked and seats[j]<0 and v.leg>=v.goals.size():
+					# The preceding truck may have parked after our
+					# last approach. Leave the lane tangentially.
+					var turn:=axis.orthogonal()
+					if rel.dot(turn)>0.: turn=-turn
+					u.bypass_mark=shoulder(map,u,points[j],turn*4.8,u.goals[u.leg])
+					if u.bypass_mark.is_finite(): u.bypass_after=stamp+18
+				return cap
 	if obstacle>=0:
 		# Pass on the same hand from both approaches. Only commit a
 		# waypoint when both legs are navigable, including the bridge deck.

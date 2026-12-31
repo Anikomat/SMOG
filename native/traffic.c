@@ -114,3 +114,100 @@ bool safety(const Arg *a,Result *r) {
     r->value.i=blocker(a+8,a[0].p,a[1].p,a[2].f,a[3].f,a[4].i,a[5].i,a[6].f,a[7].f);
     return true;
 }
+
+// Use the same padded grid as collision arbitration. Keep cell and body
+// order (including repeated boundary bodies) for the live script decisions.
+bool forward_bodies(const Arg *a,Result *r) {
+    Point p=a[0].p,axis=a[1].p;
+    double reach=a[2].f,cell=a[3].f;
+    int64_t self=a[4].i;
+    const int32_t *grid=a[5].ids;
+    size_t n=a[6].len;
+    if (!bounded(p)||!bounded(axis)||!(reach>=0.&&reach<=4096.)||!(cell>=12.)
+        ||!a[5].len||a[7].len!=n||n>1000000) return false;
+    int w=grid[0];
+    if (w<3||w>2048||a[5].len<3+(size_t)w*w) return false;
+    int x0=(int)floor((p.x-reach)/cell)+1,x1=(int)floor((p.x+reach)/cell)+1;
+    int y0=(int)floor((p.y-reach)/cell)+1,y1=(int)floor((p.y+reach)/cell)+1;
+    if (x0<0) x0=0;
+    if (y0<0) y0=0;
+    if (x1>=w) x1=w-1;
+    if (y1>=w) y1=w-1;
+    int32_t *out=NULL;
+    size_t capacity=0,count=0;
+    for (int y=y0;y<=y1;y++) {
+        int first=2+y*w+x0,last=2+y*w+x1+1;
+        if (x0>x1) break;
+        int begin=grid[first],end=grid[last];
+        if (begin<3+w*w||end<begin||(size_t)end>a[5].len) return false;
+        for (int k=begin;k<end;k++) {
+            int i=grid[k];
+            if ((size_t)i>=n) return false;
+            int id=a[7].ids[i];
+            if (id==self||((id^self)&1)) continue;
+            float x=a[6].points[i].x-p.x,y=a[6].points[i].y-p.y;
+            if (x*x+y*y>reach*reach||x*axis.x+y*axis.y<.01) continue;
+            if (count==capacity) {
+                if (capacity>=4194304) return false;
+                capacity=capacity?2*capacity:16;
+                out=realloc(r->owned,capacity*sizeof(*out));
+                if (!out) return false;
+                r->owned=out;
+            }
+            out[count++]=i;
+        }
+    }
+    r->value.len=count;
+    return true;
+}
+
+// First physical intercept (both teams). An inactive body from this step's
+// frozen grid is resolved in script, which also handles small encounters.
+bool intercept(const Arg *a,Result *r) {
+    Point p=a[0].p,end=a[1].p,d={end.x-p.x,end.y-p.y};
+    double za=a[2].f,zb=a[3].f,cell=a[7].f;
+    int64_t self=a[4].i,target=a[5].i,seat=a[6].i;
+    const Arg *b=a+8;
+    if (!bounded(p)||!bounded(end)||!(cell>=12.)||!b[GRID].len) return false;
+    const int32_t *grid=b[GRID].ids;
+    int w=grid[0];
+    size_t n=b[POS].len;
+    if (w<3||w>2048||b[GRID].len<3+(size_t)w*w||b[RADIUS].len!=n||
+        b[FLOOR_Z].len!=n||b[OWNER].len!=n||b[SEAT].len!=n) return false;
+    Point best={1.f,-1.f};
+    double length2=d.x*d.x+d.y*d.y;
+    if (length2<=.0001) { r->value.p=best; return true; }
+    int x=(int)floorf(p.x/(float)cell),y=(int)floorf(p.y/(float)cell);
+    int ex=(int)floorf(end.x/(float)cell),ey=(int)floorf(end.y/(float)cell);
+    double tx=d.x?((x+(d.x>0))*cell-p.x)/d.x:INFINITY;
+    double ty=d.y?((y+(d.y>0))*cell-p.y)/d.y:INFINITY;
+    double sx=d.x?cell/fabs(d.x):INFINITY,sy=d.y?cell/fabs(d.y):INFINITY;
+    for (;;) {
+        if (x>=-1&&x<w-1&&y>=-1&&y<w-1) {
+            int k=2+(y+1)*w+x+1,begin=grid[k],last=grid[k+1];
+            if (begin<3+w*w||last<begin||(size_t)last>b[GRID].len) return false;
+            for (int j=begin;j<last;j++) {
+                int i=grid[j];
+                if ((size_t)i>=n) return false;
+                int id=b[OWNER].ids[i],other=b[SEAT].ids[i];
+                if (id==target||(id==self&&(seat<0||seat==other))) continue;
+                float dx=b[POS].points[i].x-p.x,dy=b[POS].points[i].y-p.y;
+                double t=(d.x*dx+d.y*dy)/length2;
+                if (t<=.00001||t>=1.) continue;
+                double radius=b[RADIUS].single[i],cross=dx*d.y-dy*d.x;
+                double dist=cross*cross/length2;
+                if (dist>radius*radius) continue;
+                double entry=fmax(.00001,t-sqrt((radius*radius-dist)/length2));
+                if (entry>=best.x) continue;
+                double height=za+(zb-za)*t-b[FLOOR_Z].single[i];
+                if (height<-.25||height>(other>=0?1.89:3.2)) continue;
+                best=(Point){(float)entry,(float)i};
+            }
+        }
+        if ((x==ex&&y==ey)||(best.y>=0.f&&best.x<=fmin(tx,ty))) break;
+        if (y==ey||(x!=ex&&tx<ty)) { x+=ex>x?1:-1;tx+=sx; }
+        else { y+=ey>y?1:-1;ty+=sy; }
+    }
+    r->value.p=best;
+    return true;
+}

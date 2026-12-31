@@ -505,6 +505,7 @@ func ranked_scan(b,u:Squad,radius:float,pad:float,source:int,urgent:bool,tick:in
 	var result:=table.rank(self,u,radius,pad,source,urgent,tick,cap)
 	tested+=int(result[0])
 	var list:Array=table.contacts[1-u.team]
+	var seats:=table.sight(b,self,u,result,urgent,cap) if not pad else PackedInt32Array()
 	var found:=false
 	for i in direct_slots:
 		var base:=1+i*(1+2*cap)
@@ -521,7 +522,13 @@ func ranked_scan(b,u:Squad,radius:float,pad:float,source:int,urgent:bool,tick:in
 		var w:Dictionary=u.model.weapons[i]
 		for j in n:
 			var v:Squad=list[int(result[base+1+2*j])]
-			var point:=sight_point(b,u,v,w,not urgent)
+			var seat:=seats[i*cap+j] if not seats.is_empty() else -2
+			if seat==-1: continue
+			var point:Vector2
+			if seat>=0:
+				point=v.people.pos[seat]
+				if not viable(b,u,v,w,u.pos,point): continue
+			else: point=sight_point(b,u,v,w,not urgent)
 			if not point.is_finite() or not safe_impact(b,u,v,w,point): continue
 			aim_points[i]=point
 			scores[i]=result[base+2+2*j]

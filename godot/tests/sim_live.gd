@@ -2,6 +2,7 @@ extends SceneTree
 ## Development benchmark for the rendered battlefield and actual session loop.
 ## Run with --world3d and Vulkan. --normal, --large and --moscow use AI after warmup.
 ## Optional --from N chooses the starting tick for an AI match. --stats shows F3.
+## --seconds N records N wall-clock seconds per speed (5 by default).
 const Main=preload("res://view/main.gd")
 const Profile=preload("res://tests/sim_profile.gd")
 const Capture=preload("res://tests/capture.gd")
@@ -22,6 +23,14 @@ func run():
 	var normal:bool=city or large or "--normal" in args
 	var rates:=[5] if "--fast" in args else [1,2,5]
 	var warmup:=8000 if city else (4400 if large else 2000)
+	var seconds:=5
+	var duration_index:=args.find("--seconds")
+	if duration_index>=0:
+		if duration_index+1>=args.size() or not args[duration_index+1].is_valid_int() or int(args[duration_index+1])<=0:
+			printerr("Expected --seconds <positive integer>")
+			quit(1)
+			return
+		seconds=int(args[duration_index+1])
 	var at_index:=args.find("--from")
 	if at_index>=0:
 		if not normal or at_index+1>=args.size() or not args[at_index+1].is_valid_int() or int(args[at_index+1])<0:
@@ -47,12 +56,16 @@ func run():
 	var capture:=city and Capture.enabled()
 	if normal:
 		b.pilot=[true,true]
+		var epoch:=b.map.routing_epoch
 		for i in warmup:
 			b.step()
 			if b.winner>=0:
 				printerr("Match ended at ",b.time," before live test")
 				quit(1)
 				return
+			if b.map.routing_epoch!=epoch:
+				epoch=b.map.routing_epoch
+				print("WARMUP terrain ",epoch," tick ",b.time," craters ",b.map.craters.size()," live ",b.living.size())
 			if b.time%1000==0: print("WARMUP ",b.time," live ",b.living.size())
 			if capture and b.time==3200:
 				ui.frame=ui.session._snapshot(false)
@@ -76,7 +89,7 @@ func run():
 	ui.refresh()
 	ui.debug="--stats" in args
 	print("LIVE setup ",b.data.get("map_id","?")," units ",b.living.size()," start ",b.time,
-		" native ",b.map.native," workers ",b.parallel," state ",Profile.digest(b))
+		" native ",b.map.native," workers ",b.parallel," state ",Profile.digest(b)," seconds per rate ",seconds)
 	b=null
 	for i in 30: await process_frame
 	ui.live=true
@@ -98,7 +111,7 @@ func run():
 		var at:=tick+ui.interp
 		var stopped:=0
 		var backward:=0
-		while last-start<5000000:
+		while last-start<seconds*1000000:
 			await process_frame
 			var began:=Time.get_ticks_usec()
 			await RenderingServer.frame_pre_draw

@@ -486,3 +486,58 @@ bool members(const Arg *a,Result *r) {
     r->value.len=used;
     return true;
 }
+
+// Ranked ground searches use the same member test as a locked sight. Keep
+// the original order, and hand any possible friendly veto back to the live
+// script before a weapon can reserve a target or update its discipline state.
+// -2 = run ordinary sight_point, -1 = no line, nonnegative = seat index.
+bool ranked_aim(const Arg *a,Result *r) {
+    enum { SX,SY,CAP,ID,TEAM,YAW,SLEW,LATE,CLOSE_SQ,DRIVING,MUZZLE,GARRISON,
+           FAN_MAX,CELL_SIZE,SCALE,SLOTS,FOOT_HEIGHT,BASE };
+    enum { NEAR_D,FAR_D,ARC,LOW,HIGH,BIG,GUN };
+    const double *rank=a[0].real,*q=a[1].real;
+    if (a[1].len!=BASE+4*GUN || a[2].len%3 || a[3].len!=a[4].len ||
+        !(q[CAP]>=2 && q[CAP]<=12) || !(q[SLOTS]>=0 && q[SLOTS]<16)) return false;
+    int cap=(int)q[CAP],mask=(int)q[SLOTS],width=1+2*cap;
+    if (a[0].len!=1+4*(size_t)width) return false;
+    int32_t *seats=malloc(4*(size_t)cap*sizeof(*seats));
+    if (!seats) return false;
+    r->owned=seats;r->value.len=4*cap;
+    for (int j=0;j<4*cap;j++) seats[j]=-2;
+    Arg args[23]={0};
+    Point start={(float)q[SX],(float)q[SY]};
+    args[0].p=start;
+    for (int i=0;i<19;i++) args[i+4]=a[i+5];
+    const int32_t *meta=a[2].ids;
+    for (int slot=0;slot<4;slot++) {
+        if (!(mask&(1<<slot))) continue;
+        const double *list=rank+1+slot*width,*w=q+BASE+GUN*slot;
+        if (!(list[0]>=0. && list[0]<=cap)) return false;
+        double params[]={0.,q[YAW],q[SLEW],w[ARC],w[NEAR_D],w[FAR_D],10.,q[MUZZLE],q[FOOT_HEIGHT],
+            q[GARRISON],-1.,q[ID]*2+q[TEAM],-1.,w[LOW],w[HIGH],w[BIG],q[DRIVING],
+            q[FAN_MAX],q[SCALE],q[CELL_SIZE]};
+        args[3]=(Arg){.real=params,.len=sizeof(params)/sizeof(*params)};
+        for (int j=0;j<(int)list[0];j++) {
+            double index=list[1+2*j];
+            if (!(index>=0. && index<(double)(a[2].len/3))) return false;
+            const int32_t *row=meta+3*(size_t)index;
+            if (row[2]<3) continue;
+            size_t n=(size_t)row[2],offset=(size_t)row[1];
+            if (offset>=a[3].len || n>=a[3].len-offset) return false;
+            Point centre=a[3].points[offset],d=sub(centre,start);
+            bool limited=q[LATE]>=0. && d.x*d.x+d.y*d.y>q[CLOSE_SQ];
+            params[0]=q[ID]+row[0]+(limited?q[LATE]:0.);
+            params[6]=limited?2.:10.;
+            args[1]=(Arg){.points=a[3].points+offset+1,.len=n};
+            args[2]=(Arg){.single=a[4].single+offset+1,.len=n};
+            Result sampled={0};
+            bool ok=members(args,&sampled);
+            if (ok && sampled.value.len==1)
+                seats[cap*slot+j]=((int32_t *)sampled.owned)[0];
+            free(sampled.owned);
+            if (!ok) return false;
+            if (seats[cap*slot+j]>=0) break;
+        }
+    }
+    return true;
+}
