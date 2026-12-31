@@ -57,7 +57,7 @@ func examine(key:String):
 		check(b.quarters.destination(b,pos)==j,key+" intact room selectable "+str(j))
 		var scout={"pos":pos+Vector2(16,0),"swim":false}
 		var door:=Battle.Garrison.door(b,scout,j)
-		check(door.is_finite() and not box.has_point(door),key+" passable door "+str([j,pos]))
+		check(door.is_finite() and not map.structures.contains(j,door),key+" passable door "+str([j,pos]))
 		if door.is_finite(): reached+=1
 	check(models.size()>=13,key+" distinct buildings")
 	check(heavy.size()>=4,key+" large buildings")

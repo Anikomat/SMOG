@@ -299,7 +299,7 @@ static func options(b,g,u:Squad,v:Squad,op:Vector3i) -> Array:
 	# Stay inside a capture circle when the route itself would stay inside.
 	# The squad anchor represents infantry presence, not a single operator.
 	var keep:=PackedVector2Array()
-	var capture2:float=b.CAPTURE_RADIUS*b.CAPTURE_RADIUS
+	var capture2:float=b.ranges.point*b.ranges.point
 	if not foot:
 		for objective:Vector2 in b.points:
 			if origin.distance_squared_to(objective)<=capture2 and end.distance_squared_to(objective)<=capture2:

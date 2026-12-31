@@ -122,7 +122,7 @@ func play(path:String,seed_id:int,side:int,mode:String):
 				for v in g.units:
 					if v.state or v.model.k>=4: continue
 					d=minf(d,v.pos.distance_to(target))
-					if d<=b.CAPTURE_RADIUS: near=true
+					if d<=b.ranges.point: near=true
 				if not group_track.has(key): group_track[key]={}
 				var last:Array=prior.get(key,[-1,d,0.,0.,-1,-1,0.])
 				var captured:bool=b.owner[g.objective]==g.team and last[4]!=g.team and g.objective==last[0] and near

@@ -4,19 +4,35 @@ const Strike=preload("res://sim/nuclear_strike.gd")
 const Flight=preload("res://view/nuclear_flight.gd")
 var shots:Array[Dictionary]=[]
 
-func check_glow(zoom:float):
-	var frame_image:=root.get_texture().get_image()
+func check_shell():
+	var with_shell:=root.get_texture().get_image()
 	var t:float=(ui.frame.tick+ui.interp)/Strike.WARNING
+	# Keep the targeting rings, HUD and camera fixed. Rewind only the
+	# drawing of the two shells to compare with the same empty sky.
+	for state in ui.frame.defcon.nukes: state.start=ui.frame.tick
+	ui.queue_redraw()
+	await frame()
+	var empty:=root.get_texture().get_image()
 	for state in shots:
 		var arc:=Flight.Arc.new(ui.field,state)
-		var axis:=arc.point(t-.002).direction_to(arc.point(t))
-		var p:=arc.point(t)-axis*(26.*(.55+.60*sqrt(zoom)))
-		var hot:=0
-		for x in range(-6,7):
-			for y in range(-6,7):
-				var col:=frame_image.get_pixelv(Vector2i(p)+Vector2i(x,y))
-				if col.r>.83 and col.g>.31 and col.b<.49: hot+=1
-		check(hot>=4,"visible re-entry plasma at predicted position")
+		var p:=Vector2i(arc.point(t).round())
+		var body:=0
+		var wake:=0
+		var wide:=0
+		for x in range(-14,15):
+			for y in range(-39,5):
+				var q:=p+Vector2i(x,y)
+				var col:=with_shell.get_pixelv(q)
+				var before:=empty.get_pixelv(q)
+				if absf(col.r-before.r)+absf(col.g-before.g)+absf(col.b-before.b)<.05: continue
+				if absf(x-y*arc.span.x/arc.span.y)>3.: wide+=1
+				elif y>=-10: body+=1
+				else: wake+=1
+		check(body>=6 and wake>=5,"small body and smoke at predicted position")
+		check(wide<6 and body+wake<=86,"no broad flare or cone")
+	for state in ui.frame.defcon.nukes: state.start=0
+	ui.queue_redraw()
+	await frame()
 
 func run():
 	Main.map_folder=Main.Maps.folder("freight")
@@ -52,7 +68,7 @@ func run():
 			ui.interp=.5
 			ui.queue_redraw()
 			await frame()
-			if tick==33: check_glow(zoom)
+			if tick==33: await check_shell()
 			if capture and tick in [12,23,33,38]:
 				check(Capture.save(root,"nuclear_flight","%d_%02d"%[roundi(zoom*100),tick]),"flight capture")
 	print("NUCLEAR FLIGHT HUD checks ",checks," failures ",errors)

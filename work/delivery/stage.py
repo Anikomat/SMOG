@@ -66,6 +66,7 @@ texture_format/s3tc=true
 texture_format/etc2_astc=false
 ssh_remote_deploy/enabled=false
 ''')
+preloaded=set()
 for tree in ['sim','view']:
     for f in (G/tree).rglob('*'):
         if f.suffix=='.gd':
@@ -84,10 +85,11 @@ for tree in ['sim','view']:
             if f.name=='field.gd':
                 text=text.replace('spatial_requested="--world3d" in args or (world_3d and "--world2d" not in args)','spatial_requested=world_3d')
             assert 'codex-runtimes' not in text and 'ProjectSettings.globalize_path(' not in text, f
+            preloaded.update(re.findall(r"""preload\(\s*['"]res://(assets/[^'"]+)['"]\s*\)""",text))
             write(S/f.relative_to(G),text)
         elif f.suffix in {'.gdshader','.gdshaderinc','.uid'}:
             copy(f)
-for name in ('portraits.png','chips.png','field.fnt','glyphs.png','air_wings.png'):
+for name in ('unit_focus.png','unit_cards.png','field.fnt','glyphs.png','air_wings.png'):
     copy(A/name)
     copy(A/(name+'.import'))
 for f in A.glob('*.json'):
@@ -116,6 +118,9 @@ for item in presets:
     n=json.loads(read(soil/'layout.json'))['count']
     for y in range(n):
         for x in range(n):raw(soil/('page_%d_%d.png'%(x,y)))
+missing=sorted(preloaded-files.keys())
+if missing:
+    raise FileNotFoundError(f"Missing preloaded game assets in manifest: {missing}")
 # Carry dependency attributions inside the game data. No sidecar documents.
 notices={}
 for f in sorted([*A.glob('*.txt'),*(A/'LICENSES').rglob('*.txt'),*(G/'view').rglob('LICENSE.txt')]):

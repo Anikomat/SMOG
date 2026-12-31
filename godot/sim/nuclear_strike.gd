@@ -3,10 +3,9 @@ extends RefCounted
 ## and resolves exactly once, before normal casualty processing.
 const WARNING:=40
 const COOLDOWN:=450
-# World units, shared with capture and both sides' aim previews.
-const AIM_RADIUS:=57.
-const CORE:=60.
-const EDGE:=110.
+const Ranges=preload("res://sim/support_ranges.gd")
+const CORE:=Ranges.CORE
+const EDGE:=Ranges.EDGE
 const BLAST:={"kind":"nuclear","indirect":true,"damage":1.0,"vs":[1.,1.,1.,1.,1.,1.,1.]}
 var due:=-1
 var impact:=-1
@@ -24,14 +23,14 @@ func ready(b) -> bool:
 	return team in [0,1] and b.winner<0 and not b.deathmatch and b.escalation.permits("nuclear") \
 		and b.time>=available and (due<0 or impact>=0) and b.point_masks.count(0)<b.point_masks.size()
 
-static func objective(points:PackedVector2Array,masks:PackedByteArray,p:Vector2) -> int:
+static func objective(points:PackedVector2Array,masks:PackedByteArray,p:Vector2,radius:float) -> int:
 	if not p.is_finite(): return -1
 	for i in points.size():
-		if masks[i] and p.distance_squared_to(points[i])<=AIM_RADIUS*AIM_RADIUS: return i
+		if masks[i] and p.distance_squared_to(points[i])<=radius*radius: return i
 	return -1
 
 func request(b,p:Vector2) -> bool:
-	if not ready(b) or not b.environment.inside(p) or objective(b.points,b.point_masks,p)<0: return false
+	if not ready(b) or not b.environment.inside(p) or objective(b.points,b.point_masks,p,b.ranges.point)<0: return false
 	target=p
 	disabled=""
 	impact=-1
@@ -48,10 +47,12 @@ func step(b):
 		impact=b.time
 		resolve(b)
 
-static func strength(distance:float) -> float:
-	return 1.-smoothstep(CORE,EDGE,distance)
+static func strength(distance:float,core:float,edge:float) -> float:
+	return 1.-smoothstep(core,edge,distance)
 
 func resolve(b):
+	var core:float=b.ranges.core
+	var edge:float=b.ranges.edge
 	# Resolve people before collapsing the building or releasing passengers.
 	# Use the same loss, TK, service, casualty and replacement paths as combat.
 	for u in b.living:
@@ -62,24 +63,24 @@ func resolve(b):
 			if foot and u.people.health[j]<=0.: continue
 			var pos:Vector2=u.pos if not foot or enclosed else u.people.pos[j]
 			var d:=pos.distance_to(target)
-			if d>=EDGE: continue
+			if d>=edge: continue
 			var health:float=u.people.max_hp if foot else u.model.hp
-			var amount:=health*(12. if d<=CORE else 1.25*strength(d))
+			var amount:=health*(12. if d<=core else 1.25*strength(d,core,edge))
 			b.weapons.damage(b,u,BLAST,null,target,amount,j if foot else -1,Vector2.INF,team)
 	var env=b.environment
 	# Check footprints, including bridges crossing
 	# the target, even if the impact point lies over water.
 	# The largest prop has two 128-unit sides. Include its full half-diagonal.
-	for i in env.props.nearby(target,EDGE+91.):
+	for i in env.props.nearby(target,edge+91.):
 		if env.props.hp[i]<=0: continue
 		var d:float=env.props.distance(target,i)
-		if d<EDGE: env.damage(i,env.props.full[i]*1.4*strength(d))
+		if d<edge: env.damage(i,env.props.full[i]*1.4*strength(d,core,edge))
 	b.quarters.flush(b,null,team)
 	for i in b.points.size():
-		if b.point_masks[i] and target.distance_to(b.points[i])<=CORE:
+		if b.point_masks[i] and target.distance_to(b.points[i])<=core:
 			disabled+=b.point_ids[i]
 			b.disable_point(i)
-	b.environment.nuclear_crater(b,target,CORE,EDGE,team)
+	b.environment.nuclear_crater(b,target,core,edge,team)
 
 func snapshot(b) -> Dictionary:
 	return {"ready":ready(b),"due":due,"target":target,"impact":impact,"disabled":disabled,

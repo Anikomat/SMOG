@@ -1,6 +1,7 @@
 extends Node2D
 
 # All overlays share nearest-sampled bitmap stamps. Cache only bounded sizes.
+const FlagLayout=preload("res://view/hud_layout.gd")
 const STRIKE_RADIUS:=9
 var _white: ImageTexture
 var _marks := {}
@@ -12,20 +13,20 @@ func _init():
 	var im := Image.create(1,1,false,Image.FORMAT_RGBA8)
 	im.fill(Color.WHITE)
 	_white = ImageTexture.create_from_image(im)
-	for radius in [2,3,6,STRIKE_RADIUS,19]:
+	for radius in [2,3,6,STRIKE_RADIUS]+range(FlagLayout.FLAG_MIN,FlagLayout.FLAG_MAX+1):
 		var n: int = radius*2+1
 		im = Image.create(n,n,false,Image.FORMAT_RGBA8)
 		for y in n:
 			for x in n:
 				var dx := absi(x-radius)
 				var dy := absi(y-radius)
-				if radius==19:
-					var edge := maxi(dx,dy)+mini(dx,dy)
-					if edge>19: continue
-					var tone := Color("151d1d") if edge<16 else Color.WHITE
-					if edge==19 or edge==15: tone=Color("0a1010")
-					elif edge==16: tone=Color("938b73")
-					elif edge<15 and y%3==1: tone=Color("252c2e")
+				if radius>=FlagLayout.FLAG_MIN:
+					var inset:int=radius-dx-dy
+					if inset<0: continue
+					var tone := Color("151d1d") if inset>3 else Color.WHITE
+					if inset==0 or inset==4: tone=Color("0a1010")
+					elif inset==3: tone=Color("938b73")
+					elif inset>4 and y%3==1: tone=Color("252c2e")
 					im.set_pixel(x,y,tone)
 				elif radius==STRIKE_RADIUS:
 					# Keep the target itself visible. Dark rims survive both

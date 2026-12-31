@@ -3,7 +3,7 @@ extends RefCounted
 ## published to the other side. A passenger is not a second target.
 var contacts:=PackedVector2Array()
 var allies:=PackedVector2Array()
-const Strike=preload("res://sim/nuclear_strike.gd")
+var aim_radius:float
 var eligible:=PackedVector2Array()
 var hostile:=PackedVector2Array()
 var friendly:=PackedVector2Array()
@@ -12,6 +12,7 @@ var hazards:=PackedVector3Array()
 
 func _init(b,team:int):
 	extent=b.map.extent
+	aim_radius=b.ranges.point
 	for u in b.living:
 		if u.hp<=0. or u.aerial or u.embarked(): continue
 		if u.team==team: allies.append(u.pos)
@@ -57,7 +58,7 @@ func rate(p:Vector2,r:float,minimum:int,core:float,buckets:Dictionary={}) -> flo
 	if core>0.:
 		var in_circle:=false
 		for a in eligible:
-			if p.distance_squared_to(a)<=Strike.AIM_RADIUS*Strike.AIM_RADIUS:
+			if p.distance_squared_to(a)<=aim_radius*aim_radius:
 				in_circle=true
 				break
 		if not in_circle: return -INF
@@ -118,7 +119,7 @@ func choose(r:float,minimum:int,core:=0.) -> Vector2:
 		# Include rim samples even if every enemy centroid is out of bounds.
 		for a in eligible:
 			candidates.append(a)
-			for i in 12: candidates.append(a+Vector2.from_angle(TAU*i/12.)*(Strike.AIM_RADIUS-.02))
+			for i in 12: candidates.append(a+Vector2.from_angle(TAU*i/12.)*(aim_radius-.02))
 	for cell:Vector3 in cells.values(): candidates.append(Vector2(cell.x,cell.y)/cell.z)
 	for key:Vector2i in corners: candidates.append(Vector2(key)*step)
 	var best:=Vector2.INF

@@ -89,7 +89,7 @@ func play(seed_id:int,layout:int,team:int):
 			value-=.25*(g.tk_cost-last_tk.get(id,0.))
 			last_tk[id]=g.tk_cost
 			if g.alive and not g.retreat and g.plan_order==g.order_id:
-				var near:bool=now<=Battle.CAPTURE_RADIUS
+				var near:bool=now<=b.ranges.point
 				value+=.012*clampf(last_dist[id]-now,-15,15)
 				var converted:bool=b.owner[goal]==side and previous[goal]!=side
 				if near and b.presence[goal]==side+1:

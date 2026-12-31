@@ -4,17 +4,18 @@ extends RefCounted
 const SIDE:=41
 const HALF:=20
 const SCALE:=192.
-const LIMIT:=275.
-const START:=140.
-const STEP:=LIMIT/HALF
+const Ranges=preload("res://sim/support_ranges.gd")
+const LIMIT:=Ranges.LIMIT
+const START:=Ranges.SNOW
 const NEIGHBORS:=[Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP,
 	Vector2i(1,1),Vector2i(-1,1),Vector2i(-1,-1),Vector2i(1,-1)]
 
-static func reach(t:float) -> float:
-	return lerpf(START,LIMIT,smoothstep(0.,.78,t))
+static func reach(t:float,start:=START,limit:=LIMIT) -> float:
+	return lerpf(start,limit,smoothstep(0.,.78,t))
 
-static func flood(map,origin:Vector2,wind:Vector2) -> PackedByteArray:
+static func flood(map,origin:Vector2,wind:Vector2,limit:=LIMIT) -> PackedByteArray:
 	# Compute once on arrival, using the actual ground after any prior craters.
+	var stride:=limit/HALF
 	var size:=SIDE*SIDE
 	var effort:=PackedFloat32Array()
 	var altitude:=PackedFloat32Array()
@@ -35,7 +36,7 @@ static func flood(map,origin:Vector2,wind:Vector2) -> PackedByteArray:
 		delay.append(heading.length()*(.94-.24*heading.normalized().dot(drift)))
 	for j in size:
 		var relative:=Vector2(j%SIDE-HALF,j/SIDE-HALF)
-		var p:=origin+relative*STEP
+		var p:=origin+relative*stride
 		if p.x<0 or p.y<0 or p.x>=map.extent or p.y>=map.extent: continue
 		var cell:int=map.index(p)
 		altitude[j]=map.altitude(p)
@@ -60,7 +61,7 @@ static func flood(map,origin:Vector2,wind:Vector2) -> PackedByteArray:
 			if nx<0 or ny<0 or nx>=SIDE or ny>=SIDE: continue
 			var n:=ny*SIDE+nx
 			if effort[n]==0.: continue
-			var slope:=clampf((altitude[n]-altitude[j])/STEP,-.17,.85)
+			var slope:=clampf((altitude[n]-altitude[j])/stride,-.17,.85)
 			var next:=distance[j]+delay[k]*(effort[n]+slope)
 			if next>=distance[n]-.0001 or next>HALF*1.33: continue
 			distance[n]=next
@@ -73,13 +74,13 @@ static func flood(map,origin:Vector2,wind:Vector2) -> PackedByteArray:
 	return result
 
 # GPU samples the same four texels, with their centres mapped to integer nodes.
-static func path(flow:PackedByteArray,offset:Vector2) -> float:
-	if offset.length_squared()>=LIMIT*LIMIT: return INF
+static func path(flow:PackedByteArray,offset:Vector2,limit:=LIMIT) -> float:
+	if offset.length_squared()>=limit*limit: return INF
 	if flow.is_empty(): return offset.length()
-	var uv:=offset/STEP+Vector2.ONE*HALF
+	var uv:=offset/(limit/HALF)+Vector2.ONE*HALF
 	var x:=clampi(floori(uv.x),0,SIDE-2)
 	var y:=clampi(floori(uv.y),0,SIDE-2)
 	var j:=y*SIDE+x
 	var upper:=lerpf(flow[j],flow[j+1],uv.x-x)
 	var lower:=lerpf(flow[j+SIDE],flow[j+SIDE+1],uv.x-x)
-	return lerpf(upper,lower,uv.y-y)*(LIMIT/SCALE)
+	return lerpf(upper,lower,uv.y-y)*(limit/SCALE)

@@ -11,6 +11,19 @@ func check(ok:bool,why:String):
 		failures+=1
 		if failures<12: printerr("FAIL ",why)
 
+# Independent separating-axis check. Neither raw (pre-yaw) rectangles nor
+# broad-phase envelopes describe the empty corners of adjacent angled lots.
+func overlaps(p,a:int,b:int) -> bool:
+	var d:Vector2=p.pos[a]-p.pos[b]
+	var u:=Vector2.from_angle(p.yaw[a])
+	var v:=Vector2.from_angle(p.yaw[b])
+	var x:Vector3=p.sizes[a]*.5
+	var y:Vector3=p.sizes[b]*.5
+	for n:Vector2 in [u,v,u.orthogonal(),v.orthogonal()]:
+		var reach:=x.x*absf(n.dot(u))+x.y*absf(n.cross(u))+y.x*absf(n.dot(v))+y.y*absf(n.cross(v))
+		if absf(d.dot(n))>=reach-.0001: return false
+	return true
+
 func _init():
 	var folder:=Maps.folder("moscow")
 	var raw:=Maps.load_map(folder)
@@ -37,21 +50,24 @@ func _init():
 	var tall:=0
 	var houses:=0
 	var collisions:=0
+	var axes:={}
 	for j:int in m.structures.boxes:
 		if p.kind[j]!=Props.HOUSE: continue
-		var box:Rect2=m.structures.boxes[j]
+		if p.yaw[j]: axes[roundi(rad_to_deg(p.yaw[j]))]=true
 		houses+=1
 		for k in p.nearby(p.pos[j],54.*unit):
 			if k>=j or p.kind[k]!=Props.HOUSE: continue
-			if box.intersects(m.structures.boxes[k]): collisions+=1
+			if overlaps(p,j,k): collisions+=1
 		if p.sizes[j].z<20.*unit or p.style[j] not in [9,10]: continue
 		tall+=1
-		if tower<0 and p.sizes[j].z>=30.*unit: tower=j
+		if tower<0 and p.sizes[j].z>=30.*unit and p.yaw[j]: tower=j
 	print("CITY houses ",houses," high rises ",tall," overlapping footprints ",collisions)
+	check(m.structures.axes.size()>=1200 and axes.size()>=20,"multiple district bearings")
+	print("CITY rotated ",m.structures.axes.size()," directions ",axes.size())
 	check(houses>1600 and tall>60 and tower>=0 and collisions==0,"density and solid lots")
 	if tower>=0:
 		var center:Vector2=p.pos[tower]
-		var a:=center-Vector2(p.sizes[tower].x*.5+2.,0)
+		var a:=center-Vector2.from_angle(p.yaw[tower])*(p.sizes[tower].x*.5+2.)
 		var z:=center*2.-a
 		var h:=m.altitude(center)
 		var roof:float=m.structures.tops[tower]

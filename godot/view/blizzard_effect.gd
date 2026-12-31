@@ -30,7 +30,7 @@ func update(c,state:Dictionary):
 	if origin!=state.target or relief!=field.floor_map.craters:
 		origin=state.target
 		relief=field.floor_map.craters
-		patch.mesh=surface(field,origin)
+		patch.mesh=surface(field,origin,c.frame.ranges.limit)
 	if event!=state.impact or not texture:
 		event=state.impact
 		var bytes:PackedByteArray=state.get("flow",PackedByteArray())
@@ -48,14 +48,14 @@ func update(c,state:Dictionary):
 	var left:=float(state.end-state.impact)-t
 	mat.set_shader_parameter("phase",t*.2+state.team*13.5)
 	mat.set_shader_parameter("strength",smoothstep(-1.,5.,t)*smoothstep(0.,9.,left))
-	mat.set_shader_parameter("span",Storm.LIMIT*field.scale_factor)
-	mat.set_shader_parameter("wave",Front.reach(t/Storm.DURATION)/Storm.LIMIT)
+	mat.set_shader_parameter("span",c.frame.ranges.limit*field.scale_factor)
+	mat.set_shader_parameter("wave",Front.reach(t/Storm.DURATION,c.frame.ranges.snow,c.frame.ranges.limit)/c.frame.ranges.limit)
 
-static func surface(field,p:Vector2) -> ArrayMesh:
+static func surface(field,p:Vector2,limit:=Storm.LIMIT) -> ArrayMesh:
 	# Bake an indexed patch once per target. Clip to map borders, sampling
 	# the same elevation and projection used by order and warning rings.
-	var lo:Vector2=(p-Vector2.ONE*Storm.LIMIT).max(Vector2.ZERO)
-	var hi:Vector2=(p+Vector2.ONE*Storm.LIMIT).min(Vector2.ONE*(field.extent-.001))
+	var lo:Vector2=(p-Vector2.ONE*limit).max(Vector2.ZERO)
+	var hi:Vector2=(p+Vector2.ONE*limit).min(Vector2.ONE*(field.extent-.001))
 	var vertices:=PackedVector2Array()
 	var uv:=PackedVector2Array()
 	var indices:=PackedInt32Array()
@@ -63,7 +63,7 @@ static func surface(field,p:Vector2) -> ArrayMesh:
 		for x in CELLS+1:
 			var q:=lo+(hi-lo)*Vector2(x,y)/CELLS
 			vertices.append(field.project(q))
-			uv.append((q-p)/Storm.LIMIT)
+			uv.append((q-p)/limit)
 			if x==0 or y==0: continue
 			var d:=vertices.size()-1
 			var a:=d-CELLS-2

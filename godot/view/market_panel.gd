@@ -58,33 +58,35 @@ static func draw_survivors(c,frame:Dictionary):
 static func paint(c,r:Rect2,era:int,role:int,name:String,price:int,dim:bool,have:int,waiting:int,over:bool):
 	var x:=int(r.position.x)
 	var y:=int(r.position.y)
-	var trim:Color=c.GOLD if over else Color("78868a")
+	var trim:Color=c.GOLD if over else Color("708088")
 	c.pixel_block(r,trim)
 	c.pixel_block(r.grow(-1),Color("141719"))
 	c.skin.plate(c,r.position+Vector2(2,2),era,role)
 	if dim: c.pixel_block(r.grow(-2),Color(.02,.04,.06,.37))
-	# Brushed frame, glints at opposite corners.
+	# The lower strip keeps type out of the dithered art.
+	c.pixel_block(Rect2(x+2,y+37,60,11),Color(.02,.035,.055,.78))
+	# Short machined corners; hover is the only full-width amber trim.
 	for side in 2:
 		var dx:=x+side*63
-		c.pixel_block(Rect2(dx-7*side,y,8,1),Color("dfe8ed"))
-		c.pixel_block(Rect2(dx-side,y+1,2,2),Color("f7f2e8"))
-		c.pixel_block(Rect2(dx-side,y+47,2,2),Color("b3bbc2"))
+		c.pixel_block(Rect2(dx-5*side,y,6,1),Color("d7d9c9"))
+		c.pixel_block(Rect2(dx,y+1,1,4),Color("d7d9c9"))
+		c.pixel_block(Rect2(dx-3*side,y+49,4,1),Color("a1b0b3"))
 	if over: c.pixel_block(r,c.GOLD,false,2)
 	var label_width:=int(c.font.get_string_size(name,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x)
 	var tx:=x+maxi(2,(Hud.TILE-label_width)/2)
 	c.label(tx+1,y+48,name,Color.BLACK,12,60)
-	c.label(tx,y+47,name,Color.WHITE,12,60)
+	c.label(tx,y+47,name,Color("f1f2e8"),12,60)
 	var cost:="$%d"%price
 	var w:=6*cost.length()+4
-	c.pixel_block(Rect2(x+62-w,y+2,w,12),Color(.01,.03,.05,.78))
-	c.label(x+64-w,y+13,cost,c.GOLD if c.frame.money>=price else c.RED)
+	c.pixel_block(Rect2(x+2,y+2,w,12),Color(.01,.03,.05,.84))
+	c.label(x+4,y+13,cost,c.GOLD if c.frame.money>=price else c.RED)
 	if have or waiting:
 		var text:=str(have) if have else ""
 		if waiting: text+="+%d"%waiting
 		if text.length()>5: text=str(have+waiting)
 		w=mini(32,text.length()*6+2)
-		c.pixel_block(Rect2(x+2,y+2,w,12),Color(c.INK,.90))
-		c.label(x+3,y+13,text,c.GOLD if waiting else c.GREEN,12,w-2)
+		c.pixel_block(Rect2(x+62-w,y+2,w,12),Color(c.INK,.90))
+		c.label(x+63-w,y+13,text,c.GOLD if waiting else c.GREEN,12,w-2)
 		for i in mini(have+waiting,12):
 			c.pixel_block(Rect2(x+2+i*5,y+34,4,2),c.GREEN if i<have else c.GOLD)
 

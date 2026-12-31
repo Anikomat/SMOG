@@ -13,7 +13,7 @@ class Indicators:
 	var big_map:=false
 	var interp:=.5
 	var scale_factor:=1.
-	func pixel_mark(_p,_radius,_ink): traces+=1
+	func pixel_block(_r,_ink): traces+=1
 	var GOLD:=Color.YELLOW
 	var RED:=Color.RED
 	var traces:=0
@@ -87,7 +87,14 @@ func run(side:int):
 		c.traces=0
 		cues.draw(c,s)
 		if c.traces>4: indicators=true
-		check((c.traces>0)==(tick<a.end),"warning lifetime")
+		var visible:=0
+		for incoming:Vector3 in s.incoming:
+			var left:=incoming.z-tick-c.interp
+			var p:=Vector2(incoming.x,incoming.y)
+			if left<0. or left>Battery.FLIGHT: continue
+			var head:=Cues.descent(p,a.origin.direction_to(a.target),left,c.scale_factor)
+			if Cues.Shell.VIEW.grow(42.).has_point(head): visible+=1
+		check(c.traces==7*visible,"each visible round has one body, glint and short trail")
 		for shot:Array in b.weapons.shots:
 			effects.add(shot)
 			check(shot[0]==a.origin and shot[1]==a.locations[launched] and shot[3]==side,"flight identity")

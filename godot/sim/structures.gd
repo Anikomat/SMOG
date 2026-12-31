@@ -8,7 +8,11 @@ const HULL:=1.05
 const CLEARANCE:=1.6
 const NONE:=Vector2(1.,-1.)
 var bins:={}
+# Nominal lot before rotation, centred at its world position. Only
+# non-axial lots need a local frame. Every ray keeps its own world t.
 var boxes:={}
+var axes:={}
+const RECORD:=7
 var tops:={}
 var closed:={}
 var stride:=0
@@ -29,9 +33,10 @@ func setup(map,props):
 		var center:Vector2=props.pos[id]
 		var bounds:=Rect2(center-size*.5,size)
 		boxes[id]=bounds
+		if props.yaw[id]: axes[id]=Vector2.from_angle(props.yaw[id])
 		tops[id]=map.altitude(center)+maxf(2.6,dimensions.z*1.55)
 		closed[id]=props.stage[id]<3
-		var reach:=bounds.grow(CLEARANCE)
+		var reach:=envelope(id,CLEARANCE)
 		var p:=Vector2i((reach.position/BIN).floor()).maxi(0)
 		var q:=Vector2i((reach.end/BIN).floor()).mini(stride-1)
 		for y in range(p.y,q.y+1):
@@ -56,14 +61,17 @@ func setup(map,props):
 		for i in cells.size(): cells[i]=bins.get(i,[])
 		rows=Compute.rows(cells)
 		standing.resize(props.pos.size())
-		bounds_data.resize(5*standing.size())
+		bounds_data.resize(RECORD*standing.size())
 		for id:int in boxes:
 			var r:Rect2=boxes[id]
-			bounds_data[id*5]=r.position.x
-			bounds_data[id*5+1]=r.position.y
-			bounds_data[id*5+2]=r.size.x
-			bounds_data[id*5+3]=r.size.y
-			bounds_data[id*5+4]=tops[id]
+			bounds_data[id*RECORD]=r.position.x
+			bounds_data[id*RECORD+1]=r.position.y
+			bounds_data[id*RECORD+2]=r.size.x
+			bounds_data[id*RECORD+3]=r.size.y
+			bounds_data[id*RECORD+4]=tops[id]
+			var axis:Vector2=axes.get(id,Vector2.RIGHT)
+			bounds_data[id*RECORD+5]=axis.x
+			bounds_data[id*RECORD+6]=axis.y
 			standing[id]=int(closed[id])
 
 func copy_layout(other):
@@ -72,6 +80,7 @@ func copy_layout(other):
 	stride=other.stride
 	bins=other.bins
 	boxes=other.boxes
+	axes=other.axes
 	tops=other.tops
 	occupied=other.occupied
 	rows=other.rows
@@ -79,6 +88,36 @@ func copy_layout(other):
 	standing.resize(other.standing.size())
 	standing.fill(1)
 	for id in boxes: closed[id]=true
+
+func envelope(id:int,pad:=0.) -> Rect2:
+	var box:Rect2=boxes[id]
+	if not axes.has(id): return box.grow(pad)
+	var axis:Vector2=axes[id].abs()
+	var size:=box.size+Vector2.ONE*(2.*pad)
+	var extent:=Vector2(axis.dot(size),axis.dot(Vector2(size.y,size.x)))
+	return Rect2(box.get_center()-.5*extent,extent)
+
+func local_point(id:int,p:Vector2) -> Vector2:
+	if not axes.has(id): return p
+	var origin:Vector2=boxes[id].get_center()
+	var axis:Vector2=axes[id]
+	return origin+Vector2(axis.dot(p-origin),axis.cross(p-origin))
+
+func world_point(id:int,p:Vector2) -> Vector2:
+	if not axes.has(id): return p
+	var origin:Vector2=boxes[id].get_center()
+	var axis:Vector2=axes[id]
+	var q:=p-origin
+	return origin+axis*q.x+Vector2(-axis.y,axis.x)*q.y
+
+func contains(id:int,p:Vector2) -> bool:
+	return boxes[id].has_point(local_point(id,p))
+
+func crossing(id:int,a:Vector2,d:Vector2,pad:float) -> Vector2:
+	var r:Rect2=boxes[id]
+	if not axes.has(id): return interval(a,d,r.grow(pad))
+	var axis:Vector2=axes[id]
+	return interval(local_point(id,a),Vector2(axis.dot(d),axis.cross(d)),r.grow(pad))
 
 func set_closed(id:int,value:bool):
 	if closed.has(id) and closed[id]!=value:
@@ -134,7 +173,7 @@ func first(a:Vector2,b:Vector2,pad:=0.,za:=-INF,zb:=-INF,origin:=-1,target:=-1,a
 		var y1:=(maxi(c.y,end.y)+1)*(stride+1)
 		if occupied[y1+x1]-occupied[y1+x0]==occupied[y0+x1]-occupied[y0+x0]: return NONE
 	if native and not rows.is_empty():
-		return ClassDB.class_call_static(&"SmogKernel",&"structure_hit",a,b,pad,za,zb,origin,target,arc,stride,BIN,rows,bounds_data,standing)
+		return ClassDB.class_call_static(&"SmogKernel",&"oriented_hit",a,b,pad,za,zb,origin,target,arc,stride,BIN,rows,bounds_data,standing)
 	var d:=b-a
 	var step:=Vector2i(d.sign())
 	var sx:=BIN/absf(d.x) if d.x else INF
@@ -147,8 +186,7 @@ func first(a:Vector2,b:Vector2,pad:=0.,za:=-INF,zb:=-INF,origin:=-1,target:=-1,a
 		if list!=null:
 			for id:int in list:
 				if id==origin or id==target or not closed[id]: continue
-				var rect:Rect2=boxes[id]
-				var hit:=interval(a,d,rect.grow(pad))
+				var hit:=crossing(id,a,d,pad)
 				if hit.x>hit.y or hit.x>best.x: continue
 				if za!=-INF:
 					var top:float=tops[id]
@@ -177,9 +215,12 @@ func outside(map,p:Vector2,swim:bool,pad:float) -> Vector2:
 		var hit:=first(q,q,pad)
 		if hit.y<0. and (swim or map.tiles[map.index(q)]!=5): return q
 		if hit.y<0.: break
-		var r:Rect2=boxes[int(hit.y)].grow(pad+.24)
+		var id:=int(hit.y)
+		var r:Rect2=boxes[id].grow(pad+.24)
+		var local:=local_point(id,q)
 		var nearest:=Vector2.INF
-		for v:Vector2 in [Vector2(r.position.x,q.y),Vector2(r.end.x,q.y),Vector2(q.x,r.position.y),Vector2(q.x,r.end.y),r.position,r.end,Vector2(r.position.x,r.end.y),Vector2(r.end.x,r.position.y)]:
+		for v:Vector2 in [Vector2(r.position.x,local.y),Vector2(r.end.x,local.y),Vector2(local.x,r.position.y),Vector2(local.x,r.end.y),r.position,r.end,Vector2(r.position.x,r.end.y),Vector2(r.end.x,r.position.y)]:
+			v=world_point(id,v)
 			if v!=v.clampf(1.,map.extent-1.) or (not swim and map.tiles[map.index(v)]==5): continue
 			if v.distance_squared_to(p)>=nearest.distance_squared_to(p) or first(v,v,pad).y>=0: continue
 			nearest=v
@@ -205,7 +246,7 @@ func detour(map,a:Vector2,b:Vector2,swim:bool,pad:float) -> PackedVector2Array:
 			return result
 		var rect:Rect2=boxes[int(hit.y)]
 		var center:=rect.get_center()
-		var step:=next_exit(map,from,b,swim,pad,rect)
+		var step:=next_exit(map,from,b,swim,pad,int(hit.y))
 		var tail:=b if not step.is_finite() else step
 		var nodes:=[from,tail]
 		var graph:=AStar2D.new()
@@ -217,6 +258,7 @@ func detour(map,a:Vector2,b:Vector2,swim:bool,pad:float) -> PackedVector2Array:
 			var r:Rect2=boxes[id].grow(pad+(.55 if pad<.5 else 1.45))
 			if id!=int(hit.y) and r.get_center().distance_to(center)>maxf(18.,rect.size.length()+9.): continue
 			for p:Vector2 in [r.position,r.end,Vector2(r.position.x,r.end.y),Vector2(r.end.x,r.position.y)]:
+				p=world_point(id,p)
 				if p!=p.clampf(1.,map.extent-1.) or (not swim and map.tiles[map.index(p)]==5): continue
 				if first(p,p,pad).y<0.: nodes.append(p)
 			if nodes.size()>=48: break
@@ -233,8 +275,8 @@ func detour(map,a:Vector2,b:Vector2,swim:bool,pad:float) -> PackedVector2Array:
 		if from==b: return result
 	return PackedVector2Array()
 
-func next_exit(map,a:Vector2,b:Vector2,swim:bool,pad:float,rect:Rect2) -> Vector2:
-	var t:=interval(a,b-a,rect.grow(pad)).y
+func next_exit(map,a:Vector2,b:Vector2,swim:bool,pad:float,id:int) -> Vector2:
+	var t:=crossing(id,a,b-a,pad).y
 	var p:=a.lerp(b,t)
 	if p.distance_to(b)<9.: return b
 	for j in 12:

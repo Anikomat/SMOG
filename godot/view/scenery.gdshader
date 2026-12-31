@@ -5,6 +5,9 @@ render_mode unshaded;
 uniform sampler2D bridge : source_color,filter_nearest_mipmap,repeat_disable;
 uniform sampler2D surface_map : filter_nearest, repeat_disable;
 uniform sampler2D fog : filter_nearest, repeat_disable;
+uniform sampler2D lots : filter_nearest,repeat_disable;
+varying flat vec3 lot;
+varying flat vec2 axis;
 uniform vec2 period;
 uniform vec2 origin;
 uniform float zoom;
@@ -23,7 +26,15 @@ const float foot=.734375;
 
 void vertex(){
 	obj=INSTANCE_CUSTOM;
-	float idx=obj.x;
+	float idx=abs(obj.x);
+	lot=vec3(0.);
+	axis=vec2(1.,0.);
+	if(obj.x<0.){
+		int id=int(obj.z);
+		vec4 profile=texelFetch(lots,ivec2(id%256,id/256),0);
+		lot=profile.xyz;
+		axis=vec2(cos(profile.w),sin(profile.w));
+	}
 	species=mod(idx,68.);
 	stage=floor(idx/68.);
 	span=vec2(MODEL_MATRIX[0].x,MODEL_MATRIX[1].y)/zoom;
@@ -44,10 +55,72 @@ void vertex(){
 		VERTEX.y=.234375+h*length_factor*(.42+.19*abs(sun.x));
 	}
 }
+// Orthographic ray through one yawed lot. Pixel, contact shadow and the
+// unit occlusion buffer all share this intersection. q is height in map units.
+vec4 apartment(vec2 plane, out float depth, out vec3 surface){
+	vec2 p=plane.y+vec2(.5,-.5)*plane.x;
+	vec2 v=vec2(axis.x+axis.y,axis.x-axis.y);
+	vec2 origin_local=vec2(dot(p,axis),dot(p,vec2(-axis.y,axis.x)));
+	vec2 half_size=lot.xy*.5;
+	vec2 inv=vec2(1.)/(mix(vec2(-1.),vec2(1.),step(vec2(0.),v))*max(abs(v),vec2(.000001)));
+	vec2 a=(-half_size-origin_local)*inv;
+	vec2 b=(half_size-origin_local)*inv;
+	vec2 far_side=min(a,b), near_side=max(a,b);
+	float roof=lot.z*(stage==3.?.09:(stage==2.?.73:1.));
+	float q=min(roof,min(near_side.x,near_side.y));
+	depth=plane.y+q;
+	surface=vec3(.5,.5,.44);
+	if(max(0.,max(far_side.x,far_side.y))>q)return vec4(0.);
+	vec2 local=origin_local+v*q;
+	float family=species-28.;
+	bool industrial=family>=18.;
+	float variant=fract(obj.z*.381966);
+	vec3 wall=mix(vec3(.69,.64,.54),vec3(.55,.61,.62),variant);
+	if(family==9.)wall=mix(wall,vec3(.72,.39,.26),.55);
+	if(industrial)wall=mix(wall,vec3(.52,.56,.59),.53);
+	if(q>=roof){
+		vec2 gap=half_size-abs(local);
+		wall=mix(wall,industrial?vec3(.37,.48,.51):vec3(.56,.57,.54),.78);
+		if(family<8.)wall=mix(wall,vec3(.63,.30,.20),.7);
+		wall*=.87+.1*step(.07,fract((local.x+local.y*.08)*.52));
+		if(min(gap.x,gap.y)<.29)wall*=1.48;
+		if(abs(local.y)<.8&&fract(local.x*.16+variant)<.27)wall*=1.3;
+		surface.b=.78;
+	}else{
+		bool xside=near_side.x<near_side.y;
+		float width=xside?lot.y:lot.x;
+		float along=(xside?local.y:local.x)+.5*width;
+		vec2 normal=xside?axis*sign(v.x):vec2(-axis.y,axis.x)*sign(v.y);
+		surface.rg=.5+normal*.36;
+		float floors=max(1.,round(lot.z/(industrial?4.:2.1)));
+		float bay=along/width*max(1.,round(width/(industrial?3.6:1.85)));
+		vec2 pane=vec2(bay,q/lot.z*floors);
+		vec2 window=abs(fract(pane)-.5);
+		wall*=.82+normal.y*.14;
+		if(window.y>.461||window.x>.46)wall*=.77;
+		if(window.y<.268&&window.x<.31){
+			wall=mix(vec3(.10,.16,.18),vec3(.23,.30,.34),fract(floor(bay)*.35+variant));
+			if(stage==0.&&fract(dot(floor(pane),vec2(.128,.743))+variant)>.841)surface.b=.98;
+		}
+		if(mod(floor(bay),5.)==1.&&window.y>.32)wall*=1.18;
+		if(q<.55)wall*=.53;
+	}
+	if(stage>0.){
+		float chips=fract(dot(floor(local*1.3),vec2(.73,.29))+floor(q)*.326);
+		if(stage==3.)wall=mix(vec3(.19,.18,.17),vec3(.49,.42,.33),chips);
+		else if(chips<stage*.23)wall*=.39;
+	}
+	return vec4(wall,1.);
+}
+
 void fragment(){
 	vec2 st=(uv0+clamp(loc,vec2(.005),vec2(.995)))/cells;
 	float lod=zoom<.62?3.:(zoom<1.23?2.:(zoom<3.6?1.:0.));
-	vec4 pix=textureLod(TEXTURE,st,lod);
+	vec3 oblique_mat=vec3(.5);
+	float wall_depth=0.;
+	vec4 pix;
+	if(obj.x<0.)pix=apartment((loc-vec2(.5,foot))*span,wall_depth,oblique_mat);
+	else pix=textureLod(TEXTURE,st,lod);
 	if(species==55.){
 		if(pass_id!=0)discard;
 		vec2 deck_uv=vec2(loc.x,(loc.y+stage)*.25);
@@ -58,6 +131,7 @@ void fragment(){
 		if(pix.a<.48||stage==3.||species==55.)discard;
 		// Encode the front edge of the visible wall, not the back corner.
 		float wall=species>=28.&&species<55.?max(0.,.15-abs(loc.x-.548)*.48)*span.x:.0;
+		if(obj.x<0.)wall=wall_depth;
 		float z=floor(clamp((obj.y+wall)*12.+1.,1.,65534.));
 		COLOR=vec4(floor(z/256.),mod(z,256.),0.,255.)/255.;
 	}else if(pass_id==1||pass_id==2){
@@ -65,7 +139,7 @@ void fragment(){
 		if(pass_id==1&&species==55.)discard;
 		COLOR=vec4(.046,.068,.090,pix.a*ambient);
 	}else{
-		vec3 mat=species==55.?vec3(.51,.55,.39):texture(surface_map,st).rgb;
+		vec3 mat=obj.x<0.?oblique_mat:(species==55.?vec3(.51,.55,.39):texture(surface_map,st).rgb);
 		float light=visibility_at(fog,actual,period);
 		vec3 c=pix.rgb;
 		if(fine){

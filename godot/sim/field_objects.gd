@@ -16,6 +16,8 @@ var terrain:Terrain
 # The first five arrays are immutable after setup and shared with the renderer.
 var pos:=PackedVector2Array()
 var sizes:=PackedVector3Array()
+# Optional eighth field in a building row, radians in the map XY plane.
+var yaw:=PackedFloat32Array()
 var style:=PackedByteArray()
 var kind:=PackedByteArray()
 var cells:=PackedInt32Array()
@@ -52,7 +54,7 @@ func _init(map:Terrain,source:Dictionary,cfg:Dictionary):
 	if int(source.get("extent",map.source_extent))==map.source_extent:
 		for row in source.get("objects",[]):
 			if row.size()<7: continue
-			create(Vector2(row[0],row[1])*s,int(row[2]),int(row[3]),Vector3(row[4],row[5],row[6])*s)
+			create(Vector2(row[0],row[1])*s,int(row[2]),int(row[3]),Vector3(row[4],row[5],row[6])*s,float(row[7]) if row.size()>7 and int(row[2])==HOUSE else 0.)
 	for spec in cfg.get("objects",[]):
 		var k:=LABELS.find(str(spec.get("kind","house")))
 		var p=spec.get("at",[])
@@ -60,7 +62,7 @@ func _init(map:Terrain,source:Dictionary,cfg:Dictionary):
 		var dims:Vector3=DIMENSIONS[k]*s
 		var size=spec.get("size",[])
 		if size.size()==3: dims=Vector3(size[0],size[1],size[2])
-		var idx:=create(Vector2(p[0],p[1]),k,int(spec.get("variant",0)),dims)
+		var idx:=create(Vector2(p[0],p[1]),k,int(spec.get("variant",0)),dims,float(spec.get("yaw",0.)))
 		if idx>=0: configure(idx,spec)
 	for spec in cfg.get("overrides",[]):
 		var idx:=resolve(spec)
@@ -79,10 +81,10 @@ func _init(map:Terrain,source:Dictionary,cfg:Dictionary):
 			var item:=int(row[3])
 			if item<0 or item>8: continue
 			street.append({"p":Vector2(row[0],row[1])*s,"yaw":float(row[2]),"kind":item,"seed":int(row[4])})
-	catalogue={"street":street,"positions":pos,"dimensions":sizes,"kind":kind,"style":style,"names":named.duplicate(),"flags":flags}
+	catalogue={"street":street,"positions":pos,"dimensions":sizes,"yaw":yaw,"kind":kind,"style":style,"names":named.duplicate(),"flags":flags}
 	if city_blocks: catalogue.city_blocks=true
 
-func create(p:Vector2,k:int,v:int,dims:Vector3) -> int:
+func create(p:Vector2,k:int,v:int,dims:Vector3,angle:=0.) -> int:
 	if k<0 or k>=LABELS.size() or not p.is_finite() or p.x<0 or p.y<0 or p.x>=terrain.extent or p.y>=terrain.extent: return -1
 	var id:=pos.size()
 	var cell:=terrain.index(p)
@@ -115,6 +117,7 @@ func create(p:Vector2,k:int,v:int,dims:Vector3) -> int:
 	pos.append(p)
 	kind.append(k)
 	sizes.append(dims.clampf(.25,128.))
+	yaw.append(angle if k==HOUSE and is_finite(angle) else 0.)
 	if k in [HOUSE,SERVICE] and Vector2(dims.x,dims.y).length()>18.*terrain.world_scale:
 		large_footprints=true
 	style.append(v)
@@ -197,7 +200,9 @@ func nearby(p:Vector2,r:float) -> PackedInt32Array:
 	return ids
 
 func distance(p:Vector2,i:int) -> float:
-	var offset:Vector2=(p-pos[i]).abs()
+	var offset:Vector2=p-pos[i]
+	if yaw[i]: offset=offset.rotated(-yaw[i])
+	offset=offset.abs()
 	if kind[i]==TREE: return maxf(0.,offset.length()-sizes[i].x*.27)
 	return (offset-Vector2(sizes[i].x,sizes[i].y)*.5).maxf(0.).length()
 

@@ -9,7 +9,7 @@ const Clock=preload("res://sim/escalation.gd")
 const KEYS:=["artillery","stand","blizzard","nuclear"]
 const STATES:=["batteries","stands","blizzards","nukes"]
 const LABELS:=["远程炮击","死战不退","局部暴雪","战术核打击"]
-const RANGES:=[Support.Artillery.RADIUS,0.,Support.Blizzard.RADIUS,Support.Nuclear.EDGE]
+const Pace=preload("res://sim/pace.gd")
 const COLORS:=[Color.WHITE,Color("ff775f"),Color("ffa95c"),Color("ffda72"),Color("84e9ae"),Color("84ddec")]
 const COOLDOWN:=[Support.Artillery.COOLDOWN,Support.STAND_COOLDOWN,Support.Blizzard.COOLDOWN,Support.Nuclear.COOLDOWN]
 const TINT:=[Color("ffc67c"),Color("98ebac"),Color("a8e6ff"),Color("ff8e75")]
@@ -59,14 +59,16 @@ func aimed(c) -> Vector2:
 	if not aiming or c.cursor.y<43 or c.cursor.y>=797 or c.cursor.x>=Hud.FIELD.x or panel(c).has_point(c.cursor): return Vector2.INF
 	for warning in alerts(c):
 		if warning[1].has_point(c.cursor): return Vector2.INF
+	var size:=Hud.flag_radius(c.frame.ranges)
 	for i in c.frame.points.size():
 		if not c.frame.point_masks[i]: continue
 		var q:Vector2=c.field.screen(c.frame.points[i])
-		if c.cursor.distance_to(q)<13. or c.cursor.distance_to(q-Vector2(0,30))<18.: return c.frame.points[i]
+		if c.cursor.distance_to(q)<13.: return c.frame.points[i]
+		if not c.air_mode and Hud.on_flag(c.cursor,q,size,c.frame.point_masks[i]): return c.frame.points[i]
 	var p:Vector2=c.field.world(c.cursor)
 	if p.x<0. or p.y<0. or p.x>=c.extent or p.y>=c.extent: return Vector2.INF
 	if c.field.screen(p).distance_to(c.cursor)>maxf(6.,c.field.scale_factor*2.): return Vector2.INF
-	if choice==3 and Support.Nuclear.objective(c.frame.points,c.frame.point_masks,p)<0: return Vector2.INF
+	if choice==3 and Support.Nuclear.objective(c.frame.points,c.frame.point_masks,p,c.frame.ranges.point)<0: return Vector2.INF
 	return p
 
 func locate(c,p:Vector2):
@@ -87,7 +89,7 @@ func select(c,i:int):
 		else: c.notify("技能生效中" if active(s,i,c.frame.tick) else "技能冷却中")
 		return
 	if choice==i:
-		if i==3 and lock.is_finite() and Support.Nuclear.objective(c.frame.points,c.frame.point_masks,lock)<0:
+		if i==3 and lock.is_finite() and Support.Nuclear.objective(c.frame.points,c.frame.point_masks,lock,c.frame.ranges.point)<0:
 			lock=Vector2.INF
 			c.notify("据点已失效，请重新选择")
 			return
@@ -134,7 +136,7 @@ func mouse(c,event:InputEventMouseButton) -> bool:
 func update(c):
 	var d:Dictionary=c.frame.defcon
 	if aiming and (not visible(c) or not d[STATES[choice]][0].ready): cancel()
-	if choice==3 and lock.is_finite() and Support.Nuclear.objective(c.frame.points,c.frame.point_masks,lock)<0: lock=Vector2.INF
+	if choice==3 and lock.is_finite() and Support.Nuclear.objective(c.frame.points,c.frame.point_masks,lock,c.frame.ranges.point)<0: lock=Vector2.INF
 	scar=not c.frame.environment.craters.is_empty()
 	for team in 2:
 		storms[team].update(c,d.blizzards[team])
@@ -151,9 +153,16 @@ func update(c):
 			clouds[team]=cloud
 		if cloud.visible or t<Plume.LIFETIME: cloud.update(c,n.target,t)
 
+static func radius(ranges:Dictionary,index:int) -> float:
+	match index:
+		0: return ranges.artillery
+		2: return ranges.snow
+		3: return ranges.edge
+	return 0.
+
 func marker(c,p:Vector2,i:int,ink:Color):
 	var at:Vector2=c.radar.position+p*c.radar.size/c.extent
-	var size:=maxf(4.,RANGES[i]*c.radar.size.x/c.extent)
+	var size:=maxf(2.,radius(c.frame.ranges,i)*c.radar.size.x/c.extent)
 	c.chart.circle(c,at,size,ink,2)
 	c.pixel_mark(at.round(),2,ink)
 
@@ -171,10 +180,10 @@ func ring(c,p:Vector2,r:float,ink:Color,thickness:int):
 
 func zone(c,p:Vector2,index:int,ink:Color,preview:bool):
 	var q:Vector2=c.field.screen(p)
-	if not Rect2(Vector2.ZERO,Hud.FIELD).grow(RANGES[index]*1.55*c.field.scale_factor+45.).has_point(q): return
-	ring(c,p,RANGES[index],ink,2 if preview or index==3 else 1)
-	if index==3: ring(c,p,Support.Nuclear.CORE,c.RED,2)
-	if index==2: ring(c,p,Support.Blizzard.LIMIT,Color(ink,.40),1)
+	if not Rect2(Vector2.ZERO,Hud.FIELD).grow((float(c.frame.ranges.limit) if index==2 else radius(c.frame.ranges,index))*1.55*c.field.scale_factor+45.).has_point(q): return
+	ring(c,p,radius(c.frame.ranges,index),ink,2 if preview or index==3 else 1)
+	if index==3: ring(c,p,c.frame.ranges.core,c.RED,2)
+	if index==2: ring(c,p,c.frame.ranges.limit,Color(ink,.40),1)
 	if not preview and index!=3: return
 	for i in 4:
 		var axis:=Vector2.RIGHT.rotated(PI*.5*i)
@@ -182,7 +191,7 @@ func zone(c,p:Vector2,index:int,ink:Color,preview:bool):
 	if index!=3: return
 	var flags:=""
 	for i in c.frame.points.size():
-		if c.frame.point_masks[i] and p.distance_to(c.frame.points[i])<=Support.Nuclear.CORE:
+		if c.frame.point_masks[i] and p.distance_to(c.frame.points[i])<=c.frame.ranges.core:
 			flags+=c.frame.point_ids[i]
 	if not flags.is_empty():
 		c.box(Rect2(q+Vector2(-46,18),Vector2(92,20)),c.INK,c.RED)
@@ -200,7 +209,7 @@ func designator(c):
 	if aiming:
 		if choice==3:
 			for j in c.frame.points.size():
-				if c.frame.point_masks[j]: ring(c,c.frame.points[j],Support.Nuclear.AIM_RADIUS,Color(c.GOLD,.95),2)
+				if c.frame.point_masks[j]: ring(c,c.frame.points[j],c.frame.ranges.point,Color(c.GOLD,.95),2)
 		var p:=aimed(c)
 		if p.is_finite(): zone(c,p,choice,c.GOLD,true)
 
@@ -240,10 +249,10 @@ func status(c,i:int,s:Dictionary) -> String:
 
 func tip(c,i:int,r:Rect2):
 	var details:=[
-		"半径 320 米   3 秒预警   25 秒散布 38 发",
+		"半径 %d 米   3 秒预警   25 秒散布 38 发"%roundi(c.frame.ranges.artillery*Pace.METRES),
 		"全军 60 秒内不自动撤退   组织度损失减半",
-		"持续 75 秒   随风向与地形逐步蔓延",
-		"限据点内   8 秒预警   核尘降低能见度"]
+		"持续 75 秒   随风与地势蔓延至 %d 米"%roundi(c.frame.ranges.limit*Pace.METRES),
+		"限据点内   8 秒预警   内外圈 %d / %d 米"%[roundi(c.frame.ranges.core*Pace.METRES),roundi(c.frame.ranges.edge*Pace.METRES)]]
 	var action:="直接生效   手动命令仍可执行" if i==1 else "左键选点，再点本行确认   范围内有友伤"
 	if c.frame.defcon.level>Clock.GATES[KEYS[i]]: action="DEFCON %d 解锁   交火后积累升级进度"%Clock.GATES[KEYS[i]]
 	elif not c.frame.defcon[STATES[i]][0].ready:
@@ -260,7 +269,7 @@ static func last_target(frame:Dictionary,p:Vector2) -> bool:
 	var any:=false
 	for i in frame.points.size():
 		if not frame.point_masks[i]: continue
-		if p.distance_to(frame.points[i])>Support.Nuclear.CORE: return false
+		if p.distance_to(frame.points[i])>frame.ranges.core: return false
 		any=true
 	return any
 

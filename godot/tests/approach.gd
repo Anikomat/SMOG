@@ -218,7 +218,7 @@ func secure():
 	a.edge(b.tactics,b,g,u,[])
 	var arrival:=u.goals[-1]
 	check(u.site_chosen and u.leg==0 and arrival!=p and h.cell(arrival)==h.cell(p),"walk to cover inside ordered hex")
-	check(b.map.tiles[b.map.index(arrival)]==2 and arrival.distance_to(b.points[0])<=b.CAPTURE_RADIUS,"preserve objective")
+	check(b.map.tiles[b.map.index(arrival)]==2 and arrival.distance_to(b.points[0])<=b.ranges.point,"preserve objective")
 	u.leg=1
 	u.pos=arrival
 	a.edge(b.tactics,b,g,u,[])

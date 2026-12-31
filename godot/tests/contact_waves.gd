@@ -50,7 +50,7 @@ func trial(layout:int,side:int,tempo:int) -> Dictionary:
 				times[b.time]=times.get(b.time,0)+1
 			if u.model.k>=4 or u.aerial or u.defence or u.embarked(): continue
 			var d:float=u.pos.distance_to(point)
-			if d<=B.CAPTURE_RADIUS:
+			if d<=b.ranges.point:
 				if first<0: first=b.time
 				if not crossed.has(u.id): crossed[u.id]=b.time
 				current+=1

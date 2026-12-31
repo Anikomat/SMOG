@@ -10,7 +10,8 @@ const dst=path.resolve(process.argv.slice(2).find(a=>!a.startsWith('--'))||path.
 const lod=path.join(dst,'lod'),pages=path.join(lod,'surface3d')
 fs.mkdirSync(pages,{recursive:true})
 const N=4000,W=500,scale=1.6,side=640,total=scale*N,count=total/side
-const build='moscow-courts-2',seed=870912
+const districts=require('./moscow_blocks.cjs')
+const build='moscow-orbital-5',seed=870912
 fs.writeFileSync(path.join(dst,'.gdignore'),'')
 let sequence=seed
 const rand=()=>((sequence=Math.imul(sequence,1664525)+1013904223>>>0)/4294967296)
@@ -25,8 +26,10 @@ const points=[[1840,720,-1],[2160,1440,-1],[2000,2000,-1],[1840,2560,-1],[2160,3
  [1040,1200,0],[1040,2800,0],[3200,1200,1],[3200,2800,1]]
 const entries=[0,N].map(x=>[720,2000,3280].map(y=>[x,y]))
 const houseBoxes=[],treeRows=[]
-function prop(x,y,k,v,w,h,z){
- objects.push([round(x),round(y),k,v,round(w),round(h),round(z)])
+function prop(x,y,k,v,w,h,z,angle=0){
+ const record=[round(x),round(y),k,v,round(w),round(h),round(z)]
+ if(angle)record.push(Math.round(angle*1e6)/1e6)
+ objects.push(record)
  counts[k]++
 }
 function rect(x,y,w,h,color){g.fillStyle=color;g.fillRect(x,y,w,h)}
@@ -79,12 +82,15 @@ function car(x,y,direction){
  const n=rand()
  street.push([round(x),round(y),round(direction+.12*(rand()-.5)),n<.78?pick([0,0,1,2,3,4,5]):pick([6,7,8]),Math.floor(rand()*65536)])
 }
-function house(x,y,w,h,z,style){
+function house(x,y,w,h,z,style,angle=0){
  if(points.some(([a,b])=>Math.abs(x-a)<w/2+28&&Math.abs(y-b)<h/2+28))return
  if(Math.abs(x-axis(y))<half(y)+w*.5+30)return
- houseBoxes.push([x,y,w,h])
- rect(x-w*.5-1,y-h*.5-1,w+2,h+2,'#77766b')
- prop(x,y,1,style,w,h,z)
+ houseBoxes.push([x,y,w,h,angle])
+ g.save();g.translate(x,y);g.rotate(angle)
+ rect(-w*.5-1,-h*.5-1,w+2,h+2,'#77766b')
+ g.restore()
+ prop(x,y,1,style,w,h,z,angle)
+ return true
 }
 function tree(x,y,k=pick([4,6,8,9,10,15,18,19,21,24])){
  const z=4.1+rand()*4.
@@ -125,38 +131,6 @@ for(let j=0;j<W;j++)for(let i=0;i<W;i++){
 for(let i=0;i<50000;i++){
  const x=rand()*N,y=rand()*N
  oval(x,y,1+rand()*11,1+rand()*8,rand()<.5?'#433c2824':'#d8c58221')
-}
-// Outlying villages and terraced estates. The road edges, lots, theatre
-// props and solid buildings all originate in the same source coordinates.
-function estate(x,y,w,h,industrial=false){
- for(let a=x;a<x+w;a+=160)for(let b=y;b<y+h;b+=160){
-  if(Math.abs(a+80-axis(b+80))<half(b+80)+109)continue
-  block(a+6,b+6,148,148,3,industrial?'#787872':pick(['#838471','#93907a','#817c6f']))
-  for(let p=0;p<3;p++)for(let q=0;q<3;q++){
-   let X=a+32+p*48,Y=b+32+q*48
-   if(rand()<.08)continue
-   if(industrial){
-    house(X,Y,28+rand()*9,16+rand()*8,5+rand()*5,pick([18,19,20,21,22,23,24,25]))
-    line([[X-18,Y+15],[X+17,Y+15]],1,'#bfb8a4',[2,2])
-    if(rand()<.23)prop(X+13,Y-17,3,0,5,5,6)
-   }else{
-    rect(X-19,Y-19,38,38,'#777b5e')
-    house(X,Y,11+rand()*12,8+rand()*5,4+rand()*4,pick([3,4,5,6,8,9,10,15,16]))
-    for(let k=0;k<3;k++)tree(X-16+k*14,Y+14)
-   }
-   if(rand()<.35)car(X-6,Y+18,0)
-  }
-  for(let p=8;p<160;p+=48)line([[a+6,b+p],[a+154,b+p]],4,'#646363')
-  road([[a,b],[a+160,b]],10);road([[a,b],[a,b+160]],10)
- }
-}
-for(const x of [400,880,1680,2320,3280]){
- estate(x,400,320,320,x===880||x===3280)
- estate(x,3280,320,320,x===400||x===2320)
-}
-for(const y of [1040,1680,2320,2800]){
- estate(560,y,480,320,y!==2320)
- estate(3200,y,320,320,y!==1680)
 }
 for(const x of [400,1040,1200,1840,2160,2800,3200,3600])road([[x,80],[x,3920]],x===1040||x===3200?19:11)
 for(const y of crossings)road([[0,y],[N,y]],y===2000?32:22)
@@ -343,19 +317,100 @@ function civic(){
   for(let y=1784;y<2218;y+=12)if(Math.abs(y-2000)>16)tree(x-s*26,y)
   for(let d=0;d<3;d++)line([[2000+s*(75+d*2),1784],[2000+s*(75+d*2),2216]],1,'#d2c8ad')
  }
- for(let y of [1854,2146]){
-  oval(2000,y,41,41,'#b7b29f')
-  for(let ray=0;ray<16;ray++){
-   const a=Math.PI*ray/8
-   line([[2000,y],[2000+41*Math.cos(a),y+41*Math.sin(a)]],.85,'#998f7c')
+ parterres()
+}
+// A clipped parterre north of the parade ground and long promenades
+// south of it. Kept flat, traversable, with the 200 m objective left clear.
+// No object RNG here: changing the paving cannot change the encounter.
+function parterres(){
+ const filled=(seq,c)=>{
+  g.fillStyle=c;g.beginPath();g.moveTo(...seq[0])
+  for(const p of seq.slice(1))g.lineTo(...p)
+  g.closePath();g.fill()
+ }
+ const polygon=(seq,fill,edge,w)=>{
+  filled(seq,fill)
+  line([...seq,seq[0]],w,edge)
+ }
+ const lawn=(u,v,w,h,tone)=>{
+  rect(u-1.4,v-1.4,w+2.8,h+2.8,'#ddd0ad')
+  rect(u-.64,v-.64,w+1.28,h+1.28,'#65684f')
+  rect(u,v,w,h,tone)
+  for(let i=0;i<w-2;i+=3.85)rect(u+i,v,1.9,h,'#bcc28628')
+ }
+ const beds=['#9d614c','#a07155','#856149','#9a684e']
+ const weed=(x,y,r)=>{
+  oval(x+.72,y+.54,r+1,r+.14,'#4c513e99')
+  oval(x,y,r,r,'#4c5d39')
+  oval(x-.23,y-.27,r*.83,r*.76,'#778351')
+ }
+ g.save();g.translate(2000,1847)
+ rect(-74,-60,148,120,'#baac93')
+ for(let i=-69;i<=69;i+=6)line([[i,-60],[i,60]],.48,'#a69b89')
+ for(let i=-59;i<=59;i+=6)line([[-74,i],[74,i]],.48,'#a89b83')
+ for(const sx of [-1,1])for(const sy of [-1,1]){
+  g.save();g.scale(sx,sy)
+  const plot=(seq)=>polygon(seq,'#778455','#dbccac',1.35)
+  plot([[17,35],[31,23],[62,54],[17,54]])
+  plot([[38,7],[68,7],[68,48],[35,17]])
+  polygon([[21,37],[30,30],[49,49],[21,49]],'#687343','#879467',1.4)
+  polygon([[41,11],[63,11],[63,37],[39,16]],'#677749','#879467',1.4)
+  line([[20,40],[20,50],[48,50]],1.8,'#ac6744')
+  line([[42,12],[62,12],[62,36]],1.8,'#b48753')
+  for(let j=0;j<5;j++)weed(48+j*4,6.4,1.25)
+  for(let j=0;j<6;j++)weed(16.4,34+j*4,1.3)
+  g.restore()
+ }
+ const oct=(r)=>Array.from({length:8},(_,i)=>[Math.cos((i+.5)*Math.PI/4)*r,Math.sin((i+.5)*Math.PI/4)*r])
+ polygon(oct(30),'#8e8880','#d9cbad',2)
+ polygon(oct(26),'#c5b390','#6b695e',1)
+ polygon(oct(21),'#767d55','#e3d6b1',1.6)
+ for(let i=0;i<8;i++){
+  g.rotate(Math.PI/4)
+  polygon([[4,0],[14,-4.2],[17,0],[14,4.2]],beds[i%4],'#ccad76',.92)
+  for(let j=-7;j<=7;j+=3.5)weed(22.8,j,.82)
+ }
+ polygon(oct(4.8),'#b89d6b','#e5d2a9',.7)
+ g.restore()
+ g.save();g.translate(2000,2149)
+ rect(-74,-62,148,122,'#b8ad99')
+ for(const d of [-70,-42,-16,16,42,70])line([[d,-63],[d,67]],1.05,'#eee0bb')
+ for(const d of [-61,-7,18,59])line([[-74,d],[74,d]],1.1,'#d9ccb0')
+ for(const s of [-1,1]){
+  g.save();g.scale(s,1)
+  // Long striped lawns with a transverse promenade and recessed niches.
+  for(const [i,x] of [20,46].entries()){
+   const w=i===0?18:21
+   lawn(x,-54,w,42,i?'#7b8356':'#707d4c')
+   lawn(x,24,w,29,i?'#707d4c':'#808856')
+   for(const y of [-49,-31,28]){
+    rect(x+3,y,w-6,12,'#6b7040')
+    rect(x+4,y+1,w-8,10,beds[i+(y>0?1:0)])
+    rect(x+5,y+2,w-10,8,'#ba945e')
+    rect(x+6,y+3,w-12,6,'#716f40')
+   }
+   for(let j=0;j<6;j++)weed(x+1+j*(w-2)/5,50,1.48)
+   for(let j=0;j<10;j++)weed(x-.65,-53+j*4.4,1.08)
   }
-  for(let r of [41,34,26,18]){
-   g.beginPath();g.arc(2000,y,r,0,Math.PI*2);g.strokeStyle='#888372';g.lineWidth=2;g.stroke()
+  for(let i=0;i<5;i++){
+   rect(19+i*10,-1,8,11,'#9b9687')
+   rect(20+i*10,0,6,9,'#d4c5a9')
+   weed(23+i*10,4.5,1.9)
   }
-  rect(1991,y-9,18,18,'#a59180')
+  g.restore()
+ }
+ for(const s of [-1,1])for(let j=-48;j<61;j+=9)rect(11*s-1,j,2,5,'#947c60')
+ g.restore()
+ // Broad bands break the grid of paving slabs without resembling a flag.
+ for(const sy of [-1,1])for(const sx of [-1,1]){
+  const p=(u,v)=>[2000+u*sx,2000+v*sy]
+  line([p(2,87),p(57,87),p(73,71),p(73,25)],4.4,'#8f8378')
+  line([p(2,86),p(56,86),p(72,70),p(72,25)],.86,'#d2c2aa')
+  for(let i=0;i<4;i++)line([p(8+i*12,81),p(8+i*12,73)],1.25,'#ad8971')
  }
 }
 for(let x=1200;x<2800;x+=80)for(let y=1200;y<2800;y+=80){
+ if(districts.covered(x+40,y+40))continue
  if(x>=1840&&x<2160&&y>=1760&&y<2240)continue
  if((x>=2240&&x<2400&&y>=2240&&y<2400)||(x>=1520&&x<1680&&y>=1360&&y<1520))continue
  blockFace(x,y,pick([0,0,1,1,2,2,3,3,4]))
@@ -400,6 +455,7 @@ for(const s of [-1,1]){
   if(!crossings.some(a=>Math.abs(a-y)<21))tree(axis(y)+s*(half(y)+7),y,11)
  }
 }
+const openGround=districts.place({canopy:(...row)=>treeRows.push(row),g,roads,objects,points,block,paint,line,oval,rect,house,prop,tree,car,bayCars,rand,pick})
 roads.sort((a,b)=>a[1]-b[1])
 for(const [s,w] of roads)highway(s,w)
 // Mark crossings explicitly. Preserve a gap between bumper lanes and flats.
@@ -410,6 +466,7 @@ for(let y=1200;y<=2800;y+=80)for(const x of [1200,1520,1840,2160,2480,2800]){
  const halfX=major.includes(x)?8.5:5.5
  const halfY=y===2000?16:([1200,2800].includes(y)?11:(major.includes(y)?8.5:3.5))
  for(const s of [-1,1]){
+  if(districts.covered(x,y+s*(halfY+2.)))continue
   const start=y+s*(halfY+2.)
   for(let k=0;k<Math.floor(halfX*1.6);k++){
    rect(x-halfX+.48+k*1.25,start-1.1,.64,2.2,'#d7d1bc')
@@ -424,7 +481,7 @@ for(const y of [1200,2000,2800]){
 for(let y=1160;y<=2820;y+=105)for(let x of [2868,3056]){
  if(!crossings.some(a=>Math.abs(a-y)<44)){
   rect(x-12,y-36,24,72,'#8d8881')
-  house(x,y,14,36,6,18)
+  if(house(x,y,14,36,6,18))openGround.add(x,y,14,36)
   for(let q=-2;q<=2;q++)rect(x+8,y+q*9,3.6,8,pick(['#6c7477','#8c594a','#465b6a']))
  }
 }
@@ -459,7 +516,7 @@ for(const y of crossings){
 }
 for(const [x,y,k,z] of treeRows){
  if(x<2||y<2||x>N-2||y>N-2||grid[(x>>3)+W*(y>>3)]===1)continue
- if(points.some(([a,b])=>Math.hypot(a-x,b-y)<22))continue
+ if(openGround.drive(x,y)||!openGround(x,y,1.)||points.some(([a,b])=>Math.hypot(a-x,b-y)<22))continue
  prop(x,y,0,k,z*.6,z*.6,z)
 }
 for(let i=0;i<114000;i++){
@@ -470,8 +527,7 @@ for(let i=0;i<114000;i++){
 }
 // Keep street props on the near kerb when a wide boulevard passes
 // through the last row of a court. Do not perturb the city RNG stream.
-const fronts=objects.filter(obj=>obj[2]===1)
-const clear=(x,y)=>!fronts.some(([a,b,,,w,h])=>Math.abs(a-x)<w/2+1.2&&Math.abs(b-y)<h/2+1.2)
+const clear=(x,y)=>openGround(x,y,1.4)
 for(const item of street){
  const [x,y]=item
  if(clear(x,y))continue
@@ -535,10 +591,13 @@ async function light(){
 async function bake(){
  console.log('moscow source',counts,street.length,'street remains')
  // Abort before touching the destination if any solid overlaps an objective.
- for(const [x,y,w,h] of houseBoxes)
-  if(points.some(([a,b])=>Math.abs(x-a)<=w*.5&&Math.abs(y-b)<=h*.5))throw Error('blocked objective')
+ for(const [x,y,w,h,angle] of houseBoxes)
+  if(points.some(([a,b])=>districts.hit(districts.box(x,y,w,h,angle),districts.box(a,b,2,2))))throw Error('blocked objective')
  json(path.join(dst,'map.json'),map)
- if(process.argv.includes('--layout-only'))return
+ if(process.argv.includes('--layout-only')){
+  await png(raw(canvas.data(),total,total).resize(1440,1440,{kernel:'linear'}),path.join(dst,'ground'))
+  return
+ }
  json(path.join(lod,'levels.json'),{extent:N,tile:side,scale,surface_build:build,ground:{version:1,industrial:true,paths,plots:[]}})
  json(path.join(pages,'layout.json'),{extent:N,tile:side,count,scale,surface_build:build})
  await heightField()

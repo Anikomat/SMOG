@@ -35,6 +35,7 @@ func check_card_pixels():
 	var screen:=root.get_texture().get_image()
 	if screen.get_size()!=Vector2i(ui.Hud.WINDOW): return
 	var exact:=0
+	var banded:=0
 	var pixels:=0
 	# The centre strip excludes the price, caption, quantity and frame.
 	for i in 8:
@@ -44,9 +45,13 @@ func check_card_pixels():
 				var pos:=at+Vector2i(x,y)
 				var color:=screen.get_pixelv(pos)
 				pixels+=1
-				if color==screen.get_pixelv(pos+Vector2i.RIGHT) and color==screen.get_pixelv(pos+Vector2i.DOWN) and color==screen.get_pixelv(pos+Vector2i.ONE): exact+=1
-	print("HUD native portrait pixels ",exact," / ",pixels)
-	verify(exact==pixels and pixels>0,"every native portrait pixel is a solid 2x2 block")
+				var lower:=screen.get_pixelv(pos+Vector2i.DOWN)
+				if color==screen.get_pixelv(pos+Vector2i.RIGHT) and lower==screen.get_pixelv(pos+Vector2i.ONE): exact+=1
+				var contrast:=color.get_luminance()-lower.get_luminance()
+				if contrast>.007 and contrast<.185: banded+=1
+	print("HUD paired pixels ",exact," / ",pixels," scanlines ",banded)
+	verify(exact==pixels and pixels>0,"native two-pixel art grid")
+	verify(banded>pixels*.85,"thin scanlines with bounded contrast")
 
 func test():
 	ui = Main.new()
@@ -109,9 +114,12 @@ func test():
 		for hit in bottom: all_models[hit[2]]=true
 		verify(all_models.size()==63,"all ground and rotary variants")
 		var prints:={}
-		for tile in ui.skin.plates.values():
-			verify(tile.get_size()==Vector2(30,23),"same pixel pitch on every thumbnail")
-			prints[hash(tile.get_image().get_data())]=true
+		var atlas:Image=ui.skin.CHIPS.get_image()
+		for epoch in 3:
+			for role in 24:
+				var tile:=atlas.get_region(Rect2i(ui.skin.card_source(epoch,role)))
+				verify(tile.get_size()==Vector2i(60,46),"same pixel pitch on every thumbnail")
+				prints[hash(tile.get_data())]=true
 		verify(prints.size()==72,"72 distinct portraits")
 	ui.act("tab",3)
 	ui.air_panel.toggle(ui,false)

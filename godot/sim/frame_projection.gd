@@ -60,7 +60,7 @@ func build(battle:Battle,advanced:bool,last_seen:Dictionary) -> Dictionary:
 				shots.append(q.duplicate())
 	var defcon:=b.escalation.snapshot()
 	defcon.merge(b.support.snapshot(b))
-	return {"defcon":defcon,"deathmatch":b.deathmatch,"deathmatch_at":b.deathmatch_at,"staging":staging,
+	return {"defcon":defcon,"ranges":b.ranges.snapshot(),"deathmatch":b.deathmatch,"deathmatch_at":b.deathmatch_at,"staging":staging,
 		"survivors":Battle.Deathmatch.survivors(b) if b.deathmatch else {},
 		"intent":intent,"tracks":tracks,"hiding":hiding,"launchers":launchers,
 		"lingering":lingering,"indoor":indoor,"passengers":passengers,"environment":b.environment.snapshot(),"turns":turns,

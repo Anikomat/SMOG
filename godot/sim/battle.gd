@@ -95,7 +95,8 @@ var deathmatch:=false
 var deathmatch_at:=-1
 var points := PackedVector2Array()
 const CAPTURE_SECONDS:=10
-const CAPTURE_RADIUS:=preload("res://sim/nuclear_strike.gd").AIM_RADIUS
+const Ranges=preload("res://sim/support_ranges.gd")
+var ranges:Ranges
 var occupation:=PackedInt32Array()
 var presence:=PackedByteArray()
 var owner := PackedInt32Array()
@@ -128,6 +129,7 @@ func _init(seed_value := 74219, custom := {}):
 	data = Scenario.build(custom,rules,DT)
 	start_weather=str(data.get("environment",{}).get("weather","auto"))
 	map = Terrain.new(data)
+	ranges=Ranges.new(map.extent)
 	environment=EnvironmentSim.new(map,data,seed_value)
 	air=Airspace.new(map.extent,seed_value)
 	economy=air.director.economy
@@ -478,7 +480,7 @@ func capture():
 		var mask:=0
 		for side in 2:
 			for p:Vector2 in candidates[side]:
-				if p.distance_squared_to(center)<=CAPTURE_RADIUS*CAPTURE_RADIUS:
+				if p.distance_squared_to(center)<=ranges.point*ranges.point:
 					mask|=1<<side
 					break
 		presence[i]=mask

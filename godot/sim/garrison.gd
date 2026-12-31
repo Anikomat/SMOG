@@ -33,6 +33,7 @@ static func door(b,u,id:int) -> Vector2:
 	var best:=Vector2.INF
 	var cost:=INF
 	for p:Vector2 in [Vector2(c.x,r.position.y),Vector2(r.end.x,c.y),Vector2(c.x,r.end.y),Vector2(r.position.x,c.y)]:
+		p=b.map.structures.world_point(id,p)
 		if p!=p.clampf(1.,b.map.extent-1.) or not b.map.passable(p,p,false): continue
 		var d:=p.distance_to(u.pos)
 		if not b.map.passable(u.pos,p,u.swim): d+=13.
@@ -197,6 +198,8 @@ func enter(b,u):
 		var angle:float=TAU*(j+.5)/team.pos.size()
 		var side:=Vector2.from_angle(angle)
 		var p:Vector2=u.pos+side*rect.size*.42/maxf(absf(side.x),absf(side.y))
+		p=b.map.structures.world_point(id,p)
+		angle+=b.environment.props.yaw[id]
 		team.pos[j]=p
 		team.prev[j]=p
 		team.before[j]=p
@@ -243,7 +246,7 @@ func prepare(b,g,u):
 	if id>=0:
 		if u.resume_order and u.house_cover_until>=0: eligible=false
 		var changed:bool=g.order_id!=u.house_order
-		if changed and (g.mode==b.HOLD or (g.mode==b.MOVE and not g.line.is_empty() and b.map.structures.boxes[id].has_point(g.line[-1]))):
+		if changed and (g.mode==b.HOLD or (g.mode==b.MOVE and not g.line.is_empty() and b.map.structures.contains(id,g.line[-1]))):
 			u.house_order=g.order_id
 			u.house_cover_until=-1
 			changed=false

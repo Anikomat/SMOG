@@ -41,10 +41,10 @@ func step(b):
 	if impact<0:
 		impact=b.time
 		wind=b.environment.climate.wind
-		flow=Front.flood(b.map,target,wind)
+		flow=Front.flood(b.map,target,wind,b.ranges.limit)
 	if b.time==last_pulse or (b.time-impact)%PERIOD!=0: return
 	last_pulse=b.time
-	var extent:=Front.reach(float(b.time-impact)/DURATION)
+	var extent:=Front.reach(float(b.time-impact)/DURATION,b.ranges.snow,b.ranges.limit)
 	for u in b.living:
 		# The carrier absorbs exposure until dismount. The usual damage
 		# path applies terrain cover and the building's current condition.
@@ -56,7 +56,7 @@ func step(b):
 		for seat in (u.people.health.size() if foot else 1):
 			if foot and u.people.health[seat]<=0.: continue
 			var p:Vector2=u.people.pos[seat] if foot and u.garrison<0 else u.pos
-			var cost:=Front.path(flow,p-target)
+			var cost:=Front.path(flow,p-target,b.ranges.limit)
 			if cost>=extent: continue
 			var amount:=pulse*(1.-smoothstep(.5*extent,extent,cost))
 			b.weapons.damage(b,u,COLD,null,p,amount,seat if foot else -1,Vector2.INF,team)

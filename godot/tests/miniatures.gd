@@ -95,7 +95,7 @@ func run():
 	check(ui.frame.pos.size()==29,"15 vehicles plus 14 individual soldiers")
 	check(ui.frame.actions.size()==ui.frame.pos.size(),"pose count")
 	check(field.visible_count==ui.frame.pos.size(),"all deployed")
-	check(ui.skin.PORTRAITS.get_size()==Vector2(864,984) and ui.skin.CHIPS.get_size()==Vector2(360,408),"two dedicated card sheets")
+	check(ui.skin.PORTRAITS.get_size()==Vector2(864,984) and ui.skin.CHIPS.get_size()==Vector2(360,552),"two dedicated card sheets")
 	check(Field.foot_kit(0,0)==0 and Field.foot_kit(6,2)==1 and Field.foot_kit(7,1)==2 and Field.foot_kit(7,56)==3 and Field.foot_kit(0,3)==4,"weapon-to-sprite mapping")
 	if graphical:
 		for i in ui.frame.pos.size():

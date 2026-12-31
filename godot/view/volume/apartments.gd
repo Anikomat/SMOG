@@ -62,14 +62,14 @@ static func title(type:int) -> String:
 
 # The real footprint stays fixed. Point local +Z toward the nearer street.
 # Only square towers may turn 90 degrees. Long blocks can swap sides.
-static func street_angle(map,p:Vector2,s:Vector3,fallback:float) -> float:
+static func street_angle(map,p:Vector2,s:Vector3,fallback:float,yaw:=0.) -> float:
 	var shortest:=INF
 	var angle:=fallback
 	var axes:=[Vector2.RIGHT] if s.y>s.x else [Vector2.DOWN]
 	if is_equal_approx(s.x,s.y): axes.append(Vector2.RIGHT)
 	for axis:Vector2 in axes:
 		for sign_dir in [-1.,1.]:
-			var dir:Vector2=axis*sign_dir
+			var dir:Vector2=axis.rotated(yaw)*sign_dir
 			var jump:float=minf(s.x,s.y)*.5+map.pitch*.5
 			for step in 6:
 				var dist:float=jump+step*map.pitch

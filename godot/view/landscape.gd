@@ -15,6 +15,7 @@ var data:Dictionary
 var quad:=QuadMesh.new()
 var instances:=MultiMesh.new()
 var normals:Texture2D
+var lot_profiles:Texture2D
 var deck:Texture2D
 var sky:Texture2D
 var sheets:=[]
@@ -131,6 +132,7 @@ func add_sheet(pass_index:int,texture:Texture2D,parent:Node=self) -> MultiMeshIn
 	var mat:=ShaderMaterial.new()
 	mat.shader=PROGRAM
 	mat.set_shader_parameter("pass_id",pass_index)
+	if lot_profiles: mat.set_shader_parameter("lots",lot_profiles)
 	mat.set_shader_parameter("surface_map",normals)
 	mat.set_shader_parameter("bridge",deck)
 	mat.set_shader_parameter("fog",field.fog_texture)
@@ -145,11 +147,17 @@ func add_sheet(pass_index:int,texture:Texture2D,parent:Node=self) -> MultiMeshIn
 	sheets.append(sheet)
 	return sheet
 
+# Vertical prisms replace axis-locked legacy sprites on oblique lots. One
+# immutable profile texture drives the colour, two shadows and depth passes.
+func angled(j:int) -> bool:
+	return data.kind[j]==Props.HOUSE and data.has("yaw") and data.yaw[j]!=0.
+
 func build_table():
 	var xy:PackedVector2Array=data.positions
 	var types:PackedByteArray=data.kind
 	var size:PackedVector3Array=data.dimensions
 	props_count=xy.size()
+	var profiles:Image
 	known.resize(props_count)
 	boxes.resize(props_count)
 	ordering.resize(props_count)
@@ -163,9 +171,17 @@ func build_table():
 		if types[j]==Props.ROCK: continue
 		pp[j]=field.map.project(xy[j])
 		var base:=pp[j].y
-		if types[j]==Props.HOUSE: base+=(size[j].x+size[j].y)*.25
+		if angled(j):
+			if not profiles: profiles=Image.create(256,ceili(props_count/256.),false,Image.FORMAT_RGBAF)
+			var size3:=size[j]
+			var angle:float=data.yaw[j]
+			profiles.set_pixel(j%256,j/256,Color(size3.x,size3.y,size3.z*1.55,angle))
+			var axis:=Vector2.from_angle(angle)
+			base+=(absf(axis.x+axis.y)*size3.x+absf(axis.x-axis.y)*size3.y)*.25
+		elif types[j]==Props.HOUSE: base+=(size[j].x+size[j].y)*.25
 		if types[j]==Props.BRIDGE: base-=22.
 		sorted.append(Vector2(base,j))
+	if profiles: lot_profiles=ImageTexture.create_from_image(profiles)
 	sorted.sort()
 	instances.instance_count=sorted.size()
 	for idx in sorted.size():
@@ -178,6 +194,13 @@ func build_table():
 			Props.HOUSE:
 				var w:=dims.x+dims.y
 				span=Vector2(w*1.55,(w*.50+dims.z*1.19)*1.46)
+				if angled(j):
+					var axis:=Vector2.from_angle(data.yaw[j])
+					var c:=absf(axis.x-axis.y)
+					var s:=absf(axis.x+axis.y)
+					var depth:=(s*dims.x+c*dims.y)*.25+1.
+					span.x=c*dims.x+s*dims.y+2.
+					span.y=maxf(depth/.265625,(depth+dims.z*1.55)/.734375)
 			Props.BRIDGE: span=Vector2.ONE*dims.x*(128./96.)
 			Props.SERVICE:
 				span=Vector2.ONE*dims.z*[2.36,1.82,3.50,3.4,7.2,1.69][data.style[j]]
@@ -215,7 +238,8 @@ func write_prop(j:int,stage:int,tick:int):
 			return
 	var p:Vector2=data.positions[j]
 	var tile:int=ATLAS_PREFIX[data.kind[j]]+data.style[j]+LAYER_SIZE*stage
-	var flip:bool=data.kind[j]==Props.HOUSE and data.dimensions[j].y>data.dimensions[j].x
+	if angled(j): tile=-tile
+	var flip:bool=tile>=0 and data.kind[j]==Props.HOUSE and data.dimensions[j].y>data.dimensions[j].x
 	instances.set_instance_custom_data(ordering[j],Color(tile,(p.x+p.y)*.5,float(-j-1 if flip else j),tick))
 	known[j]=stage
 	dirty=true
@@ -383,6 +407,13 @@ func pick(screen:Vector2) -> int:
 		if known[i]>=4: continue
 		var r:=boxes[i]
 		if not r.has_point(q): continue
+		if angled(i):
+			var offset:=q-(r.position+r.size*Vector2(.5,.734375))
+			var base:Vector2=data.positions[i]+Vector2(offset.y+offset.x*.5,offset.y-offset.x*.5)
+			var h:float=data.dimensions[i].z*1.55*[1.,1.,.73,.09][known[i]]
+			var interval:Vector2=field.map.structures.crossing(i,base,Vector2.ONE*h,0.)
+			if interval.x<=interval.y: return i
+			continue
 		var uv:Vector2=(q-r.position)/r.size
 		if data.kind[i]==Props.BRIDGE:
 			var texel:=Vector2i(uv*512.)+Vector2i(0,known[i]*512)

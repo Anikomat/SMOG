@@ -51,18 +51,18 @@ func decide(b,team:int) -> bool:
 	var picture:=Picture.new(b,team)
 	var duel:bool=b.deathmatch and b.time-b.deathmatch_at>=DUEL_DELAY
 	if picture.contacts.size()<(1 if duel else 5): return false
-	picture.avoid(n,Nuclear.EDGE,b.time)
-	picture.avoid(a,Artillery.RADIUS,b.time)
-	picture.avoid(w,Blizzard.LIMIT,b.time)
+	picture.avoid(n,b.ranges.edge,b.time)
+	picture.avoid(a,b.ranges.artillery,b.time)
+	picture.avoid(w,b.ranges.limit,b.time)
 	if n.ready(b):
-		var p:=picture.choose(Nuclear.EDGE,9,Nuclear.CORE)
+		var p:=picture.choose(b.ranges.edge,9,b.ranges.core)
 		if p.is_finite(): return request(b,team,"nuclear",p)
 	if can_stand(b,team) and picture.threatened(b,team): return request(b,team,"stand")
 	if w.ready(b):
-		var p:=picture.choose(Blizzard.RADIUS,1 if duel else 7)
+		var p:=picture.choose(b.ranges.snow,1 if duel else 7)
 		if p.is_finite(): return request(b,team,"blizzard",p)
 	if a.ready(b):
-		var p:=picture.choose(Artillery.RADIUS,1 if duel else 5)
+		var p:=picture.choose(b.ranges.artillery,1 if duel else 5)
 		if p.is_finite(): return request(b,team,"artillery",p)
 	return false
 

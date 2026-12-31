@@ -1,7 +1,7 @@
 extends RefCounted
 ## No spotter and no homing. Choose the entire pattern at authorization,
 ## independently of contacts, movement, hits, and the simulation RNG stream.
-const RADIUS:=160.
+const RADIUS:=preload("res://sim/support_ranges.gd").ARTILLERY
 const INITIAL:=90*5
 const WARNING:=15
 const DURATION:=125
@@ -53,7 +53,7 @@ func request(b,p:Vector2) -> bool:
 		if i>0 and i<ROUNDS-1: offset+=rng.randf_range(-1.25,1.25)
 		ticks[i]=due+roundi(offset)
 		# Reject points over the edge instead of piling rounds on the boundary.
-		var radius:=8. if i==0 else RADIUS-HE.blast
+		var radius:float=8. if i==0 else b.ranges.artillery-HE.blast
 		locations[i]=p
 		for attempt in 24:
 			var at:=p+Vector2.from_angle(rng.randf()*TAU)*sqrt(rng.randf())*radius

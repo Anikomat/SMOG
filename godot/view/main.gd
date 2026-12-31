@@ -686,6 +686,7 @@ func tool_action(a: String, v: int) -> bool:
 	return true
 
 func draw_points():
+	var radius:=Hud.flag_radius(frame.ranges)
 	for i in frame.points.size():
 		if not frame.point_masks[i]: continue
 		var at := field.screen(frame.points[i])
@@ -694,20 +695,20 @@ func draw_points():
 			pixel_mark(at,6,color)
 			label(at.x+9,at.y+4,frame.point_ids[i],color)
 			continue
-		pixel_zone(at,Vector2(1.414,.707)*field.scale_factor*Battle.CAPTURE_RADIUS,color)
-		var p := at-Vector2(0,30)
+		pixel_zone(at,Vector2(1.414,.707)*field.scale_factor*frame.ranges.point,color)
+		var p:=Hud.flag_center(at,radius)
 		if frame.point_masks[i]==3:
-			pixel_mark(p,19,color)
+			pixel_mark(p,radius,color)
 		else:
-			box(Rect2(p-Vector2(15,18),Vector2(30,36)),INK,color)
+			box(Hud.flag_base(p,radius),INK,color)
 		label(p.x-6,p.y+9,frame.point_ids[i],color,24)
 		var amount:int=frame.occupation[i]
 		if amount or frame.presence[i]==3:
 			var edge:=GOLD if frame.presence[i]==3 else INK
-			box(Rect2(p.x-21,p.y+21,42,7),INK,edge)
+			box(Rect2(p.x-radius-2,p.y+radius+2,2*radius+4,7),INK,edge)
 			if amount:
-				var length:=roundi(38.*absf(amount)/Battle.CAPTURE_SECONDS)
-				pixel_block(Rect2(p.x-19,p.y+23,length,3),BLUE if amount>0 else RED)
+				var length:=roundi(2.*radius*absf(amount)/Battle.CAPTURE_SECONDS)
+				pixel_block(Rect2(p.x-radius,p.y+radius+4,length,3),BLUE if amount>0 else RED)
 	if air_mode or frame.deathmatch: return
 	for s in 2:
 		for j in 3:

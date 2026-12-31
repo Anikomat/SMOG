@@ -176,9 +176,12 @@ func animate(item:Dictionary) -> Doll:
 	for id in structures.nearby(d.p,4.):
 		if not structures.closed[id]: continue
 		var wall:Rect2=structures.boxes[id]
-		if wall.has_point(d.p): continue
-		if wall.grow(3.7).has_point(d.p):
-			doll.walls.append(Rect2((wall.position-d.p)*factor,wall.size*factor))
+		var local:Vector2=structures.local_point(id,d.p)
+		if wall.has_point(local): continue
+		if wall.grow(3.7).has_point(local):
+			var axis:Vector2=structures.axes.get(id,Vector2.RIGHT)
+			doll.wall_angles.append(axis.angle())
+			doll.walls.append(Rect2((wall.position-local)*factor,wall.size*factor))
 	return doll
 
 func observe(time:float) -> bool:

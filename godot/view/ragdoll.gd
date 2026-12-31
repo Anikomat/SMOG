@@ -32,6 +32,7 @@ var previous:=PackedVector3Array()
 var sample_from:=PackedVector3Array()
 var lengths:=PackedFloat32Array()
 var walls:Array[Rect2]=[]
+var wall_angles:=PackedFloat32Array()
 var up:=Vector3.UP
 var step:=0
 var quiet:=0
@@ -166,20 +167,26 @@ func hinge():
 		var bow:=pole.dot(points[idx[1]]-a)
 		if bow<-.015: points[idx[1]]-=pole*(bow+.012)*.55
 
-func wall_contact(j:int,radius:float,wall:Rect2):
+func wall_contact(j:int,radius:float,wall:Rect2,angle:=0.):
 	var q:=points[j]
 	var p:=Vector2(q.x,q.z)
+	if angle: p=p.rotated(-angle)
 	var box:=wall.grow(radius)
 	if not box.has_point(p): return
 	var gap:=p-box.get_center()
 	var half:=box.size*.5
 	if half.x-absf(gap.x)<half.y-absf(gap.y):
-		q.x=box.end.x if gap.x>0. else box.position.x
-		previous[j].x=q.x
+		p.x=box.end.x if gap.x>0. else box.position.x
 	else:
-		q.z=box.end.y if gap.y>0. else box.position.y
-		previous[j].z=q.z
-	points[j]=q
+		p.y=box.end.y if gap.y>0. else box.position.y
+	var normal:=Vector2.RIGHT if half.x-absf(gap.x)<half.y-absf(gap.y) else Vector2.DOWN
+	if angle:
+		p=p.rotated(angle)
+		normal=normal.rotated(angle)
+	var last:=Vector2(previous[j].x,previous[j].z)
+	last+=normal*normal.dot(p-last)
+	previous[j]=Vector3(last.x,previous[j].y,last.y)
+	points[j]=Vector3(p.x,q.y,p.y)
 
 func ground_contact(final:bool):
 	var backward:=(points[1]-points[0]).cross(points[6]-points[5]).normalized().dot(up)
@@ -187,7 +194,7 @@ func ground_contact(final:bool):
 		var radius:float=RADII[j]
 		if j==1: radius+=maxf(0.,backward)*.068
 		elif heavy and j>=15: radius+=.054
-		for wall in walls: wall_contact(j,radius,wall)
+		for i in walls.size(): wall_contact(j,radius,walls[i],wall_angles[i] if i<wall_angles.size() else 0.)
 		var p:=points[j]
 		var depth:=radius-p.dot(up)
 		if depth<-.0001: continue

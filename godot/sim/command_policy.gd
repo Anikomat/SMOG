@@ -95,9 +95,9 @@ func command(brain,b,g,reserved:Dictionary):
 		for i in b.points.size():
 			if not b.point_masks[i]: continue
 			if b.owner[i]==s or reserved.has(i) or b.presence[i]&(2-s): continue
-			if g.center.distance_to(b.points[i])>b.CAPTURE_RADIUS and (not active or i!=g.objective): continue
+			if g.center.distance_to(b.points[i])>b.ranges.point and (not active or i!=g.objective): continue
 			for u in g.units:
-				if u.state==0 and u.model.k<4 and u.hp>0 and u.pos.distance_to(b.points[i])<=b.CAPTURE_RADIUS:
+				if u.state==0 and u.model.k<4 and u.hp>0 and u.pos.distance_to(b.points[i])<=b.ranges.point:
 					finish=i
 					break
 			if finish>=0: break
@@ -138,7 +138,7 @@ func command(brain,b,g,reserved:Dictionary):
 				if detour>.35 or (gain<.095 and not (rival and contested>0 and gain>=0)): continue
 				if same and g.mode==b.COLUMN and g.plan_type!=style: continue
 			var obs:=PackedFloat32Array([minf(1,d/b.map.extent),float(owned),float(rival),float(paying),float(priority),
-				float(reserved.has(i)),float(same),contested,float(d<57)+maxf(0.,b.occupation[i]*(1-2*s)/float(b.CAPTURE_SECONDS)),minf(1.,risk),g.org,g.isolation,
+				float(reserved.has(i)),float(same),contested,float(d<=b.ranges.point)+maxf(0.,b.occupation[i]*(1-2*s)/float(b.CAPTURE_SECONDS)),minf(1.,risk),g.org,g.isolation,
 				mobile/maxi(1,combat),engaged/maxi(1,combat),minf(1.,combat/12.),float(style==1),
 				float(flank),gain,detour,float(same and style==g.plan_type)])
 			features.append(obs)

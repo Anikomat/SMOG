@@ -89,6 +89,7 @@ static func validate(raw:Dictionary) -> String:
 		if not prop is Array or prop.size()<7: return "地物数据不完整"
 		for j in 7:
 			if not number(prop[j]): return "地物数据无效"
+		if prop.size()>7 and prop[2]==1 and (not number(prop[7]) or absf(prop[7])>TAU): return "建筑朝向无效"
 		if prop[2]!=int(prop[2]) or prop[2]<0 or prop[2]>4 or minf(prop[4],minf(prop[5],prop[6]))<=0: return "地物尺寸或种类无效"
 	var street=raw.get("landscape",{}).get("street",[])
 	if not street is Array or street.size()>maxi(4096,ceili(n*n/2500.)): return "街道遗存数据无效"

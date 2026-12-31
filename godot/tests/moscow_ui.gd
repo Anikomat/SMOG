@@ -57,6 +57,29 @@ func run():
 	await show_at(Vector2(2500,2500),1.06,"square")
 	await show_at(Vector2(2900,2900),2.2,"stadium")
 	await show_at(Vector2(3700,2500),1.18,"embankment")
+	await show_at(Vector2(1512,1760)*b.map.world_scale,.83,"orbital")
+	await show_at(Vector2(1341,1823)*b.map.world_scale,2.7,"garden")
+	await show_at(Vector2(2625,1320)*b.map.world_scale,3.4,"rows")
+	await show_at(Vector2(1341,1823)*b.map.world_scale,6.4,"angled")
+	# Probe the ends of a diagonal apartment as well as its centre. An
+	# unrotated picking prism covers the centre but misses the end flats.
+	var oblique:=-1
+	var anchor:=Vector2(1341.,1823.)*b.map.world_scale
+	var nearest:=INF
+	for i in p.pos.size():
+		if p.kind[i]!=1 or p.sizes[i].x<p.sizes[i].y*3. or absf(sin(p.yaw[i]))<.28: continue
+		var dist:=anchor.distance_squared_to(p.pos[i])
+		if dist<nearest:
+			nearest=dist
+			oblique=i
+	check(oblique>=0,"diagonal city apartment")
+	if oblique>=0:
+		var at:=p.pos[oblique]
+		var tangent:=Vector2.from_angle(p.yaw[oblique])*p.sizes[oblique].x
+		await show_at(at,5.45,"diagonal")
+		for cut:float in [-.39,0.,.39]:
+			var pos:=f.screen(at+tangent*cut)-Vector2.DOWN*p.sizes[oblique].z*f.scale_factor*.77
+			check(f.landscape.pick(pos)==oblique,"diagonal apartment pick %s at %s"%[oblique,cut])
 	var tower:=-1
 	var best:=INF
 	for i in p.pos.size():

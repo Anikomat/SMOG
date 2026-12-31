@@ -133,7 +133,7 @@ bool structure_hit(const Arg *a,Result *r) {
     int w=(int)a[8].i;
     double bin=a[9].f, za=a[3].f, zb=a[4].f, arc=a[7].f;
     const int32_t *links=a[10].ids;
-    if (a[10].len<=(size_t)w*w || a[11].len/5!=a[12].len) return false;
+    if (a[10].len<=(size_t)w*w || a[11].len!=7*a[12].len) return false;
     int begin=index_at(start,(float)bin,w),finish=index_at(end,(float)bin,w);
     int x=begin%w,y=begin/w,ex=finish%w,ey=finish/w;
     double tx=d.x?((x+(d.x>0))*bin-start.x)/d.x:INFINITY;
@@ -148,12 +148,23 @@ bool structure_hit(const Arg *a,Result *r) {
             int id=links[j];
             if ((size_t)id>=a[12].len) return false;
             if (id==a[5].i || id==a[6].i || !a[12].bytes[id]) continue;
-            const double *box=a[11].real+5*id;
+            const double *box=a[11].real+7*id;
+            // Bin membership uses the enclosing AABB. Transform only the
+            // candidate ray into the local frame; distance fractions, roof
+            // height and the grid traversal remain in the world frame.
+            Point p=start, ray=d;
+            if (box[6]!=0.) {
+                float c=(float)box[5], s=(float)box[6];
+                float cx=(float)box[0]+.5f*(float)box[2], cy=(float)box[1]+.5f*(float)box[3];
+                float x=start.x-cx, y=start.y-cy;
+                p=(Point){cx+(c*x+s*y),cy+(c*y-s*x)};
+                ray=(Point){c*d.x+s*d.y,c*d.y-s*d.x};
+            }
             float left=(float)box[0]-pad, top=(float)box[1]-pad;
             float right=left+((float)box[2]+2.f*pad),bottom=top+((float)box[3]+2.f*pad);
             double enter=0.,leave=1.;
-            if (!slab(start.x,d.x,left,right,&enter,&leave) || enter>leave ||
-                !slab(start.y,d.y,top,bottom,&enter,&leave)) continue;
+            if (!slab(p.x,ray.x,left,right,&enter,&leave) || enter>leave ||
+                !slab(p.y,ray.y,top,bottom,&enter,&leave)) continue;
             enter=(float)enter;
             leave=(float)leave;
             if (enter>leave || enter>best.x) continue;

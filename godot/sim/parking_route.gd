@@ -58,7 +58,17 @@ static func around(b,u:Squad,goal:Vector2) -> PackedVector2Array:
 				if d2<2.8*2.8: grid.set_point_solid(node)
 				elif d2<4.5*4.5: grid.set_point_weight_scale(node,1.6)
 	for key:int in map.structures.nearby(area.get_center(),area.size.length()*.5):
-		if map.structures.closed[key]: block(grid,map.structures.boxes[key].grow(u.clearance),origin)
+		if not map.structures.axes.has(key):
+			block(grid,map.structures.boxes[key].grow(u.clearance),origin)
+			continue
+		var envelope:=map.structures.envelope(key,u.clearance)
+		var lot:Rect2=map.structures.boxes[key].grow(u.clearance)
+		var first:=Vector2i(((envelope.position-origin)/STEP).ceil()).maxi(0)
+		var last:=Vector2i(((envelope.end-origin)/STEP).floor()).min(grid.region.end-Vector2i.ONE)
+		for y in range(first.y,last.y+1):
+			for x in range(first.x,last.x+1):
+				if lot.has_point(map.structures.local_point(key,origin+Vector2(x,y)*STEP)):
+					grid.set_point_solid(Vector2i(x,y))
 	if not u.swim:
 		var lo:=map.cell(origin)
 		var hi:=map.cell(end)

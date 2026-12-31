@@ -17,8 +17,6 @@ const ICONS := [
 	 "0211200000000","0222200000000","2111122220000","2101120112220","0222200001122"],
 	["0000002000000","0000021200000","0000021200000","0000221220000","0022111112200",
 	 "2211111111122","2200021200022","0000021200000","0000211120000","0002202022000"]]
-var plates:={}
-var print_source:Image
 # Eight-bit rows, doubled on the 12px console font's baseline.
 const SYMBOLS := {
 	"run":[128,224,248,254,248,224,128],
@@ -51,10 +49,11 @@ var grain: Texture2D
 var back: Texture2D
 # Six columns, four rows per era. The first 21 roles use their ground
 # catalogue ID, followed by fighter, interceptor and ground attack.
-const PORTRAITS=preload("res://assets/portraits.png")
-const CHIPS=preload("res://assets/chips.png")
+const PORTRAITS=preload("res://assets/unit_focus.png")
+const CHIPS=preload("res://assets/unit_cards.png")
 const LARGE:=Vector2(144,82)
 const SMALL:=Vector2(60,34)
+const CARD:=Vector2(60,46)
 const COLUMNS:=6
 const PER_ERA:=24
 var keys: Texture2D
@@ -89,7 +88,7 @@ func _init():
 	for k in 4:
 		for y in 10:
 			for x in 13:
-				var pixel:=int(ICONS[k][y][x])
+				var pixel:=int(ICONS[k][y][12-x])
 				if pixel: img.set_pixel(k*13+x,y,Color.WHITE if pixel==2 else Color("b4c6cc"))
 	keys=ImageTexture.create_from_image(img)
 
@@ -113,10 +112,16 @@ func inset(c: CanvasItem,rect: Rect2):
 	var r := Rect2(rect.position.round(),rect.size.round())
 	c.draw_texture_rect(grain,r.grow(-1),true)
 
-static func portrait_source(era:int,role:int,large:bool) -> Rect2:
-	var size:=LARGE if large else SMALL
+static func card_source(era:int,role:int) -> Rect2:
 	var idx:=era*PER_ERA+role
-	return Rect2(Vector2(idx%COLUMNS,idx/COLUMNS)*size,size)
+	return Rect2(Vector2(idx%COLUMNS,idx/COLUMNS)*CARD,CARD)
+
+static func portrait_source(era:int,role:int,large:bool) -> Rect2:
+	if not large:
+		var card:=card_source(era,role)
+		return Rect2(card.position+(CARD-SMALL)*.5,SMALL)
+	var idx:=era*PER_ERA+role
+	return Rect2(Vector2(idx%COLUMNS,idx/COLUMNS)*LARGE,LARGE)
 
 func portrait(c:CanvasItem,r:Rect2,era:int,role:int):
 	var large:=r.size.x>=LARGE.x and r.size.y>=LARGE.y
@@ -130,33 +135,10 @@ func icon(c: CanvasItem,at: Vector2,idx: int,active: bool):
 	var src:=Rect2(idx*13,0,13,10)
 	c.draw_texture_rect_region(keys,Rect2(at+Vector2(1,1),rect.size),src,DARK)
 	c.draw_texture_rect_region(keys,rect,src,AMBER if active else LIGHT)
+	for row in 10:
+		c.draw_rect(Rect2(at+Vector2(0,row*2+1),Vector2(26,1)),Color(.01,.06,.08,.12))
 
-# A smaller field print for the purchase grid. Keep the original plate for
-# inspection and the roster. Cache a native 2x-nearest texture per model.
-static func print_pixel(image:Image,x:int,y:int) -> Color:
-	var center:=image.get_pixel(x,y)
-	# Restore short high-contrast edges (weapons, tyres and faces) lost
-	# to reduction, with a capped luminance change and no common tint.
-	if x==0 or x==29 or y==0 or y==16: return center
-	var around:=(image.get_pixel(x-1,y)+image.get_pixel(x+1,y)+image.get_pixel(x,y-1)+image.get_pixel(x,y+1))*.25
-	var correction:=clampf((center.get_luminance()-around.get_luminance())*.48,-.095,.095)
-	return (center+Color(correction,correction,correction,0.)).clamp()
-
+# Cards are baked together. Switching tabs and eras never reads back an
+# atlas, resizes an Image or uploads a texture from the draw callback.
 func plate(c:CanvasItem,at:Vector2,era:int,role:int):
-	var key:=era*PER_ERA+role
-	if not plates.has(key):
-		if not print_source: print_source=CHIPS.get_image()
-		var pic:=print_source.get_region(Rect2i(portrait_source(era,role,false)))
-		pic.resize(30,17,Image.INTERPOLATE_BILINEAR)
-		# Preserve the distinct uniforms, paint colours and skies. Extend
-		# the sky and foreground for the price and caption without stretching.
-		pic.adjust_bcs(1.02,1.21,1.52)
-		var plate_image:=Image.create(30,23,false,Image.FORMAT_RGB8)
-		for y in 23:
-			for x in 30:
-				var sample:=print_pixel(pic,x,clampi(y-3,0,16))
-				var shade:=maxf(0.,(y-16)*.145)+maxf(0.,(4-y)*.11)
-				var vignette:=pow(absf((x-14.5)/15.),3.)*.20
-				plate_image.set_pixel(x,y,sample.darkened(minf(1.,shade+vignette)))
-		plates[key]=ImageTexture.create_from_image(plate_image)
-	c.draw_texture_rect(plates[key],Rect2(at,Vector2(60,46)),false)
+	c.draw_texture_rect_region(CHIPS,Rect2(at,CARD),card_source(era,role))

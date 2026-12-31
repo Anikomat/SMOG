@@ -41,7 +41,7 @@ static Method methods[] = {
     {"terrain_hit",terrain_hit,FLOAT,9,{VEC,VEC,FLOAT,FLOAT,FLOAT,FLOAT,INT,FLOAT,PLANES}},
     {"foliage_clear",foliage_clear,BOOL,9,{VEC,VEC,INT,INT,FLOAT,BOOL,BYTES,BYTES,BYTES}},
     {"air_clear",air_clear,BOOL,12,{VEC,VEC,FLOAT,FLOAT,INT,INT,FLOAT,INT,IDS,BYTES,BYTES,BYTES}},
-    {"structure_hit",structure_hit,VEC,13,{VEC,VEC,FLOAT,FLOAT,FLOAT,INT,INT,FLOAT,INT,FLOAT,IDS,REAL,BYTES}},
+    {"oriented_hit",structure_hit,VEC,13,{VEC,VEC,FLOAT,FLOAT,FLOAT,INT,INT,FLOAT,INT,FLOAT,IDS,REAL,BYTES}},
     {"reach",reach,BYTES,4,{BYTES,IDS,IDS,INT}},
     {"pockets",pockets,BYTES,4,{BYTES,IDS,BYTES,IDS}},
 };

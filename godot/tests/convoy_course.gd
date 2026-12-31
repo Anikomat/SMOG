@@ -107,7 +107,7 @@ func observation(t:int):
 		if t%WINDOW==0:
 			anchor[i]=u.prev
 			restarts[i]=0
-		if u.pos.distance_to(FLAG)>Battle.CAPTURE_RADIUS:
+		if u.pos.distance_to(FLAG)>b.ranges.point:
 			directions[i]=Vector2.ZERO
 			was_moving[i]=0
 			continue
@@ -203,7 +203,7 @@ func score(seed_value:int,count:int) -> Dictionary:
 			var ratio:=clampf(advance/minf(starts[i],tops[i]*TICKS*Battle.DT),-1.,1.)
 			if scene==3:
 				flags+=1
-				if u.pos.distance_to(FLAG)<=Battle.CAPTURE_RADIUS: reached+=1
+				if u.pos.distance_to(FLAG)<=b.ranges.point: reached+=1
 				else: delay+=100.
 			progress+=advance
 			# A stationary driver pays 64 even with a perfectly clear lane.

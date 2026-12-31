@@ -194,14 +194,14 @@ func settle(brain,b,g,u,neighbors:Array):
 	var prior:=[0.]
 	var capture:=[]
 	for flag in b.points:
-		if mark.distance_squared_to(flag)<=b.CAPTURE_RADIUS*b.CAPTURE_RADIUS: capture.append(flag)
+		if mark.distance_squared_to(flag)<=b.ranges.point*b.ranges.point: capture.append(flag)
 	for i in 7:
 		var p:=center if i==0 else center+Vector2.from_angle((i-1)*PI/3.)*6.7
 		if p.x<1 or p.y<1 or p.x>b.map.extent-1 or p.y>b.map.extent-1: continue
 		if hex.cell(p)!=cell or p.distance_squared_to(mark)<4. or not b.map.traversable(u.pos,p): continue
 		var valid:=true
 		for flag in capture:
-			if p.distance_to(flag)>b.CAPTURE_RADIUS:
+			if p.distance_to(flag)>b.ranges.point:
 				valid=false
 				break
 		if not valid: continue

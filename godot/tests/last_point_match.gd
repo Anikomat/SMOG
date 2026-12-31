@@ -32,7 +32,7 @@ func _init():
 			for i in b.points.size():
 				if not b.point_masks[i]: continue
 				var other=b.support.nukes[1]
-				if other.impact<0 and other.due>=0 and other.target.distance_to(b.points[i])<=other.CORE: continue
+				if other.impact<0 and other.due>=0 and other.target.distance_to(b.points[i])<=b.ranges.core: continue
 				var value:=3 if b.point_masks[i]==3 else (2 if b.scoring_point(0,i) else 1)
 				if value>rank:
 					rank=value

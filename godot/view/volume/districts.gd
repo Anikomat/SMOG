@@ -79,6 +79,7 @@ func build(source:Dictionary):
 			if not bands.has(band): bands[band]=[]
 			bands[band].append(j)
 		var ry:float=0.
+		var angle:float=data.yaw[j] if k==Props.HOUSE and data.has("yaw") else 0.
 		var h:float=field.map.lift(p)
 		var sx:=s.x*SQ
 		var sy:=s.z*UP
@@ -98,16 +99,17 @@ func build(source:Dictionary):
 				var court:=Vector2i((p/100.).floor())
 				apartments[j]=Apartments.profile(s,data.style[j],j)+5*(hash(court)&1)
 				if Apartments.series(apartments[j])!=Apartments.Series.STANDARD:
-					ry=Apartments.street_angle(field.map,p,s,ry)
+					ry=Apartments.street_angle(field.map,p,s,ry,angle)
 				skyline=maxf(skyline,s.z+(s.x+s.y)*.25+3.)
 		var pos:=Vector3(p.x*SQ,h*UP,p.y*SQ)
-		var basis:=Basis(Vector3.UP,ry)*Basis.from_scale(Vector3(sx,sy,sz))
+		var basis:=Basis(Vector3.UP,ry-angle)*Basis.from_scale(Vector3(sx,sy,sz))
 		# Turn the ridge along the long side without rotating the simulation footprint.
 		if k==Props.HOUSE and s.y>s.x:
 			basis=basis*Basis(Vector3.UP,PI*.5)
 		transforms[j]=Transform3D(basis,pos)
 		if k==Props.HOUSE and fposmod(j*.75487766,.999)<.58:
 			var face:=Vector3(0.,0.,sz*.5+.8) if sx>sz else Vector3(sx*.5+.8,0.,0.)
+			if angle: face=face.rotated(Vector3.UP,-angle)
 			if apartments[j]:
 				face=basis.z*.5+basis.z.normalized()*.8+basis.x*Apartments.door_offset(apartments[j])
 			entrances[j]=pos+face+Vector3.UP*minf(sy*.43,2.15)
@@ -116,7 +118,11 @@ func build(source:Dictionary):
 		if k==Props.SERVICE and data.style[j]==4: dim.x*=1.93
 		# House bounds reject distant rays only. Include tower caps, eaves
 		# and stacks. Exact mesh picking below keeps courtyards clickable.
-		if k==Props.HOUSE: dim*=Vector3(1.25,1.54,1.25)
+		if k==Props.HOUSE:
+			dim*=Vector3(1.25,1.54,1.25)
+			if angle:
+				var axis:=Vector2.from_angle(angle).abs()
+				dim=Vector3(dim.x*axis.x+dim.z*axis.y,dim.y,dim.z*axis.x+dim.x*axis.y)
 		footprints[j]=AABB(pos-Vector3(dim.x*.5,.04,dim.z*.5),dim)
 		var q:=Vector2(p.x-p.y,(p.x+p.y)*.5-h)
 		var bin:=Vector2i((q/STEP).floor())
