@@ -262,6 +262,7 @@ const DAMAGE:=[
 	["岩体","破损","崩裂","碎石"]]
 var inspect:=false
 
+const Sites=preload("res://view/volume/city_sites.gd")
 const Apartments=preload("res://view/volume/apartments.gd")
 func object_name(k:int,style:int,profile:=0) -> String:
 	match k:
@@ -298,6 +299,9 @@ func inspect_site(ui):
 		if k==1 and view.data.get("city_blocks",false) and style in [9,10]:
 			profile=Apartments.profile(view.data.dimensions[row],style,row)
 		title=object_name(k,style,profile)
+		if k==1 and ui.field.volume:
+			var sites:PackedInt32Array=ui.field.volume.districts.sites
+			if row<sites.size() and sites[row]: title=Sites.title(sites[row])
 		state=DAMAGE[k][view.known[row]]
 		if view.data.flags[row]&1: state+="  固定"
 		elif view.known[row]==3 and k==2: state+="  不通行"

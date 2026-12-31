@@ -127,7 +127,11 @@ func run():
 				check(not glass.visible,"no cutout through ruined tower")
 			if spatial:
 				var key:String=f.volume.districts.current.get(tower,"")
-				check(key.begins_with("court_"),"instanced city apartment")
+				var code:int=f.volume.districts.sites[tower]
+				if code:
+					check(key==f.volume.districts.Sites.ensure(code,stage,true),"instanced civic tower")
+				else:
+					check(key.begins_with("court_"),"instanced city apartment")
 				if stage==0:
 					var pos:=f.screen(at)-Vector2.DOWN*p.sizes[tower].z*f.scale_factor*.91
 					check(f.volume.pick(pos)==tower,"visible high floor is selectable")

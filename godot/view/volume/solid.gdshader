@@ -4,6 +4,13 @@ render_mode cull_disabled,ambient_light_disabled,specular_disabled,fog_disabled;
 #include "res://view/volume/pixel.gdshaderinc"
 #include "res://view/volume/pose.gdshaderinc"
 #include "res://view/ground_brush.gdshaderinc"
+// Independent variation on the three axes avoids repeating diagonals on
+// flat roof spans. The cells are attached to the building, not the camera.
+float masonry_noise(vec3 cell){
+	vec3 p=fract(cell*vec3(.1137,.0937,.1289));
+	p+=dot(p,p.yzx+19.17);
+	return fract((p.x+p.z)*p.y);
+}
 void fragment(){
 	// Build the face normal at raster time. Even neighbouring materials keep
 	// a crisp crease, independent of the original model's polygon winding.
@@ -53,7 +60,8 @@ void fragment(){
 			c*=1.035+brush*.11-.115*seam*coverage;
 			mask=up.y;
 		}else if(kind==35.){
-			c*=.927+.147*brush;
+			float tint=marks.z==1.?mix(.5,masonry_noise(floor(world*2.37)),coverage):brush;
+			c*=.927+.147*tint;
 		}else if(kind==36.){
 			c=mix(c,c*vec3(1.22,1.54,1.57)+.065,step(.36,local.y));
 		}else if(kind==37.) c*=.95+brush*.118;
@@ -112,6 +120,26 @@ void fragment(){
 		if(pack>.02){
 			float white=smoothstep(.6,1.06,pack*.49+max(mask,up.y*.9)*.54+brush*.37);
 			c=mix(c,vec3(.78,.85,.89),white*.94);
+		}
+		if(marks.z==1. && marks.y>.5){
+			// Fixed streaks under broken windows, chipped plaster and roof
+			// ash. Anchor damage to the mesh so it survives a camera pan.
+			vec3 p=world+salt*31.;
+			float vein=masonry_noise(floor(p*vec3(.51,.18,.51)));
+			float chip=masonry_noise(floor(p*2.56));
+			float fleck=masonry_noise(floor(p*5.03));
+			float open_shell=step(1.5,marks.y);
+			vec2 centre=(fract(vec2(salt*71.13,salt*19.37))-.5)*.63;
+			vec2 offset=local.xz-centre;
+			float d=min(length(offset),length(local.xz+centre.yx)*1.36+.095);
+			float wear=mix(.5,.41*vein+.37*chip+.22*fleck,coverage);
+			float radius=.29+.285*open_shell;
+			float burn=1.-smoothstep(.015,radius,d+.19*(.5-wear));
+			float blister=smoothstep(.41,.78,wear+.083*max(up.y,0.));
+			float soot=mix(.034+.154*open_shell,.75,burn)*blister+.57*burn;
+			float ash=step(.926,fleck)*coverage*open_shell*(.32+.68*burn);
+			c=mix(c,c*vec3(.26,.205,.14),min(1.,soot));
+			c+=vec3(.097,.084,.071)*ash;
 		}
 		if(marks.z==5.){
 			// Burn damage, pitting and surviving islands of faded paint.

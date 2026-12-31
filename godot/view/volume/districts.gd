@@ -3,6 +3,7 @@ extends RefCounted
 # are rasterized in the same 3D depth buffer as the vehicles and infantry.
 const Geometry=preload("res://view/volume/geometry.gd")
 const Props=preload("res://sim/field_objects.gd")
+const Sites=preload("res://view/volume/city_sites.gd")
 const Apartments=preload("res://view/volume/apartments.gd")
 const STEP:=40.
 const SQ:=1.41421356237
@@ -35,6 +36,7 @@ var count:=0
 var lamps:Array[OmniLight3D]=[]
 var entrances:Dictionary={}
 var last_power:=-1.
+var sites:=PackedInt32Array()
 var apartments:=PackedInt32Array()
 var skyline:=36.
 var lamp_rect:=Rect2()
@@ -59,6 +61,7 @@ func build(source:Dictionary):
 	indices.resize(props)
 	details.resize(props)
 	apartments.resize(props)
+	sites.resize(props)
 	transforms.resize(props)
 	footprints.resize(props)
 	for j in props:
@@ -93,7 +96,12 @@ func build(source:Dictionary):
 			sz*=1.17
 		elif k==Props.HOUSE:
 			ry=float((data.style[j]+j)%2)*PI
-			if data.get("city_blocks",false) and data.style[j] in [9,10]:
+			if data.get("city_blocks",false):
+				sites[j]=Sites.profile(s,data.style[j],p,field.map.extent)
+			if sites[j]:
+				ry=Apartments.street_angle(field.map,p,s,ry,angle)
+				skyline=maxf(skyline,s.z+(s.x+s.y)*.25+3.)
+			elif data.get("city_blocks",false) and data.style[j] in [9,10]:
 				# Each 200 m court shares one of two sets of facade finishes.
 				# Partition once at load, leaving the real footprint untouched.
 				var court:=Vector2i((p/100.).floor())
@@ -110,8 +118,9 @@ func build(source:Dictionary):
 		if k==Props.HOUSE and fposmod(j*.75487766,.999)<.58:
 			var face:=Vector3(0.,0.,sz*.5+.8) if sx>sz else Vector3(sx*.5+.8,0.,0.)
 			if angle: face=face.rotated(Vector3.UP,-angle)
-			if apartments[j]:
-				face=basis.z*.5+basis.z.normalized()*.8+basis.x*Apartments.door_offset(apartments[j])
+			if sites[j] or apartments[j]:
+				var door:=Sites.door_offset(sites[j]) if sites[j] else Apartments.door_offset(apartments[j])
+				face=basis.z*.5+basis.z.normalized()*.8+basis.x*door
 			entrances[j]=pos+face+Vector3.UP*minf(sy*.43,2.15)
 		var dim:=Vector3(sx,sy,sz)
 		if k==Props.BRIDGE: dim.y*=.47
@@ -152,7 +161,9 @@ func insert(j:int,known:PackedByteArray):
 	if known[j]>=4: return
 	var k:int=data.kind[j]
 	var key:=key_for(k,data.style[j],known[j],level>=details[j])
-	if apartments[j]:
+	if sites[j]:
+		key=Sites.ensure(sites[j],known[j],level>=details[j])
+	elif apartments[j]:
 		key=Apartments.ensure(apartments[j],known[j],level>=details[j])
 	if not members.has(key): members[key]=[]
 	var ids:Array=members[key]

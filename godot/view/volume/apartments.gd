@@ -100,16 +100,19 @@ static func ensure(type:int,state:int,near:bool) -> String:
 		Series.PANEL: PanelModel.build(maker,type/10,type%10,state,near)
 		Series.POINT: Point.build(maker,type/10,8 if type%10>=5 else 3,state,near)
 		_: maker.build(type/10,type%10,state,near)
+	return maker.publish(key)
+
+func publish(key:String) -> String:
 	var arrays:=[]
 	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX]=maker.vertices
-	arrays[Mesh.ARRAY_COLOR]=maker.paint
-	arrays[Mesh.ARRAY_INDEX]=maker.indices
+	arrays[Mesh.ARRAY_VERTEX]=vertices
+	arrays[Mesh.ARRAY_COLOR]=paint
+	arrays[Mesh.ARRAY_INDEX]=indices
 	var mesh:=ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	mesh.resource_name=key
 	Geometry.models[key]=mesh
-	Geometry.weights[key]=maker.indices.size()/3
+	Geometry.weights[key]=indices.size()/3
 	return key
 
 # Points on a vertical facade. Tangent follows the same winding as apartments.
@@ -125,6 +128,16 @@ func block(n:Vector3, u:float, distance:float, y:float, width:float, depth:float
 	var w:=width if n.z!=0 else depth
 	var d:=depth if n.z!=0 else width
 	box(p.x,p.z,y,w,d,height,color)
+
+func triangle(a:Vector3,b:Vector3,c:Vector3,col:Color,material:=35):
+	var first:=vertices.size()
+	col.a=material/255.
+	vertices.append(a)
+	vertices.append(b)
+	vertices.append(c)
+	for i in 3:
+		paint.append(col)
+		indices.append(first+i)
 
 func quad(a:Vector3,b:Vector3,c:Vector3,d:Vector3,color:Color,material:=35):
 	var k:=vertices.size()
