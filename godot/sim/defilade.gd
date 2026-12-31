@@ -13,6 +13,7 @@ const NAMES:=["","就地隐蔽","借友军掩护","绕至墙后","林中隐蔽",
 const SAMPLE:=[0.,.60,-.60,1.16,-1.16,1.66,-1.66,2.18,-2.18]
 var decisions:=[0,0]
 var kinds:=[0,0,0,0,0,0,0,0]
+var packed_cover:=preload("res://sim/compute.gd").enabled and ClassDB.class_has_method(&"SmogKernel",&"cover_choice")
 
 static func reset(u:Squad):
 	if u.concealment!=NONE: u.avoid_until=-1
@@ -202,17 +203,19 @@ static func screen(b,u,v,limit:float) -> Vector2:
 	var grid=b.traffic
 	var best:=Vector2.INF
 	var cost:=limit
-	if u.aerial or v.aerial: return best
+	if not u.people.foot or v.aerial: return best
 	for y in range(floori((u.pos.y-limit)/grid.CELL),floori((u.pos.y+limit)/grid.CELL)+1):
 		for x in range(floori((u.pos.x-limit)/grid.CELL),floori((u.pos.x+limit)/grid.CELL)+1):
-			var bodies=grid.bins.get(x+y*grid.STRIDE)
+			# A cover probe visits at most nine buckets. Reading grid.bins
+			# here would expand the entire native grid into a dictionary.
+			var bodies=grid.bucket(x,y)
 			if not bodies: continue
 			for body in bodies:
 				if grid.seats[body]>=0: continue
 				var ally=grid.owners[body]
 				if ally==u or ally.team!=u.team or ally.hp<=0 or ally.aerial or ally.state!=0 or ally.role not in [1,2] or ally.defence: continue
 				if ally.pos.distance_squared_to(u.pos)>(limit+5.)*(limit+5.): continue
-				var behind:Vector2=ally.pos+v.pos.direction_to(ally.pos)*(4.7 if u.people.foot else 6.1)
+				var behind:Vector2=ally.pos+v.pos.direction_to(ally.pos)*4.7
 				var dist:float=u.pos.distance_to(behind)
 				var merit:float=dist+(4. if ally.moving else 0.)+(2. if ally.role==1 else 0.)
 				if merit>=cost or not accessible(b,u,behind): continue
@@ -274,7 +277,23 @@ func choose(b,g,u,v):
 			elif v.people.foot: tactical_range=maxf(tactical_range,v.model.manpads.range)
 		var start:float=b.map.altitude(v.pos)+Geometry.height(v)
 		var low:=Geometry.height(u) if not u.aerial else 11.
-		for reach in [0.,radius*.46,radius]:
+		var pick:=Vector2(-1.,0.)
+		var m=b.map
+		var boxes=m.structures
+		var radii:=[0.,radius*.46,radius]
+		if packed_cover and m.native and (boxes.bins.is_empty() or not boxes.rows.is_empty()):
+			var dirs:=PackedVector2Array()
+			for angle in SAMPLE: dirs.append(away.rotated(angle))
+			var q:=PackedFloat64Array([radius,value,m.extent-1,int(u.swim),u.clearance,start,low,v.garrison,
+				int(u.aerial),int(u.role==5),tactical_range])
+			q.append_array(PackedFloat64Array(SAMPLE))
+			pick=ClassDB.class_call_static(&"SmogKernel",&"cover_choice",u.pos,v.pos,dirs,q,m.steep,m.shelter,m.heights,
+				m.width,m.pitch,m.has_relief,m.planes,m.relief_area,m.tiles,m.obscurity,m.smoke,
+				boxes.stride,boxes.BIN,boxes.rows,boxes.bounds_data,boxes.standing)
+			if pick.x>=0.:
+				target=u.pos+dirs[int(pick.x)%SAMPLE.size()]*radii[int(pick.x)/SAMPLE.size()]
+				kind=int(pick.y)
+		for reach in (radii if pick.x==-1. else []):
 			for angle in SAMPLE:
 				if reach==0. and angle!=0.: break
 				# Angles increase by absolute magnitude. No later sample at
@@ -283,7 +302,7 @@ func choose(b,g,u,v):
 				var p:Vector2=u.pos+away.rotated(angle)*reach
 				if not accessible(b,u,p): continue
 				var test:=quality(b.map,u,v,p,start,low)
-				if test==NONE and tactical_range>0 and v.pos.distance_to(p)>tactical_range+1.: test=BREAK
+				if test==NONE and (u.aerial or u.role==5) and tactical_range>0 and v.pos.distance_to(p)>tactical_range+1.: test=BREAK
 				if test==NONE: continue
 				var score:float=(2.65 if test in [WALL,FOLD] else (1.34 if test==BREAK else .88+b.map.cover_at(b.map.index(p))*.36))-.036*reach-.08*absf(angle)
 				if score>value:

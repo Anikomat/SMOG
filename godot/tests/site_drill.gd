@@ -103,7 +103,6 @@ func place(team:int,sku:int,start:Vector2,bearing:float,length:float,mode:int) -
 	g.units.clear()
 	g.mode=b.HOLD
 	g.retreat=false
-	g.org=1.
 	g.changes.clear()
 	var actor:=b.spawn(g,sku,start)
 	actor.face=bearing

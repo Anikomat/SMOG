@@ -32,6 +32,7 @@ const Crater=preload("res://sim/crater.gd")
 var original_relief:={}
 var craters:=PackedVector4Array()
 var crater_texture:ImageTexture
+var clearings:=preload("res://view/volume/clearings.gd").new()
 var last_tick:=-1
 var last_update:=-20.
 var sim_clock:=0.
@@ -92,6 +93,7 @@ func setup(f,catalogue:Dictionary,folder:String):
 	add_child(aftermath)
 	if field.volume:
 		field.volume.districts.build(data)
+		field.volume.build_city(data)
 		props_count=field.volume.districts.props
 		known.resize(props_count)
 	elif not data.is_empty() and not data.positions.is_empty():
@@ -328,7 +330,8 @@ func sync_relief(env:Dictionary):
 	var atlas:Crater=field.map.deformation
 	if field.floor_map!=field.map: field.floor_map.show_relief(craters,shape,atlas)
 	field.frames.key_zoom=-1.
-	if field.volume: field.volume.districts.level=-1
+	if field.volume:
+		field.volume.districts.invalidate()
 	var targets:=[field.land]
 	if field.volume: targets.append_array([field.volume.moving,field.volume.edge])
 	else: targets.append(field.batch.material)
@@ -346,12 +349,17 @@ func present(frame:Dictionary,alpha:float):
 	if not frame.has("environment"): return
 	var env:Dictionary=frame.environment
 	var climate:Dictionary=env.climate
+	var cleared_ground:=clearings.sync(env)
 	var now:float=maxf(0.,frame.tick+alpha-1.)*.2
 	var tick:int=frame.tick
 	var new_tick:bool=last_tick!=tick or last_weather!=climate or wind_state.get("hour",-1.)!=env.hour
 	if new_tick or craters!=env.craters or (props_count>0 and last_revision!=env.revision):
 		sync_relief(env)
 		if tick<last_tick:
+			# Excavated props are absent from the current draw list. A rewind
+			# must reinsert them even if the camera stays in the same bucket.
+			if field.volume:
+				field.volume.districts.invalidate()
 			for i in known.size():
 				if known[i]!=0: write_prop(i,0,-200)
 			field.map.tiles=field.map.ground_type.duplicate()
@@ -371,7 +379,7 @@ func present(frame:Dictionary,alpha:float):
 		var flash:=maxf(0.,1.-(tick-climate.flash)/2.)*.43 if enhanced else 0.
 		var soil:=Vector4(climate.wet,climate.pack,flash,float(climate.cold))
 		var wind:Vector2=climate.wind
-		drift=Vector2(climate.drift.x-climate.drift.y,(climate.drift.x+climate.drift.y)*.5)
+		drift=field.flat(climate.drift)
 		for mat in materials:
 			mat.set_shader_parameter("weather",air)
 			mat.set_shader_parameter("surface_state",soil)
@@ -380,6 +388,7 @@ func present(frame:Dictionary,alpha:float):
 			mat.set_shader_parameter("cloud_offset",drift)
 			mat.set_shader_parameter("climate_seconds",tick*.2)
 		atmosphere.visible=enhanced and (air.y>.12 or air.z+air.w>.005)
+	if cleared_ground and field.volume: field.volume.refresh_clearings()
 	if new_tick or dirty: traces.present(frame,env,now)
 	aftermath.present(frame,now)
 	if sim_clock!=now or new_tick:

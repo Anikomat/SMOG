@@ -4,10 +4,13 @@ extends "res://tests/moscow_ui.gd"
 const Sites=preload("res://view/volume/city_sites.gd")
 const Stage=preload("res://view/volume/stage.gd")
 const TILE:=Vector2i(492,322)
-const SHEET:=Vector2i(2016,756)
+const SHEET:=Vector2i(3016,1124)
 const FONT=preload("res://assets/field.fnt")
 const CATALOG:=[Sites.Kind.SCHOOL,Sites.Kind.CLINIC,Sites.Kind.CINEMA,Sites.Kind.OFFICE,
-	Sites.Kind.SHOP,Sites.Kind.DEPOT,Sites.Kind.MILL,Sites.Kind.BOILER]
+	Sites.Kind.SHOP,Sites.Kind.LIBRARY,Sites.Kind.POST,Sites.Kind.FRONTAGE,
+	Sites.Kind.DEPOT,Sites.Kind.MILL,Sites.Kind.BOILER,Sites.Kind.MARKET,
+	Sites.Kind.FREIGHT,Sites.Kind.PLANT,Sites.Kind.FIREHOUSE,Sites.Kind.SUPERSTORE,
+	Sites.Kind.HISTORIC,Sites.Kind.COTTAGE]
 var cards:={}
 
 func pick_examples() -> Dictionary:
@@ -67,7 +70,11 @@ func frame(house:int,zoom:float,stage:int,tag:String):
 	var code:=d.sites[house]
 	var near:=zoom>1.
 	var name:=Sites.title(code)+" "+tag
-	check(key==Sites.ensure(code,stage,near),"mesh variant "+name+" got "+key)
+	var expected:String=Sites.ensure(code,stage,near)
+	if not near and d.level<d.standard[house]:
+		expected=d.Skyline.house(p.style[house],code,0,stage)
+		check(d.geometry.batches[key].faces<=30,"overview budget "+name)
+	check(key==expected,"mesh variant "+name+" got "+key)
 	check(f.landscape.known[house]==stage,"state "+name)
 	var hit:=false
 	for at:float in [.5,.22,.72,.08]:
@@ -87,7 +94,7 @@ func draw_sheet(canvas:Node2D,tag:String,examples:Dictionary):
 	canvas.draw_rect(Rect2(Vector2.ZERO,Vector2(SHEET)),Color("071922"))
 	for i in CATALOG.size():
 		var kind:int=CATALOG[i]
-		var origin:=Vector2(12+(TILE.x+8)*(i%4),12+(TILE.y+46)*(i/4))
+		var origin:=Vector2(12+(TILE.x+8)*(i%6),12+(TILE.y+46)*(i/6))
 		canvas.draw_texture(cards[tag][kind],origin)
 		var line:=origin+Vector2(0,TILE.y)
 		canvas.draw_rect(Rect2(line,Vector2(TILE.x,38)),Color("102832"))

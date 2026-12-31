@@ -1,5 +1,8 @@
 extends RefCounted
 const Ballistics=preload("res://sim/ballistics.gd")
+const FieldSupply=preload("res://sim/field_supply.gd")
+const FreightPolicy=preload("res://sim/freight_policy.gd")
+var freight_policy:FreightPolicy
 const Neural=preload("res://sim/neural_policy.gd")
 var net:=Neural.new()
 var available:=false
@@ -22,6 +25,11 @@ var clients:={}
 var tried:={}
 
 func _init():
+	if FileAccess.file_exists(FreightPolicy.FILE):
+		var policy:=FreightPolicy.new()
+		if policy.load_config(JSON.parse_string(FileAccess.get_file_as_string(FreightPolicy.FILE))):
+			freight_policy=policy
+		else: push_warning("Ignoring invalid freight policy")
 	available=net.load_model()
 	if not available:
 		push_error("Cannot load rotation model: "+Neural.PATH)
@@ -56,7 +64,7 @@ func spare_truck(b,u,limit:float) -> int:
 		if t.team!=u.team or t.group==u.group or clients.has(id) or failures.has(id): continue
 		if t.state!=FRONT or t.staging or t.isolated or t.avoid_until>=b.time or t.engaged_until>=b.time: continue
 		var host=b.groups[t.group]
-		if not host.feed or host.cut or host.retreat or t.cargo<maxf(18.,66.-u.ammo)+18.: continue
+		if host.account!=b.groups[u.group].account or not host.feed or host.cut or host.retreat or t.cargo<maxf(18.,66.-u.ammo)+18.: continue
 		var d:float=u.pos.distance_squared_to(t.pos)
 		if d>=best or not b.front.linked[u.team][b.front.cell(t.pos)]: continue
 		# Reject water and cliff crossings. Ordinary street obstacles are
@@ -169,10 +177,8 @@ func resume(b,g,u):
 func select(b,g,n:int,away:int,deficit:float):
 	if not available: return
 	var ceiling:=maxi(1,ceili(n*b.rules.rotate_limit))
-	# Do not pull the last armed defenders into service under sustained fire.
-	# Empty weapons and noncombatants can still go back for supplies.
-	if g.rally and b.time-g.last_loss<=30:
-		ceiling=mini(ceiling,1)
+	# This scheduler now admits only helicopters. Ground troops are served
+	# by FieldSupply and keep their original orders, even with empty weapons.
 	if away>=ceiling: return
 	var candidates:=eligible(b,g,weights)
 	if not candidates.is_empty():
@@ -180,21 +186,20 @@ func select(b,g,n:int,away:int,deficit:float):
 
 func eligible(b,g,w:PackedFloat32Array) -> Array:
 	var candidates:=[]
-	var keep_line:bool=g.rally and b.time-g.last_loss<=30
 	for u in g.units:
+		if not u.aerial: continue
 		if u.staging or u.state!=FRONT or u.ride or u.hp<=0 or u.retry_service>b.time: continue
-		if keep_line and u.role<4 and u.model.directRange>0 and u.ammo>=u.model.min_cost: continue
-		var needs_ammo:bool=(u.model.k==5 and u.cargo<.22*u.model.cargo) or (u.model.k!=5 and u.ammo_level()<=42)
+		var needs_ammo:bool=u.ammo_level()<=42.
 		var damage:bool=u.people.alive<u.model.seats or u.hp<u.model.hp*.76
 		if not needs_ammo and not (g.replenish and not b.deathmatch and damage): continue
-		if u.engaged_until>=b.time and u.ammo>=10 and not ((u.model.id==7 or u.aerial or u.defence) and u.model.at_capacity>0 and u.at_rounds==0) and u.hp>u.model.hp*.45 and u.people.alive*2>=u.model.seats: continue
-		if not u.aerial and not b.front.linked[g.team][b.front.cell(u.pos)]: continue
-		if not needs_ammo and b.money[g.team]<minf(quote(b,u),u.model.wage): continue
-		if not needs_ammo and u.people.alive<u.model.seats and b.money[g.team]<u.model.wage: continue
+		var missiles_empty:bool=u.model.at_capacity>0 and u.at_rounds==0
+		if u.engaged_until>=b.time and u.ammo>=10 and not missiles_empty:
+			if u.hp>u.model.hp*.45 and u.people.alive*2>=u.model.seats: continue
+		if not needs_ammo and b.money[g.account]<minf(quote(b,u),u.model.wage): continue
+		if not needs_ammo and u.people.alive<u.model.seats and b.money[g.account]<u.model.wage: continue
 		var id:=station(b,g,u)
 		if id< GATE: continue
 		var obs:=observe(u,g.entry if id==GATE else trucks[id].pos)
-		if u.model.k==5: obs[2]=1.0-u.cargo/u.model.cargo
 		var score:=priority(obs,w)
 		candidates.append([score,u,id])
 	candidates.sort_custom(func(a,c): return a[0]>c[0])
@@ -215,10 +220,12 @@ func step(b):
 		if not g.alive: continue
 		g.prune(b.time-int(b.rules.window_ticks))
 		if g.units.is_empty(): continue
+		FieldSupply.step(b,g)
+		if g.units.is_empty(): continue # The last carrier may have left the map.
 		var away:=0
 		var deficit:=0.0
 		for u in g.units:
-			if u.hp<=0: continue
+			if u.hp<=0 or u.freight: continue
 			deficit+=1.0-u.people.effective(u)
 			if u.state==FRONT: continue
 			away+=1
@@ -274,7 +281,7 @@ func step(b):
 				u.arrival=b.time
 				u.goals.clear()
 				u.route.clear()
-			var key:=Vector3i(g.team,u.station,0 if truck else int(dest.y))
+			var key:=Vector3i(g.account,u.station,0 if truck else int(dest.y))
 			if not queues.has(key): queues[key]=[]
 			queues[key].append(u)
 		if g.feed and not g.cut and not g.retreat:
@@ -330,7 +337,7 @@ func service(b,g,u,t):
 		var fee:=0.0
 		var supplies:bool=not t or t.cargo>=(1. if t.group==u.group else 19.)
 		if u.people.alive<u.model.seats:
-			if u.progress%2==0 and b.money[g.team]>=u.model.wage and supplies:
+			if u.progress%2==0 and b.money[g.account]>=u.model.wage and supplies:
 				fee=u.model.wage
 				u.people.replace_one(b,u)
 		elif u.model.k==0:
@@ -340,13 +347,13 @@ func service(b,g,u,t):
 		elif u.hp<u.model.hp-.001:
 			var recovery:=minf(u.model.hp-u.hp,(5*t.model.repair if t else 10))
 			var unit_cost:float=u.model.equipment*b.rules.repair_fraction/u.model.hp
-			recovery=minf(recovery,b.money[g.team]/unit_cost)
+			recovery=minf(recovery,b.money[g.account]/unit_cost)
 			if recovery>0 and supplies:
 				fee=recovery*unit_cost
 				u.hp+=recovery
 		if fee>0:
 			if b.monitor and t: b.monitor.service(t,0.0,fee)
-			b.money[g.team]=maxf(0,b.money[g.team]-fee)
+			b.money[g.account]=maxf(0,b.money[g.account]-fee)
 			g.spent+=fee
 			if t: t.cargo-=1
 	effort+=supply

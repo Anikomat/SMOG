@@ -139,7 +139,7 @@ func check_execution():
 	b.withdraw(g,g.entry)
 	b.issue_many([0],b.MOVE,PackedVector2Array([goal]))
 	b.Progress.track(b,g,tail)
-	check(not tail.resume_order and not g.pending.is_empty() and g.retreat,"reorganization keeps the latest pending order")
+	check(not tail.resume_order and not g.pending.is_empty() and g.retreat,"withdrawal keeps the latest pending order")
 	b.resume(g)
 	check(not g.retreat and g.line[-1]==goal and tail.column_wait<0,"recovered units start a fresh movement")
 	b.issue(g,b.HOLD,PackedVector2Array([g.center]))

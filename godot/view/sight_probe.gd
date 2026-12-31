@@ -41,7 +41,7 @@ static func context(map,f:Dictionary,j:int,model:Dictionary,end:Vector2) -> Dict
 	var squad:int=f.squads[j]
 	var room:int=f.get("indoor",{}).get(squad,{}).get("house",-1)
 	var unit:={"aerial":false,"people":{"foot":model.k==0},"role":model.k,"garrison":room}
-	var height:=Geometry.height(unit)
+	var height:=Geometry.eye_height(model.k==0,model.k==2,room,0.)
 	var origin:Vector2=f.pos[j]
 	var direction:=origin.direction_to(end)
 	var length:=origin.distance_to(end)
@@ -83,10 +83,13 @@ static func line_state(map,origin:Vector2,end:Vector2,d:float,w:Dictionary,ctx:D
 
 static func channels(map,observer:Vector2,origin:Vector2,end:Vector2,sight:float,w:Dictionary,ctx:={}) -> Vector2i:
 	var state:=Vector2i(Lane.FAR,Lane.NONE_GROUND)
-	if observer.distance_to(end)<=sight:
+	var range_sq:=sight*sight
+	if Geometry.in_woods(map,end,0.): range_sq*=Geometry.WOOD_SIGHT_SQ
+	if observer.distance_squared_to(end)<=range_sq:
 		var house:int=-1 if ctx.is_empty() else ctx.unit.garrison
 		var height:float=ctx.get("height",1.85)
-		state.x=Lane.OPEN if map.clear(observer,end,true,house,-1,height,1.48) else Lane.BLOCKED
+		var facade:=int(map.structures.first(end,end,0.).y)
+		state.x=Lane.OPEN if map.clear(observer,end,true,house,facade,height,Geometry.INFANTRY_HEIGHT) else Lane.BLOCKED
 	if w.is_empty(): return state
 	var distance:=origin.distance_to(end)
 	if w.get("air_only",false): state.y=Lane.AIR
@@ -94,7 +97,7 @@ static func channels(map,observer:Vector2,origin:Vector2,end:Vector2,sight:float
 	elif distance<w.min: state.y=Lane.CLOSE
 	elif not ctx.is_empty(): state.y=line_state(map,origin,end,distance,w,ctx)
 	elif w.indirect: state.y=Lane.INDIRECT
-	elif origin==observer and state.x!=Lane.FAR: state.y=state.x
+	elif origin==observer and state.x==Lane.BLOCKED: state.y=Lane.BLOCKED
 	else: state.y=Lane.OPEN if map.clear(origin,end,true) else Lane.BLOCKED
 	return state
 

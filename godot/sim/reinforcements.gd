@@ -9,7 +9,8 @@ const WINDOW:=25
 const MAX_BUYS:=3
 const DEADLINES:=[125,75,0]
 const PRIORITIES:=["低","普通","优先"]
-const TEMPOS:=["稳进","协同","强攻"]
+const TEMPOS:=["歼敌","均衡","直达"]
+const DENSITIES:=["密集","标准","分散"]
 
 static func price(b,sku:int) -> int:
 	return maxi(1,ceili(float(b.data.units[sku].price)*DISCOUNT))
@@ -35,19 +36,19 @@ func purchase(b):
 	# Equal priorities rotate by last paid window. Complete one pass before
 	# taking a second slot in the same tier. Never spend a higher claim's
 	# savings on low-priority cheap holes in a second group.
-	var floor_rank:=[-1,-1]
+	var floor_rank:=[-1,-1,-1,-1]
 	for rank in [Group.Priority.HIGH,Group.Priority.NORMAL,Group.Priority.LOW]:
 		for wave in MAX_BUYS:
 			for g in claimants:
-				if g.priority!=rank or g.vacancies.is_empty() or floor_rank[g.team]>rank: continue
+				if g.priority!=rank or g.vacancies.is_empty() or floor_rank[g.account]>rank: continue
 				var index:int=b.economy.replacement(b,g)
-				if index<0 or b.money[g.team]<price(b,g.vacancies[index].sku):
-					floor_rank[g.team]=rank
+				if index<0 or b.money[g.account]<price(b,g.vacancies[index].sku):
+					floor_rank[g.account]=rank
 					continue
 				var sku:int=g.vacancies[index].sku
 				var fee:=price(b,sku)
-				b.money[g.team]-=fee
-				b.replacements_paid[g.team]+=fee
+				b.money[g.account]-=fee
+				b.replacements_paid[g.account]+=fee
 				g.spent+=fee
 				g.last_fill=b.time
 				g.vacancies[index].paid=fee
@@ -80,8 +81,127 @@ static func join_line(b,g:Group,arrival:Group.Squad):
 	arrival.leg=0
 	arrival.waypoint=0
 
+# Connected neighbours keep a winding road column together, even when the
+# head and tail are far apart. Do not measure distance to the order target.
+const LINK:=64.
+const KEEP_LINK:=88.
+static var native_body:=preload("res://sim/compute.gd").enabled and ClassDB.class_has_method(&"SmogKernel",&"main_body")
+
+static func cluster(g:Group,eligible:Array[Group.Squad]) -> Array[Group.Squad]:
+	var points:=PackedVector2Array()
+	var flags:=PackedByteArray()
+	for u in eligible:
+		points.append(u.pos)
+		flags.append(int(u.in_body)+2*int(u.joined))
+	if points!=g.body_points or flags!=g.body_flags or g.center!=g.body_origin:
+		g.body_points=points
+		g.body_flags=flags
+		g.body_origin=g.center
+		g.body_rows=ClassDB.class_call_static(&"SmogKernel",&"main_body",points,flags,g.center,LINK*LINK,KEEP_LINK*KEEP_LINK)
+	var chosen:Array[Group.Squad]=[]
+	for row in g.body_rows: chosen.append(eligible[row])
+	return chosen
+
+static func track_body(g:Group,tick:int):
+	var total:=Vector2.ZERO
+	var count:=0
+	var refresh:bool=g.body_changed or (tick+g.id)%5==0
+	g.body_changed=false
+	for u in g.units:
+		if u.hp<=0 or u.staging: continue
+		if not u.joined and (u.state==Rotation.FRONT or u.freight): refresh=true
+		if not u.in_body and u.state==Rotation.FRONT and not u.embarked(): refresh=true
+		if u.in_body and u.state==Rotation.FRONT and not u.embarked():
+			total+=u.pos
+			count+=1
+	# Follow a formed body every tick. Recheck connectivity once per second
+	# per group, and immediately while reinforcements are travelling.
+	if count and not refresh:
+		g.center=total/count
+		return
+
+	var remaining:Array[Group.Squad]=[]
+	for u in g.units:
+		if u.hp>0 and not u.staging and u.state==Rotation.FRONT and not u.embarked():
+			remaining.append(u)
+	var best:Array[Group.Squad]=[]
+	if native_body and remaining.size()>1:
+		best=cluster(g,remaining)
+		if not best.is_empty():
+			total=Vector2.ZERO
+			for u in best: total+=u.pos
+			g.center=total/best.size()
+			remaining.clear()
+	var best_known:=-1
+	var best_overlap:=-1
+	var best_distance:=INF
+	var best_center:=g.center
+	while not remaining.is_empty():
+		var part:Array[Group.Squad]=[]
+		part.append(remaining.pop_back())
+		var known:=0
+		var overlap:=0
+		var k:=0
+		total=Vector2.ZERO
+		while k<part.size():
+			var u:=part[k]
+			k+=1
+			known+=int(u.joined)
+			overlap+=int(u.in_body)
+			total+=u.pos
+			for j in range(remaining.size()-1,-1,-1):
+				var v:=remaining[j]
+				var radius:=KEEP_LINK if u.in_body and v.in_body else LINK
+				if u.pos.distance_squared_to(v.pos)>radius*radius: continue
+				part.append(v)
+				remaining[j]=remaining[-1]
+				remaining.pop_back()
+		# Released reinforcements can outnumber a surviving detachment.
+		# Only equal-size components get a preference for the old badge.
+		var center:=total/part.size()
+		var distance:=center.distance_squared_to(g.center)
+		if part.size()!=best.size():
+			if part.size()<best.size(): continue
+		elif overlap!=best_overlap:
+			if overlap<best_overlap: continue
+		elif known!=best_known:
+			if known<best_known: continue
+		elif distance>=best_distance: continue
+		best=part
+		best_known=known
+		best_overlap=overlap
+		best_distance=distance
+		best_center=center
+
+	g.center=best_center
+	for u in g.units: u.in_body=false
+	for u in best:
+		u.in_body=true
+		u.joined=true
+	# A supply run cannot bridge two groups. Credit delivery vehicles near
+	# the body, and count an embarked squad once at its carrier's position.
+	for u in g.units:
+		if not u.freight or u.staging or u.hp<=0: continue
+		for v in best:
+			if u.pos.distance_squared_to(v.pos)<=KEEP_LINK*KEEP_LINK:
+				u.in_body=true
+				u.joined=true
+				break
+	for u in g.units:
+		if not u.embarked() or u.staging or u.hp<=0: continue
+		var carrier:Group.Squad=u.ride.get_ref()
+		if carrier and carrier.in_body:
+			u.in_body=true
+			u.joined=true
+
 static func stage(b,g,u):
-	if u.staging or g.tempo==Group.Tempo.PRESSURE or g.release_until>=b.time or g.retreat or g.rally: return
+	if u.staging or g.tempo==Group.Tempo.PRESSURE or g.release_until>=b.time or g.retreat or b.holding(g): return
+	# A replacement truck has a separate dispatch cycle once a field
+	# group exists. Do not wait for a combat wave to fill at the gate.
+	if u.role==5 and g.feed and not g.cut:
+		for v in g.units:
+			if v.role!=5 and not v.aerial and v.in_body and not v.staging and not v.state and v.hp>0. and not v.isolated and v.pos.distance_to(g.entry)>Rotation.FieldSupply.UNLOAD+Rotation.FieldSupply.REAR_OFFSET:
+				return
 	u.staging=true
 	if g.staged==0: g.wave_started=b.time
 	g.staged+=1
@@ -112,7 +232,7 @@ static func release(b,g,manual:=false):
 func assemble(b,g):
 	if g.staged<=0: return
 	g.next_wave=g.wave_started+DEADLINES[g.tempo]
-	if g.retreat or g.rally or g.cut or b.time>=g.next_wave or g.release_until>=b.time:
+	if g.retreat or b.holding(g) or g.cut or b.time>=g.next_wave or g.release_until>=b.time:
 		release(b,g)
 		return
 	# Let a fresh purchase clear the gate. Replacements join returning
@@ -122,7 +242,7 @@ func assemble(b,g):
 	var contacts:=false
 	var main:=0
 	for u in g.units:
-		if u.hp<=0: continue
+		if u.hp<=0 or u.freight: continue
 		if u.staging and (u.engaged_until>=b.time or u.response>=b.time): contacts=true
 		if u.state in [Rotation.WAITING,Rotation.WORKING,Rotation.OUTBOUND]: pending=true
 		elif not u.staging: main+=1
@@ -139,7 +259,7 @@ func assemble(b,g):
 		var funded:=true
 		if g.arrivals.is_empty():
 			arrival=WINDOW-b.time%WINDOW
-			funded=b.money[g.team]+arrival*180.*b.income/300.>=price(b,g.vacancies[0].sku)
+			funded=b.money[g.account]+arrival*180.*b.income/300.>=price(b,g.vacancies[0].sku)
 		if funded and b.time+arrival<=g.next_wave: return
 	var joining_fight:=false
 	if g.staged==1 and main>0 and not pending and g.arrivals.is_empty():
@@ -160,8 +280,9 @@ func pace(b,g):
 	if b.time%5 and not g.gathering: return
 	g.gathering=false
 	var attack:bool=g.mode==b.ADVANCE and not g.retreat and not g.cut and not g.line.is_empty()
-	var careful:bool=g.tempo==Group.Tempo.CAREFUL
-	var form:bool=attack and g.tempo!=Group.Tempo.PRESSURE and g.release_until<b.time and g.size>=3
+	var tight:bool=g.density==Group.Density.TIGHT
+	var spacing:Array=Group.Policy.rows[3+g.density]
+	var form:bool=attack and g.release_until<b.time and g.size>=3
 	var moving:=[]
 	var distances:=PackedFloat32Array()
 	var axis:=Vector2.ZERO
@@ -173,14 +294,14 @@ func pace(b,g):
 		distances.append(u.pos.dot(axis))
 	if moving.is_empty(): return
 	distances.sort()
-	var limit:=distances[floori((distances.size()-1)*(.35 if careful else .55))]+(37. if careful else 62.)
-	var lacking:bool=g.replenish and g.vacancies.size()+g.staged+g.arrivals.size()>=g.size*(.4 if careful else .62)
+	var limit:=distances[floori((distances.size()-1)*(.35 if tight else .55))]+float(spacing[1])
+	var lacking:bool=g.tempo!=Group.Tempo.PRESSURE and g.replenish and g.vacancies.size()+g.staged+g.arrivals.size()>=g.size*(.4 if tight else .62)
 	for u in moving:
 		if u.engaged_until>=b.time or u.leg>=u.goals.size() or u.avoid_until>=b.time or u.rider and b.transport.collecting(u): continue
 		if not lacking and u.pos.dot(axis)<=limit:
 			u.wait_since=-1
 			continue
 		if u.wait_since<0: u.wait_since=b.time
-		if b.time-u.wait_since>=(110 if careful else 65): continue
+		if b.time-u.wait_since>=int(spacing[2]): continue
 		u.regroup=true
 		g.gathering=true

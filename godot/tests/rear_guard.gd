@@ -32,13 +32,11 @@ func fixture(x:float,sku:=2):
 		u.gun_yaw=0.
 		u.cooldown.fill(0.)
 	b.issue(g,b.ADVANCE,PackedVector2Array([Vector2(320,192)]))
-	g.org=.06
 	return b
 
-func tick_low(b,n:int):
+func recover_ticks(b,n:int):
 	for i in n:
 		b.time+=1
-		b.groups[0].org=.06
 		b.recover()
 
 func return_fire(b):
@@ -62,37 +60,20 @@ func return_fire(b):
 
 func siege():
 	var b=fixture(65,0)
-	b.groups[0].units[5].pos=Vector2(6,192)
 	var g=b.groups[0]
-	Waves.stage(b,g,g.units[5])
-	check(g.staged==1,"reserves assembled")
-	tick_low(b,12)
-	check(not g.retreat and not g.rally,"brief stress")
-	tick_low(b,1)
-	check(g.rally and not g.retreat and g.mode==b.HOLD,"defend gate")
-	var mark:=Signals.state({"cut":g.cut,"rally":g.rally,"count":g.units.size(),"retreat":g.retreat})
-	check(mark==Signals.DEFEND and Signals.GLYPHS.size()==Signals.WORD.size(),"hold badge")
-	check(g.staged==0 and not g.units[5].staging,"reserve joins")
-	check(g.units[5].goals.size()==1 and g.units[5].goals[0].x>30.,"reserve receives route to held line")
-	Waves.stage(b,g,g.units[5])
-	check(g.staged==0,"skip new gathering")
-	g.absorb_loss(b.time,1.)
-	g.units[0].hp=60
-	check(b.rotation.eligible(b,g,b.rotation.weights).is_empty(),"stay on line while armed")
-	return_fire(b)
 	var order:int=g.order_id
-	for i in 200:
-		g.absorb_loss(b.time,8.)
-		tick_low(b,1)
-	check(g.order_id==order and g.rally and not g.retreat,"no repeat rout under sustained attack")
+	for i in 5: g.units[i].hp=0
+	recover_ticks(b,200)
+	check(g.units.size()==1 and g.order_id==order and not g.retreat,"last defender keeps its order")
+	check(Signals.GLYPHS.size()==Signals.WORD.size(),"badge count")
+	return_fire(b)
 	b.issue(g,b.MOVE,PackedVector2Array([Vector2(100,100)]))
-	tick_low(b,25)
-	check(g.order_id==order+1 and not g.rally and g.mode==b.MOVE,"manual order effective even while shaken")
+	check(g.order_id==order+1 and g.mode==b.MOVE,"immediate player order")
 
 func depth():
 	var b=fixture(245,0)
 	var g=b.groups[0]
-	tick_low(b,13)
+	b.withdraw(g,Vector2(120,192))
 	check(g.retreat and g.guards.size()==2 and g.line[-1].x<200,"withdraw under cover")
 	if not g.retreat: return
 	var old:Dictionary=g.guards.duplicate()
@@ -107,32 +88,23 @@ func depth():
 	for u in g.units:
 		if old.has(u.id): check(not g.covering(u) and not u.goals.is_empty(),"first echelon released")
 	b.issue(g,b.COLUMN,PackedVector2Array([Vector2(100,150)]))
-	g.org=.60
+	g.center=g.line[-1]
 	b.recover()
 	check(not g.retreat and g.guards.is_empty() and g.mode==b.COLUMN,"rejoin and execute")
-	tick_low(b,175)
-	check(not g.retreat and not g.rally,"cooldown also needs recovery")
-	g.org=.52
-	b.recover()
-	tick_low(b,13)
-	check(g.retreat,"new withdrawal possible after recovery")
+	recover_ticks(b,175)
+	check(not g.retreat,"no repeated withdrawal")
+	b.withdraw(g,g.entry)
 	b.time=g.fallback_at+150
 	b.recover()
-	check(not g.retreat and g.rally and g.guards.is_empty(),"bounded fallback")
+	check(not g.retreat and g.guards.is_empty(),"bounded fallback")
 
 func encirclement():
 	var b=fixture(40)
 	var g=b.groups[0]
 	for u in g.units: u.isolated=true
 	g.cut=true
-	tick_low(b,20)
-	check(g.units.size()==6 and g.rally,"temporary loss of gate supply")
-	g.cut=false
-	tick_low(b,1)
-	check(g.besieged_since==-1,"reconnection clears siege timer")
-	g.cut=true
-	tick_low(b,152)
-	check(g.units.is_empty(),"prolonged cut at gate")
+	recover_ticks(b,300)
+	check(g.units.size()==6 and g.cut and not g.retreat,"isolation does not erase survivors")
 
 func long_leg():
 	var b=fixture(300,0)
@@ -152,6 +124,7 @@ func live_bound(sku:int):
 	var b=fixture(240,sku)
 	var g=b.groups[0]
 	var origin:Vector2=g.center
+	b.withdraw(g,Vector2(120,192))
 	var covered:=0
 	var changed:=false
 	for i in 180:
@@ -172,16 +145,10 @@ func _init():
 	long_leg()
 	siege()
 	depth()
-	var b=fixture(220)
-	b.front.linked[0].fill(0)
-	tick_low(b,13)
-	check(b.groups[0].rally and not b.groups[0].retreat,"no safe path")
 	for tempo in 3:
-		b=fixture(220)
+		var b=fixture(220)
 		b.groups[0].tempo=tempo
-		tick_low(b,8)
-		check(b.groups[0].retreat==(tempo==Group.Tempo.CAREFUL),"tempo delay")
-		tick_low(b,12)
-		check(b.groups[0].retreat,"all eventually respond")
+		recover_ticks(b,180)
+		check(not b.groups[0].retreat and b.groups[0].mode==b.ADVANCE,"tempo never orders retreat")
 	print("REAR GUARD checks ",checks," failures ",fails)
 	quit(int(fails>0))

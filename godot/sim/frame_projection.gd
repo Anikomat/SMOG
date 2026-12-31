@@ -2,8 +2,25 @@ extends RefCounted
 ## One instance per frame. Only confirmed poses survive into the next
 ## presentation interval. Nothing in the result points back into the battle.
 const Battle=preload("res://sim/battle.gd")
+var side:=0
 var b:Battle
 var confirmed:={}
+# A LAN host projects the guest's ownership every tick, but a front
+# normally changes only every fifth tick. Compare the actual cells so a
+# mid-tick edit or a replacement front cannot leave stale colours.
+class GuestZones:
+	var source:=PackedByteArray()
+	var reversed:=PackedByteArray()
+
+	func project(cells:PackedByteArray) -> PackedByteArray:
+		if source!=cells:
+			source=cells.duplicate()
+			reversed=cells.duplicate()
+			for i in reversed.size():
+				if reversed[i]: reversed[i]=3-reversed[i]
+		return reversed.duplicate()
+
+var guest_zones:GuestZones
 var _fading:Dictionary
 var observed:Dictionary
 var service_paid:=0.
@@ -48,38 +65,75 @@ var hiding:={}
 var launchers:={}
 var staging:={}
 
-func build(battle:Battle,advanced:bool,last_seen:Dictionary) -> Dictionary:
+func build(battle:Battle,advanced:bool,last_seen:Dictionary,viewer:=0) -> Dictionary:
+	side=viewer
 	b=battle
 	_fading=last_seen
-	observed=contacts(b)
+	observed=contacts(b,side)
 	project_groups()
 	var shots := []
 	if advanced:
 		for q in b.weapons.shots:
-			if q[3] == 0 or q[4]:
+			if q[3] == side or q[4]:
 				shots.append(q.duplicate())
-	var defcon:=b.escalation.snapshot()
-	defcon.merge(b.support.snapshot(b))
-	return {"defcon":defcon,"ranges":b.ranges.snapshot(),"deathmatch":b.deathmatch,"deathmatch_at":b.deathmatch_at,"staging":staging,
-		"survivors":Battle.Deathmatch.survivors(b) if b.deathmatch else {},
+				shots[-1][3]^=side
+	var defcon:=b.readiness(side).snapshot()
+	defcon.merge(b.support.snapshot(b,side))
+	if b.ally_support:
+		var extra:=b.ally_support.snapshot(b,side)
+		for key in ["stands","batteries","blizzards","nukes"]:
+			defcon[key].append_array(extra[key])
+		defcon.ally_level=b.readiness(side,true).level
+	var frame:={"defcon":defcon,"ranges":b.ranges.snapshot(),"deathmatch":b.deathmatch,"deathmatch_at":b.deathmatch_at,"staging":staging,
+		"survivors":Battle.Deathmatch.survivors(b,side) if b.deathmatch else {},
 		"intent":intent,"tracks":tracks,"hiding":hiding,"launchers":launchers,
 		"lingering":lingering,"indoor":indoor,"passengers":passengers,"environment":b.environment.snapshot(),"turns":turns,
 		"observers":observers,"screening":screening,"ledger":ledger(),
 		"protection":protection,"sights":sights,"drive":drive,"braking":braking,
-		"site_marks":site_marks,"site_slots":site_slots,"air":b.air.snapshot(b),"special":special,
+		"site_marks":site_marks,"site_slots":site_slots,"air":b.air.snapshot(b,side),"special":special,
 		"ammunition":ammunition,"crews":crews,"members":members,"squads":squads,
 		"equipment":equipment,"states":states,"reloads":reloads,
 		"headcounts":headcounts,"prices":prices,"starts":starts,"history":history,
-		"motion":motion,"actions":actions,"carriages":carriages,"zones":b.front.zones.duplicate(),
+		"motion":motion,"actions":actions,"carriages":carriages,"zones":zones(),
 		"groups":groups,"pos":positions,"prev":previous,"sight":sight,
 		"heat":b.heat,"sprites":sprites,"hp":health,
 		"start_hour":b.environment.start_hour,"start_weather":b.start_weather,"target":b.victory_target,
 		"point_ids":b.point_ids.duplicate(),"point_masks":b.point_masks.duplicate(),"income":b.income,
 		"owner":b.owner.duplicate(),
 		"occupation":b.occupation.duplicate(),"presence":b.presence.duplicate(),"points":b.points.duplicate(),
-		"time_limit":b.time_limit,"opening":b.starting_cash,"money":b.money[0],"scores":b.scores.duplicate(),
-		"pilot":b.pilot[0],"zone":b.zone,"tick":b.time,
+		"time_limit":b.time_limit,"opening":b.starting_cash,"money":b.money[side],"scores":b.scores.duplicate(),
+		"pilot":b.pilot[side],"zone":b.fire_zone(side),"tick":b.time,
 		"winner":b.winner,"shots":shots,"ms":0.0}
+	if side: reverse_ownership(frame)
+	if b.versus:
+		var remains:Dictionary=frame.environment.remains.duplicate()
+		remains.rows=[]
+		for row in frame.environment.remains.rows:
+			if row.team!=side and not row.spotted: continue
+			var copy:Dictionary=row.duplicate()
+			copy.team^=side
+			copy.witnessed=true
+			remains.rows.append(copy)
+		frame.environment.remains=remains
+	return frame
+
+func zones() -> PackedByteArray:
+	if not side: return b.front.zones.duplicate()
+	if not guest_zones: guest_zones=GuestZones.new()
+	return guest_zones.project(b.front.zones)
+
+# Coordinates and IDs stay in world space. HUD index 0 always means us.
+static func reverse_ownership(frame:Dictionary):
+	frame.scores.reverse()
+	if frame.winner in [0,1]: frame.winner=1-frame.winner
+	for i in frame.owner.size():
+		if frame.owner[i]>=0: frame.owner[i]=1-frame.owner[i]
+		frame.occupation[i]*=-1
+		for mask in [frame.presence,frame.point_masks]:
+			if mask[i] in [1,2]: mask[i]=3-mask[i]
+	var marks:Dictionary=frame.environment.marks.duplicate(true)
+	for h in marks.hulks: h.team^=1
+	frame.environment.marks=marks
 
 # Use contiguous slices, with an independent projection per job. Workers
 # read the same finished tick and last-known poses. No bucket is shared for
@@ -94,6 +148,7 @@ func project_groups():
 		if split and (parts.is_empty() or load_count>=span):
 			var part=get_script().new()
 			part.b=b
+			part.side=side
 			part.observed=observed
 			part._fading=_fading
 			part.number=number
@@ -101,7 +156,7 @@ func project_groups():
 			ranges.append(Vector2i(i,i))
 			load_count=0
 		var g:Battle.Group=b.groups[i]
-		if not g.team:
+		if g.account==side:
 			number+=1
 			service_paid+=g.spent
 		if split:
@@ -120,7 +175,7 @@ func _project(i:int,parts:Array,ranges:Array[Vector2i]):
 	var part=parts[i]
 	for j in range(ranges[i].x,ranges[i].y):
 		var g:Battle.Group=b.groups[j]
-		if not g.team: part.number+=1
+		if g.account==side: part.number+=1
 		if g.alive: part.append_group(g)
 
 func _merge(part):
@@ -173,16 +228,16 @@ func _merge(part):
 	for row:int in part.tracks: tracks[row+base]=part.tracks[row]
 
 func ledger() -> Dictionary:
-	var plan:=b.economy.current(b,0)
-	return {"discipline":b.discipline.report(0),"land":b.land_paid[0],"air":b.air.stats[0].spent,"rebuild":b.replacements_paid[0],
-		"service":maxf(0.,service_paid-b.replacements_paid[0]),"policy":not plan.is_empty(),
+	var plan:=b.economy.current(b,side)
+	return {"discipline":b.discipline.report(side),"land":b.land_paid[side],"air":b.air.stats[side].spent,"rebuild":b.replacements_paid[side],
+		"service":maxf(0.,service_paid-b.replacements_paid[side]),"policy":not plan.is_empty(),
 		"share":plan.get("air",0.),"reserve":plan.get("service",0),"floor":plan.get("floor",0),
-		"save":plan.get("save",0),"waiting":b.economy.consecutive[0]>0,"quality":plan.get("quality",0.)}
+		"save":plan.get("save",0),"waiting":b.economy.consecutive[side]>0,"quality":plan.get("quality",0.)}
 
 func append_group(g:Battle.Group):
 	var deployed := PackedInt32Array()
 	var queued := PackedInt32Array()
-	if not g.team:
+	if g.team==side:
 		deployed.resize(b.data.units.size())
 		queued.resize(b.data.units.size())
 		for ticket in g.arrivals: queued[ticket.sku]+=1
@@ -207,18 +262,29 @@ func append_group(g:Battle.Group):
 	var evading:=0
 	var aa_ready:=0
 	var progress:=Vector4i.ZERO
-	var course:=Vector2.ZERO
+	var bearer:Battle.Squad=g.badge_unit() if g.team==side else null
+	var pin:=-1
 	var vanguard:=PackedInt32Array()
 	var reserves:=PackedInt32Array()
 	var ready := 0
 	var total := 0
+	var freight:=Vector3i.ZERO
+	# Off-map crews still occupy roster slots. Like passengers, they have
+	# no sprite rows, so the roster needs their headcount by SKU only.
+	if g.team==side:
+		for truck:Battle.Squad in g.parked:
+			var sku:=int(truck.model.sku)
+			deployed[sku]+=1
+			carried[sku]=carried.get(sku,0)+truck.people.alive
+			present+=truck.people.alive
+			seats+=truck.people.health.size()
 	for u:Battle.Squad in g.units:
-		if g.team == 1 and (u.embarked() or u.visible_until < b.time):
+		if g.team!=side and (u.embarked() or u.visible_until < b.time):
 			continue
 		count += 1
 		roles[u.model.k]+=1
 		var people:=u.people
-		if g.team and u.seen<b.time:
+		if g.team!=side and u.seen<b.time:
 			# A skipped snapshot may not have a complete last animation.
 			# Use only the center recorded by the spotter in that case.
 			var echo:Dictionary=_fading.get(u.id,{})
@@ -243,13 +309,12 @@ func append_group(g:Battle.Group):
 			if not echo.rows.is_empty(): reserves.append(positions.size())
 			append_echo(u.id,echo)
 			continue
-		if not g.team:
+		if g.team==side:
 			if u.staging: staging[u.id]=true
 			# Count each deployed team once, including its embarked squads.
 			# A temporary firing position does not complete the order.
 			if g.mode!=b.HOLD and not g.retreat and not u.staging and u.state==Battle.Rotation.FRONT and not u.goals.is_empty():
 				progress.y+=1
-				if u.leg<u.goals.size() and not u.embarked() and u.role<5: course+=u.pos.direction_to(u.goals[u.leg])
 				if (u.garrison>=0 and u.house_cover_until<0) or u.leg>=u.goals.size(): progress.x+=1
 				elif u.route_attempt>0 and not u.ride: progress.z+=1
 				elif u.resume_order: progress.w+=1
@@ -269,7 +334,7 @@ func append_group(g:Battle.Group):
 				if u.waypoint<u.route.size():
 					var next:Vector2=u.route[u.waypoint]
 					if u.bend==next or (u.parking_route and u.waypoint+1<u.route.size()): turns[u.id]=next
-		if not g.team and not people.foot:
+		if g.team==side and not people.foot:
 			var mask:=0
 			for seat in people.health.size():
 				if people.health[seat]>0: mask|=1<<seat
@@ -281,22 +346,27 @@ func append_group(g:Battle.Group):
 				sights[u.id]=sight_state(u,b.time)
 		var id:=int(u.model.id)
 		var sku:=int(u.model.sku)
-		if not g.team and not people.foot: protection[u.id]=[u.panels,u.last_face,u.last_pen,u.last_plate,u.last_hit]
-		var cost:=0. if g.team or b.deathmatch else Battle.Rotation.quote(b,u)
-		if (u.state==0 and not u.staging) or g.team:
+		if g.team==side and not people.foot: protection[u.id]=[u.panels,u.last_face,u.last_pen,u.last_plate,u.last_hit]
+		var cost:=0. if g.team!=side or b.deathmatch else Battle.Rotation.quote(b,u)
+		if g.team!=side or (u.in_body and u.state==0 and not u.staging and not u.embarked()):
 			anchor+=u.pos
 			prior+=u.prev
 			before+=u.before
 			front_count+=1
+		if g.team==side and u.joined:
 			if u.isolated: trapped+=1
 			power+=people.effective(u)
 		backlog[u.state]+=1
-		if not g.team and (u.state or u.model.k==5):
+		if u.freight:
+			if u.state==Battle.Rotation.OUTBOUND: freight.x+=1
+			elif u.state==Battle.Rotation.RETURNING: freight.y+=1
+			else: freight.z+=1
+		if g.team==side and (u.state or u.model.k==5):
 			service_marks.append(Vector4(u.pos.x,u.pos.y,u.state,u.cargo if u.model.k==5 else -1))
 		quote+=cost
 		present+=people.alive
 		seats+=people.health.size()
-		if not g.team: deployed[sku]+=1
+		if g.team==side: deployed[sku]+=1
 		if u.embarked():
 			mounted+=1
 			carried[sku]=carried.get(sku,0)+people.alive
@@ -305,41 +375,47 @@ func append_group(g:Battle.Group):
 			continue
 		if u.garrison>=0:
 			housed+=1
-			indoor[u.id]={"house":u.garrison,"temporary":u.team==0 and u.house_cover_until>=0,"pos":u.pos,"heads":people.alive,"at":u.at_rounds if not u.team else -1,"team":u.team,"group":g.id,"row":positions.size(),"stage":b.environment.props.stage[u.garrison]}
+			indoor[u.id]={"house":u.garrison,"temporary":u.team==side and u.house_cover_until>=0,"pos":u.pos,"heads":people.alive,"at":u.at_rounds if u.team==side else -1,"team":u.team^side,"group":g.id,"row":positions.size(),"stage":b.environment.props.stage[u.garrison]}
 		var row:=positions.size()
 		var weapons:=append_rows(g,u,sku,id,cost)
 		if positions.size()>row:
-			# One vote per squad, using a real body. A ten-man squad cannot
-			# outweigh ten tanks just because it publishes ten sprite rows.
-			if people.foot:
-				for j in range(row+1,positions.size()):
-					if positions[j].distance_squared_to(u.pos)<positions[row].distance_squared_to(u.pos): row=j
-			if g.team or (not u.staging and u.state==0 and u.role<5 and not u.aerial and not g.covering(u)):
-				vanguard.append(row)
-			else: reserves.append(row)
+			if u==bearer:
+				pin=row
+				if people.foot:
+					var member:=u.badge_member()
+					while pin+1<positions.size() and members[pin]!=member: pin+=1
+			elif not bearer:
+				# Contacts use only observed bodies. Noncombat groups still
+				# get a visible badge without contributing capture presence.
+				if people.foot:
+					for j in range(row+1,positions.size()):
+						if positions[j].distance_squared_to(u.pos)<positions[row].distance_squared_to(u.pos): row=j
+				if g.team!=side: vanguard.append(row)
+				else: reserves.append(row)
 		total+=weapons.x
 		ready+=weapons.y
-	if g.team and count==0: return
+	if g.team!=side and count==0: return
 	# Enemy badges are a projection of visible rows only. Never send their
 	# rally point, queue, posture, economy, losses or hidden group centroid.
-	var direction:=anchor-prior
-	if not g.team:
-		if g.retreat:
-			var fallback:Vector2=g.line[-1] if not g.line.is_empty() else g.entry
-			direction=fallback-(anchor/float(front_count) if front_count else g.center)
-		elif not course.is_zero_approx(): direction=course
-	var info:={"id":g.id,"team":g.team,"first":first,"end":positions.size(),
-		"anchor_row":badge_row(positions,reserves if vanguard.is_empty() else vanguard,direction),
+	if pin<0:
+		pin=Battle.Group.badge_row(positions,reserves if vanguard.is_empty() else vanguard,anchor-prior)
+	var info:={"id":g.id,"team":g.team^side,"first":first,"end":positions.size(),
+		"anchor_row":pin,
 		"role":roles.find(roles.max()) if count else 6,"count":count,"front":front_count,
 		"before":before/front_count if front_count else g.center,
 		"prior":prior/front_count if front_count else g.center,
 		"center":anchor/front_count if front_count else g.center,
 		"people":present,"housed":housed}
 	groups.append(info)
-	if g.team:
+	if g.team==side and g.allied_ai: info.ally=true
+	if g.team!=side:
 		# Public route field is always empty for contacts, including stale poses.
 		info.line=PackedVector2Array()
 		return
+	var strength:=g.strength_slots()
+	info.strength=strength
+	info.front=strength.count(Battle.Group.Strength.FIELD)
+	info.incoming=strength.count(Battle.Group.Strength.INBOUND)
 	if g.spear:
 		info.spear=g.spear.serial
 		info.tip=g.spear.leader==g.id
@@ -349,17 +425,18 @@ func append_group(g:Battle.Group):
 				info.leg=maxi(info.leg,mini(v.leg,g.line.size()-1))
 	info.merge({"mounted":mounted,"carried":carried,"label":g.label,"entry":g.entry,
 		"mode":g.mode,"line":g.line.duplicate(),
-		"objective":g.objective if b.pilot[0] and g.plan_order==g.order_id else -1,
-		"deployed":deployed,"pending":queued,"size":g.size,"org":g.org,"seats":seats,
+		"objective":g.objective if b.pilot[side] and g.plan_order==g.order_id else -1,
+		"deployed":deployed,"pending":queued,"size":g.size,"seats":seats,
 		"backlog":backlog,"power":power,"service_marks":service_marks,
+		"stock":g.stock,"stock_limit":g.stock_limit,"freight":freight,"parked":g.parked.size(),
 		"quote":quote,"casualties":g.casualties,"spent":g.spent,"regen":g.restored/g.lost if g.lost>.0001 else -1.0,
-		"columns":g.columns,"trapped":trapped,"cut":g.cut,"maximum":g.maximum,"feed":g.feed,
+		"columns":g.columns,"trapped":trapped,"cut":g.cut,"feed":g.feed,
 		"replenish":g.replenish,"roster":g.roster.duplicate(),"support":g.supporting,
-		"queued":g.arrivals.size(),"retreat":g.retreat,"rally":g.rally,"guards":g.guards.size(),"ready":ready,"total":total})
+		"queued":g.arrivals.size(),"retreat":g.retreat,"guards":g.guards.size(),"ready":ready,"total":total})
 	var lift:=Battle.Deployment.Formation.capacity(b.data,g.roster)
-	info.merge({"number":number,"assembling":backlog[0]-front_count,"rotating":count-backlog[0],
+	info.merge({"number":number,"assembling":g.staged,"rotating":count-backlog[0],
 		"staged":g.staged,"fresh":g.fresh_count(),"gathering":g.gathering,"wave_eta":maxi(0,g.next_wave-b.time),
-		"priority":g.priority,"tempo":g.tempo,"losses":g.vacancies.size(),"debt":Battle.Reinforcements.debt(b,g),
+		"priority":g.priority,"tempo":g.tempo,"density":g.density,"losses":strength.count(Battle.Group.Strength.EMPTY),"debt":Battle.Reinforcements.debt(b,g),
 		"deferred":-1 if g.pending.is_empty() else g.pending[0],
 		"deferred_line":PackedVector2Array() if g.pending.is_empty() else g.pending[1].duplicate(),
 		"progress":progress,"engaged":engaged,"evading":evading,"aa_ready":aa_ready,"lift":lift})
@@ -371,7 +448,7 @@ func append_rows(g:Battle.Group,u:Battle.Squad,sku:int,id:int,cost:float) -> Vec
 	var begin:=positions.size()
 	var vision:=true
 	var tick:=b.time
-	var team:=g.team
+	var team:=g.team^side
 	var scale:=u.health_scale()
 	for j in (people.health.size() if people.foot else 1):
 		if people.foot and people.health[j]<=0: continue
@@ -488,31 +565,6 @@ static func sight_state(u:Battle.Squad,tick:int) -> Vector3i:
 
 # Pick from the rows we actually publish, so hidden enemies and embarked
 # passengers cannot move a marker. Prefer the line over the service queue.
-static func badge_row(points:PackedVector2Array,rows:PackedInt32Array,course:=Vector2.ZERO) -> int:
-	if rows.is_empty(): return -1
-	if rows.size()==1: return rows[0]
-	var center:=Vector2.ZERO
-	for j in rows: center+=points[j]
-	center/=rows.size()
-	# Use a leading percentile along the order. One isolated scout must
-	# not pull the marker beyond the screen of a regular formation.
-	var axis:=course.normalized()
-	if not axis.is_zero_approx():
-		var ranks:=PackedFloat32Array()
-		for j in rows: ranks.append(axis.dot(points[j]-center))
-		ranks.sort()
-		center+=axis*ranks[roundi(.82*(ranks.size()-1))]
-	var nearest:=-1
-	var distance:=INF
-	for j in rows:
-		var offset:=points[j]-center
-		var projected:=axis.dot(offset)
-		var d:=offset.length_squared()+2.*projected*projected
-		if d<distance:
-			distance=d
-			nearest=j
-	return nearest
-
 static func intention(b:Battle,g:Battle.Group,u:Battle.Squad) -> Vector2:
 	if u.staging or u.ride or u.garrison>=0 or u.regroup or u.state in [Battle.Rotation.WAITING,Battle.Rotation.WORKING]: return Vector2.INF
 	if u.house_goal>=0: return u.house_gate
@@ -524,12 +576,12 @@ static func intention(b:Battle,g:Battle.Group,u:Battle.Squad) -> Vector2:
 
 # Use a transient lookup for live contacts. Never pass object references or
 # a target's actual ID to the renderer. Contacts in visual fade-out are stale.
-static func contacts(b:Battle) -> Dictionary:
+static func contacts(b:Battle,side:=0) -> Dictionary:
 	var result:={}
 	for v:Battle.Squad in b.living:
-		if v.team and v.hp>0. and not v.embarked() and v.seen>=b.time:
+		if v.team!=side and v.hp>0. and not v.embarked() and v.seen>=b.time:
 			result[v.id]=Vector3(v.pos.x,v.pos.y,v.altitude)
-	for f in b.air.crews[1]:
+	for f in b.air.crews[1-side]:
 		for p in f.aircraft:
 			if p.active and p.hp>0. and p.seen>=b.time and Battle.Catalog.is_inside(p.pos,b.map.extent):
 				result[p.id]=Vector3(p.pos.x,p.pos.y,p.altitude)

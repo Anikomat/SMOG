@@ -1,0 +1,105 @@
+SMOG — combat field recordings
+
+Edited extracts from public training footage. DVIDS marks the listed videos
+PUBLIC DOMAIN. The Wikimedia Commons record for the M777 clip identifies it
+as PD-USGov-Military-Army. No endorsement by any military service is implied.
+Times below are approximate seconds from the start of each source. Audio was
+downmixed, filtered for wind, trimmed, faded and peak-normalized to 32 kHz mono.
+These are representative sound classes. They do not identify every in-game weapon.
+
+rifle.wav 35.052–35.612 (AK range) and mg.wav 18.360–19.170 (PK)
+Marines fire foreign weapons as part of pre-deployment training — Sgt. Lucas Hopkins
+https://www.dvidshub.net/video/506875/marines-fire-foreign-weapons-part-pre-deployment-training-b-roll
+
+tank.wav 147.160–149.040 and distant.wav 107.500–108.780 (two T-72 perspectives)
+T-72 Gunnery Range — Spc. Neil A. Stanfield, DVIDS
+https://www.dvidshub.net/video/49931/t-72-gunnery-range
+
+auto.wav 64.360–65.250 (Bradley range, proxy for autocannon fire)
+Bradley Live Fire — Spc. Arthur Haring
+https://www.dvidshub.net/video/338264/bradley-live-fire
+
+gun.wav 51.825–54.275 (M777, proxy for indirect fire)
+M777 Howitzer live fire during Saber Strike — Staff Sgt. Vontrae Hampton
+https://commons.wikimedia.org/wiki/File:M777_Howitzer_live_fire_during_Saber_Strike_(1006305).webm
+
+rocket.wav 10.505–11.445 (AT4-CS range, proxy for launcher reports)
+M136E1 AT4-CS Confined Space Light Anti-Armor Weapon Training — Davide Dalla Massara
+https://www.dvidshub.net/video/867667/m136e1-at4-cs-confined-space-light-anti-armor-weapon-training-b-roll
+
+burst.wav 11.695–12.605 (detonation) and hit.wav 7.196–7.436
+(short secondary transient used for small impacts, not a verified bullet strike)
+AT4/Grenade/Claymore Range — Sgt. Canaan Radcliffe
+https://www.dvidshub.net/video/115281/at4-grenade-claymore-range
+
+blast.wav 7.569–9.239 (demolition)
+3rd ABCT, 1st Armored Division conducts demolition range — Spc. Kyle Kimble
+https://www.dvidshub.net/video/955635/3rd-abct-1st-armored-division-conducts-demolition-range
+
+Additional field recordings and alternate edits (source windows in seconds)
+
+AK / PK range, Sgt. Lucas Hopkins
+rifle_alt.wav 36.620–37.200
+coax_alt.wav 11.814–12.529
+coax.wav 23.005–23.680
+mg_alt.wav 19.887–21.137
+https://www.dvidshub.net/video/506875/marines-fire-foreign-weapons-part-pre-deployment-training-b-roll
+
+M2 .50 cal, Markus Rauchenberger
+heavy.wav 1.940–3.530
+heavy_alt.wav 7.445–8.955
+https://www.dvidshub.net/video/914247/4-2cr-m2-50-caliber-machine-gun-live-fire-range
+
+USS Boxer MK-38 25 mm gun, US Navy (fast cannon proxy)
+flak.wav 0.075–0.810
+https://www.dvidshub.net/video/466116/25mm-machine-gun-firing-uss-boxer-lhd4-fan-tail
+
+Bradley, Spc. Arthur Haring
+auto_alt.wav 64.680–65.215
+https://www.dvidshub.net/video/338264/bradley-live-fire
+
+M119 105 mm, Gertrud Zach (light gun and 122 mm proxies)
+light.wav 33.068–33.928
+howitzer.wav 53.006–54.416
+howitzer_alt.wav 59.004–60.374
+https://www.dvidshub.net/video/598447/4-319th-afar-fires-m119-105mm-howitzer
+
+T-72, Spc. Neil A. Stanfield
+tank_alt.wav 127.787–128.797
+https://www.dvidshub.net/video/49931/t-72-gunnery-range
+
+AT4-CS, Davide Dalla Massara
+rocket_alt.wav 30.296–31.136
+https://www.dvidshub.net/video/867667/m136e1-at4-cs-confined-space-light-anti-armor-weapon-training-b-roll
+
+TOW, Greg Mason (guided anti-tank missile proxy)
+tow.wav 21.182–23.002
+tow_alt.wav 67.544–69.044
+https://www.dvidshub.net/video/538521/tow-missile
+
+Stinger range, Cpl. Sarah Taggett (air defence and airburst proxies)
+sam.wav 28.951–30.271
+sam_alt.wav 49.417–50.847
+airburst.wav 79.338–80.076
+https://www.dvidshub.net/video/814632/mrf-d-2nd-laad-platoon-fire-stinger-missiles-b-roll
+
+Range transient, Sgt. Canaan Radcliffe (impact proxy)
+hit_alt.wav 4.344–4.516
+https://www.dvidshub.net/video/115281/at4-grenade-claymore-range
+
+Demolition, Spc. Kyle Kimble
+burst_alt.wav 52.776–53.606
+https://www.dvidshub.net/video/955635/3rd-abct-1st-armored-division-conducts-demolition-range
+
+Controlled detonation, DVIDS (two edits of one event, including a strategic impact proxy)
+blast_alt.wav 88.959–90.729
+large.wav 88.957–91.607
+https://www.dvidshub.net/video/59774/eod-controlled-detonation
+
+F-15E range flyby, Airman 1st Class Samantha Ducker
+flyby.wav 118.980–121.870
+https://www.dvidshub.net/video/149528/f-15e-and-bomb-range-broll
+
+M109 155 mm, Master Sgt. Ryan Matson (heavy artillery proxy)
+heavygun.wav 103.981–106.081
+https://www.dvidshub.net/video/795698/m109-paladin-howitzer-b-roll

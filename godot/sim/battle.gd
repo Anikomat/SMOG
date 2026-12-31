@@ -84,8 +84,12 @@ var scores := [0, 0]
 var pilot := [false, true]
 var income := 1.0
 var heat := 0.0
-var escalation:=preload("res://sim/escalation.gd").new()
-var support:=preload("res://sim/tactical_support.gd").new()
+const Readiness=preload("res://sim/escalation.gd")
+const Support=preload("res://sim/tactical_support.gd")
+var escalation:=Readiness.new()
+var readiness_clocks:Array[Readiness]=[]
+var ally_support:Support
+var support:=Support.new()
 var strike:=support.nukes[0]
 var time := 0
 var seq := 0
@@ -102,6 +106,18 @@ var presence:=PackedByteArray()
 var owner := PackedInt32Array()
 var budget := 65
 var zone := Vector3.ZERO
+var versus:=false
+var other_zone:=Vector3.ZERO
+var other_budget:=65
+
+func fire_zone(account:int) -> Vector3:
+	if account>=2: return Vector3.ZERO
+	return zone if account==0 else other_zone
+
+func fire_budget(account:int) -> int:
+	if account>=2: return 65
+	return budget if account==0 else other_budget
+
 var orders: Array = []
 var front_us:=0
 var timings := PackedInt64Array([0, 0, 0, 0])
@@ -161,10 +177,33 @@ func install_bundle(cfg) -> bool:
 	deployment=[planner,planner]
 	return true
 
-func create(team: int, label: String, gate: int) -> Group:
+func configure_versus(allies:bool):
+	assert(time==0 and readiness_clocks.is_empty())
+	versus=true
+	pilot=[false,false]
+	readiness_clocks=[escalation,Readiness.new()]
+	if not allies: return
+	ally_support=Support.new(true)
+	readiness_clocks.append(Readiness.new())
+	readiness_clocks.append(Readiness.new())
+	for side in 2:
+		money.append(float(starting_cash))
+		land_paid.append(0)
+		replacements_paid.append(0)
+		create(side,"友军",1,true)
+
+func readiness(team:int,ai:=false) -> Readiness:
+	if readiness_clocks.is_empty(): return escalation
+	return readiness_clocks[team+2 if ai else team]
+
+func holding(g:Group) -> bool:
+	return (ally_support if g.allied_ai else support).holding(g.team,time)
+
+func create(team: int, label: String, gate: int,ai:=false) -> Group:
 	var g := Group.new()
 	g.id = groups.size()
 	g.team = team
+	g.allied_ai=ai
 	g.label = label
 	var p: Array = data.entries[team][gate]
 	g.entry = Vector2(p[0], p[1])
@@ -175,7 +214,7 @@ func create(team: int, label: String, gate: int) -> Group:
 func own_group(id:int,team:=0) -> Group:
 	if id<0 or id>=groups.size(): return null
 	var g:=groups[id]
-	return g if g.alive and g.team==team else null
+	return g if g.alive and g.account==team else null
 
 func valid_pack(ids:Array) -> bool:
 	if ids.is_empty(): return false
@@ -192,10 +231,10 @@ func cost(ids: Array) -> int:
 func buy(g: Group, ids: Array) -> bool:
 	if deathmatch or not g or not valid_pack(ids): return false
 	var price := cost(ids)
-	if not g.alive or g.cut or money[g.team] < price:
+	if not g.alive or g.cut or money[g.account] < price:
 		return false
-	money[g.team] -= price
-	land_paid[g.team]+=price
+	money[g.account] -= price
+	land_paid[g.account]+=price
 	g.expand(ids)
 	for j in range(g.arrivals.size()-ids.size(),g.arrivals.size()):
 		var ticket:=g.arrivals[j]
@@ -261,10 +300,70 @@ func spawn(g: Group, m: int, pos: Vector2, ticket:Group.Slot=null) -> Squad:
 	assign(g, u, g.units.size() - 1)
 	return u
 
+# Losses and parking can both leave an empty field roster. The order
+# and all paid slots survive, but no last position or retreat stays active.
+func _empty_field(g:Group):
+	g.center=g.entry
+	if g.retreat: resume(g)
+	g.cut=false
+	g.isolation=0.
+	g.gathering=false
+	g.plan_due=0
+
+var _truck_grid_dirty:=false
+
+func park_truck(g:Group,t:Squad) -> void:
+	if t.role!=5 or t.hp<=0. or t.group!=g.id or t.rider or t.ride or not g.units.has(t): return
+	Reinforcements.cancel(g,t)
+	g.guards.erase(t.id)
+	g.units.erase(t)
+	g.body_changed=true
+	living.erase(t)
+	g.parked.append(t)
+	rotation.trucks.erase(t.id)
+	# Tactics can still query the last completed observation grid before
+	# the next weapons pass. Retire both pending and confirmed contacts.
+	var cell:=Vector2i(t.pos/Weapons.CELL).clampi(0,weapons.side-1)
+	var index:=cell.x+cell.y*weapons.side
+	var visible:Array=weapons.bins[t.team][index]
+	if visible.size()==1 and visible[0]==t:
+		weapons.active.erase(visible)
+		weapons.occupied[t.team].erase(index)
+	visible.erase(t)
+	var pending:Array=weapons.pending[t.team][index]
+	if pending.size()==1 and pending[0]==t: weapons.noticed.erase(pending)
+	pending.erase(t)
+	air.clashes[1-t.team].erase(t)
+	t.reset_truck_pose(t.pos,time)
+	t.state=Rotation.FRONT
+	traffic.stamp=-1
+	_truck_grid_dirty=true
+	if g.units.is_empty(): _empty_field(g)
+
+static func _earlier_unit(a:Squad,b:Squad) -> bool:
+	return a.id<b.id
+
+func recall_truck(g:Group,t:Squad,p:Vector2) -> void:
+	if t.group!=g.id or not g.parked.has(t): return
+	g.parked.erase(t)
+	t.reset_truck_pose(p,time)
+	t.state=Rotation.FRONT
+	t.saved_order=g.order_id
+	t.fire_window=FirePace.EMPTY
+	Motion.GroundPace.reset(t)
+	Motion.Intent.reset(t)
+	Defilade.reset(t)
+	# Restore spawn order even when multiple trucks return in reverse.
+	g.units.insert(g.units.bsearch_custom(t,_earlier_unit),t)
+	g.body_changed=true
+	living.insert(living.bsearch_custom(t,_earlier_unit),t)
+	traffic.stamp=-1
+	_truck_grid_dirty=true
+
 func command(id: int, mode: int, line: PackedVector2Array):
 	if id>=0 and id<groups.size(): orders.append([id, mode, line.duplicate()])
 
-# Reorganization is authoritative. All order sources use the same one-item
+# An ordered withdrawal keeps its covering guard. All order sources use the same one-item
 # buffer, and an internal fallback move never enters tactical undo history.
 func issue(g:Group,mode:int,line:PackedVector2Array,remember:=true,plan:Spearhead=null):
 	if not g or not g.alive or line.is_empty() or mode<HOLD or mode>COLUMN: return
@@ -273,12 +372,11 @@ func issue(g:Group,mode:int,line:PackedVector2Array,remember:=true,plan:Spearhea
 	if g.retreat:
 		g.pending=[mode,line.duplicate(),plan]
 		return
-	g.rally=false
 	if remember: g.remember(g.mode,g.line)
 	activate(g,mode,line,plan)
 
 func withdraw(g:Group,goal:Vector2):
-	if g.retreat or support.holding(g.team,time): return
+	if g.retreat: return
 	g.remember(g.mode,g.line)
 	g.pending.clear()
 	g.retreat=true
@@ -286,7 +384,7 @@ func withdraw(g:Group,goal:Vector2):
 	Fallback.start(self,g)
 
 func resume(g:Group):
-	Fallback.finish(self,g)
+	Fallback.finish(g)
 	g.retreat=false
 	var next:=g.pending
 	g.pending=[]
@@ -316,6 +414,9 @@ func activate(g:Group,mode:int,line:PackedVector2Array,plan:Spearhead=null):
 		for p in line:
 			g.path.add_point(p)
 	Motion.assign_all(self,g)
+	if mode==HOLD:
+		for u in g.units:
+			if not u.joined: Reinforcements.join_line(self,g,u)
 
 func assign(g:Group,u:Squad,i:int):
 	Motion.assign(self,g,u,i)
@@ -323,11 +424,12 @@ func assign(g:Group,u:Squad,i:int):
 func move(u:Squad,g:Group):
 	Motion.move(self,u,g)
 
-func strategy(s: int):
+func strategy(s: int,ai:=false):
+	var account:=s+2 if ai else s
 	if deathmatch:
-		Deathmatch.hunt(self,s)
+		Deathmatch.hunt(self,s,ai)
 		return
-	economy.decide(self,s)
+	if not ai: economy.decide(self,s)
 	# Each command phase gets a fresh per-side observation. Issuing an
 	# order changes reservations, never the opponents already observed.
 	var pressure:=PackedFloat32Array()
@@ -335,12 +437,14 @@ func strategy(s: int):
 	var front_count := 0
 	var selected: Group
 	for g in groups:
-		if g.team != s or not g.alive:
+		if g.account != account or not g.alive:
 			continue
 		if g.size == 0:
 			selected = g
 			continue
-		if g.retreat or g.rally:
+		# A parked fleet cannot reserve a tactical objective on its own.
+		if g.units.is_empty() and g.arrivals.is_empty() and not g.parked.is_empty(): continue
+		if g.retreat:
 			continue
 		if points.is_empty() or point_masks.count(0)==points.size(): continue
 		if tactics and tactics.enabled[s]:
@@ -365,12 +469,12 @@ func strategy(s: int):
 		else:
 			issue(g, ADVANCE, PackedVector2Array([target - Vector2(0, 65), target + Vector2(0, 65)]))
 	if deployment[s]!=null and tactics and tactics.enabled[s]:
-		deployment[s].decide(self,s,selected)
+		deployment[s].decide(self,s,selected,ai)
 		return
 	var kit: Dictionary = data.formations[rng.randi_range(0, 8)]
-	if cost(kit.kinds) <= money[s]:
+	if cost(kit.kinds) <= money[account]:
 		if not selected:
-			selected = create(s, kit.name, front_count % 3)
+			selected = create(s, kit.name, front_count % 3,ai)
 		selected.label = kit.name
 		buy(selected, kit.kinds)
 
@@ -395,15 +499,18 @@ func _retry_routes():
 		if not remaining: break
 	_dispatch_routes(work)
 
-func _prime_routes():
+func _prime_routes(wave:Group=null):
 	if not (parallel and map.native and map.dry_graph) or map.extent<2200 or map.budget<3: return
+	var available:=map.budget-map.dry_graph.pending.size()-map.swim_graph.pending.size()
+	if available<3: return
 	var work:={}
-	for g:Group in groups:
+	for g:Group in ([wave] if wave else groups):
 		if not g.alive or not g.size: continue
 		for u:Squad in g.units:
 			if u.aerial or u.ride or u.staging or u.garrison>=0 or u.house_goal>=0 or not u.route.is_empty(): continue
 			if u.leg>=u.goals.size() or u.retry>time or u.route_attempt>0 or time<=u.crash_until: continue
 			if u.state==Rotation.WAITING or u.state==Rotation.WORKING or (u.state==Rotation.FRONT and (u.regroup or u.avoid_until>time) and not g.retreat): continue
+			if transport.collecting(u): continue
 			var goal:=u.goals[u.leg]
 			if u.pos.distance_squared_to(goal)<Terrain.LONG_ROUTE_SQ: continue
 			var key:=Vector3i(map.hex.cell(u.pos),map.hex.cell(goal),int(u.swim))
@@ -411,8 +518,8 @@ func _prime_routes():
 			var routes:=map.swim_graph if u.swim else map.dry_graph
 			if routes.costs[key.x]<=0. or routes.costs[key.y]<=0.: continue
 			work[key]=routes
-			if work.size()>=map.budget: break
-		if work.size()>=map.budget: break
+			if work.size()>=available: break
+		if work.size()>=available: break
 	_dispatch_routes(work)
 
 func _dispatch_routes(work:Dictionary):
@@ -432,14 +539,16 @@ func advance():
 		reinforcements.assemble(self,g)
 		transport.plan(self,g)
 		reinforcements.pace(self,g)
-		var total := Vector2.ZERO
-		var org_sum := 0.0
-		var fighters := 0
-		var active:=0
-		for u:Squad in g.units:
+		quarters.observe_stop(self,g)
+		# Staged reinforcements were invisible to the order-time pass.
+		# Lift assignments and regrouping are known now. Only scan this wave.
+		if g.last_wave==time: _prime_routes(g)
+		for index in g.units.size():
+			var u:=g.units[index]
 			if u.staging:
 				move(u,g)
 				continue
+			if u.freight: Rotation.FieldSupply.retry_route(self,g,u)
 			Progress.track(self,g,u)
 			if u.people.foot: quarters.prepare(self,g,u)
 			if tactics and not u.ride and (not u.rider or not transport.collecting(u)) and u.garrison<0 and u.house_goal<0:
@@ -450,17 +559,9 @@ func advance():
 				elif u.people.relay: tactics.approach.Relay.prepare(self,g,u)
 				elif tactics.enabled[u.team] and tactics.approach.escort[u.team] and (u.role==1 or u.role==2) and not (u.aerial or u.defence):
 					tactics.approach.screen(self,g,u)
-			Motion.move(self,u,g)
+			Motion.move(self,u,g,index)
 			if u.moving and not u.people.foot and not u.aerial: environment.cross_trees(u)
-			if u.state!=Rotation.FRONT: continue
-			if u.model.org>0:
-				org_sum+=u.model.org*(.5+.5*u.people.effective(u))
-				fighters+=1
-			if u.embarked(): continue
-			active+=1
-			total += u.pos
-		g.maximum = roundi(org_sum/maxi(1,fighters)/2)*2
-		if active: g.center = total / active
+		Reinforcements.track_body(g,time)
 
 func recover():
 	transport.casualties(self)
@@ -482,20 +583,18 @@ func recover():
 				for j in g.units.size():
 					if g.units[j].id==g.shelter_squad: assign(g,g.units[j],j)
 			living.remove_at(i)
-			if g.units.is_empty():
-				g.center=g.entry
-				if g.retreat: resume(g)
-				g.low_since=-1
-				g.besieged_since=-1
-				g.cut=false
-				g.isolation=0.
-				g.gathering=false
-				g.plan_due=0
+			if g.units.is_empty(): _empty_field(g)
 	for g in groups:
 		if not g.alive or g.units.is_empty():
 			continue
+		if g.body_changed: Reinforcements.track_body(g,time)
 		Fallback.update(self,g)
 	rotation.step(self)
+	# A logistics pass may park many trucks. Rebuild once with this
+	# tick's stamp so next tick's yield and bypass timers stay aligned.
+	if _truck_grid_dirty:
+		traffic.rebuild(self)
+		_truck_grid_dirty=false
 
 func scoring_point(team:int,i:int) -> bool:
 	return i>=0 and i<point_masks.size() and (point_masks[i] & (1<<team))!=0
@@ -516,13 +615,12 @@ func disable_point(i:int):
 
 func capture():
 	if deathmatch: return
-	# Eligibility is the same at every point. Keep the exact circle test
-	# and score points in their original order, including one-sided ones.
+	# One world-space badge per group, independent of camera, fog, and
+	# screen-space offsets used to keep overlapping labels readable.
 	var candidates:=[PackedVector2Array(),PackedVector2Array()]
-	for u:Squad in living:
-		if u.hp<=0 or u.staging or u.embarked() or u.state!=Rotation.FRONT or u.model.k>=4 or u.aerial or u.defence: continue
-		if groups[u.group].retreat and not groups[u.group].covering(u): continue
-		candidates[u.team].append(u.pos)
+	for g in groups:
+		var pin:=g.capture_position()
+		if pin.is_finite(): candidates[g.team].append(pin)
 	for i in points.size():
 		if not point_masks[i]: continue
 		var center:=points[i]
@@ -549,8 +647,12 @@ func capture():
 		if (scores[s]>=victory_target or (time_limit>0 and time>=time_limit)) and scores[s]>scores[1-s]:
 			winner = s
 
-func report_contact():
-	escalation.engage(time)
+func report_contact(unit=null):
+	if readiness_clocks.is_empty() or unit==null:
+		escalation.engage(time)
+		return
+	var account:int=groups[unit.group].account if unit is Squad else unit.team
+	readiness_clocks[account].engage(time)
 
 const Compute=preload("res://sim/compute.gd")
 var parallel:=Compute.parallel
@@ -569,7 +671,7 @@ func follow_members():
 	_walkers.clear()
 	for u:Squad in living:
 		if u.people.foot and u.garrison<0 and not u.embarked(): _walkers.append(u)
-	if parallel and _walkers.size()>=24:
+	if parallel and _walkers.size()>=18:
 		var task:=WorkerThreadPool.add_group_task(_follow,(_walkers.size()+5)/6,4,true,"Infantry movement")
 		WorkerThreadPool.wait_for_group_task_completion(task)
 	else:
@@ -597,6 +699,9 @@ func step():
 	orders.clear()
 	for s in 2:
 		if not deathmatch: money[s] += (180 + 1080 * heat) * income / 300.0
+		if ally_support:
+			if not deathmatch: money[s+2]+=(180+1080*heat)*income/300.
+			if time%20==1: strategy(s,true)
 		if pilot[s] and time % 20 == 1:
 			strategy(s)
 	heat = maxf(0, heat - 0.003)
@@ -618,7 +723,7 @@ func step():
 	traffic.rebuild(self)
 	traffic.contacts(self)
 	var poses:=-1
-	if parallel and living.size()>=128:
+	if parallel and living.size()>=64:
 		poses=WorkerThreadPool.add_group_task(_orient,(living.size()+31)/32,4,true,"Vehicle orientation")
 	front_us=0
 	var reloads:=-1
@@ -641,6 +746,8 @@ func step():
 	air.step(self)
 	escalation.step(self)
 	support.step(self)
+	for i in range(1,readiness_clocks.size()): readiness_clocks[i].step(self)
+	if ally_support: ally_support.step(self)
 	var t3 := Time.get_ticks_usec()
 	recover()
 	environment.flush(self)
@@ -651,10 +758,10 @@ func step():
 	timings[2] = t3 - t2
 	timings[3] = Time.get_ticks_usec() - t3
 
-func issue_many(ids: Array, mode: int, line: PackedVector2Array):
+func issue_many(ids: Array, mode: int, line: PackedVector2Array, side:=0):
 	var active: Array[Group] = []
 	for id in ids:
-		var g := own_group(id)
+		var g := own_group(id,side)
 		if g and not active.has(g):
 			active.append(g)
 	if active.is_empty() or line.is_empty():

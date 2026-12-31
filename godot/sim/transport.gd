@@ -100,6 +100,10 @@ func plan(b,g:Group):
 			if not car or car.hp<=0.:
 				release(b,u,car,true)
 				continue
+			if car.freight:
+				if g.retreat or car.state!=Rotation.RETURNING or car.saved_order!=g.order_id or not en_route(g,u) or threatened(b,car) or car.pos.distance_to(u.goals[-1])<=DROP_DISTANCE or car.pos.direction_to(u.goals[-1]).dot(car.pos.direction_to(car.delivery_point))<=0.:
+					release(b,u,car,false)
+				continue
 			var stop:bool=g.retreat or not en_route(g,u) or not en_route(g,car) or car.hp<.42*car.model.hp
 			if not stop:
 				stop=car.pos.distance_squared_to(car.goals[-1])<DROP_DISTANCE*DROP_DISTANCE or (not u.goals.is_empty() and car.pos.distance_squared_to(u.goals[-1])<DROP_DISTANCE*DROP_DISTANCE)
@@ -144,6 +148,32 @@ func plan(b,g:Group):
 		car.fire_site=null
 		car.route.clear()
 		car.shunt_left=0.
+	hitch(b,g)
+
+# A passing supply truck never enters the APC pickup state, stops to
+# collect the last soldier, spends cargo or changes its freight route.
+func hitch(b,g):
+	if g.retreat: return
+	for t:Squad in g.units:
+		if not t.freight or t.state!=Rotation.RETURNING or t.rider or t.hp<=0 or t.leg>=t.goals.size() or t.saved_order!=g.order_id: continue
+		var heading:=t.pos.direction_to(t.delivery_point)
+		for u:Squad in g.units:
+			if not u.people.foot or u.state or not available(b,g,u): continue
+			# Do not skip a player-drawn bend. A column's final leg is safe.
+			if g.mode==b.COLUMN and u.leg+1<u.goals.size(): continue
+			if t.pos.distance_squared_to(u.pos)>7.*7. or heading.dot(u.pos.direction_to(u.goals[-1]))<.75: continue
+			if threatened(b,t) or threatened(b,u) or not b.map.passable(t.pos,u.pos,false): continue
+			t.rider=weakref(u)
+			u.ride=weakref(t)
+			u.boarding=false
+			u.fire_site=null
+			u.route.clear()
+			u.locked=null
+			u.seen=-1
+			u.people.release()
+			pickups[t.team]+=1
+			sync(u,t)
+			break
 
 static func collecting(u:Squad) -> bool:
 	if not u.rider: return false
@@ -219,7 +249,7 @@ static func sync(u:Squad,car:Squad):
 	u.prev=car.prev
 	u.before=car.before
 	u.moving=car.moving
-	u.leg=mini(car.leg,maxi(0,u.goals.size()-1))
+	if not car.freight: u.leg=mini(car.leg,maxi(0,u.goals.size()-1))
 	u.people.pos.fill(car.pos)
 	u.people.prev.fill(car.prev)
 	u.people.before.fill(car.before)

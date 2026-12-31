@@ -9,11 +9,7 @@ var samples:=[]
 const Arenas=preload("res://tests/arenas.gd")
 
 func distance(b,g)->float:
-	var d:=INF
-	for u in g.units:
-		if u.state==0 and u.model.k<4 and u.hp>0:
-			d=minf(d,u.pos.distance_to(b.points[g.objective]))
-	return minf(d,384.)
+	return minf(g.capture_position().distance_to(b.points[g.objective]),384.)
 
 func play(seed_id:int,layout:int,team:int):
 	var b:=Battle.new(seed_id,Arenas.arena(seed_id,layout))

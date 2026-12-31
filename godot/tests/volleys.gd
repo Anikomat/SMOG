@@ -27,7 +27,6 @@ func run():
 	for j in 3:
 		var g := b.groups[j] if j<2 else b.create(0,"测试",1)
 		g.size=6
-		g.org=.67+.11*j
 		for i in 5:
 			var at := Vector2(270+65*(i%2),230+i*92) if j!=1 else Vector2(965-79*(i%2),245+i*91)
 			if j==2: at+=Vector2(35,15)

@@ -1,5 +1,6 @@
 extends SceneTree
-const Battle=preload("res://sim/battle.gd")
+const Session=preload("res://sim/session.gd")
+const Battle=Session.Battle
 var errors:=0
 
 func expect(ok:bool,msg:String):
@@ -7,7 +8,65 @@ func expect(ok:bool,msg:String):
 		printerr("FAIL ",msg)
 		errors+=1
 
+# The flag now follows a visible member of the squad. Teleport the whole
+# formation in this fixture, as a real movement step does before sampling.
+func relocate(u,at:Vector2):
+	for i in u.people.pos.size(): u.people.pos[i]+=at-u.pos
+	u.pos=at
+
+func group_capture():
+	var grid:=PackedByteArray()
+	grid.resize(2500)
+	var s:=Session.new({"extent":400,"grid":grid,"elevation":[],"points":[[200,200,-1]],"entries":[[[1,80],[1,200],[1,320]],[[399,80],[399,200],[399,320]]]})
+	var b:Battle=s._battle
+	b.pilot=[false,false]
+	var flag:=b.points[0]
+	var edge:float=b.ranges.point
+	for side in 2:
+		var g:=b.groups[side]
+		g.roster=[2,2,2,2,2,2]
+		g.size=6
+		var axis:=Vector2.RIGHT if side==0 else Vector2.LEFT
+		for offset in [5,4,3,2,1,-40]:
+			var pos:Vector2=flag-axis*(edge+offset)
+			b.spawn(g,2,pos)
+		b.issue(g,b.MOVE,PackedVector2Array([flag+axis*50.]))
+		b.Reinforcements.track_body(g,0)
+		expect(g.center.distance_to(flag)<edge,"centroid already inside")
+		expect(g.units[-1].pos.distance_to(flag)<edge,"individual inside")
+		expect(g.capture_position().distance_to(flag)>edge,"badge still outside")
+	var frame:=s._snapshot(false)
+	expect(frame.pos[frame.groups[0].anchor_row]==b.groups[0].capture_position(),"visible marker equals simulation pin")
+	for second in 12: b.capture()
+	expect(b.presence[0]==0 and b.occupation[0]==0 and b.owner[0]==-1,"lone scouts cannot capture or contest")
+	var blue:=b.groups[0]
+	var red:=b.groups[1]
+	blue.units[4].pos.x=flag.x-edge
+	b.capture()
+	expect(b.presence[0]==1 and b.occupation[0]==1,"badge on rim counts even with enemy scout inside")
+	red.units[4].pos.x=flag.x+edge
+	b.capture()
+	expect(b.presence[0]==3 and b.occupation[0]==1,"two badges contest")
+	red.units[4].pos.x+=1.
+	blue.units[4].pos.x-=1.
+	b.capture()
+	expect(b.presence[0]==0 and b.occupation[0]==0,"decay even while stragglers remain in ring")
+	for i in 5: blue.units[i].hp=0.
+	b.recover()
+	b.capture()
+	expect(blue.units.size()==1 and b.presence[0]==1,"last survivor's own badge can capture")
+	blue.units[0].staging=true
+	b.capture()
+	expect(b.presence[0]==0,"staging cannot capture through a fallback marker")
+	var truck:=b.create(0,"support",1)
+	truck.roster=[5]
+	truck.size=1
+	b.spawn(truck,5,flag)
+	b.capture()
+	expect(b.presence[0]==0,"logistics badge alone cannot take land")
+
 func _init():
+	group_capture()
 	var grid:=PackedByteArray()
 	grid.resize(900)
 	var h:=PackedInt32Array()
@@ -32,19 +91,19 @@ func _init():
 		b.time+=5
 		b.capture()
 	expect(b.owner[0]==-1 and b.occupation[0]==9,"timed capture")
-	v.pos=u.pos
+	relocate(v,u.pos)
 	b.capture()
 	expect(b.occupation[0]==9 and b.presence[0]==3,"contest freezes")
-	u.pos=Vector2(10,120)
-	v.pos=Vector2(210,120)
+	relocate(u,Vector2(10,120))
+	relocate(v,Vector2(210,120))
 	b.capture()
 	expect(b.occupation[0]==8,"decay")
-	u.pos=Vector2(120,120)
+	relocate(u,Vector2(120,120))
 	b.capture()
 	b.capture()
 	expect(b.owner[0]==0 and b.occupation[0]==0,"complete capture")
 	u.state=1
-	v.pos=u.pos
+	relocate(v,u.pos)
 	for tick in 10: b.capture()
 	expect(b.owner[0]==1,"outbound does not contest")
 	u.state=0

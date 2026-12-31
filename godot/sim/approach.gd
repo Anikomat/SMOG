@@ -9,6 +9,7 @@ const Ballistics=preload("res://sim/ballistics.gd")
 const PATH:="res://assets/approach.json"
 const SHAPE:=[32,16,12,4]
 var relay:=[true,true]
+var relay_kits:={}
 var enabled:=[false,false]
 var escort:=[false,false]
 var secure:=[false,false]

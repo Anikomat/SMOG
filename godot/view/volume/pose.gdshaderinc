@@ -41,9 +41,15 @@ void vertex(){
 	kind=material;
 	if(scenery){
 		if(material==32.&&fine){
-			float power=min(1.7,length(breeze)*.096);
-			float pull=sin(seconds*1.94+marks.x*71.+base.x*.059+base.y*.123)*.033*power;
-			VERTEX.xz+=breeze/(length(breeze)+.01)*pull*max(0.,VERTEX.y-.15);
+			// Rotate the wind into each tree's local axes. Otherwise a row
+			// of randomly oriented trees bends in random directions.
+			float speed=length(breeze);
+			vec2 dir=breeze/max(.001,speed);
+			float gust=sin(dot(MODEL_MATRIX[3].xz,dir)*.19-seconds*(1.85+smoothstep(0.,12.,speed)*1.5));
+			float flutter=sin(seconds*3.17+marks.x*71.+local.y*3.4);
+			float pull=(.46+.4*gust+.14*flutter)*.055*min(1.7,speed*.115);
+			vec2 along=vec2(dot(normalize(MODEL_MATRIX[0].xz),dir),dot(normalize(MODEL_MATRIX[2].xz),dir));
+			VERTEX.xz+=along*pull*smoothstep(.12,1.,VERTEX.y);
 		}
 	}else{
 		kind=mod(material,8.);

@@ -46,6 +46,18 @@ const LONG_ROUTE_SQ:=150.*150.
 var budget := 0
 var searches := 0
 var corridors := {}
+# Mirror the 1024-entry gameplay FIFO by origin. Once a step can no
+# longer queue searches, only these endpoints can yield cached paths.
+var corridor_ends:={}
+# Precise points only. Nearby coordinates can lie on opposite sides of
+# the same wall. The simulation owns these tables, never a search worker.
+const POINT_LIMIT:=8192
+var _landings:=[{},{},{},{}]
+var _anchors:=[{},{}]
+var _landing_revision:=-1
+var _landing_layout:Structures
+var landing_hits:=0
+var anchor_hits:=0
 # Actual cache misses beyond this step's budget. Keep even the nearby
 # keys in order, since they too may spend next step's allowance.
 var deferred_corridors:={}
@@ -238,7 +250,20 @@ func formation(anchor_pos:Vector2,focus:Vector2,flags:int,gap:float,candidates:P
 		structures.stride,Structures.BIN,structures.rows,structures.bounds_data,structures.standing)
 
 func safe_point(p:Vector2,swim:bool,pad:=Structures.FOOT) -> Vector2:
-	return structures.outside(self,p if swim else bank_point(p),swim,pad)
+	if not native or not dry_graph or (pad!=Structures.FOOT and pad!=Structures.HULL):
+		return structures.outside(self,p if swim else bank_point(p),swim,pad)
+	if _landing_revision!=structures.revision or _landing_layout!=structures:
+		for bucket:Dictionary in _landings: bucket.clear()
+		_landing_layout=structures
+		_landing_revision=structures.revision
+	var cache:Dictionary=_landings[int(swim)*2+int(pad==Structures.HULL)]
+	if cache.has(p):
+		landing_hits+=1
+		return cache[p]
+	var point:=structures.outside(self,p if swim else bank_point(p),swim,pad)
+	if cache.size()>=POINT_LIMIT: cache.clear()
+	cache[p]=point
+	return point
 
 
 func cover_at(i:int) -> float:
@@ -300,6 +325,9 @@ func patch_routes(changed:Dictionary) -> PackedInt32Array:
 		dry_graph.refresh(land,changed_rows)
 		swim_graph.refresh(amphibious,changed_rows)
 	corridors.clear()
+	corridor_ends.clear()
+	for cache:Dictionary in _anchors: cache.clear()
+	for cache:Dictionary in _landings: cache.clear()
 	deferred_corridors.clear()
 	routing_epoch+=1
 	return changed_rows
@@ -472,11 +500,11 @@ func project(p: Vector2) -> Vector2:
 
 # One inverse projection for clicks in both renderers. Fixed iteration
 # counts used to send slightly different orders on the same slope.
-func unproject(p: Vector2) -> Vector2:
-	var flat:=Vector2(p.y+p.x*.5,p.y-p.x*.5)
+func unproject(p: Vector2,view_sign:=1.) -> Vector2:
+	var flat:=Vector2(p.y+p.x*.5,p.y-p.x*.5)*view_sign
 	var h:=lift(flat)
 	for i in 8:
-		var pt:=flat+Vector2(h,h)
+		var pt:=flat+Vector2(h,h)*view_sign
 		var next:=lift(pt)
 		if absf(next-h)<.00025: return pt.clampf(1.,extent-1.)
 		h=next
@@ -485,9 +513,9 @@ func unproject(p: Vector2) -> Vector2:
 	var lo:=-Crater.DEPTH*world_scale*mini(craters.size(),2)
 	for j in 19:
 		h=(lo+hi)*.5
-		if lift(flat+Vector2(h,h))>h: lo=h
+		if lift(flat+Vector2(h,h)*view_sign)>h: lo=h
 		else: hi=h
-	return (flat+Vector2(h,h)).clampf(1.,extent-1.)
+	return (flat+Vector2(h,h)*view_sign).clampf(1.,extent-1.)
 
 func dry(p: Vector2) -> Vector2:
 	return safe_point(p,false)
@@ -625,7 +653,7 @@ func foliage(a:Vector2,b:Vector2) -> bool:
 			if blockers[bottom+right]-blockers[bottom+left]==blockers[top+right]-blockers[top+left]:
 				return true
 	if native and count>8:
-		return ClassDB.class_call_static(&"SmogKernel",&"foliage_clear",a,b,count,width,pitch,has_relief,tiles,obscurity,smoke if plume else PackedByteArray())
+		return ClassDB.class_call_static(&"SmogKernel",&"foliage_clear",a,b,count,width,pitch,has_relief,tiles,obscurity,smoke if plume else PackedByteArray(),not structures.bins.is_empty())
 	var woods := 0
 	for j in range(1, count):
 		# Inner loop of every sight and firing ray. Avoid two script calls per sample.
@@ -634,7 +662,8 @@ func foliage(a:Vector2,b:Vector2) -> bool:
 		var t:=tiles[i]
 		if t == 4 and not has_relief and j > 1 and j < count - 1:
 			return false
-		if t == 2 or t == 3:
+		# On authored maps windows and walls already have exact footprints.
+		if t==2 or (t==3 and structures.bins.is_empty()):
 			woods += 4-obscurity[i]
 			if t==2 and obscurity[i]<3: woods+=2
 		if plume: woods+=smoke[i]
@@ -642,6 +671,17 @@ func foliage(a:Vector2,b:Vector2) -> bool:
 	return true
 
 func anchor(p: Vector2,swim: bool) -> int:
+	if not native or not dry_graph: return _find_anchor(p,swim)
+	var cache:Dictionary=_anchors[int(swim)]
+	if cache.has(p):
+		anchor_hits+=1
+		return cache[p]
+	var result:=_find_anchor(p,swim)
+	if cache.size()>=POINT_LIMIT: cache.clear()
+	cache[p]=result
+	return result
+
+func _find_anchor(p:Vector2,swim:bool) -> int:
 	var id := hex.cell(p)
 	if swim: return id if amphibious.has_point(id) else amphibious.get_closest_point(p)
 	if land.has_point(id) and ground_segment(p,land.get_point_position(id),false): return id
@@ -658,6 +698,9 @@ func anchor(p: Vector2,swim: bool) -> int:
 
 func route(a:Vector2,b:Vector2,swim:bool,pad:=Structures.FOOT) -> PackedVector2Array:
 	var base:=hex_route(a,safe_point(b,swim,pad),swim)
+	return refine_route(a,base,swim,pad)
+
+func refine_route(a:Vector2,base:PackedVector2Array,swim:bool,pad:float) -> PackedVector2Array:
 	if base.is_empty() or structures.bins.is_empty(): return base
 	var result:=PackedVector2Array()
 	var from:=a
@@ -672,11 +715,14 @@ func route(a:Vector2,b:Vector2,swim:bool,pad:=Structures.FOOT) -> PackedVector2A
 	return result
 
 func hex_route(a: Vector2,b: Vector2,swim: bool) -> PackedVector2Array:
-	var result := PackedVector2Array()
 	if a.distance_squared_to(b)<=Hex.DX*Hex.DX and ground_segment(a,b,swim):
 		return PackedVector2Array([b])
-	var start := anchor(a,swim)
-	var finish := anchor(b,swim)
+	return anchored_route(a,b,swim,anchor(a,swim),anchor(b,swim))
+
+# Anchor lookup is reusable for a fixed endpoint. All callers still pay
+# the same search budget and observe the same FIFO and retry order.
+func anchored_route(a:Vector2,b:Vector2,swim:bool,start:int,finish:int) -> PackedVector2Array:
+	var result:=PackedVector2Array()
 	if start<0 or finish<0: return result
 	var graph := amphibious if swim else land
 	# Share only the static hex chain. Unit positions and final offsets differ.
@@ -695,6 +741,13 @@ func hex_route(a: Vector2,b: Vector2,swim: bool) -> PackedVector2Array:
 				oldest=id
 				break
 			corridors.erase(oldest)
+			var old_origin:=oldest.x*2+oldest.z
+			var old_ends:PackedInt32Array=corridor_ends[old_origin]
+			old_ends.remove_at(old_ends.find(oldest.y))
+			if old_ends.is_empty(): corridor_ends.erase(old_origin)
+		var origin:=start*2+int(swim)
+		if not corridor_ends.has(origin): corridor_ends[origin]=PackedInt32Array()
+		corridor_ends[origin].append(finish)
 		var cached:=swim_graph if swim else dry_graph
 		corridors[key]=cached.get_path(start,finish,graph) if native and cached else graph.get_point_path(start,finish)
 	var chain:PackedVector2Array=corridors[key]

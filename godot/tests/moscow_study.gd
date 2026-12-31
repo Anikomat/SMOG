@@ -25,7 +25,13 @@ func inspect_at(house:int,tag:String,zoom:float,level:int):
 		await RenderingServer.frame_post_draw
 		if i>=5 and f.levels.jobs.is_empty() and f.levels.pending.is_empty(): break
 	var key:String=f.volume.districts.current.get(house,"")
-	check(key.begins_with("court_"),"city instance "+tag)
+	var district=f.volume.districts
+	if district.level<district.standard[house]:
+		var expected:String=district.Skyline.house(props.style[house],0,district.apartments[house],level)
+		check(key==expected and Geometry.weights[key]<=30,"overview silhouette "+tag)
+	else:
+		var expected:String=Flats.ensure(district.apartments[house],level,district.level>=district.details[house],district.roof_kit(house))
+		check(key==expected,"city instance "+tag)
 	check(f.landscape.known[house]==level,"correct damage level "+tag)
 	var geom:Mesh=Geometry.models[key]
 	var extents:=geom.get_aabb()

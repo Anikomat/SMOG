@@ -27,9 +27,9 @@ var previous:=0
 func _init(root:Node3D,f):
 	stage=root
 	field=f
-	right=root.BASIS.x
-	rise=root.BASIS.y
-	front=root.BASIS.z
+	right=root.axes.x
+	rise=root.axes.y
+	front=root.axes.z
 	var quad:=QuadMesh.new()
 	quad.size=Vector2.ONE
 	var material:=ShaderMaterial.new()

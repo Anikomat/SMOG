@@ -3,7 +3,8 @@ const Commands=preload("res://sim/player_commands.gd")
 const F=preload("res://sim/formation_policy.gd")
 const Era=preload("res://sim/eras.gd")
 const R=preload("res://sim/reinforcements.gd")
-const HINTS:=["等主力与补员靠拢，最长集结 25 秒。","按批归队，主力相互等候，最长集结 15 秒。","到场即投入，减少等待，适合连续牵制。"]
+const HINTS:=["接敌时优先杀伤和保全，边打边进。","兼顾交火和推进，适时恢复行军。","优先抵达指定位置，缩短接敌停顿。"]
+const SPACING:=["缩短间距，先头主动等候主力。","保持常规间距，兼顾互援和展开。","拉开间距，减少等待，扩大覆盖。"]
 var choice:=0
 var rect:=Rect2()
 var notice:=""
@@ -29,7 +30,7 @@ func handle(c,key:String,option:int) -> bool:
 		"feed","replenish":
 			var enabled:bool=not common(c,key)
 			for id in c.selected: c.pending.append([key,id,enabled])
-		"priority","tempo","release":
+		"priority","tempo","density","release":
 			if g.is_empty(): return true
 			c.pending.append([key,c.selected.duplicate(),option])
 			if key=="release": c.notify("立即放行，5 秒内增援直接出发")
@@ -60,7 +61,7 @@ func handle(c,key:String,option:int) -> bool:
 					c.pending.append(["fresh",kit,c.gate,name])
 					c.new_after=0
 					for existing in c.frame.groups:
-						if not existing.team: c.new_after=maxi(c.new_after,existing.id)
+						if not existing.team and not existing.get("ally",false): c.new_after=maxi(c.new_after,existing.id)
 				else:
 					c.pending.append(Commands.buy(g.id,kit,name if g.size==0 else g.label))
 				c.popup=""
@@ -76,47 +77,50 @@ static func cost(data:Dictionary,ids:Array) -> int:
 
 func service(c,g:Dictionary):
 	var x:=18
-	var y:=mini(413,int(c.group_roster.area.position.y)-330) if c.group_roster.area.has_area() else 413
-	rect=Rect2(x,y,410,319)
+	var y:=mini(361,int(c.group_roster.area.position.y)-382) if c.group_roster.area.has_area() else 361
+	rect=Rect2(x,y,410,371)
 	c.skin.bevel(c,rect)
 	c.box(rect.grow(-4),c.INK,c.CYAN)
 	c.label(x+15,y+27,"%02d   %s    后勤与指挥"%( [g.number,g.label] ),c.CYAN)
 	if c.selected.size()>1: c.label(x+248,y+27,"同时设置 %d 群"%c.selected.size(),c.GOLD)
 	c.btn(x+369,y+9,28,24,"X","service")
 	c.pixel_block(Rect2(x+15,y+38,379,1),Color("275164"))
-	c.label(x+15,y+57,"后撤 %d     排队 %d     维护 %d     归队 %d     集结 %d"%[g.backlog[1],g.backlog[2],g.backlog[3],g.backlog[4],g.staged],c.LIGHT)
+	c.label(x+15,y+57,"储备 %d/%d  回程%d  前运%d  待命%d  场外车%d  集结%d"%[g.stock,g.stock_limit,g.freight.x,g.freight.y,g.freight.z,g.get("parked",0),g.staged],c.LIGHT)
 	c.label(x+15,y+77,"阵亡 %d    已付 $%.1f    待修 $%.1f    待补 $%d"%[g.casualties,g.spent,g.quote,g.debt],c.GOLD)
-	var ratio:String="无损失" if g.regen<0 else "%.2f"%g.regen
-	c.label(x+15,y+97,"有效班组 %.1f / %d      近 60 秒再生率 %s"%[g.power,g.size,ratio],c.GREEN)
+	c.label(x+15,y+97,"实格  已归队 %d      虚格  在途 %d      空格  缺编 %d"%[g.front,g.incoming,g.losses],c.GREEN)
 	var supply:String="断补 %d / %d  火力 -%d%%  生命 -%d%%"%[g.trapped,g.front,roundi(100*(1-c.Battle.ISOLATED_FIRE)),roundi(100*(1-c.Battle.ISOLATED_HEALTH))]
-	c.label(x+15,y+117,supply if g.trapped else ("据点全毁，轮换仅补弹药，不恢复生命或人员。" if c.frame.deathmatch else "同型号战损补员按新购价八折计费，维修按损伤计费。"),c.RED if g.trapped else c.DIM)
+	c.label(x+15,y+117,supply if g.trapped else ("据点全毁，仅补弹药，不恢复生命或人员。" if c.frame.deathmatch else "卡车往返后方边线，前线就地补给。整班重建八折。"),c.RED if g.trapped else c.DIM)
 	var feed=common(c,"feed")
 	var fill=common(c,"replenish")
 	var priority=common(c,"priority")
 	var tempo=common(c,"tempo")
-	c.btn(x+14,y+129,182,28,"自动轮换 "+state_name(feed),"feed",0,feed==true)
+	var density=common(c,"density")
+	c.btn(x+14,y+129,182,28,"自动补给 "+state_name(feed),"feed",0,feed==true)
 	if c.frame.deathmatch:
 		c.label(x+219,y+147,"维修与补员已停止",c.RED)
-		c.label(x+15,y+182,"死斗期间可调整进攻方式，场上部队继续作战。",c.LIGHT)
+		c.label(x+15,y+182,"死斗期间可调整倾向与阵型。",c.LIGHT)
 	else:
 		c.btn(x+202,y+129,191,28,"付费补员 "+state_name(fill),"replenish",0,fill==true)
 		c.label(x+15,y+182,"补员优先级",c.LIGHT)
-	c.label(x+15,y+218,"进攻方式",c.LIGHT)
+	c.label(x+15,y+218,"进攻倾向",c.LIGHT)
+	c.label(x+15,y+253,"阵型",c.LIGHT)
 	for i in 3:
 		if not c.frame.deathmatch: c.btn(x+104+97*i,y+164,93,27,["低","普通","高"][i],"priority",i,priority==i)
 		c.btn(x+104+97*i,y+200,93,27,R.TEMPOS[i],"tempo",i,tempo==i)
+		c.btn(x+104+97*i,y+235,93,27,R.DENSITIES[i],"density",i,density==i)
 	var extra:String=HINTS[g.tempo]
-	if tempo==null: extra="所选群的进攻方式不同，点击一种方式统一设置。"
-	elif g.deferred>=0: extra="重整完成后执行"+c.MODES[g.deferred]+"，Z 可清除待执行命令。"
-	elif g.retreat: extra="重整至 60% 后待命，期间可下达新命令。"
+	if tempo==null: extra="各群进攻倾向不同，点击统一设置。"
+	elif g.deferred>=0: extra="撤退完成后执行"+c.MODES[g.deferred]+"，Z 可清除待执行命令。"
+	elif g.retreat: extra="撤退到位后待命，期间可下达新命令。"
 	elif g.staged: extra="本批集结 %d，最迟 %.1f 秒后放行。"%[g.staged,g.wave_eta*.2]
 	elif g.gathering: extra="先头正在等候主力靠拢，可立即放行。"
-	c.label(x+15,y+248,extra,c.GOLD if g.staged or g.retreat or g.gathering else c.CYAN)
-	c.pixel_block(Rect2(x+15,y+259,379,1),Color("275164"))
-	c.label(x+15,y+280,"编制运力 %d / %d 班  肩射防空 %d 组可用"%[g.lift.y,g.lift.x,g.aa_ready],c.RED if g.lift.y<g.lift.x else c.LIGHT)
+	c.label(x+15,y+280,extra,c.GOLD if g.staged or g.retreat or g.gathering else c.CYAN)
+	c.label(x+15,y+299,SPACING[g.density] if density!=null else "各群阵型不同，点击统一设置。",c.LIGHT)
+	c.pixel_block(Rect2(x+15,y+311,379,1),Color("275164"))
+	c.label(x+15,y+332,"编制运力 %d / %d 班  肩射防空 %d 组可用"%[g.lift.y,g.lift.x,g.aa_ready],c.RED if g.lift.y<g.lift.x else c.LIGHT)
 	if c.frame.deathmatch: return
-	c.label(x+15,y+300,"同级轮流获得补员，优先群先分配。",c.DIM)
-	c.btn(x+274,y+271,119,32,"立即放行","release",0,g.staged>0 or g.gathering)
+	c.label(x+15,y+352,"同级轮流获得补员，优先群先分配。",c.DIM)
+	c.btn(x+274,y+323,119,32,"立即放行","release",0,g.staged>0 or g.gathering)
 
 func catalogue(c):
 	var g:Dictionary=c.player()

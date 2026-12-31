@@ -236,36 +236,22 @@ func stand():
 		column(b,t,WEST,4)
 		column(b,1-t,EAST,5)
 		check(not Picture.new(b,t).threatened(b,t),"distant contacts only")
-		g.org=.08
-		b.withdraw(g,g.entry)
-		var next:=WEST+Vector2(0,100)
-		b.issue(g,Battle.MOVE,PackedVector2Array([next]))
-		check(g.retreat and not g.pending.is_empty(),"queued during withdrawal")
+		var u:=g.units[0]
+		Battle.Reinforcements.stage(b,g,u)
+		g.last_loss=b.time
+		check(g.staged==1,"wave assembled")
+		var wallet:float=b.money[t]
+		var before:=u.hp
 		b.pilot[t]=true
 		b.support.step(b)
-		check(b.support.holding(t,b.time) and not b.support.holding(1-t,b.time),"AI stand when pressured")
-		check(not g.retreat and not g.rally and g.guards.is_empty() and g.line[0]==next and g.pending.is_empty(),"resume pending command")
-		check(is_equal_approx(g.org,.08),"no free org refill")
-		var u:=g.units[0]
-		var before:=u.hp
-		b.weapons.damage(b,u,Tactical.Blizzard.COLD,null,u.pos,1.,-1,Vector2.INF,1-t)
-		check(u.hp<before and g.org<.08,"damage and org loss remain")
-		var protected_loss:=(.08-g.org)/(before-u.hp)
-		b.withdraw(g,g.entry)
-		g.low_since=0
-		Battle.Fallback.update(b,g)
-		check(not g.retreat and g.low_since<0,"no combat withdrawal")
-		b.issue(g,Battle.MOVE,PackedVector2Array([WEST]))
-		check(g.line[0]==WEST,"direct moves still work")
+		check(b.support.holding(t,b.time) and not b.support.holding(1-t,b.time),"AI expedites own wave")
+		check(not u.staging and g.staged==0 and b.money[t]==wallet and u.hp==before,"no free units or healing")
 		b.time=b.support.stand_until[t]-1
-		check(b.support.holding(t,b.time),"last protected tick")
+		Battle.Reinforcements.stage(b,g,u)
+		check(not u.staging,"new arrivals skip assembly until expiry")
 		b.time+=1
-		before=u.hp
-		var org:=g.org
-		b.weapons.damage(b,u,Tactical.Blizzard.COLD,null,u.pos,1.,-1,Vector2.INF,1-t)
-		check(is_equal_approx((org-g.org)/(before-u.hp),2.*protected_loss),"stand halves org loss per HP")
-		b.withdraw(g,g.entry)
-		check(g.retreat and not b.support.can_stand(b,t),"expiry restores withdrawal")
+		Battle.Reinforcements.stage(b,g,u)
+		check(u.staging and not b.support.can_stand(b,t),"assembly resumes during cooldown")
 		b.time=b.support.available[t]
 		check(b.support.can_stand(b,t),"stand cooldown")
 

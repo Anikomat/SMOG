@@ -27,8 +27,9 @@ func load_model(path:=PATH) -> bool:
 	var model=JSON.parse_string(FileAccess.get_file_as_string(path))
 	return model is Dictionary and model.get("schema")=="mobilization1" and dispatch.load_layers(model.get("dispatch")) and mix.load_layers(model.get("mix"))
 
-func decide(b,s:int,empty):
-	var funds:float=b.money[s]
+func decide(b,s:int,empty,ai:=false):
+	var account:=s+2 if ai else s
+	var funds:float=b.money[account]
 	var plan:Dictionary=b.economy.current(b,s)
 	var learned:=not plan.is_empty()
 	var support_floor:int=b.cost(b.economy.cheapest(SUPPORT[0]) if learned else SUPPORT[0])
@@ -49,7 +50,7 @@ func decide(b,s:int,empty):
 	var lanes:=[]
 	for entry in b.data.entries[s]: lanes.append(Vector2(entry[0],entry[1]))
 	for g in b.groups:
-		if g.team!=s or not g.alive or g.size==0: continue
+		if g.account!=account or not g.alive or g.size==0: continue
 		if g.replenish: due+=b.Reinforcements.debt(b,g)
 		var gate:int=lanes.find(g.entry)
 		if gate>=0:
@@ -111,7 +112,7 @@ func decide(b,s:int,empty):
 			if add and g==null: continue
 			var crowd:=minf(1.,load_by_gate[j]/30.)
 			features.append(PackedFloat32Array([0,ready,urgency,minf(1.,reserve/120.),balance,risk,b.heat,b.income/3.,
-				closest,minf(1.,need),danger,cover,crowd,add,float(g.org) if g else 0.,
+				closest,minf(1.,need),danger,cover,crowd,add,float(g.joined_ratio()) if g else 0.,
 				float(contact)/maxi(1,total),float(stock)/maxi(1,total),minf(1.,pos[j].size()/8.),0.,0.]))
 			choices.append([j,g,cover])
 	if choices.is_empty(): return
@@ -171,11 +172,11 @@ func decide(b,s:int,empty):
 		title=NAMES[picks[0]]+"·"+WINGS[picks[1]]
 	var adding:bool=group!=null
 	if not adding:
-		group=empty if empty!=null else b.create(s,"",gate)
+		group=empty if empty!=null else b.create(s,"",gate,ai)
 		group.entry=lanes[gate]
 		group.center=group.entry
 		group.label=title
-	if b.air.auto_enabled: b.air.director.augment(b,s,ids,budget,modern)
+	if b.air.auto_enabled: b.air.director.augment(b,s,ids,budget,modern,ai)
 	if learned: b.economy.equip(b,s,ids,budget,purchases[s])
 	elif modern: formation.equip(b,s,ids,budget,purchases[s])
 	else: b.Eras.fit(b,s,ids,budget,purchases[s])

@@ -91,7 +91,8 @@ func damage():
 	var enemy=add(b,1,2,p+Vector2(32,0))
 	var foot=add(b,1,0,p+Vector2(-10,0))
 	var wing=add(b,1,18,p+Vector2(22,20))
-	var fringe=add(b,0,2,p+Vector2(0,83))
+	var rim=add(b,0,2,p+Vector2(0,83))
+	var fringe=add(b,0,2,p+Vector2(0,96))
 	var far=add(b,1,2,p+Vector2(111,0))
 	var ref:float=far.hp
 	b.owner[1]=1
@@ -111,6 +112,7 @@ func damage():
 	check(enemy.hp<=0 and friend.hp<=0,"both sides in core")
 	check(wing.hp<=0,"helicopter")
 	check(foot.people.alive==0 and foot.hp<=0,"individual members")
+	check(rim.hp<=0,"excavation removes surviving vehicles inside the rim")
 	check(fringe.hp>0 and fringe.hp<ref and far.hp==ref,"falloff and boundary")
 	check(b.discipline.causes[0].get("nuclear",0)>0 and b.discipline.from_air[0]==0,"friendly fire")
 	check(b.owner[1]<0 and b.point_masks[1]==0 and b.presence[1]==0 and b.occupation[1]==0,"erase point")
@@ -119,7 +121,7 @@ func damage():
 	b.strike.step(b)
 	check(fringe.hp==saved and not b.strike.request(b,p),"no duplicate or retry")
 	b.recover()
-	check(b.groups[1].losses.size()==3 and b.groups[0].losses.size()==1,"normal casualty path")
+	check(b.groups[1].losses.size()==3 and b.groups[0].losses.size()==2,"normal casualty path")
 	for i in 15: b.capture()
 	check(b.owner[1]<0 and not b.scoring_point(0,1) and not b.scoring_point(1,1),"permanent")
 	print("DAMAGE tanks before ",ref," core ",friend.hp," fringe ",fringe.hp," outside ",far.hp," infantry survivors ",foot.people.alive)

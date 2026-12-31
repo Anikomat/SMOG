@@ -16,7 +16,7 @@ func _init():
 		b.step()
 		var state:=[b.time,b.money,b.owner,b.presence,b.occupation,b.scores,b.heat,b.rng.state,b.winner,b.front.zones]
 		for g in b.groups:
-			state.append([g.id,g.org,g.mode,g.queue,g.line,g.center,g.casualties,g.retreat,g.spent,g.cut,g.roster])
+			state.append([g.id,g.joined_ratio(),g.mode,g.queue,g.line,g.center,g.casualties,g.retreat,g.spent,g.cut,g.roster])
 		for u in b.living:
 			state.append([u.id,u.model.id,u.group,u.hp,u.pos,u.people.pos,u.people.health,u.people.active,u.ammo,u.at_rounds,u.state,u.isolated,u.face])
 		for q in b.weapons.shots:

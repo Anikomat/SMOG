@@ -57,7 +57,6 @@ func place(team:int,id:int,x:int,y:int,yaw:float):
 	var g=b.groups[team]
 	g.roster.append(id)
 	g.size+=1
-	g.org=1.
 	var u:=b.spawn(g,id,f.world(Vector2(x,y)))
 	u.face=yaw
 	u.heading=yaw
@@ -125,7 +124,7 @@ func setup(section:int):
 		4:
 			for t in 2:
 				var id:=b.air.buy(b,t,C.FIGHTER)
-				b.air.assign(b,t,id,C.CAP,-1)
+				b.air.assign(b,t,id,C.CAP)
 			for i in 13: b.step()
 	ui.frame=sim._snapshot(false)
 	ui.interp=1.

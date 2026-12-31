@@ -31,11 +31,12 @@ func durability():
 		for id in Base.size():
 			var m:Dictionary=b.data.units[Battle.Eras.sku(id,era)]
 			var prior:float=Base[id] if m.k==0 else roundi(Base[id]*[.94,1.,1.08][era])
-			check(m.hp==2*prior,"double health %d/%d"%[id,era])
+			var multiplier:float=2. if id==18 else [.55,.42,.39,.38,.40,.46][m.k]
+			check(m.hp==multiplier*prior,"combat health %d/%d"%[id,era])
 		for i in Catalog.JETS.size():
 			check(is_equal_approx(Catalog.jet(i,era).hp,2*Catalog.JETS[i].hp*[.87,1.,1.09][era]),"jet health")
 	var u:=b.spawn(b.groups[0],0,Vector2(80,180))
-	check(is_equal_approx(u.people.max_hp,200./6.),"foot health allocated only once")
+	check(is_equal_approx(u.people.max_hp,55./6.),"foot health allocated only once")
 	var v:=b.spawn(b.groups[1],2,Vector2(160,180))
 	b.rules.crew_hit=1.
 	b.rng.seed=628
@@ -166,54 +167,26 @@ func supply_relay():
 	var b:=field(800)
 	var home:=b.groups[0]
 	var host:=b.create(0,"support",0)
-	var rot=b.rotation
-	rot.available=false
-	b.front.linked[0].fill(1)
 	var mid:=Vector2(460,220)
 	var gun:=b.spawn(home,14,mid)
 	var second:=b.spawn(home,14,mid+Vector2.DOWN*12)
 	var original:=b.spawn(home,5,mid+Vector2.LEFT*8)
 	var spare:=b.spawn(host,5,mid+Vector2.RIGHT*20)
 	var enemy:=b.spawn(b.groups[1],5,mid+Vector2.DOWN)
-	var weak:=b.spawn(host,5,mid+Vector2.DOWN*3)
-	weak.cargo=16.
 	gun.ammo=0.
 	second.ammo=0.
-	rot.step(b)
-	check(rot.station(b,home,gun)==original.id,"prefer own transport when close")
-	rot.request(b,home,gun,original.id)
-	var deadline:=gun.service_deadline
-	original.cargo=0.
+	original.cargo=18.
+	b.rotation.step(b)
+	check(gun.ammo==6. and second.ammo==6. and home.stock==6.,"guns served at their positions")
+	check(gun.state==0 and second.state==0 and original.state==b.Rotation.OUTBOUND,"only truck leaves the battery")
 	b.time+=5
-	rot.step(b)
-	check(gun.station==spare.id and gun.service_deadline==deadline,"redirect to an available ally within deadline")
-	check(rot.station(b,home,second)==rot.GATE,"do not race for the same borrowed truck")
-	var before:=spare.cargo
-	for j in 3:
+	b.rotation.step(b)
+	check(second.ammo==12. and gun.ammo==6. and home.stock==0.,"rotate first recipient when scarce")
+	check(enemy.cargo==enemy.model.cargo and spare.cargo==spare.model.cargo,"other groups keep their own cargo")
+	for tick in 4:
 		b.time+=5
-		rot.step(b)
-	check(gun.ammo>0. and is_equal_approx(gun.ammo,before-spare.cargo),"borrowed supplies transferred exactly once")
-	check(enemy.cargo==enemy.model.cargo and weak.cargo==16.,"reject enemies and scarce cargo")
-	spare.cargo=20.
-	b.time+=5
-	rot.step(b)
-	check(spare.cargo>=18.,"host keeps a reserve")
-	b.time+=5
-	rot.step(b)
-	check(gun.station==rot.GATE and gun.state==rot.OUTBOUND,"exhausted alternatives fall back to the gate")
-	spare.cargo=150.
-	b.time=gun.started+60
-	rot.step(b)
-	check(gun.station==rot.GATE,"avoid oscillating back to a failed rendezvous")
-	weak.cargo=150.
-	b.time+=60
-	rot.step(b)
-	check(gun.station==weak.id,"newly available support can intercept a long gate trip")
-	gun.ammo=80.
-	weak.cargo=0.
-	b.time+=5
-	rot.step(b)
-	check(gun.state==rot.RETURNING and not rot.tried.has(gun.id),"return to combat after sufficient partial service")
+		b.rotation.step(b)
+	check(gun.state==0 and second.state==0 and gun.pos==mid and gun.ammo+second.ammo==18.,"dry battery holds with no phantom resupply")
 
 func _init():
 	durability()

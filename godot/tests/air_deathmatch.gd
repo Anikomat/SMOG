@@ -90,7 +90,7 @@ func existing_queue():
 	for t in 2:
 		for i in 2:
 			var f:=purchase(b,t,C.FIGHTER)
-			a.assign(b,t,f.id,C.CAP,-1)
+			a.assign(b,t,f.id,C.CAP)
 	a.advance_queue(b)
 	check(a.queue[0].size()==1 and a.queue[1].size()==1,"serialized runway")
 	enter(b)
@@ -108,7 +108,6 @@ func combat(t:int):
 	var a:=b.air
 	var f:=purchase(b,t,C.STRIKER)
 	var target:=b.spawn(b.groups[1-t],2,Vector2(900,730))
-	var sector:=a.region(target.pos)
 	var p:=f.aircraft[0]
 	for i in range(1,C.FORMATION): down(b,f.aircraft[i])
 	p.hp*=.38
@@ -128,7 +127,7 @@ func combat(t:int):
 	target.seen=500
 	a.collect(b)
 	a.director.decide(b,a,t)
-	check(f.task==C.CAS and f.sector==sector,"AI sends surviving crew to known sector")
+	check(f.task==C.CAS and a.requested(f),"AI sends surviving crew to visible target")
 	for i in 260:
 		b.time+=1
 		b.weapons.prepare(b)
@@ -137,10 +136,10 @@ func combat(t:int):
 	check(a.stats[t].strikes>0 and f.sorties>0,"damaged aircraft can attack")
 	check(a.stats[t].returned>0 and p.state==Jet.SERVICE,"returns normally")
 	p.service=b.DT
-	a.assign(b,t,f.id,C.NONE,-1)
+	a.assign(b,t,f.id,C.NONE)
 	a.advance_queue(b)
 	check(p.hp==p.model.hp*.38 and p.state==Jet.READY and f.alive()==1,"damage persists across sorties")
-	check(a.assign(b,t,f.id,C.CAS,sector),"manual retask")
+	check(a.assign(b,t,f.id,C.CAS),"manual retask")
 	p.launch(Vector2(150.,245.),target.pos,b.time,1600.,b.DT)
 	p.hp-=1.
 	a.fly(b,f,p)

@@ -8,7 +8,7 @@ static func _available() -> bool:
 	if not ClassDB.class_exists(&"SmogKernel"): return false
 	# Editors may still have an earlier extension loaded during a rebuild.
 	for method:StringName in [&"plan_routes",&"ranked_sight",&"volley_aim",&"hex_corridor",&"trim_corridor",
-			&"friendly_spacing",&"hull_pairs",&"hull_clearance",&"driving_bodies"]:
+			&"friendly_spacing",&"hull_pairs",&"hull_clearance",&"driving_bodies",&"fog_rows"]:
 		if not ClassDB.class_has_method(&"SmogKernel",method): return false
 	return true
 

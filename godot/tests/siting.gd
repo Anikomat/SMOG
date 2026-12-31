@@ -20,7 +20,7 @@ func maps():
 		var old:=1600 if name in ["valley","basin"] else 800
 		var n:=b.map.extent
 		check(b.map.source_extent==old and n==old*5/4 and b.map.pitch==10.,name+" world size")
-		check(b.air.side==(4 if n>1000 else 2),name+" sectors")
+		check(b.air.extent==n,name+" flight bounds match terrain")
 		check(source==JSON.stringify(data),name+" input untouched")
 		var again:=Battle.new(700,b.data)
 		check(again.points==b.points and again.data.entries==b.data.entries and again.map.extent==n,name+" scale once")

@@ -10,6 +10,9 @@ var spear_depth:=0.
 var slot:=-1
 var roster_slot:=-1
 var staging:=false
+# Only a new ticket starts unjoined. Separation never resets this record.
+var joined:=true
+var in_body:=true # Current spatial membership, independent of the permanent credit.
 var brush_until:=-1
 # No owning link to the threat or to a friendly screen.
 var concealment:=0
@@ -68,6 +71,11 @@ var cover_focus:=Vector2.INF
 var cover_until:=0
 var cover_after:=0
 var secure_after:=0
+# The intent network can modulate a squad decision without changing
+# the group's command or the base policy's action space.
+var intent_pace:=1
+var intent_shape:=1
+var intent_lead:=0.
 var pace:=0
 var shape:=0
 var aim:=0
@@ -97,6 +105,9 @@ var ride_check:=0
 var clearance:=.26
 var traffic_body:=-1
 var yield_until:=-1
+var cross_wait:=-100
+var back_out:=false
+var lane_guide:=Vector2.INF
 var blocked_tick:=-1
 var crash_until:=-1
 var last_collision:=-100
@@ -283,6 +294,11 @@ func out_of_ammo() -> bool:
 	return model.k!=5 and ((is_finite(model.min_cost) and ammo<model.min_cost) or (model.at_capacity>0 and at_rounds==0))
 
 var cargo: float
+var freight:=false
+var exit_survey:RefCounted
+var next_route_check:=0
+var delivery_point:=Vector2.INF
+var delivered:=0.
 var cooldown := PackedFloat32Array()
 var round_index := PackedInt32Array()
 var goals := PackedVector2Array()
@@ -319,3 +335,112 @@ var source := -1
 var moving := false
 var swim: bool
 var speed: PackedFloat32Array
+
+# Crossing the map boundary starts a new pose history, not a new vehicle.
+# Preserve crew, damage, inventory, delivery credit, identity and slots.
+func reset_truck_pose(point:Vector2,now:int):
+	pos=point
+	prev=point
+	before=point
+	last_seen_at=point
+	seen=-1
+	isolated=false
+	in_body=false
+	moving=false
+	motion_start=-100
+	velocity=Vector2.ZERO
+	heading=PI*team
+	face=heading
+	turn_before=heading
+	turn_from=heading
+	gun_before=heading
+	gun_from=heading
+	gun_yaw=heading
+	drive_yaw=INF
+	turn_left=0.
+	turn_step=0.
+	slewing=false
+	drive_load=Vector3.ZERO
+	steering_force=Vector2.ZERO
+	traffic_body=-1
+	yield_until=-1
+	cross_wait=-100
+	back_out=false
+	lane_guide=Vector2.INF
+	blocked_tick=-1
+	crash_until=-1
+	brush_until=-1
+	shunt_left=0.
+	shunt_dest=Vector2.INF
+	bypass_mark=Vector2.INF
+	bypass_after=-1
+	formation_order=-2
+	formation_mark=Vector2.INF
+	parking_route=false
+	route.clear()
+	goals.clear()
+	leg=0
+	waypoint=0
+	retry=0
+	column_wait=-1
+	regroup=false
+	wait_since=-1
+	march_leg=-1
+	march_since=-1
+	march_origin=point
+	march_best=INF
+	next_detour=0
+	route_attempt=0
+	force_move_until=-1
+	resume_order=false
+	next_route_check=0
+	exit_survey=null
+	freight=false
+	delivery_point=Vector2.INF
+	station=-1
+	service_deadline=-1
+	progress=0
+	locked=null
+	spot=null
+	mission=Vector2.INF
+	mission_zone=Vector3.ZERO
+	sight_id=-1
+	sight_slot=-1
+	sight_tick=-100
+	sight_angle=heading
+	search_at=0
+	steady_at=-1
+	contact_until=-1
+	contact=Vector2.ZERO
+	last_hit_by=null
+	last_hit_team=-1
+	close_tick=-100
+	headway=INF
+	engaged_until=-1
+	avoid_until=-1
+	response=-1
+	source=-1
+	fire_site=null
+	fire_window=Vector4i(-100,0,-1,-1)
+	covering_ally=-1
+	hold_fire=false
+	next_plan=now+1+id%5
+
+# The same living member carries the group's map marker and its capture
+# position. For a garrison the marker is attached to the building.
+func badge_member() -> int:
+	if not people.foot: return -1
+	var best:=-1
+	var distance:=INF
+	for i in people.health.size():
+		if people.health[i]<=0: continue
+		var d:=pos.distance_squared_to(people.pos[i])
+		if d<distance:
+			best=i
+			distance=d
+	return best
+
+func badge_position() -> Vector2:
+	if not people.foot or garrison>=0: return pos
+	var member:=badge_member()
+	return people.pos[member] if member>=0 else Vector2.INF

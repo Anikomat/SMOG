@@ -26,12 +26,11 @@ var waiting:Array[Dictionary]=[]
 var region:=Rect2()
 var level:=-1
 var dirty:=true
-const Crater=preload("res://sim/crater.gd")
 const Fallen=preload("res://sim/fallen.gd")
 var last_serial:=0
 var generation:=0
 var street:Array=[]
-var craters:=PackedVector4Array()
+var clearance_revision:=-1
 var last_tick:=-1
 var last_clock:=-1.
 var wrecks:=0
@@ -114,17 +113,19 @@ func sync(records:Dictionary):
 		if region.has_point(item.q): dirty=true
 	last_serial=newest
 
-func sync_street(scars:PackedVector4Array):
-	if craters==scars: return
-	craters=scars
+func sync_street():
+	var clearings=field.landscape.clearings
+	if clearance_revision==clearings.revision: return
+	clearance_revision=clearings.revision
 	# Civilian wrecks and pre-placed bodies are visual map objects.
 	# Retain the survey so rewinding to before impact restores it.
 	for item in street:
 		if bins.has(item.bin):
 			bins[item.bin].erase(item)
 			if bins[item.bin].is_empty(): bins.erase(item.bin)
-		if not Crater.swept(item.p,craters): index(item)
+		if not clearings.contains(item.p): index(item)
 		else: item.known=item.kind<6
+	if field.volume: field.volume.actors.wreck_dirty=true
 	dirty=true
 
 func reframe():
@@ -279,7 +280,7 @@ func present(frame:Dictionary,time:float):
 	var tick:int=frame.tick
 	var records:Dictionary=frame.environment.get("remains",{})
 	if tick<last_tick or records.get("serial",0)<last_serial: rewind()
-	sync_street(frame.environment.get("craters",PackedVector4Array()))
+	sync_street()
 	var fresh:=tick!=last_tick
 	if not records.is_empty(): sync(records)
 	var change:=dirty

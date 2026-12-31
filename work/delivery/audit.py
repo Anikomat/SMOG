@@ -50,11 +50,17 @@ for atlas in ('unit_focus','unit_cards','air_wings'):
 assert not any(re.search(r'/(?:portraits|chips|air_cards|air_chips|era_cards|era_chips|cards)\.png',k) for k in entries)
 assert not any(k.endswith(('.safetensors','.psd','.pt','.onnx')) for k in entries)
 verified=0
+samples=set()
 for name,(start,size,digest) in entries.items():
     f.seek(start)
     data=f.read(size)
     assert hashlib.md5(data).digest()==digest,name
     if name=='native/smog.gdextension': assert b'smog.dll' in data
+    if name.endswith('.sample'):
+        wav='assets/combat/'+pathlib.PurePosixPath(name).name.split('.wav-')[0]+'.wav'
+        assert wav in manifest and wav not in samples and wav+'.import' in entries, name
+        assert (here/'stage'/name).read_bytes()==data, name
+        samples.add(wav)
     if name=='.godot/extension_list.cfg' and accelerated: assert b'res://native/smog.gdextension' in data
     if name.endswith('.ctex'):
         # A clean runner imports only stage/. Match the import receipt to the
@@ -75,6 +81,8 @@ for name,(start,size,digest) in entries.items():
     if not name.endswith(('.ctex','.png','.fontdata')):
         for private in [b'Aniko',b'codex-runtimes',b'work/migration',b'Documents/Codex',b'\\Users\\',b'C:/Users/',b'work/delivery',b'res://tests/']:
             assert private not in data,(name,private)
+assert samples=={k for k in manifest if k.endswith('.wav')} and samples
+print(len(samples),'combat samples verified')
 for name,digest in manifest.items():
     if (name.endswith(('.json','.bin')) or (name.endswith('.png') and name.count('/')>=2)):
         assert name in entries,name

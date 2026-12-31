@@ -93,12 +93,11 @@ static func _facade(m, n:Vector3, h:float, rows:int, f:int, state:int, near:bool
 		var origin := plane + n * .004 + up * y
 		var top := up * (step * .53)
 		if not near:
-			# At overview scale the repeated glazing reads as horizontal bands.
-			var band:Color = GLASS.lerp(wall, .35)
+			var band:Color = wall
 			if state > 0 and row > rows * .56:
 				band = band.darkened(.36)
 			var w := axis * extent
-			m.quad(origin - w, origin + w, origin + w + top, origin - w + top, band)
+			m.window_row(origin,w,top,cols,band)
 			continue
 		for col in cols:
 			var t := (float(col) + .5) / float(cols)

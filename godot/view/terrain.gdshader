@@ -58,14 +58,15 @@ void fragment(){
 	}
 	vec3 col = texture(TEXTURE,ground_uv).rgb;
 	float pixels=world_scale/max(max(length(dFdx(projected)),length(dFdy(projected))),.0001);
-	float near_ground=ground_fade(pixels);
-	if(near_ground>.001 && baked){
+	float near_ground=surface_fade(pixels);
+	float grain_amount=ground_fade(pixels);
+	if(grain_amount>.001 && baked){
 		// Keep fog addressing on the original nearest height sample.
 		vec2 f=.84*TEXTURE_PIXEL_SIZE;
 		vec3 base=(textureLod(TEXTURE,UV+f,0.).rgb+textureLod(TEXTURE,UV-f,0.).rgb+
 			textureLod(TEXTURE,UV+vec2(f.x,-f.y),0.).rgb+textureLod(TEXTURE,UV+vec2(-f.x,f.y),0.).rgb)*.25;
 		float edge=smoothstep(.084,.29,length(base-col));
-		col=mix(col,base,near_ground*(.79-.61*edge));
+		col=mix(col,base,grain_amount*(.79-.61*edge));
 	}
 	if(baked && fine){
 		vec2 addr3=clamp(p/extent,vec2(.0),vec2(1.));

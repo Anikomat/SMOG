@@ -7,6 +7,7 @@ const Pace=preload("res://sim/ground_pace.gd")
 const TRACK_RADIUS:=1.65
 const BACK_SPEED:=.52
 const EPS:=.0001
+static var native:=preload("res://sim/compute.gd").enabled and ClassDB.class_has_method(&"SmogKernel",&"drive_leg")
 
 static func clear_path(u:Squad,map:Terrain,p:Vector2) -> bool:
 	return p.x>=1. and p.y>=1. and p.x<=map.extent-1. and p.y<=map.extent-1. and map.passable(u.pos,p,u.swim,u.clearance)
@@ -17,6 +18,30 @@ static func chord(yaw:float,turn:float,arc:float) -> Vector2:
 
 # Return the unused part of the tick only after touching the requested mark.
 static func advance(u:Squad,map:Terrain,dest:Vector2,speed:float,seconds:float,evasion:=false,ratio:=1.,to_stop:=INF,traffic=null) -> float:
+	# Keep emergency braking, shunts and second legs in the reference path.
+	# No state has changed if a blocked arc needs a second manoeuvre.
+	if native and map.native and not evasion and not u.moving and is_inf(u.drive_yaw) and u.shunt_left==0. and not u.people.foot and (not map.structures.rows.is_empty() or map.structures.boxes.is_empty()):
+		var walls:=map.structures
+		var travel:=u.prev-u.before
+		var delay:=u.crew_delay()
+		var step:PackedFloat64Array=ClassDB.class_call_static(&"SmogKernel",&"drive_leg",
+			u.pos,dest,u.swim,u.clearance,map.width,map.pitch,map.has_relief,map.tiles,map.steep,
+			walls.stride,Terrain.Structures.BIN,walls.rows,walls.bounds_data,walls.standing,
+			travel,u.steering_force,u.heading,u.model.wheel_radius,float(u.model.hull_step),
+			speed,seconds,ratio,to_stop,float(Pace.policy.accel)*(1. if u.tracked else 1.28)/delay,
+			float(Pace.policy.brake)*(1. if u.tracked else 1.16),u.route_attempt>0,map.extent,delay)
+		if not step.is_empty():
+			var point:=Vector2(step[0],step[1])
+			u.face=step[2]
+			u.drive_yaw=step[4]
+			u.turn_step=step[5]
+			u.turn_left=step[6]
+			u.moving=point!=u.pos
+			u.pos=point
+			return step[3]
+	return advance_script(u,map,dest,speed,seconds,evasion,ratio,to_stop,traffic)
+
+static func advance_script(u:Squad,map:Terrain,dest:Vector2,speed:float,seconds:float,evasion:=false,ratio:=1.,to_stop:=INF,traffic=null) -> float:
 	var offset:=dest-u.pos
 	var distance:=offset.length()
 	if distance<EPS: return seconds

@@ -6,6 +6,7 @@ render_mode unshaded;
 // Each transform is anchored at the unit's ground contact point.
 uniform vec2 footprint[21];
 uniform float metre;
+uniform float view_sign=1.;
 uniform bool between=false;
 uniform sampler2D endpoints : filter_nearest,repeat_disable;
 uniform float zoom=1.;
@@ -27,7 +28,7 @@ void vertex(){
 		vec2 dst=mix(pair.xy,pair.zw,at.y);
 		vec2 a=vec2(src.x-src.y,(src.x+src.y)*.5)*zoom;
 		vec2 b=vec2(dst.x-dst.y,(dst.x+dst.y)*.5)*zoom;
-		delta+=floor(b+.5)-floor(a+.5)+pan_delta;
+		delta+=floor(b*view_sign+.5)-floor(a*view_sign+.5)+pan_delta;
 	}
 	vec2 ext=footprint[int(clamp(role,0.,20.))];
 	vec2 uv=VERTEX*ext*2.62*zoom*metre;

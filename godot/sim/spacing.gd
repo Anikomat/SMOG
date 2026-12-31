@@ -70,7 +70,7 @@ func apply(units: Array, map):
 	for key in active:
 		buckets[key].clear()
 	active.clear()
-	if native and units.size()>=192 and map.native and map.extent<510.*PITCH and not map.structures.rows.is_empty():
+	if native and units.size()>=48 and map.native and map.extent<510.*PITCH and not map.structures.rows.is_empty():
 		if _packed(units,map): return
 	var split:bool=parallel and units.size()>=240 and map.extent<510.*PITCH
 	sides[0].clear()

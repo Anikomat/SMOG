@@ -1,4 +1,5 @@
 extends RefCounted
+const Bomber=preload("res://view/bomber.gd")
 const Pace=preload("res://sim/pace.gd")
 const Layout=preload("res://view/hud_layout.gd")
 const WINGS=preload("res://assets/air_wings.png")
@@ -65,7 +66,10 @@ static func elevation(field,p:Vector2,alt:float,fixed:bool) -> float:
 	return (ground+offset)*UP
 
 static func project_air(field,p:Vector2,h:float) -> Vector2:
-	return (Vector2(p.x-p.y,(p.x+p.y)*.5-h*.8660254)*field.scale_factor+field.ground.position).round()
+	var q:=Vector2(p.x-p.y,(p.x+p.y)*.5)
+	if field.volume: q*=field.view_sign
+	q.y-=h*.8660254
+	return (q*field.scale_factor+field.ground.position).round()
 
 static func position(field,p:Vector2,alt:float,fixed:bool) -> Vector2:
 	return project_air(field,p,elevation(field,p,alt,fixed))
@@ -79,7 +83,7 @@ static func path_elevation(field,p:Vector3) -> float:
 static func path_position(field,p:Vector3) -> Vector2:
 	return project_air(field,Vector2(p.x,p.y),path_elevation(field,p))
 
-static func paint(c,world:Vector2,alt:float,heading:float,row:int,hp:float,enemy:bool,selected:bool,clock:float):
+static func paint(c,world:Vector2,alt:float,heading:float,row:int,hp:float,enemy:bool,selected:bool,clock:float,bomber:=-1):
 	var field=c.field
 	var fixed:=row>=8
 	var zoom:float=field.scale_factor
@@ -95,15 +99,19 @@ static func paint(c,world:Vector2,alt:float,heading:float,row:int,hp:float,enemy
 	var shade:Vector2=field.screen(world)
 	var light:=minf(44.,alt*.037)*minf(1.6,zoom)
 	shade+=(Vector2(1.,.5)*light).round()
-	if alt>2. and not field.volume:
+	if alt>2. and not field.volume and bomber>=0:
+		Bomber.plane(c,shade,bomber,heading+PI*.25,Vector2(pix,pix*.5),Color(.05,.1,.1,.32))
+	elif alt>2. and not field.volume:
 		c.draw_texture_rect_region(WINGS,Rect2((shade-axis).round(),size),tile,Color(.033,.068,.083,.29 if fixed else .41))
 	var color:=Color(1.,.79,.69) if enemy else Color.WHITE
 	if not fixed and not field.volume: at.y+=roundf(.082*pix*sin(clock*1.8+world.x*.11))
 	body.position=(at-axis).round()
-	if not field.volume: c.draw_texture_rect_region(WINGS,body,tile,color)
+	if not field.volume and bomber>=0:
+		Bomber.plane(c,at,bomber,heading+PI*.25,Vector2(pix,pix*.5),color)
+	elif not field.volume: c.draw_texture_rect_region(WINGS,body,tile,color)
 	var ink=field.volume.particles if field.volume else c
 	if field.volume: ink.air(world,high,at)
-	var dir:Vector2=field.axis(heading) if not field.volume else Vector2.from_angle(heading+PI*.25)*Vector2(1.,.5)
+	var dir:Vector2=field.axis(heading) if not field.volume else Vector2.from_angle(heading+PI*.25)*Vector2(1.,.5)*field.view_sign
 	var fire:=at-dir*pix*(7.5 if fixed else 2.7)
 	if hp<.49:
 		c.effects.stamp(ink,Fx.SOOT,int(clock),fire-Vector2(0,3),pix*2.4,.84)
@@ -183,12 +191,14 @@ static func draw_fall(c,ink,d:Dictionary,clock:float,z:float):
 	var pix:float=clampf(f.scale_factor*1.095,1.12 if d.fixed else 1.19,11.5)*f.MODEL_SCALE
 	if not f.volume:
 		var bank:float=d.bank+d.roll*pose.w*2.16
-		var row:int=8+5*(d.era*3+d.model-21)+2+clampi(roundi(bank/.522),-2,2) if d.fixed else floori(clock*2.)&7
+		var row:int=8+5*(d.era*3+mini(2,d.model-21))+2+clampi(roundi(bank/.522),-2,2) if d.fixed else floori(clock*2.)&7
 		var size:Vector2=(CELL*pix/PPM).round()
 		var origin:Vector2=at-Vector2(64,41 if d.fixed else 48)*pix/PPM
 		var tile:=Rect2(Vector2(f.facing_col(d.yaw),row)*CELL,CELL)
 		var tint:=Color.WHITE if d.team==0 else Color(1.,.79,.69)
-		c.draw_texture_rect_region(WINGS,Rect2(origin.round(),size),tile,tint.lerp(Color(.30,.21,.15),pose.w))
+		if d.model==21+Bomber.C.BOMBER:
+			Bomber.plane(c,at,d.era,d.yaw+PI*.25,Vector2(pix,pix*.5),tint.lerp(Color(.30,.21,.15),pose.w))
+		else: c.draw_texture_rect_region(WINGS,Rect2(origin.round(),size),tile,tint.lerp(Color(.30,.21,.15),pose.w))
 	if clock<d.start: return
 	var scale:=maxf(1.25,z)
 	for i in range(12,-1,-1):
@@ -259,8 +269,8 @@ static func draw(c):
 		var heading:=lerp_angle(p.from,p.heading,t) if alpha>=0 else lerp_angle(p.old,p.from,t)
 		var bank:=lerpf(p.old_bank,p.bank,t) if alpha>=0 else lerpf(p.last_bank,p.old_bank,t)
 		var alt:=lerpf(p.old_alt,p.alt,t) if alpha>=0 else lerpf(p.last_alt,p.old_alt,t)
-		var row:int=8+5*(p.era*3+p.kind)+2+clampi(roundi(bank/.522),-2,2)
-		paint(c,pos,alt,heading,row,p.hp,p.team==1,c.air_mode and c.air_panel.selected==p.flight,clock)
+		var row:int=8+5*(p.era*3+mini(2,p.kind))+2+clampi(roundi(bank/.522),-2,2)
+		paint(c,pos,alt,heading,row,p.hp,p.team==1,c.air_mode and c.air_panel.selected==p.flight,clock,p.era if p.kind==Bomber.C.BOMBER else -1)
 	var ink=field.volume.particles if field.volume else c
 	var z:=clampf(field.scale_factor,.78,6.2)
 	for d in a.get("falls",[]): draw_fall(c,ink,d,clock,z)

@@ -26,6 +26,8 @@ var full:=PackedFloat32Array()
 var stage:=PackedByteArray()
 var flags:=PackedByteArray()
 var bins:={}
+# Rocks are excluded from normal damage queries, but a crater can remove them.
+var rock_bins:={}
 # Broad phase for a moving vehicle. Mark the cells intersecting an expanded
 # tree point, including persistent marks for felled and regrown trees.
 const TRUNK_PAD:=6.
@@ -128,8 +130,11 @@ func create(p:Vector2,k:int,v:int,dims:Vector3,angle:=0.) -> int:
 	stage.append(0)
 	changed_at.append(-200)
 	# Retain the numeric ID in older maps, but retire it from spatial queries.
-	if k==ROCK: return id
 	var key:=Vector2i((p/BIN).floor())
+	if k==ROCK:
+		if not rock_bins.has(key): rock_bins[key]=[]
+		rock_bins[key].append(id)
+		return id
 	if not bins.has(key): bins[key]=[]
 	bins[key].append(id)
 	if k==TREE:
@@ -196,6 +201,18 @@ func nearby(p:Vector2,r:float) -> PackedInt32Array:
 			var key:=Vector2i(x,y)
 			if not bins.has(key): continue
 			for i:int in bins[key]:
+				if p.distance_squared_to(pos[i])<=r*r: ids.append(i)
+	return ids
+
+# Craters also remove fixed objects, including rocks, which normal combat
+# queries deliberately omit. Keep their index separate from those queries.
+func crater_nearby(p:Vector2,r:float) -> PackedInt32Array:
+	var ids:=nearby(p,r)
+	var a:=Vector2i(((p-Vector2.ONE*r)/BIN).floor())
+	var b:=Vector2i(((p+Vector2.ONE*r)/BIN).floor())
+	for y in range(a.y,b.y+1):
+		for x in range(a.x,b.x+1):
+			for i:int in rock_bins.get(Vector2i(x,y),[]):
 				if p.distance_squared_to(pos[i])<=r*r: ids.append(i)
 	return ids
 

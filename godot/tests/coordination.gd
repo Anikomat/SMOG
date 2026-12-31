@@ -25,19 +25,24 @@ func _init():
 func probe(ui:Main):
 	var f:Dictionary=ui.frame
 	key(ui,KEY_C,false)
+	# Street sight lines can eliminate the original scout before this tick.
+	# Lock an actual surviving friendly and keep its exact seat throughout.
+	var chosen:=-1
 	var picked:=false
 	for i in ui.field.hover_count:
 		var j:int=ui.field.hover_ids[i]
-		if f.squads[j]!=2 or f.members[j]<0: continue
+		if not f.ammunition.has(f.squads[j]) or f.states[j]!=0 or f.members[j]<0: continue
 		ui.cursor=ui.field.hover_points[i]
 		if not Probe.FIELD.has_point(ui.cursor): continue
 		key(ui,KEY_C)
-		if ui.inspection_key==Vector2i(2,f.members[j]):
+		if ui.inspection_key==Vector2i(f.squads[j],f.members[j]):
+			chosen=f.squads[j]
 			picked=true
 			break
+		key(ui,KEY_C,false)
 	check(picked,"C over a selected friendly locks to its actual squad and seat")
 	var j:=Probe.find_row(f,ui.inspection_key,ui.selected)
-	check(j>=0 and f.squads[j]==2,"resolve seat from latest snapshot")
+	check(j>=0 and f.squads[j]==chosen,"resolve seat from latest snapshot")
 	check(Probe.anchor(ui.field,j)==ui.cursor,"trace starts at the picked sprite")
 	var roster:=Rect2(Overlay.roster_origin(ui,j,ui.cursor,164.),Vector2(292,164))
 	var obscured:=false
@@ -48,12 +53,12 @@ func probe(ui:Main):
 	var ghost={"hover_count":1,"hover_ids":[j],"hover_points":[Vector2(301,214)]}
 	check(Probe.anchor(ghost,j)==Vector2(301,214),"use interpolated image even between simulation steps")
 	check(Probe.find_row(f,ui.inspection_key,[])==-1,"ignore unselected")
-	check(Probe.find_row(f,Vector2i(2,99),ui.selected)==-1,"missing seat has no sight")
+	check(Probe.find_row(f,Vector2i(chosen,99),ui.selected)==-1,"missing seat has no sight")
 	check(Probe.find_row(f,Vector2i(12,0),ui.selected)==-1,"no enemy selection")
 	var cursor:=InputEventMouseMotion.new()
 	cursor.position=Vector2(1040,477)
 	ui._input(cursor)
-	check(ui.cursor==cursor.position and ui.inspection_key.x==2,"cursor free while held")
+	check(ui.cursor==cursor.position and ui.inspection_key.x==chosen,"cursor free while held")
 	await process_frame
 	if DisplayServer.get_name()!="headless":
 		await RenderingServer.frame_post_draw

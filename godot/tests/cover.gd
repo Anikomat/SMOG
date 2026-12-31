@@ -81,8 +81,9 @@ func personal():
 
 func objects():
 	var b=arena()
-	var a=pair(b,5)
+	var a=pair(b,0)
 	var u=a[0]
+	u.at_rounds=0
 	var v=a[1]
 	var ally=b.spawn(b.groups[0],2,Vector2(105,106))
 	b.weapons.resolve(b)
@@ -95,6 +96,14 @@ func objects():
 	v.seen=b.time
 	b.weapons.resolve(b)
 	expect(u.concealment==D.DOWN,"lost hull invalidates shelter")
+	for id in [1,2,3,5]:
+		b=arena()
+		a=pair(b,id)
+		a[0].at_rounds=0
+		a[0].ammo=0
+		b.spawn(b.groups[0],2,Vector2(105,106))
+		b.weapons.resolve(b)
+		expect(a[0].concealment==D.DOWN,"vehicles never seek a friendly hull %d"%id)
 	b=arena([{"kind":"house","at":[94,109],"size":[7,7,6]}])
 	a=pair(b,6)
 	u=a[0]

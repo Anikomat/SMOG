@@ -38,7 +38,6 @@ func deploy(session:Main.Session,id:int,point:Vector2,yaw:float,team:=0):
 	var g:=b.groups[team]
 	g.size+=1
 	g.roster.append(id)
-	g.org=1.
 	var p:=ui.field.world(point)
 	var u:=b.spawn(g,id,p)
 	u.seen=999

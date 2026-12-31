@@ -18,11 +18,18 @@ var stand_until:=[-1,-1]
 var available:=[-1,-1]
 var next_review:=[7,19]
 
+var allied_ai:=false
+
+func _init(ai:=false):
+	allied_ai=ai
+	for ability in nukes+batteries+blizzards:
+		ability.allied_ai=ai
+
 func holding(team:int,tick:int) -> bool:
 	return tick<stand_until[team]
 
 func can_stand(b,team:int) -> bool:
-	return b.winner<0 and b.escalation.permits("stand") and b.time>=available[team]
+	return not b.deathmatch and b.winner<0 and b.readiness(team,allied_ai).permits("stand") and b.time>=available[team]
 
 func request(b,team:int,action:String,p:=Vector2.INF) -> bool:
 	if team not in [0,1] or b.winner>=0: return false
@@ -35,11 +42,8 @@ func request(b,team:int,action:String,p:=Vector2.INF) -> bool:
 			stand_until[team]=b.time+STAND_TIME
 			available[team]=b.time+STAND_COOLDOWN
 			for g in b.groups:
-				if not g.alive or g.team!=team: continue
-				if g.retreat: b.resume(g)
-				g.rally=false
-				g.low_since=-1
-				g.besieged_since=-1
+				if not g.alive or g.team!=team or g.allied_ai!=allied_ai: continue
+				b.Reinforcements.release(b,g)
 			return true
 	return false
 
@@ -57,7 +61,7 @@ func decide(b,team:int) -> bool:
 	if n.ready(b):
 		var p:=picture.choose(b.ranges.edge,9,b.ranges.core)
 		if p.is_finite(): return request(b,team,"nuclear",p)
-	if can_stand(b,team) and picture.threatened(b,team): return request(b,team,"stand")
+	if can_stand(b,team) and picture.threatened(b,team,allied_ai): return request(b,team,"stand")
 	if w.ready(b):
 		var p:=picture.choose(b.ranges.snow,1 if duel else 7)
 		if p.is_finite(): return request(b,team,"blizzard",p)
@@ -68,20 +72,24 @@ func decide(b,team:int) -> bool:
 
 func step(b):
 	for team in 2:
-		if b.pilot[team] and b.time>=next_review[team] and b.winner<0:
+		if (allied_ai or b.pilot[team]) and b.time>=next_review[team] and b.winner<0:
 			next_review[team]=b.time+(2*REVIEW if decide(b,team) else REVIEW)
 	for team in 2:
 		batteries[team].step(b)
 		blizzards[team].step(b)
 		nukes[team].step(b)
 
-func snapshot(b) -> Dictionary:
+func snapshot(b,viewer:=0) -> Dictionary:
 	var out:={"nukes":[],"batteries":[],"blizzards":[],"stands":[]}
 	for team in 2:
 		out.nukes.append(nukes[team].snapshot(b))
 		out.batteries.append(batteries[team].snapshot(b))
 		out.blizzards.append(blizzards[team].snapshot(b))
 		out.stands.append({"team":team,"ready":can_stand(b,team),"end":stand_until[team],"available":available[team]})
+	if viewer:
+		for rows in out.values():
+			rows.reverse()
+			for item in rows: item.team^=1
 	# Preserve the old player-only strike projection for recorded exercises.
 	out.merge(out.nukes[0])
 	return out

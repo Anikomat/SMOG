@@ -19,11 +19,16 @@ var previous_zones:=PackedByteArray()
 var inferred:={}
 var last_margin_pressure:={}
 var previous_gates:=PackedInt32Array()
+var rear_edges:=[PackedInt32Array(),PackedInt32Array()]
 var previous_disputed:={}
 var edge:=PackedByteArray()
 
 func _init(map):
 	super(map.extent)
+	for team in 2:
+		for row in rows:
+			var id:=cell(Vector2(1. if team==0 else map.extent-1.,minf(row*DY,map.extent-1.)))
+			if rear_edges[team].is_empty() or rear_edges[team][-1]!=id: rear_edges[team].append(id)
 	for idx in width*rows:
 		var passable: bool=map.land.has_point(idx)
 		dry.append(int(passable))
@@ -189,10 +194,10 @@ func update(b):
 	var protected_cells:={}
 	for u in b.living:
 		if u.embarked() or u.aerial or u.hp<=0: continue
-		protected_cells[cell(u.pos)]=true
+		var idx := cell(u.pos)
+		protected_cells[idx]=true
 		if u.state!=0 or u.defence or u.model.k>=4: continue
 		if b.groups[u.group].retreat and not b.groups[u.group].covering(u): continue
-		var idx := cell(u.pos)
 		var value := 1 if u.team==0 else -1
 		if pressure[idx]==0: touched.append(idx)
 		pressure[idx]+=value*3
@@ -232,17 +237,19 @@ func update(b):
 			zones=ClassDB.class_call_static(&"SmogKernel",&"pockets",zones,_neighbors,edge,PackedInt32Array(disputed.keys()))
 		else: fill_pockets(disputed)
 		previous_disputed=disputed
-	# Supply depends only on the ownership raster and entry cells. A stationary
+	# Supply depends only on the ownership raster and home edges. A stationary
 	# front can reuse both flood fills, but moving squads still need isolation.
 	var gates:=PackedInt32Array()
-	for side in b.data.entries:
-		for gate in side: gates.append(cell(Vector2(gate[0],gate[1])))
+	var cut:=0
+	for team in 2:
+		for id in rear_edges[team]:
+			if dry[id]: gates.append(id)
+		if team==0: cut=gates.size()
 	var reuse:=zones==previous_zones and gates==previous_gates
 	if not reuse:
 		previous_zones=zones.duplicate()
 		previous_gates=gates
 		if native and not supply and _links.is_empty(): _links=Compute.rows(supply_links)
-		var cut:int=b.data.entries[0].size()
 		var blue:=gates.slice(0,cut)
 		var red:=gates.slice(cut)
 		# Ownership, terrain and the contracted graph stay frozen until both

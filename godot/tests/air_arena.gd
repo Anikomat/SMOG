@@ -80,8 +80,7 @@ func play(job:Dictionary) -> Dictionary:
 		for t in 2:
 			if tick%20==0: ai.decide(b,b.air,t,false)
 			for u in b.air.clashes[t]:
-				var i:=b.air.region(u.pos)
-				if b.air.coverage[t][i]>0.: cover[t]+=Battle.DT
+				if b.air.covered(t,u.pos): cover[t]+=Battle.DT
 				available[t]+=1
 				break
 	for f in b.air.flights:

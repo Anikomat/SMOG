@@ -12,7 +12,7 @@ static int registered;
 enum { BOOL=V(BOOL), INT=V(INT), FLOAT=V(FLOAT), VEC=V(VECTOR2),
        BYTES=V(PACKED_BYTE_ARRAY), IDS=V(PACKED_INT32_ARRAY),
        SINGLE=V(PACKED_FLOAT32_ARRAY), POINTS=V(PACKED_VECTOR2_ARRAY),
-       REAL=V(PACKED_FLOAT64_ARRAY), PLANES=V(PACKED_VECTOR4_ARRAY), MAX_ARGS=28 };
+       REAL=V(PACKED_FLOAT64_ARRAY), PLANES=V(PACKED_VECTOR4_ARRAY), MAX_ARGS=36 };
 typedef struct {
     const char *name;
     bool (*fn)(const Arg *, Result *);
@@ -22,10 +22,30 @@ typedef struct {
 
 static Method methods[] = {
     {"vision",vision,BYTES,5,{IDS,INT,INT,FLOAT,FLOAT}},
+    {"main_body",main_body,IDS,5,{POINTS,BYTES,VEC,FLOAT,FLOAT}},
+    {"retry_exits",retry_exits,IDS,4,{IDS,IDS,BYTES,IDS}},
     {"network",network,SINGLE,7,{SINGLE,SINGLE,SINGLE,SINGLE,SINGLE,SINGLE,SINGLE}},
+    {"fog_rows",fog_rows,BYTES,23,{REAL,FLOAT,FLOAT,IDS,
+        INT,FLOAT,BOOL,PLANES,IDS,BYTES,BYTES,BYTES,INT,FLOAT,IDS,REAL,BYTES,INT,INT,INT,FLOAT,FLOAT,IDS}},
+    {"fog_sources",fog_sources,IDS,10,{REAL,REAL,INT,FLOAT,BYTES,BYTES,BYTES,BYTES,BYTES,BYTES}},
+    {"fog_owners",fog_owners,IDS,25,{REAL,FLOAT,FLOAT,IDS,
+        INT,FLOAT,BOOL,PLANES,IDS,BYTES,BYTES,BYTES,INT,FLOAT,IDS,REAL,BYTES,INT,INT,INT,FLOAT,FLOAT,IDS,IDS,IDS}},
+    {"fog_image",fog_image,BYTES,1,{IDS}},
+    {"cover_choice",cover_choice,VEC,20,{VEC,VEC,POINTS,REAL,BYTES,SINGLE,IDS,
+        INT,FLOAT,BOOL,PLANES,IDS,BYTES,BYTES,BYTES,INT,FLOAT,IDS,REAL,BYTES}},
+    {"relay_watch",relay_watch,INT,24,{VEC,VEC,POINTS,SINGLE,IDS,IDS,POINTS,SINGLE,IDS,REAL,SINGLE,
+        INT,FLOAT,BOOL,PLANES,IDS,BYTES,BYTES,BYTES,INT,FLOAT,IDS,REAL,BYTES}},
+    {"lane_choice",lane_choice,INT,29,{VEC,VEC,POINTS,REAL,SINGLE,FLOAT,BYTES,SINGLE,FLOAT,
+        INT,FLOAT,BOOL,PLANES,IDS,BYTES,BYTES,BYTES,INT,FLOAT,IDS,REAL,BYTES,REAL,SINGLE,POINTS,VEC,BYTES,VEC,SINGLE}},
+    {"tactical_policy",tactical_policy,IDS,9,{SINGLE,SINGLE,SINGLE,SINGLE,SINGLE,SINGLE,SINGLE,INT,INT}},
     {"observe",observe,INT,18,{VEC,FLOAT,INT,REAL,IDS,
         INT,FLOAT,BOOL,PLANES,IDS,BYTES,BYTES,BYTES,INT,FLOAT,IDS,REAL,BYTES}},
     {"body_heights",body_heights,SINGLE,7,{POINTS,INT,INT,FLOAT,PLANES,BOOL,IDS}},
+    {"freight_cost",freight_cost,REAL,13,{VEC,POINTS,POINTS,INT,FLOAT,BYTES,SINGLE,INT,VEC,BYTES,REAL,REAL,FLOAT}},
+    {"shot_solution",shot_solution,REAL,27,{VEC,VEC,VEC,VEC,POINTS,POINTS,FLOAT,FLOAT,FLOAT,BOOL,BOOL,BOOL,
+        FLOAT,FLOAT,FLOAT,INT,FLOAT,BYTES,SINGLE,BYTES,FLOAT,FLOAT,FLOAT,FLOAT,FLOAT,FLOAT,FLOAT}},
+    {"plate_impact",plate_impact,REAL,18,{VEC,VEC,VEC,SINGLE,BOOL,FLOAT,FLOAT,FLOAT,FLOAT,FLOAT,FLOAT,FLOAT,FLOAT,FLOAT,INT,BYTES,SINGLE,FLOAT}},
+    {"blast_field",blast_field,REAL,6,{VEC,FLOAT,FLOAT,POINTS,IDS,INT}},
     {"traffic_index",traffic_index,IDS,6,{POINTS,SINGLE,INT,INT,FLOAT,FLOAT}},
     {"friendly_spacing",friendly_spacing,POINTS,15,{POINTS,POINTS,POINTS,BYTES,REAL,INT,FLOAT,BOOL,BYTES,BYTES,INT,FLOAT,IDS,REAL,BYTES}},
     {"hull_clearance",hull_clearance,SINGLE,7,{IDS,POINTS,IDS,IDS,INT,FLOAT,FLOAT}},
@@ -42,6 +62,8 @@ static Method methods[] = {
         INT,FLOAT,BOOL,PLANES,IDS,BYTES,BYTES,BYTES,INT,FLOAT,IDS,REAL,BYTES}},
     {"plan_routes",plan_routes,INT,22,{VEC,VEC,POINTS,REAL,SINGLE,FLOAT,BYTES,SINGLE,FLOAT,
         INT,FLOAT,BOOL,PLANES,IDS,BYTES,BYTES,BYTES,INT,FLOAT,IDS,REAL,BYTES}},
+    {"drive_leg",drive_step,REAL,28,{VEC,VEC,BOOL,FLOAT,INT,FLOAT,BOOL,BYTES,BYTES,INT,FLOAT,IDS,REAL,BYTES,
+        VEC,VEC,FLOAT,FLOAT,FLOAT,FLOAT,FLOAT,FLOAT,FLOAT,FLOAT,FLOAT,BOOL,INT,FLOAT}},
     {"hex_corridor",hex_corridor,POINTS,5,{POINTS,SINGLE,IDS,INT,INT}},
     {"trim_corridor",trim_corridor,POINTS,10,{VEC,VEC,POINTS,BOOL,FLOAT,INT,FLOAT,BOOL,BYTES,BYTES}},
     {"ground_segment",ground_segment,BOOL,8,{VEC,VEC,BOOL,INT,FLOAT,BOOL,BYTES,BYTES}},
@@ -52,8 +74,12 @@ static Method methods[] = {
         INT,FLOAT,BOOL,PLANES,IDS,BYTES,BYTES,BYTES,INT,FLOAT,IDS,REAL,BYTES}},
     {"threats",threats,REAL,3,{REAL,REAL,REAL}},
     {"rank_contacts",rank_contacts,REAL,3,{REAL,REAL,REAL}},
+    {"squad_orders",squad_orders,REAL,36,{REAL,REAL,REAL,IDS,POINTS,SINGLE,POINTS,SINGLE,IDS,SINGLE,IDS,POINTS,SINGLE,SINGLE,IDS,IDS,
+        INT,FLOAT,BOOL,PLANES,IDS,BYTES,BYTES,BYTES,INT,FLOAT,IDS,REAL,BYTES,POINTS,POINTS,POINTS,REAL,SINGLE,FLOAT,REAL}},
+    {"acquire",acquire,REAL,29,{REAL,REAL,REAL,IDS,POINTS,SINGLE,POINTS,SINGLE,IDS,SINGLE,IDS,POINTS,SINGLE,SINGLE,IDS,IDS,
+        INT,FLOAT,BOOL,PLANES,IDS,BYTES,BYTES,BYTES,INT,FLOAT,IDS,REAL,BYTES}},
     {"terrain_hit",terrain_hit,FLOAT,9,{VEC,VEC,FLOAT,FLOAT,FLOAT,FLOAT,INT,FLOAT,PLANES}},
-    {"foliage_clear",foliage_clear,BOOL,9,{VEC,VEC,INT,INT,FLOAT,BOOL,BYTES,BYTES,BYTES}},
+    {"foliage_clear",foliage_clear,BOOL,10,{VEC,VEC,INT,INT,FLOAT,BOOL,BYTES,BYTES,BYTES,BOOL}},
     {"air_clear",air_clear,BOOL,12,{VEC,VEC,FLOAT,FLOAT,INT,INT,FLOAT,INT,IDS,BYTES,BYTES,BYTES}},
     {"oriented_hit",structure_hit,VEC,13,{VEC,VEC,FLOAT,FLOAT,FLOAT,INT,INT,FLOAT,INT,FLOAT,IDS,REAL,BYTES}},
     {"restore_gaps",restore_gaps,IDS,6,{BYTES,IDS,BYTES,BYTES,IDS,BYTES}},
@@ -76,6 +102,29 @@ static IV(VariantGetType) type_of;
 static IV(VariantGetPtrConstructor) constructor;
 static IV(VariantGetPtrDestructor) destructor;
 static IV(VariantGetPtrBuiltinMethod) builtin;
+static IV(VariantGetPtrUtilityFunction) utility;
+static GDExtensionPtrUtilityFunction sine;
+static GDExtensionPtrBuiltInMethod axis_from_angle, vector_angle;
+
+// Godot and the extension may link different math libraries. Use Godot's
+// scalar and Vector2 arithmetic for exact synchronous chassis state.
+double drive_sine(double x) {
+    double y;
+    const void *args[]={&x};
+    sine(&y,args,1);
+    return y;
+}
+Point drive_axis(double x) {
+    Point p;
+    const void *args[]={&x};
+    axis_from_angle(NULL,args,&p,1);
+    return p;
+}
+double drive_angle(Point p) {
+    double x;
+    vector_angle(&p,NULL,&x,0);
+    return x;
+}
 static IV(PackedByteArrayOperatorIndexConst) bytes;
 static IV(PackedInt32ArrayOperatorIndexConst) ids;
 static IV(PackedInt32ArrayOperatorIndex) out_ids;
@@ -117,7 +166,7 @@ static void call(void *ud, void *instance, const GDExtensionConstVariantPtr *arg
         } else {
             // The checked argument owns its packed array until call() returns.
             // Use only the const index functions. No kernel changes an input,
-            // retains this pointer, calls back into Godot or publishes it.
+            // retains this pointer, calls gameplay code or publishes it.
             const void *p=borrow[t]((void *)argv[i]);
             int64_t n=0;
             length[t]((void *)p,NULL,&n,0);
@@ -175,6 +224,18 @@ static void initialize(void *ctx, GDExtensionInitializationLevel level) {
     }
     destructor(V(STRING_NAME))(&size_name);
     destructor(V(STRING_NAME))(&resize_name);
+    if (utility) {
+        Name primitive;
+        make_name(&primitive,"sin",0);
+        sine=utility(&primitive,2140049587);
+        destructor(V(STRING_NAME))(&primitive);
+        make_name(&primitive,"from_angle",0);
+        axis_from_angle=builtin(VEC,&primitive,889263119);
+        destructor(V(STRING_NAME))(&primitive);
+        make_name(&primitive,"angle",0);
+        vector_angle=builtin(VEC,&primitive,466405837);
+        destructor(V(STRING_NAME))(&primitive);
+    }
     // Internal namespace for class_call_static. There is no constructor,
     // editable instance or inspector-facing type.
     GDExtensionClassCreationInfo5 info={.is_abstract=1,.is_exposed=0};
@@ -182,6 +243,7 @@ static void initialize(void *ctx, GDExtensionInitializationLevel level) {
     registered=1;
     for (size_t j=0;j<sizeof(methods)/sizeof(*methods);j++) {
         Method *m=methods+j;
+        if (m->fn==drive_step && (!sine || !axis_from_angle || !vector_angle)) continue;
         Name name, blank=0;
         make_name(&name,m->name,0);
         GDExtensionPropertyInfo result={.type=m->ret,.name=&blank,.class_name=&blank,.hint_string=&blank,.usage=6};
@@ -219,6 +281,7 @@ GDExtensionBool smog_init(GDExtensionInterfaceGetProcAddress get, GDExtensionCla
     GET(constructor,VariantGetPtrConstructor,variant_get_ptr_constructor);
     GET(destructor,VariantGetPtrDestructor,variant_get_ptr_destructor);
     GET(builtin,VariantGetPtrBuiltinMethod,variant_get_ptr_builtin_method);
+    utility=(IV(VariantGetPtrUtilityFunction))get("variant_get_ptr_utility_function");
     GET(bytes,PackedByteArrayOperatorIndexConst,packed_byte_array_operator_index_const);
     GET(out_ids,PackedInt32ArrayOperatorIndex,packed_int32_array_operator_index);
     GET(ids,PackedInt32ArrayOperatorIndexConst,packed_int32_array_operator_index_const);

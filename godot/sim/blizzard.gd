@@ -11,6 +11,7 @@ const DURATION:=375
 const COOLDOWN:=1050
 const PERIOD:=5
 const COLD:={"kind":"blizzard","indirect":true,"damage":1.,"vs":[1.,1.,1.,1.,1.,1.,1.]}
+var allied_ai:=false
 var team:int
 var target:=Vector2.ZERO
 var due:=-1
@@ -23,7 +24,7 @@ func _init(side:=0):
 	team=side
 
 func ready(b) -> bool:
-	return team in [0,1] and b.winner<0 and b.escalation.permits("blizzard") and b.time>=available
+	return team in [0,1] and b.winner<0 and b.readiness(team,allied_ai).permits("blizzard") and b.time>=available
 
 func request(b,p:Vector2) -> bool:
 	if not ready(b) or not b.environment.inside(p): return false

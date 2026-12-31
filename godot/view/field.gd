@@ -32,6 +32,16 @@ var hover_ids:=PackedInt32Array()
 var hover_points:=PackedVector2Array()
 var hover_poses:=PackedInt32Array()
 var extent := 1600
+# Only the display basis changes. Positions, heights and orders are always
+# expressed in the host's coordinates. North remains the same map edge.
+var view_sign:=1.
+
+func flat(p:Vector2) -> Vector2:
+	return Vector2(p.x-p.y,(p.x+p.y)*.5)*view_sign
+
+func chart_point(p:Vector2) -> Vector2:
+	# A half turn is its own inverse, including for off-map aircraft.
+	return Vector2.ONE*extent-p if view_sign<0. else p
 var detail: Texture2D
 var overhead: Texture2D
 var depth: Texture2D
@@ -77,16 +87,16 @@ func reveal(frame: Dictionary):
 		var index:=posmod(seen_tick-age,FADE_TICKS+1)
 		if stamps[index]!=seen_tick-age: continue
 		fog.blit_rect_mask(shade[age-1],seen_frames[index],full,Vector2i.ZERO)
-	vision_mask.paint(frame,eyes,memory)
+	vision_mask.paint(frame,eyes,memory,map)
 	fog.blit_rect_mask(eyes,eyes,full,Vector2i.ZERO)
 	fog_texture.update(fog)
 	owners.update(Image.create_from_data(hex.width,hex.rows,false,Image.FORMAT_R8,frame.zones))
 
 func project(p: Vector2) -> Vector2:
-	return floor_map.project(p)
+	return flat(p)-Vector2(0.,floor_map.lift(p))
 
 
-func setup(terrain, folder := "", scenery:={}, world_3d:=false):
+func setup(terrain, folder := "", scenery:={}, world_3d:=false,reverse_view:=false):
 	map = terrain
 	floor_map = map
 	extent = map.extent
@@ -99,6 +109,7 @@ func setup(terrain, folder := "", scenery:={}, world_3d:=false):
 	var args:=OS.get_cmdline_user_args()
 	spatial_requested="--world3d" in args or (world_3d and "--world2d" not in args)
 	if spatial_requested and map.surface and ActorBatch.Geometry.available():
+		view_sign=-1. if reverse_view else 1.
 		volume=load("res://view/volume/stage.gd").new()
 		levels.free()
 		levels=load("res://view/volume/pages.gd").new()
@@ -139,7 +150,6 @@ func setup(terrain, folder := "", scenery:={}, world_3d:=false):
 	land.set_shader_parameter("period",Hex.PERIOD)
 	levels.setup(dir,extent,land)
 	ground_art.apply(land,map.source_extent,levels.alignments)
-	levels.alignments={}
 	levels.tile_loaded.connect(scaler.refresh_tiles)
 	scaler.world.add_child(levels)
 	var quad := QuadMesh.new()
@@ -170,6 +180,9 @@ func setup(terrain, folder := "", scenery:={}, world_3d:=false):
 	mat.set_shader_parameter("world_scale",map.world_scale)
 	if not volume: add_child(batch)
 	landscape.setup(self,scenery,dir)
+	# The city's placers consume the same decoded alignments as the ground
+	# shader during setup. Release the manifest once all spatial bins exist.
+	levels.alignments={}
 	ground.centered=false
 	fit_map()
 
@@ -191,7 +204,7 @@ func reframe():
 		ground.scale = Vector2.ONE * (extent*scale_factor/ground.texture.get_height())
 		land.set_shader_parameter("origin",ground.position)
 		land.set_shader_parameter("zoom",scale_factor)
-	levels.update_view(ground.position,scale_factor,SIZE,extent)
+	levels.update_view(ground.position if view_sign>0 else SIZE-ground.position,scale_factor,SIZE,extent)
 	if not volume: batch.material.set_shader_parameter("origin",ground.position)
 	batch.material.set_shader_parameter("zoom",scale_factor)
 	landscape.reframe()
@@ -265,6 +278,9 @@ static func foot_kit(code:int,slot:int) -> int:
 # Match the active mount pivot. Sprite headings are quantized, 3D yaw is continuous.
 func shot_offset(source:Vector4,kind:String) -> Vector2:
 	var id:=int(source.x)
+	if view_sign<0.:
+		source.w+=PI
+		if id<18 and Geo.BODY[id]>=0: source.z+=PI
 	var direction:=axis(source.w) if not volume else Vector2.from_angle(source.w+PI*.25)*Vector2(1.,.5)
 	var metre:=maxf(HULL_MIN,scale_factor*METRE)
 	if id>=18:
@@ -343,7 +359,7 @@ func present(frame: Dictionary, alpha: float):
 				wait=Rhythm.delay(key,segment_tick)
 				t=Rhythm.phase(t,wait)
 			var pos := a.lerp(b,t)
-			var p := Vector2(pos.x-pos.y,(pos.x+pos.y)*.5)*scale_factor+ground.position
+			var p := flat(pos)*scale_factor+ground.position
 			if p.x<rect.position.x or p.x>rect.end.x: continue
 			var height_at:float=floor_map.lift(pos)
 			p.y-=height_at*scale_factor

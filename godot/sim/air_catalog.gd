@@ -11,13 +11,34 @@ const SAM:=20
 const FIGHTER:=0
 const INTERCEPTOR:=1
 const STRIKER:=2
-enum { NONE, CAP, INTERCEPT, CAS }
-const TASKS:=["待命","制空","拦截","近地支援"]
+const BOMBER:=3
+enum { NONE, CAP, INTERCEPT, CAS, CARPET }
+const RACK:=8
+const PATTERN:=Vector2(RACK,4)*32.
+# Reserve the original nine card IDs for existing exercises and UI bindings.
+static func card(kind:int,era:int) -> int:
+	return 9+era if kind==BOMBER else era*3+kind
+
+static func card_kind(id:int) -> int:
+	return BOMBER if id>=9 else id%3
+
+static func card_era(id:int) -> int:
+	return id-9 if id>=9 else id/3
+
+static func footprint(point:Vector2,extent:float) -> Rect2:
+	var span:=PATTERN.min(Vector2.ONE*(extent-2.))
+	return Rect2((point-span*.5).clamp(Vector2.ONE,Vector2.ONE*(extent-1.)-span),span)
+
+static func drop_point(area:Rect2,lane:int,column:int) -> Vector2:
+	return area.position+area.size*Vector2((column+.5)/RACK,(lane+.5)/FORMATION)
+
+const TASKS:=["待命","制空","拦截","近地支援","地毯轰炸"]
 const GROUND:=[HIND,GUN,SAM]
 const JETS:=[
 	{"name":"MiG-29","role":"战斗机","price":520,"tasks":[CAP,INTERCEPT],"hp":76.,"fuel":172.,"ordnance":4,"turn":68.,"speed":245.,"dash":325.,"alt":5200.,"sensor":680.,"reach":430.,"service":27.,"note":"巡逻制空，也可待命拦截"},
 	{"name":"MiG-31","role":"截击机","price":620,"tasks":[INTERCEPT],"hp":89.,"fuel":154.,"ordnance":4,"turn":59.,"speed":270.,"dash":410.,"alt":6800.,"sensor":910.,"reach":590.,"service":35.,"note":"雷达引导，高速迎击来袭目标"},
-	{"name":"Su-25","role":"攻击机","price":420,"tasks":[CAS],"hp":105.,"fuel":166.,"ordnance":2,"turn":58.,"speed":195.,"dash":245.,"alt":2240.,"sensor":270.,"reach":214.,"service":31.,"note":"防空优先，导弹连射与炸弹连投"}
+	{"name":"Su-25","role":"攻击机","price":420,"tasks":[CAS],"hp":105.,"fuel":166.,"ordnance":2,"turn":58.,"speed":195.,"dash":245.,"alt":2240.,"sensor":270.,"reach":214.,"service":31.,"note":"防空优先，导弹连射与炸弹连投"},
+	{"name":"Tu-22M2","role":"轰炸机","price":960,"tasks":[CARPET],"hp":150.,"fuel":210.,"ordnance":RACK,"turn":45.,"speed":230.,"dash":290.,"alt":3100.,"sensor":220.,"reach":0.,"service":56.,"note":"四机平行投弹，覆盖指定区域，可能误伤友军"}
 ]
 # Tunable tactical envelopes. Legacy horizontal tables are in tens of metres.
 const DEFENCE:={
@@ -47,7 +68,7 @@ static func shoulder(era:int) -> Dictionary:
 		"acquire":[.90,.66,.47][era],"chance":[.46,.56,.64][era],"rounds":1}
 # Air-to-ground identification range, distinct from the air-search radar.
 # Fighters fly higher, while the strike crew uses a wider ground scan.
-const GROUND_SIGHT:=[226.,182.,290.]
+const GROUND_SIGHT:=[226.,182.,290.,128.]
 const MAX_ATTACKS:=2
 # The release envelope still belongs to the weapon. The lower run-in
 # level leaves time to settle the sight before passing the target.
@@ -73,7 +94,7 @@ static func register(data:Dictionary):
 		var m:Dictionary=data.units[1].duplicate(true)
 		m.merge({"id":e[0],"name":e[1],"role":e[2],"price":e[3],"hp":e[4],"speed":e[5],"sight":e[6],
 			"seats":e[7],"wage":e[8],"equipment":e[3]-e[7]*e[8],"at_capacity":e[9],"note":e[10],
-			"weapons":e[11],"org":110 if e[0]==HIND else 140,"protection":3 if e[0]==HIND else 1,
+			"weapons":e[11],"protection":3 if e[0]==HIND else 1,
 			"min_cost":3. if e[0]!=SAM else INF,"range":0.,"directRange":0.,"kits":[]},true)
 		if m.id==HIND: m.cruise_kmh=HIND_KMH
 		for w in m.weapons:
@@ -81,32 +102,23 @@ static func register(data:Dictionary):
 			if not w.air_only: m.directRange=maxf(m.directRange,w.range)
 		data.units.append(m)
 
-static func global_task(task:int) -> bool:
+static func air_to_air(task:int) -> bool:
 	return task==CAP or task==INTERCEPT
-
-static func area_name(task:int,index:int,n:int) -> String:
-	return "全场" if global_task(task) else sector_name(index,n)
-
-static func sector_count(extent:int) -> int:
-	return clampi(roundi(extent/520.),1,6)
-
-static func sector_name(index:int,n:int) -> String:
-	return "—" if index<0 else String.chr(65+index%n)+str(1+index/n)
 
 static func is_inside(p:Vector2,extent:float) -> bool:
 	return p.x>=0. and p.x<=extent and p.y>=0. and p.y<=extent
 
-const JET_NAMES:=[["MiG-23M","MiG-25P","Su-17M2"],["MiG-29","MiG-31","Su-25"],["MiG-29S","MiG-31B","Su-25T"]]
+const JET_NAMES:=[["MiG-23M","MiG-25P","Su-17M2","Tu-16"],["MiG-29","MiG-31","Su-25","Tu-22M2"],["MiG-29S","MiG-31B","Su-25T","Tu-22M3"]]
 # Interceptors count individual shots. Attackers count release groups;
 # both the bomb rack and the missile rail have their own finite stores.
-const LOADS:=[[2,3,2],[4,4,2],[6,6,2]]
+const LOADS:=[[2,3,2,RACK],[4,4,2,RACK],[6,6,2,RACK]]
 static func jet(kind:int,era:int) -> Dictionary:
 	var model:Dictionary=JETS[kind].duplicate(true)
 	model.name=JET_NAMES[era][kind]
 	model.era=era
 	model.ordnance=LOADS[era][kind]
-	model.missiles=2 if kind==STRIKER else model.ordnance
-	model.bombs=2 if kind==STRIKER else 0
+	model.missiles=0 if kind==BOMBER else (2 if kind==STRIKER else model.ordnance)
+	model.bombs=RACK if kind==BOMBER else (2 if kind==STRIKER else 0)
 	model.flares=[2,3,4][era]
 	model.price=FORMATION*roundi(model.price/float(FORMATION)*[.66,1.,1.54][era])
 	model.hp*= [.87,1.,1.09][era]*Pace.UNIT_HP

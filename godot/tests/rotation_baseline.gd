@@ -10,8 +10,8 @@ static func linear_weights() -> PackedFloat32Array:
 		return PackedFloat32Array(cfg.weights)
 	return PackedFloat32Array()
 
-static func quota(n:int,org:float,deficit:float,wallet:float,w:PackedFloat32Array,limit:float) -> int:
-	var fraction:=w[7]+w[8]*(1-org)+w[9]*deficit+w[10]*minf(1,wallet/160)
+static func quota(n:int,strength:float,deficit:float,wallet:float,w:PackedFloat32Array,limit:float) -> int:
+	var fraction:=w[7]+w[8]*(1-strength)+w[9]*deficit+w[10]*minf(1,wallet/160)
 	return clampi(roundi(n*fraction),1,maxi(1,ceili(n*limit)))
 
 func select(b,g,n:int,away:int,deficit:float):
@@ -19,7 +19,7 @@ func select(b,g,n:int,away:int,deficit:float):
 		super.select(b,g,n,away,deficit)
 		return
 	var w:=blue if g.team==0 else PackedFloat32Array(BASE)
-	var slots:=quota(n,g.org,deficit,b.money[g.team],w,b.rules.rotate_limit)-away
+	var slots:=quota(n,g.joined_ratio(),deficit,b.money[g.team],w,b.rules.rotate_limit)-away
 	if slots<=0: return
 	for item in eligible(b,g,w):
 		var u=item[1]

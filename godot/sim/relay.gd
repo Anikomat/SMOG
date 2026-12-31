@@ -4,6 +4,7 @@ extends RefCounted
 const Group=preload("res://sim/battlegroup.gd")
 const Weapons=preload("res://sim/weapons.gd")
 const Squad=preload("res://sim/squad.gd")
+static var packed_watch:=preload("res://sim/compute.gd").enabled and ClassDB.class_has_method(&"SmogKernel",&"relay_watch")
 
 static func visible(b,u:Squad,at:Vector2,radius:=22.) -> Squad:
 	var guns:Weapons=b.weapons
@@ -57,6 +58,32 @@ static func viable(b,u:Squad,v:Squad,j:int,holding:bool) -> float:
 		best=maxf(best,(1.3 if w.kind=="mg" else 1.)-.15*maxi(0,wait) if wait<=2 else .5)
 	return best
 
+static func select_watch(b,u:Squad,v:Squad,old:int,changing:bool,limit:int) -> int:
+	var map=b.map
+	var boxes=map.structures
+	if not boxes.bins.is_empty() and boxes.rows.is_empty(): return -1
+	var cache:Dictionary=b.tactics.approach.relay_kits
+	var sku:int=u.model.sku
+	if not cache.has(sku):
+		var slots:=PackedInt32Array()
+		for kit:Array in u.model.kits:
+			if kit.size()>2: return -1
+			slots.append(int(kit[0]) if kit.size()>0 else -1)
+			slots.append(int(kit[1]) if kit.size()>1 else -1)
+		cache[sku]=slots
+	var m:=u.people
+	var skip:=u.fire_site.member if u.fire_site and u.fire_site.arrived<0 else -1
+	var q:=PackedFloat64Array([b.time,old,m.previous_watch,int(changing),limit,skip,int(v.people.foot),v.garrison])
+	for w:Dictionary in u.model.weapons:
+		var usable:bool=w.vs[v.protection]>.02 and not w.indirect and u.can_fire(w)
+		if w.anti_tank and (v.protection==5 or (v.role==3 and u.at_rounds<=1 and v.id!=u.source)): usable=false
+		q.append(w.min*w.min)
+		q.append(w.range*w.range)
+		q.append((1.3 if w.kind=="mg" else 1.) if usable else 0.)
+	return ClassDB.class_call_static(&"SmogKernel",&"relay_watch",u.pos,v.pos,m.pos,m.health,m.reload_at,m.last_shot,
+		v.people.pos,v.people.health,cache[sku],q,map.shelter,map.width,map.pitch,map.has_relief,map.planes,map.relief_area,
+		map.tiles,map.obscurity,map.smoke,boxes.stride,boxes.BIN,boxes.rows,boxes.bounds_data,boxes.standing)
+
 static func prepare(b,g:Group,u:Squad):
 	var m:=u.people
 	var now:int=b.time
@@ -76,11 +103,27 @@ static func prepare(b,g:Group,u:Squad):
 	if v==null and (old or (u.id+now)%3==0):
 		v=visible(b,u,u.pos,minf(64.,u.model.directRange+10.))
 	if v==null: return
+	var changing:bool=now>=m.handoff or old==0
+	var limit:=maxi(1,m.alive/2)
+	var mask:=-1
+	if packed_watch and b.tactics and b.tactics.native and b.map.native and now>=0:
+		mask=select_watch(b,u,v,old,changing,limit)
+	if mask<0: mask=script_watch(b,u,v,old,changing,limit)
+	m.watch=mask
+	if m.watch:
+		m.watch_focus=v.pos
+		for j in m.health.size():
+			if mask&(1<<j): m.guard[j]=now+1
+		if changing:
+			m.previous_watch=m.watch
+			m.handoff=now+5
+
+static func script_watch(b,u:Squad,v:Squad,old:int,changing:bool,limit:int) -> int:
+	var m:=u.people
 	var scores:=PackedFloat32Array()
 	scores.resize(m.health.size())
 	scores.fill(-1.)
-	var changing:bool=now>=m.handoff or old==0
-	var limit:=maxi(1,m.alive/2)
+	var mask:=0
 	var confirmed:=0
 	# A valid incumbent gains 3 points until handoff. Even the strongest
 	# new candidate scores at most 1.65, so skip its ray when all slots hold.
@@ -106,9 +149,5 @@ static func prepare(b,g:Group,u:Squad):
 			if scores[i]>scores[j]: j=i
 		if scores[j]<0.: break
 		scores[j]=-1.
-		m.watch|=1<<j
-		m.guard[j]=now+1
-	if m.watch: m.watch_focus=v.pos
-	if m.watch and changing:
-		m.previous_watch=m.watch
-		m.handoff=now+5
+		mask|=1<<j
+	return mask

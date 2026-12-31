@@ -113,6 +113,8 @@ class Batch:
 		dirty=false
 
 var root:Node3D
+const Clearings=preload("res://view/volume/clearings.gd")
+var clearings:Clearings
 var mat:ShaderMaterial
 var batches:Dictionary={}
 var groups:=0
@@ -137,6 +139,7 @@ func bucket(key:String) -> Batch:
 	return batch
 
 func add(key:String,t:Transform3D,c:Color):
+	if clearings and not clearings.empty and clearings.intersects(t,model(key).get_aabb()): return
 	bucket(key).add(t,c)
 
 func finish():

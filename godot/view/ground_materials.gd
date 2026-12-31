@@ -13,6 +13,8 @@ var busy:=0
 var clipped:=0
 var lookup:ImageTexture
 var cover:ImageTexture
+var urban_cover:=PackedByteArray()
+var urban_chart:=PackedByteArray()
 var entries:=0
 const ENTRY_LIMIT:=650000
 
@@ -38,7 +40,7 @@ static func numeric(row:Variant,n:int) -> bool:
 		if not (x is int or x is float) or not is_finite(x) or absf(x)>65536.: return false
 	return true
 
-func scatter(bins:Array,ref:int,lo:Vector2,hi:Vector2,ends:Vector4,is_path:bool,half:=Vector2.ZERO):
+func scatter(bins:Array,ref:int,lo:Vector2,hi:Vector2,ends:Vector4,is_path:bool,half:=Vector2.ZERO,reach:=11.):
 	var a:=Vector2i((lo/CELL).floor()).maxi(0)
 	var b:=Vector2i((hi/CELL).floor()).mini(side-1)
 	var first:=Vector2(ends.x,ends.y)
@@ -54,17 +56,17 @@ func scatter(bins:Array,ref:int,lo:Vector2,hi:Vector2,ends:Vector4,is_path:bool,
 		if is_path and absf(last.y-first.y)>.01:
 			# A diagonal road crosses a narrow strip, not its whole bounding box.
 			var h:=(y+.5)*CELL
-			var s:=clampf((h-11.-first.y)/(last.y-first.y),0.,1.)
-			var t:=clampf((h+11.-first.y)/(last.y-first.y),0.,1.)
+			var s:=clampf((h-reach-first.y)/(last.y-first.y),0.,1.)
+			var t:=clampf((h+reach-first.y)/(last.y-first.y),0.,1.)
 			var u:=lerpf(first.x,last.x,s)
 			var v:=lerpf(first.x,last.x,t)
-			left=maxi(a.x,floori((minf(u,v)-11.)/CELL))
-			right=mini(b.x,floori((maxf(u,v)+11.)/CELL))
+			left=maxi(a.x,floori((minf(u,v)-reach)/CELL))
+			right=mini(b.x,floori((maxf(u,v)+reach)/CELL))
 		for x in range(left,right+1):
 			if is_path:
 				var p:=Vector2(x+.5,y+.5)*CELL
 				var closest:=Geometry2D.get_closest_point_to_segment(p,first,last)
-				if p.distance_squared_to(closest)>121.: continue
+				if p.distance_squared_to(closest)>reach*reach: continue
 			else:
 				# The AABB covers large empty triangles on rotated fields. Test
 				# both parcel axes so they cannot evict other crops in dense bins.
@@ -103,10 +105,14 @@ func build(data:Dictionary,n:int):
 	clipped=0
 	lookup=null
 	cover=null
+	urban_cover=PackedByteArray()
+	urban_chart=PackedByteArray()
 	entries=0
-	if n<=0 or n>3200 or data.get("version")!=1: return
+	if n<=0 or n>4000 or data.get("version")!=1: return
 	var mask:=read_cover(data.get("mask"),n)
-	if mask: cover=ImageTexture.create_from_image(mask)
+	if mask:
+		cover=ImageTexture.create_from_image(mask)
+		if data.has("streets"): urban_cover=mask.get_data()
 	var routes=data.get("paths")
 	var fields=data.get("plots")
 	if not routes is Array or not fields is Array: return
@@ -117,7 +123,10 @@ func build(data:Dictionary,n:int):
 	lines.resize(side*side)
 	beds.resize(side*side)
 	var records:=PackedVector4Array()
-	for row in routes:
+	var widths=data.get("widths",[])
+	var measured:bool=widths is Array and widths.size()==routes.size()
+	for i in routes.size():
+		var row=routes[i]
 		if entries>=ENTRY_LIMIT: break
 		if not numeric(row,6) or row[4]<0 or row[4]>3 or row[4]!=roundf(row[4]): continue
 		var a:=Vector2(row[0],row[1])
@@ -125,10 +134,32 @@ func build(data:Dictionary,n:int):
 		if a.distance_squared_to(b)<.0001: continue
 		if maxf(a.abs().x,a.abs().y)>n*2. or maxf(b.abs().x,b.abs().y)>n*2.: continue
 		var ends:=Vector4(a.x,a.y,b.x,b.y)
-		scatter(lines,records.size(),a.min(b)-Vector2.ONE*5.,a.max(b)+Vector2.ONE*5.,ends,true)
+		var width:=0.
+		if measured and (widths[i] is int or widths[i] is float) and is_finite(widths[i]):
+			width=clampf(widths[i],0.,20.)
+		var apron:=maxf(5.,width+(4.2 if measured and row[4]!=3 else 1.))
+		scatter(lines,records.size(),a.min(b)-Vector2.ONE*apron,a.max(b)+Vector2.ONE*apron,ends,true,Vector2.ZERO,apron+6.)
 		records.append(ends)
-		records.append(Vector4(row[4],row[5],a.distance_to(b),0.))
+		records.append(Vector4(row[4],row[5],a.distance_to(b),width))
 		spans+=1
+	# Extra, strictly visual records. Endpoints run from curb to curb.
+	# A terminating road never creates another arm across the intersection.
+	var walks=data.get("walks",[])
+	if measured and walks is Array and walks.size()<=10000:
+		for walk in walks:
+			if not numeric(walk,5) or walk[4]<1. or walk[4]>20.: continue
+			var center:=Vector2(walk[0],walk[1])
+			var along:=Vector2(walk[2],walk[3])
+			if absf(along.length_squared()-1.)>.001: continue
+			var half:float=walk[4]
+			var delta:=Vector2(-along.y,along.x)*half
+			var a:=center-delta
+			var b:=center+delta
+			var ends:=Vector4(a.x,a.y,b.x,b.y)
+			var pad:=Vector2.ONE*4.1
+			scatter(lines,records.size(),center-delta.abs()-pad,center+delta.abs()+pad,ends,true,Vector2.ZERO,10.)
+			records.append(ends)
+			records.append(Vector4(4.,0.,2.*half,1.))
 	for row in fields:
 		if entries>=ENTRY_LIMIT: break
 		if not numeric(row,7) or row[6]<0 or row[6]>5 or row[4]<=0. or row[5]<=0. or row[4]>120. or row[5]>120.: continue
@@ -164,7 +195,9 @@ func build(data:Dictionary,n:int):
 		table[key]=Vector4(start,(mid-start)/2,mid,(table.size()-mid)/2)
 	var height:=ceili(float(table.size())/WIDTH)
 	table.resize(WIDTH*height)
-	lookup=ImageTexture.create_from_image(Image.create_from_data(WIDTH,height,false,Image.FORMAT_RGBAF,table.to_byte_array()))
+	var raw:=table.to_byte_array()
+	if data.has("streets"): urban_chart=raw
+	lookup=ImageTexture.create_from_image(Image.create_from_data(WIDTH,height,false,Image.FORMAT_RGBAF,raw))
 
 func apply(mat:ShaderMaterial,source_extent:int,data:Dictionary):
 	var grain:=brush_set()
@@ -174,6 +207,7 @@ func apply(mat:ShaderMaterial,source_extent:int,data:Dictionary):
 	mat.set_shader_parameter("grain_ready",true)
 	mat.set_shader_parameter("lot_scale",Vector2(5.,4.) if data.get("industrial",false)==true else Vector2(3.,2.2))
 	mat.set_shader_parameter("chart_side",side)
+	mat.set_shader_parameter("urban",data.has("streets") and data.has("widths"))
 	if lookup: mat.set_shader_parameter("chart",lookup)
 	mat.set_shader_parameter("cover_ready",cover!=null)
 	if cover: mat.set_shader_parameter("soil_map",cover)

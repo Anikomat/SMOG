@@ -87,7 +87,7 @@ func offset(b,g,u:Squad,index:int) -> Vector2:
 		var other:=role(m)
 		if other<priority or (other==priority and j<(u.roster_slot if nominal else index)): before+=1
 	var local:=wedge(before,count,[1,3,5][g.columns-1])
-	local*=Vector2(10.,7. if g.columns==1 else 9.)
+	local*=Vector2(10.,7. if g.columns==1 else 9.)*g.Policy.interval(g.density)
 	if priority==3: local.y+=9.
 	var result:Vector2=stations[g.id]+local
 	# Even a short tap should move the rear forward, not reverse the column.

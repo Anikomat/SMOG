@@ -9,8 +9,9 @@ const PAGE:=8
 const TOP:=45
 const HEAD:=24
 const GROUP_LEFT:=X+WIDTH+42
-const CENTERS:=[119,167,201,235]
-const COLUMNS:=["前线/满编","待入","轮换","缺编"]
+const CENTERS:=[126,184,229]
+const Strength=preload("res://sim/battlegroup.gd").Strength
+const COLUMNS:=["归队/满编","在途","空缺"]
 const ERA=preload("res://sim/eras.gd")
 
 var area:=Rect2()
@@ -25,7 +26,7 @@ var title:=""
 var pages:=1
 
 static func empty(sku:int) -> Dictionary:
-	return {"sku":sku,"front":0,"target":0,"pending":0,"away":0,"missing":0,"people":0,"seats":0}
+	return {"sku":sku,"front":0,"target":0,"pending":0,"missing":0,"people":0,"seats":0}
 
 static func entry(book:Dictionary,sku:int) -> Dictionary:
 	if not book.has(sku): book[sku]=empty(sku)
@@ -48,10 +49,6 @@ func rebuild(f:Dictionary,ids:Array,models:Array):
 		if g.team!=0 or not chosen.has(g.id): continue
 		group_count+=1
 		title="编制  %02d  %s"%[g.number,g.label]
-		# Determine service and crew numbers per model. Snapshot rows for the
-		# surviving members of a squad are contiguous, one row for a vehicle.
-		var away:={}
-		var staging:={}
 		var crew:Dictionary=g.get("carried",{}).duplicate()
 		mounted+=g.get("mounted",0)
 		housed+=g.get("housed",0)
@@ -61,27 +58,18 @@ func rebuild(f:Dictionary,ids:Array,models:Array):
 			if sid==prev: continue
 			prev=sid
 			var sku:int=f.equipment[j]/8
-			if f.states[j]!=0: away[sku]=away.get(sku,0)+1
-			elif f.get("staging",{}).has(sid): staging[sku]=staging.get(sku,0)+1
 			crew[sku]=crew.get(sku,0)+f.headcounts[j]
-		var plan:={}
-		for raw in g.roster:
-			var sku:=int(raw)
-			plan[sku]=plan.get(sku,0)+1
-		for sku in g.deployed.size():
-			var deployed:int=g.deployed[sku]
-			var pending:int=g.pending[sku]
-			var target:=maxi(plan.get(sku,0),deployed+pending)
-			if target==0: continue
+		for i in g.roster.size():
+			var sku:=int(g.roster[i])
 			var r:=entry(book,sku)
-			var service:int=away.get(sku,0)
-			r.target+=target
-			r.away+=service
-			r.front+=deployed-service-staging.get(sku,0)
-			r.pending+=pending+staging.get(sku,0)
-			r.missing+=target-deployed-pending
-			r.people+=crew.get(sku,0)
-			r.seats+=target*int(models[sku].seats)
+			r.target+=1
+			match g.strength[i]:
+				Strength.FIELD: r.front+=1
+				Strength.INBOUND: r.pending+=1
+				_: r.missing+=1
+			r.seats+=int(models[sku].seats)
+		for sku in crew:
+			if book.has(sku): book[sku].people+=crew[sku]
 	if group_count>1: title="编制  已选 %d 群合计"%group_count
 	if mounted or housed:
 		title="编制  %02d"% (ids[0]+1) if group_count==1 else "编制  %d群"%group_count
@@ -94,7 +82,7 @@ func rebuild(f:Dictionary,ids:Array,models:Array):
 		var right:Dictionary=models[b.sku]
 		return order(left)<order(right))
 	for r in rows:
-		for key in ["target","front","pending","away","missing","people","seats"]: totals[key]+=r[key]
+		for key in ["target","front","pending","missing","people","seats"]: totals[key]+=r[key]
 	pages=maxi(1,ceili(rows.size()/float(PAGE)))
 	page=clampi(page,0,pages-1)
 
@@ -141,9 +129,9 @@ static func centered(ui,x:int,y:int,s:String,color:Color):
 static func counts(ui,y:int,r:Dictionary):
 	var field_color:Color=ui.GREEN if r.front==r.target else (ui.RED if r.missing else ui.LIGHT)
 	centered(ui,X+CENTERS[0],y,"%d/%d"%[r.front,r.target],field_color)
-	for j in 3:
-		var n:int=[r.pending,r.away,r.missing][j]
-		centered(ui,X+CENTERS[j+1],y,str(n) if n else "-",[ui.GOLD,ui.CYAN,ui.RED][j] if n else Color("426575"))
+	for j in 2:
+		var n:int=[r.pending,r.missing][j]
+		centered(ui,X+CENTERS[j+1],y,str(n) if n else "-",[ui.GOLD,ui.RED][j] if n else Color("426575"))
 
 func draw(ui):
 	if not area.has_area(): return
@@ -162,8 +150,8 @@ func draw(ui):
 		ui.label(X+12,y+39,"空群   点击右侧单位卡增编",ui.DIM)
 		return
 	ui.label(X+30,y+39,"型号",ui.DIM)
-	for i in 4:
-		ui.label(X+CENTERS[i]-[27,12,12,12][i],y+39,COLUMNS[i],ui.DIM)
+	for i in COLUMNS.size():
+		ui.label(X+CENTERS[i]-[27,12,12][i],y+39,COLUMNS[i],ui.DIM)
 	var hovered:Dictionary={}
 	for i in mini(PAGE,rows.size()-page*PAGE):
 		var r:Dictionary=rows[page*PAGE+i]

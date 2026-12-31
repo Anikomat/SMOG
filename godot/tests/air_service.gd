@@ -29,7 +29,7 @@ func flights():
 	var b=s._battle
 	var a=b.air
 	s._apply(["air_buy",C.FIGHTER,1])
-	s._apply(["air_assign",0,C.CAP,-1])
+	s._apply(["air_assign",0,C.CAP])
 	var f=a.flights[0]
 	var old:int=b.money[0]
 	check(C.FORMATION==4 and f.aircraft.size()==4 and old==5480,"four real aircraft at unchanged per-airframe price")
@@ -66,7 +66,7 @@ func flights():
 	b.money[0]=9999.
 	var new_id=a.buy(b,0,C.FIGHTER)
 	var h=a.flights[new_id]
-	a.assign(b,0,h.id,C.CAP,-1)
+	a.assign(b,0,h.id,C.CAP)
 	for crew in [f,h]:
 		for p in crew.aircraft:
 			if not p.active: p.refill()

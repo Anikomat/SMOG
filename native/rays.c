@@ -3,6 +3,7 @@
 #include "kernels.h"
 #include <math.h>
 #include <stdlib.h>
+#include <string.h>
 
 static inline double low(double a,double b) { return a<b?a:b; }
 static inline double high(double a,double b) { return a>b?a:b; }
@@ -83,7 +84,8 @@ bool foliage_clear(const Arg *a,Result *r) {
         int k=(int)high(0,low(w-1,p.x/a[4].f))+w*(int)high(0,low(w-1,p.y/a[4].f));
         int tile=tiles[k];
         if (tile==4 && !a[5].b && i>1 && i<n-1) return true;
-        if (tile==2 || tile==3) cover+=4-opacity[k];
+        // Authored streets are open between actual footprints.
+        if (tile==2 || (tile==3 && !a[9].b)) cover+=4-opacity[k];
         if (tile==2 && opacity[k]<3) cover+=2;
         if (smoke) cover+=smoke[k];
         if (cover>=16) return true;
@@ -92,7 +94,7 @@ bool foliage_clear(const Arg *a,Result *r) {
     return true;
 }
 
-bool air_clear(const Arg *a,Result *r) {
+static bool air_clear_below(const Arg *a,Result *r,double ceiling) {
     Point start=a[0].p,d=sub(a[1].p,start);
     if (!valid(start,a[1].p,a[5].i,a[6].f) || a[4].i<0 || a[4].i>1000000) return false;
     int n=(int)a[4].i,w=(int)a[5].i;
@@ -102,7 +104,15 @@ bool air_clear(const Arg *a,Result *r) {
     const int32_t *heights=a[8].ids;
     const uint8_t *tiles=a[9].bytes,*opacity=a[10].bytes,*smoke=a[11].bytes;
     int source=index_at(start,pitch,w),target=index_at(a[1].p,pitch,w);
-    for (int i=1;i<n;i++) {
+    // A descending ray cannot meet terrain, foliage or smoke above the
+    // strip's conservative ceiling. Test the original sample heights, so
+    // rounding at the first possible obstruction stays identical.
+    int first=1;
+    if (a[2].f>ceiling && a[2].f>a[3].f && n>8 && isfinite(a[2].f) && isfinite(a[3].f)) {
+        int skip=a[3].f>=ceiling ? n-1 : (int)(n*((a[2].f-ceiling)/(a[2].f-a[3].f)));
+        if (skip<n && a[2].f+(a[3].f-a[2].f)*((double)skip/n)>=ceiling) first=skip+1;
+    }
+    for (int i=first;i<n;i++) {
         double t=(double)i/n;
         int k=index_at(sample(start,d,(float)t),pitch,w);
         if (k==source || k==target) continue;
@@ -117,6 +127,10 @@ bool air_clear(const Arg *a,Result *r) {
     }
     r->value.b=1;
     return true;
+}
+
+bool air_clear(const Arg *a,Result *r) {
+    return air_clear_below(a,r,INFINITY);
 }
 
 static bool slab(double a,double d,double lo,double hi,double *enter,double *leave) {
@@ -215,7 +229,7 @@ static bool ground_sight(const Arg *map,Point a,Point b,double start,double end,
     Point delta=sub(b,a);
     int count=(int)ceil(sqrtf(delta.x*delta.x+delta.y*delta.y)/5.);
     if (count>3) {
-        Arg foliage[]={{.p=a},{.p=b},{.i=count},map[WIDTH],map[PITCH],map[RELIEF],map[TILES],map[OBSCURITY],map[SMOKE]};
+        Arg foliage[]={{.p=a},{.p=b},{.i=count},map[WIDTH],map[PITCH],map[RELIEF],map[TILES],map[OBSCURITY],map[SMOKE],{.b=map[ROWS].len!=0}};
         Result pass={0};
         if (!foliage_clear(foliage,&pass)) return false;
         if (!pass.value.b) return true;
@@ -419,7 +433,7 @@ bool formation(const Arg *a,Result *r) {
 
 // One target, all observers of the other side in battle order. A positive
 // result is a sighting, the magnitude is the number of LOS tests performed.
-bool observe(const Arg *a,Result *r) {
+static bool observe_below(const Arg *a,Result *r,double ceiling) {
     const Arg *map=a+5;
     Point target=a[0].p;
     if (!valid(target,target,map[WIDTH].i,map[PITCH].f) || a[3].len%5) return false;
@@ -449,7 +463,7 @@ bool observe(const Arg *a,Result *r) {
             int flags=(!map[ROWS].len)+2*map[RELIEF].b;
             Arg air[]={{.p=eye},{.p=target},{.f=start},{.f=end},{.i=(int)ceil(sqrtf(d2)/5.)},
                        map[WIDTH],map[PITCH],{.i=flags},a[4],map[TILES],map[OBSCURITY],map[SMOKE]};
-            if (!air_clear(air,&pass)) return false;
+            if (!air_clear_below(air,&pass,ceiling)) return false;
         } else if (!ground_sight(map,eye,target,sensor[2],a[1].f,origin,a[2].i,false,&pass)) return false;
         if (pass.value.b) {
             r->value.i=tested;
@@ -458,6 +472,258 @@ bool observe(const Arg *a,Result *r) {
     }
     r->value.i=-tested;
     return true;
+}
+
+bool observe(const Arg *a,Result *r) {
+    return observe_below(a,r,INFINITY);
+}
+
+// Bound every obstruction used by air_clear. Buildings are checked
+// separately along the full ray, including the portion above this bound.
+static double fog_ceiling(const int32_t *heights,const uint8_t *smoke,int begin,int end) {
+    int32_t peak=0;
+    for (int i=begin;i<end;i++) if (heights[i]>peak) peak=heights[i];
+    uint8_t plume=0;
+    if (smoke) for (int i=begin;i<end;i++) if (smoke[i]>plume) plume=smoke[i];
+    return 3.*peak+high(24.,2.*plume);
+}
+
+// For each bright hex keep one observer that saw it. Reordering the units,
+// switching seats or adding a plane must not invalidate unrelated observers.
+// The key is the exact five doubles consumed by the ray kernel.
+typedef struct { const double *row; int id; } FogEye;
+
+static int compare_eye(const void *left,const void *right) {
+    const FogEye *a=left,*b=right;
+    return memcmp(a->row,b->row,5*sizeof(double));
+}
+
+// All samples between the observer and any in-range hex lie in this
+// rectangle. Pad for the rounded Vector2 endpoint and both index_at and
+// foliage's double-precision grid lookup. An absent smoke layer is zero.
+static bool fog_changed(const double *s,const Arg *a) {
+    static const uint8_t empty_row[16384]={0};
+    if (!(s[4]>=0 && s[4]<1.e10 && fabs(s[0])<1.e6 && fabs(s[1])<1.e6)) return true;
+    int w=(int)a[2].i;
+    double pitch=a[3].f;
+    double radius=sqrt(s[4])+1.;
+    int left=cell((float)((s[0]-radius)/pitch)-1,w);
+    int right=cell((float)((s[0]+radius)/pitch)+1,w);
+    int top=cell((float)((s[1]-radius)/pitch)-1,w);
+    int bottom=cell((float)((s[1]+radius)/pitch)+1,w);
+    for (int j=4;j<10;j+=2) {
+        const uint8_t *now=a[j].bytes,*old=a[j+1].bytes;
+        if (now==old) continue;
+        for (int y=top;y<=bottom;y++) {
+            int k=y*w+left;
+            if (memcmp(now?now+k:empty_row,old?old+k:empty_row,right-left+1)) return true;
+        }
+    }
+    return false;
+}
+
+bool fog_sources(const Arg *a,Result *r) {
+    size_t n=a[0].len/5,old=a[1].len/5;
+    if (a[0].len%5 || a[1].len%5 || n>1000000 || old>1000000 ||
+        !valid((Point){0},(Point){0},a[2].i,a[3].f)) return false;
+    if (!n || !old) return true;
+    bool fields=false;
+    size_t area=(size_t)a[2].i*a[2].i;
+    for (int j=4;j<10;j++) {
+        if (a[j].len!=area && (j<8 || a[j].len)) return false;
+        if (j%2 && a[j-1].bytes!=a[j].bytes) fields=true;
+    }
+    int32_t *remap=calloc(n+old,sizeof(*remap));
+    r->owned=remap;
+    if (!remap) return false;
+    FogEye *keys=malloc(n*sizeof(*keys));
+    if (!keys) return false;
+    for (size_t i=0;i<n;i++) {
+        keys[i]=(FogEye){a[0].real+5*i,(int)i};
+        remap[i]=1;
+    }
+    qsort(keys,n,sizeof(*keys),compare_eye);
+    // Prefix: 1 for new observers. Tail: old owner -> new owner, 0 if
+    // lost. If nothing matches, leave the result empty for a full pass.
+    for (size_t i=0;i<old;i++) {
+        FogEye key={a[1].real+5*i,0};
+        const FogEye *match=bsearch(&key,keys,n,sizeof(*keys),compare_eye);
+        if (!match || (fields && fog_changed(key.row,a))) continue;
+        remap[match->id]=0;
+        remap[n+i]=match->id+2;
+        r->value.len=n+old;
+    }
+    free(keys);
+    return true;
+}
+
+// Defilade.quality distinguishes a wall from a fold even if a crest is
+// closer. Preserve that priority and the exact ground interpolation.
+int cover_obstruction(const Arg *map,const int32_t *heights,Point from,Point to,double start,double low_eye,int64_t room) {
+    int w=(int)map[WIDTH].i;
+    float pitch=(float)map[PITCH].f;
+    double end=low_eye+(map[RELIEF].b ? elevation(to,pitch,w,map[PLANES].planes)
+                                      : 3.*heights[index_at(to,pitch,w)]);
+    if (map[ROWS].len) {
+        Arg wall[]={{.p=from},{.p=to},{.f=0.},{.f=start},{.f=end},{.i=room},{.i=-1},{.f=0.},
+                    map[STRIDE],map[BIN],map[ROWS],map[BOUNDS],map[STANDING]};
+        Result hit={0};
+        if (!structure_hit(wall,&hit)) return -1;
+        if (hit.value.p.x<1.f) return 1;
+    }
+    if (rough(map,from,to)) {
+        Arg crest[]={{.p=from},{.p=to},{.f=start},{.f=end},{.f=0.},{.f=1.},map[WIDTH],map[PITCH],map[PLANES]};
+        Result hit={0};
+        if (!terrain_hit(crest,&hit)) return -1;
+        if (hit.value.f<1.) return 2;
+    }
+    return 0;
+}
+
+bool fog_image(const Arg *a,Result *r) {
+    size_t n=a[0].len;
+    if (!n || n>4096*4096) return false;
+    uint32_t *rgba=malloc(n*sizeof(*rgba));
+    r->owned=rgba;
+    if (!rgba) return false;
+    for (size_t i=0;i<n;i++) rgba[i]=a[0].ids[i]>1 ? UINT32_MAX : 0;
+    r->value.len=n*sizeof(*rgba);
+    return true;
+}
+
+// The same observer path as contact detection, rasterized only for the
+// local player's view. Each worker owns a disjoint strip of output rows.
+// Sensors use the observation layout. The target is an upright infantryman.
+static bool fog_raster(const Arg *a,Result *r,bool owners) {
+    int64_t width=a[17].i,first=a[18].i,end=a[19].i;
+    double dx=a[20].f,dy=a[21].f,woods=a[2].f;
+    if (width<1 || width>4096 || first<0 || end<=first || end>4096 ||
+        !(dx>1. && dx<100.) || !(dy>1. && dy<100.) || !(woods>0. && woods<=1.) ||
+        a[0].len%5 || !valid((Point){0},(Point){0},a[4].i,a[5].f)) return false;
+    const Arg *map=a+4;
+    int w=(int)map[WIDTH].i;
+    size_t area=(size_t)w*w;
+    if (map[TILES].len!=area || map[OBSCURITY].len!=area || a[3].len!=area || map[PLANES].len!=area ||
+        (a[22].len && a[22].len<(size_t)end*width) || (map[SMOKE].len && map[SMOKE].len!=area)) return false;
+    size_t size=(size_t)width*(end-first),count=a[0].len/5;
+    bool reuse=owners && a[23].len;
+    if (count>1000000 || (reuse && (a[23].len<=count || a[24].len<(size_t)end*width))) return false;
+    uint32_t *image=calloc(size,sizeof(*image));
+    if (!image) return false;
+    r->owned=image;
+    r->value.len=owners?size:size*sizeof(*image);
+    bool lost_owner=false;
+    if (reuse) {
+        const int32_t *prior=a[24].ids+first*width,*remap=a[23].ids+count;
+        for (size_t k=0;k<size;k++) {
+            int id=prior[k];
+            if (id>1 && (size_t)(id-2)>=a[23].len-count) return false;
+            // 0: lost owner, any observer may restore this cell.
+            // 1: previously dark, only new observers can reveal it.
+            // 2+: a surviving owner already guarantees visibility.
+            image[k]=id>1 ? (uint32_t)remap[id-2] : 1;
+            if (!image[k]) lost_owner=true;
+        }
+    }
+    Arg query[18]={0};
+    query[1].f=a[1].f;
+    query[2].i=-1;
+    for (int i=4;i<18;i++) query[i]=a[i-1];
+    query[3].len=5;
+    int scanned_top=w,scanned_bottom=0;
+    double bound=0.;
+    for (size_t i=0;i<a[0].len;i+=5) {
+        const double *s=a[0].real+i;
+        Point eye={(float)s[0],(float)s[1]};
+        if (!valid(eye,eye,w,map[PITCH].f) || !(s[4]>=0 && s[4]<1.e10) ||
+            !(fabs(s[2])<1.e6) || !(fabs(s[3])<1.e9)) return false;
+        // A stable observer cannot reveal previously dark cells. Without
+        // any lost owner this entire strip is settled for that observer.
+        uint32_t retry=reuse && a[23].ids[i/5];
+        if (reuse && !lost_owner && !retry) continue;
+        float pitch=(float)map[PITCH].f;
+        const Plane *planes=map[PLANES].planes;
+        double start=elevation(eye,pitch,w,planes)+s[2];
+        query[3].real=s;
+        double radius=sqrt(s[4]);
+        int y0=(int)high(first,floor((eye.y-radius)/dy));
+        int y1=(int)low(end-1,ceil((eye.y+radius)/dy));
+        if (y0>y1) continue;
+        uint32_t marker=owners?(uint32_t)(i/5+2):UINT32_MAX;
+        double ceiling=INFINITY;
+        if (s[2]>64. && radius>300.) {
+            // Sample Y is monotonic in t. Use its float endpoints (including
+            // the rounded subtraction) to bound the rows each eye can touch.
+            float lo=eye.y+((float)(y0*dy)-eye.y),hi=eye.y+((float)(y1*dy)-eye.y);
+            int top=cell((float)low(eye.y,lo)/pitch,w);
+            int bottom=cell((float)high(eye.y,hi)/pitch,w)+1;
+            if (!scanned_bottom) scanned_top=scanned_bottom=top;
+            if (top<scanned_top) {
+                bound=high(bound,fog_ceiling(a[3].ids,map[SMOKE].bytes,top*w,scanned_top*w));
+                scanned_top=top;
+            }
+            if (bottom>scanned_bottom) {
+                bound=high(bound,fog_ceiling(a[3].ids,map[SMOKE].bytes,scanned_bottom*w,bottom*w));
+                scanned_bottom=bottom;
+            }
+            ceiling=bound;
+        }
+        for (int y=y0;y<=y1;y++) {
+            float py=(float)(y*dy),v=py-eye.y;
+            if (v*v>s[4]) continue;
+            double half=sqrt(s[4]-v*v),shift=.5*(y&1);
+            int x0=(int)high(0,floor((eye.x-half)/dx-shift));
+            int x1=(int)low(width-1,ceil((eye.x+half)/dx-shift));
+            uint32_t *line=image+(y-first)*width;
+            for (int x=x0;x<=x1;x++) {
+                if (line[x]>retry) continue;
+                Point p={(float)((x+shift)*dx),py};
+                double d2=squared(p,eye);
+                if (d2>s[4]) continue;
+                int tile=index_at(p,(float)map[PITCH].f,w);
+                if (map[TILES].bytes[tile]==2 && map[OBSCURITY].bytes[tile]<3 && d2>s[4]*woods) continue;
+                // See the facade at the endpoint, never a second cell behind it.
+                if (a[22].len) query[2].i=a[22].ids[y*width+x];
+                Result pass={0};
+                if (s[2]<=4. && a[1].f<=4.) {
+                    double z=elevation(p,pitch,w,planes)+a[1].f;
+                    // Probe existing terrain_hit samples before the foliage
+                    // walk. Near ridges can hide entire groups of long rays.
+                    if (map[RELIEF].b && d2>1600.) {
+                        Point delta=sub(p,eye);
+                        int n=(int)ceil(sqrtf((float)d2)/(map[PITCH].f*.36));
+                        int probes[]={n/2,n/8,n/4,n*3/4,n/16};
+                        bool blocked=false;
+                        int checks=n>=16?5:2;
+                        for (int j=0;j<checks;j++) {
+                            double t=(double)probes[j]/n;
+                            if (elevation(sample(eye,delta,(float)t),pitch,w,planes)+.08>z_at(start,z,t,0.)) {
+                                blocked=true;
+                                break;
+                            }
+                        }
+                        if (blocked) continue;
+                    }
+                    if (!ground_sight(map,eye,p,start,z,(int64_t)s[3],query[2].i,true,&pass)) return false;
+                    if (!pass.value.b) continue;
+                } else {
+                    query[0].p=p;
+                    if (!observe_below(query,&pass,ceiling)) return false;
+                    if (pass.value.i<=0) continue;
+                }
+                line[x]=marker;
+            }
+        }
+    }
+    return true;
+}
+
+bool fog_rows(const Arg *a,Result *r) {
+    return fog_raster(a,r,false);
+}
+
+bool fog_owners(const Arg *a,Result *r) {
+    return fog_raster(a,r,true);
 }
 
 bool ground_segment(const Arg *a,Result *r) {
@@ -648,6 +914,10 @@ bool ranked_sight(const Arg *a,Result *r) {
 // Precompute rays only. Personnel.fire still owns every decision in order,
 // including whether to visit a contact and whether to expend ammunition.
 bool volley_aim(const Arg *a,Result *r) {
+    return volley_lines(a,r,false);
+}
+
+bool volley_lines(const Arg *a,Result *r,bool include_hulls) {
     enum { TICK,ID,TEAM,DRIVING,MUZZLE,GARRISON,FAN,CELL,SCALE,HEIGHT,SLEW,BASE };
     enum { NEAR_D,FAR_D,ARC,LOW,HIGH,BIG,GUN };
     const double *rank=a[0].real,*q=a[1].real;
@@ -674,14 +944,17 @@ bool volley_aim(const Arg *a,Result *r) {
             double index=list[1+2*j];
             if (!(index>=0. && index<(double)(a[2].len/3))) return false;
             const int32_t *row=a[2].ids+3*(size_t)index;
-            if (row[2]<3) continue;
-            size_t count=(size_t)row[2],offset=(size_t)row[1];
-            if (offset>=a[3].len || count>=a[3].len-offset) return false;
-            args[1]=(Arg){.points=a[3].points+offset+1,.len=count};
-            args[2]=(Arg){.single=a[4].single+offset+1,.len=count};
+            bool hull=include_hulls && row[2]<0;
+            if (!hull && row[2]<3) continue;
+            size_t count=hull?1:(size_t)row[2],offset=(size_t)row[1];
+            if (offset>=a[3].len || (!hull && count>=a[3].len-offset)) return false;
+            params[8]=hull?-(double)row[2]/100.:q[HEIGHT];
+            if (!hull) offset++;
+            args[1]=(Arg){.points=a[3].points+offset,.len=count};
+            args[2]=(Arg){.single=a[4].single+offset,.len=count};
             Result sampled={0};
-            if (!sample_aim(args,&sampled,hits,false)) return false;
-            if (sampled.value.len) save_aim(r,2*k+j,hits,sampled.value.len,false);
+            if (!sample_aim(args,&sampled,hits,hull)) return false;
+            if (sampled.value.len) save_aim(r,2*k+j,hits,sampled.value.len,hull);
         }
     }
     return true;

@@ -6,10 +6,19 @@ const Landforms=preload("res://view/volume/landforms.gd")
 const Districts=preload("res://view/volume/districts.gd")
 const Particles=preload("res://view/volume/particles.gd")
 const Actors=preload("res://view/volume/actors.gd")
+const Meadow=preload("res://view/volume/meadow.gd")
+const Streets=preload("res://view/volume/streets.gd")
+const Forts=preload("res://view/volume/forts.gd")
+const Sports=preload("res://view/volume/sports.gd")
+const FreightYards=preload("res://view/volume/freight_yards.gd")
+const Courts=preload("res://view/volume/courts.gd")
+const Promenade=preload("res://view/volume/promenade.gd")
+const Quays=preload("res://view/volume/quays.gd")
 const Hex=preload("res://sim/hex_grid.gd")
 const BASIS:=Basis(Vector3(.70710678,0.,-.70710678),Vector3(-.35355339,.866025404,-.35355339),Vector3(.61237244,.5,.61237244))
 const SIZE:=preload("res://view/hud_layout.gd").FIELD
 var view
+var axes:=BASIS
 var camera:=Camera3D.new()
 var sun:=DirectionalLight3D.new()
 var window:=SubViewport.new()
@@ -24,6 +33,17 @@ var moving:=ShaderMaterial.new()
 var edge:=ShaderMaterial.new()
 var terrain:Landforms
 var districts:Districts
+var meadow:Meadow
+var streets:Streets
+var forts:Forts
+var sports:Sports
+var freight:FreightYards
+var courts:Courts
+var quays:Quays
+var promenade:Promenade
+var city_layers:Array=[]
+var focus:MeshInstance3D
+var focus_material:ShaderMaterial
 var actors:Actors
 var particles:Particles
 var rect:=Rect2()
@@ -34,6 +54,7 @@ var full:=true
 
 func attach(f):
 	view=f
+	if f.view_sign<0.: axes=Basis.from_scale(Vector3(-1,1,-1))*BASIS
 	ink.name="WheelPrints"
 	ink.size=Vector2i(SIZE)
 	ink.disable_3d=true
@@ -129,6 +150,8 @@ func attach(f):
 	var dim:=PackedVector2Array(Actors.Geo.HALF_SIZE)
 	dim[0]=Vector2(.61,.45)
 	dim.append_array(PackedVector2Array([Vector2.ZERO,Vector2(3.4,1.62),Vector2(3.6,1.7)]))
+	for surface in [view.land,structures,view.batch.material]:
+		surface.set_shader_parameter("view_sign",view.view_sign)
 	contact=view.batch
 	contact.material.set_shader_parameter("footprint",dim)
 	contact.material.set_shader_parameter("metre",view.METRE)
@@ -140,6 +163,48 @@ func attach(f):
 	particles=Particles.new(self,view)
 	view.levels.tile_loaded.connect(redraw)
 	view.scaler.get_viewport().size_changed.connect(resize)
+
+func build_city(data:Dictionary):
+	if not data.get("city_blocks",false): return
+	meadow=Meadow.new(self,view)
+	view.landscape.materials.append(meadow.material)
+	var ground:Dictionary=view.levels.alignments
+	streets=Streets.new(self,view,structures,ground)
+	forts=Forts.new(self,view,structures)
+	forts.build(data,ground)
+	sports=Sports.new(self,view,structures,ground)
+	freight=FreightYards.new(self,view,structures,ground)
+	courts=Courts.new(self,view,structures)
+	quays=Quays.new(self,view,structures,ground)
+	promenade=Promenade.new(self,view,structures)
+	city_layers=[streets,forts,meadow,sports,freight,courts,quays,promenade]
+	for layer in [forts,sports,freight,courts,quays,promenade]:
+		layer.geometry.clearings=view.landscape.clearings
+	streets.clearings=view.landscape.clearings
+	meadow.clearings=view.landscape.clearings
+	focus=MeshInstance3D.new()
+	focus.name="MiniatureFocus"
+	focus.mesh=occlusion.mesh
+	focus.layers=2
+	focus.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	focus.extra_cull_margin=16384.
+	focus_material=ShaderMaterial.new()
+	focus_material.shader=preload("res://view/volume/miniature_focus.gdshader")
+	focus_material.render_priority=-121
+	focus.material_override=focus_material
+	focus.visible=false
+	camera.add_child(focus)
+	focus.position.z=-1.
+
+func refresh_clearings():
+	if not meadow: return
+	meadow.invalidate_ground()
+	streets.last_area=Rect2i(-1,-1,0,0)
+	streets.light_revision=true
+	for layer in [forts,sports,freight,courts,quays,promenade]:
+		layer.level=-2
+	if rect.has_area():
+		for layer in city_layers: layer.update(rect,view.scale_factor)
 
 # x mixes two world-locked integer grids. y preserves distant silhouettes.
 # z reveals additional material values close up. w is the actual source scale.
@@ -174,17 +239,23 @@ func reframe():
 	var distance:=SIZE.y*.912/z+terrain.max_h*2.31+255.
 	# Camera translation is derived from the rounded logical origin. A point
 	# (sqrt(2)*x, lift/cos(30), sqrt(2)*y) projects to x-y, .5*(x+y)-lift.
-	camera.transform=Transform3D(BASIS,BASIS.x*at.x-BASIS.y*at.y+BASIS.z*(1.73205081*at.y+distance))
+	camera.transform=Transform3D(axes,axes.x*at.x-axes.y*at.y+axes.z*(1.73205081*at.y+distance))
 	camera.set_orthogonal(SIZE.y/z,.1,distance+SIZE.y/z+256.)
 	# Reflect across y=0. Flip the image vertically in the water shader to
 	# keep this camera right-handed, with the same horizontal projection.
 	var flip:=Vector3(1.,-1.,1.)
-	mirror.transform=Transform3D(Basis(BASIS.x*flip,-BASIS.y*flip,BASIS.z*flip),camera.position*flip)
+	mirror.transform=Transform3D(Basis(axes.x*flip,-axes.y*flip,axes.z*flip),camera.position*flip)
 	mirror.set_orthogonal(camera.size,camera.near,camera.far)
 	occlusion.material_override.set_shader_parameter("depth_span",camera.far-camera.near)
 	rect=Rect2(-view.ground.position/z,SIZE/z)
 	terrain.refresh(rect,z)
 	districts.update(rect,z,view.landscape.known)
+	if meadow:
+		for layer in city_layers: layer.update(rect,z)
+		var ground:=spatial_point(terrain.contact(at))
+		var focal:float=(camera.position-ground).dot(axes.z)
+		focus_material.set_shader_parameter("lens",Vector4(camera.far,camera.far-camera.near,focal,1./camera.size))
+		focus_material.set_shader_parameter("amount",smoothstep(4.5,12.,z))
 	shadow_range=distance+SIZE.y/z+110.
 	sun.directional_shadow_max_distance=shadow_range
 	for mat:ShaderMaterial in [structures,moving,edge]: mat.set_shader_parameter("zoom",z)
@@ -209,9 +280,15 @@ func redraw():
 
 func light():
 	var sky:Vector4=view.landscape.lighting
-	if sky==sun_axis and full==view.landscape.enhanced: return
+	if sky==sun_axis and full==view.landscape.enhanced:
+		if meadow and meadow.craters!=view.map.craters: meadow.light(sky,full)
+		return
 	sun_axis=sky
 	full=view.landscape.enhanced
+	if meadow:
+		meadow.light(sky,full)
+		streets.light(sky,full)
+		focus.visible=full and view.scale_factor>4.5
 	occlusion.visible=full and view.scale_factor>1.25
 	view.land.set_shader_parameter("reflecting",full and view.scale_factor>1.25)
 	display.material.set_shader_parameter("day_sun",sky)
@@ -253,6 +330,11 @@ func statistics() -> String:
 	var faces:=terrain.triangles
 	var draws:=1
 	var street=view.landscape.aftermath
+	if meadow:
+		for layer in city_layers:
+			faces+=layer.triangles
+			draws+=layer.groups
+		draws+=int(focus.visible)
 	for entry:Geom in [districts.geometry,actors.moving,actors.wings,actors.burnt,street.debris,street.stills,street.movement]:
 		faces+=entry.triangles
 		draws+=entry.groups

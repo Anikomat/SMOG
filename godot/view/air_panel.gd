@@ -4,7 +4,8 @@ const C=preload("res://sim/air_catalog.gd")
 const Hud=preload("res://view/hud_layout.gd")
 const Jet=preload("res://sim/airframe.gd")
 const Era=preload("res://sim/eras.gd")
-const CATALOG_END:=Hud.TOP+6*Hud.ROW
+const MISSIONS:=["未派遣","全场制空","全场拦截","全场近援","地毯轰炸"]
+const CATALOG_END:=Hud.TOP+8*Hud.ROW
 var selected:=-1
 var offset:=0
 var watch:=-1
@@ -14,7 +15,7 @@ var previous_page:=0
 var saved_scroll:=0
 
 func visible_count(c) -> int:
-	return 12 if c.frame.deathmatch else 5
+	return 12 if c.frame.deathmatch else 3
 
 func current(c) -> Dictionary:
 	for f in c.frame.air.crews:
@@ -24,7 +25,7 @@ func current(c) -> Dictionary:
 func pick(c,f:Dictionary):
 	selected=f.id
 	task=f.task if f.task else C.JETS[f.kind].tasks[0]
-	armed=f.alive>0 and task==C.CAS and f.task==C.NONE
+	armed=f.alive>0 and task==C.CARPET and f.ready and f.task==C.NONE
 	c.queue_redraw()
 
 func refresh(c):
@@ -72,24 +73,24 @@ func act(c,key:String,value:int) -> bool:
 	var f:=current(c)
 	match key:
 		"jet_buy":
-			if value<0 or value>=9: return true
-			var model:=C.jet(value%3,value/3)
+			if value<0 or value>=3*C.JETS.size(): return true
+			var model:=C.jet(C.card_kind(value),C.card_era(value))
 			if c.frame.money<model.price:
 				c.notify("部署资金不足")
 				return true
 			watch=c.frame.air.crews.size()
-			c.pending.append(["air_buy",value%3,value/3])
+			c.pending.append(["air_buy",C.card_kind(value),C.card_era(value)])
 		"jet_select":
 			for row in c.frame.air.crews:
 				if row.id==value: pick(c,row)
 		"jet_task":
 			if f.is_empty() or not f.alive or value not in C.JETS[f.kind].tasks: return true
 			task=value
-			armed=task==C.CAS
-			if not armed: c.pending.append(Commands.assignment(selected,task,-1))
+			armed=task==C.CARPET
+			if not armed: c.pending.append(Commands.assignment(selected,task))
 		"jet_recall":
 			if f.is_empty(): return true
-			c.pending.append(Commands.assignment(selected,C.NONE,-1))
+			c.pending.append(Commands.assignment(selected,C.NONE))
 			armed=false
 		"jet_auto":
 			if not f.is_empty(): c.pending.append(["air_auto",selected])
@@ -106,31 +107,13 @@ func act(c,key:String,value:int) -> bool:
 	c.queue_redraw()
 	return true
 
-func address(c,at:Vector2) -> int:
-	var a:Dictionary=c.frame.air
+func point_at(c,at:Vector2) -> Vector2:
 	var p:Vector2
-	if c.radar.has_point(at): p=(at-c.radar.position)/c.radar.size*c.extent
-	elif c.big_map or at.x>=Hud.FIELD.x or at.y<41 or at.y>775: return -1
+	if c.radar.has_point(at): p=c.field.chart_point((at-c.radar.position)/c.radar.size*c.extent)
+	elif c.big_map or at.x>=Hud.FIELD.x or at.y<41 or at.y>775: return Vector2.INF
 	else:
 		p=c.field.world(at)
-	if not C.is_inside(p,c.extent): return -1
-	return clampi(floori(p.x/a.width),0,a.side-1)+a.side*clampi(floori(p.y/a.width),0,a.side-1)
-
-func assign(c,idx:int):
-	var f:=current(c)
-	if f.is_empty():
-		c.notify("先从右侧购入四机编队")
-		return
-	if not f.alive:
-		c.notify("该机组需要补机")
-		return
-	if not armed or task!=C.CAS:
-		c.notify("点击近地支援，再点选战区" if f.kind==C.STRIKER else "制空和拦截全场生效，点击任务即可启用")
-		return
-	c.pending.append(Commands.assignment(selected,task,idx))
-	armed=false
-	c.big_map=false
-	c.queue_redraw()
+	return p if C.is_inside(p,c.extent) else Vector2.INF
 
 func keypress(c,key:int) -> bool:
 	if key==KEY_Y:
@@ -164,18 +147,22 @@ func mouse(c,e) -> bool:
 			if item[1]=="card": return false
 			c.act(item[1],item[2])
 			return true
-	if not c.live and c.cursor.x>=Hud.X and c.cursor.y<Hud.HEAD: return false
-	var idx:=address(c,c.cursor)
-	if idx>=0:
-		if c.radar.has_point(c.cursor) and not armed:
-			c.field.focus_on(((c.cursor-c.radar.position)/c.radar.size*c.extent).clampf(0,c.extent))
-			c.field.present(c.frame,c.interp)
+	if not c.live and c.cursor.x>=Hud.X and c.cursor.y<Hud.HEAD and not (armed and c.radar.has_point(c.cursor)): return false
+	if armed and task==C.CARPET:
+		var point:=point_at(c,c.cursor)
+		if point.is_finite() and current(c).get("ready",false):
+			c.pending.append(["air_bomb",selected,point])
+			armed=false
+			c.big_map=false
 			c.queue_redraw()
-		elif armed: assign(c,idx)
+	elif c.radar.has_point(c.cursor):
+		c.field.focus_on(point_at(c,c.cursor))
+		c.field.present(c.frame,c.interp)
+		c.queue_redraw()
 	return true
 
 func screen(c,p:Vector2) -> Vector2:
-	return (Vector2(p.x-p.y,(p.x+p.y)*.5)*c.field.scale_factor+c.field.ground.position).round()
+	return (c.field.flat(p)*c.field.scale_factor+c.field.ground.position).round()
 
 # Only the selected friendly flight shares its future entry points.
 # Delayed aircraft do not appear in the radar or observation list.
@@ -206,47 +193,45 @@ func ground(c):
 		var tint:Color=c.CYAN if not g.team else c.RED
 		c.draw_texture(c.skin.signs[g.role],at-Vector2(9,5),Color(tint,.52))
 
-func draw_sectors(c):
+func draw_carpet(c,f:Dictionary,mini_map:=false):
+	var point:Vector2=point_at(c,c.cursor) if armed else f.aim
+	if not point.is_finite(): return
+	var area:=C.footprint(point,c.extent)
+	var tint:Color=c.GOLD if armed else c.CYAN
+	var ring:=PackedVector2Array()
+	for corner in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN,Vector2.ZERO]:
+		var mark:Vector2=area.position+corner*area.size
+		ring.append(c.radar.position+c.field.chart_point(mark)*c.radar.size/c.extent if mini_map else c.field.screen(mark))
+	if mini_map:
+		c.pixel_path(ring,tint,2)
+		return
+	c.draw_colored_polygon(ring.slice(0,4),Color(tint,.12))
+	c.pixel_path(ring,c.INK,4)
+	c.pixel_path(ring,tint,2)
+	for i in C.FORMATION:
+		if f.aircraft[i].state==Jet.LOST: continue
+		var start:Vector2=c.field.screen(C.drop_point(area,i,0))
+		var end:Vector2=c.field.screen(C.drop_point(area,i,C.RACK-1))
+		c.pixel_trace(start,end,Color(tint,.6),1,5)
+		for j in C.RACK:
+			var p:Vector2=c.field.screen(C.drop_point(area,i,j))
+			c.pixel_block(Rect2(p-Vector2(2,2),Vector2(5,5)),c.INK)
+			c.pixel_block(Rect2(p-Vector2.ONE,Vector2(3,3)),tint)
+	if not armed: return
+	var tag:=ring[0]
+	for corner in ring:
+		if corner.y<tag.y: tag=corner
+	tag-=Vector2(72,29)
+	if not Hud.VIEW.encloses(Rect2(tag,Vector2(145,21))):
+		tag=c.field.screen(area.get_center())+Vector2(15,15)
+	if Hud.VIEW.encloses(Rect2(tag,Vector2(145,21))):
+		c.box(Rect2(tag,Vector2(145,21)),Color(c.INK,.95),tint)
+		c.label(tag.x+7,tag.y+15,"轰炸区  %d × %d m"%[area.size.x*C.Pace.METRES,area.size.y*C.Pace.METRES],tint)
+
+func draw_flights(c):
 	var a:Dictionary=c.frame.air
 	var f:=current(c)
-	var hover:=address(c,c.cursor)
-	var chosen:int=f.get("sector",-1)
-	var targeting:bool=armed or f.get("kind",-1)==C.STRIKER
-	var size:float=a.width
-	for i in range(a.side+1):
-		var k:=i*size
-		for axis in [Vector2(1,0),Vector2(0,1)]:
-			var start:Vector2=axis*k
-			var end:Vector2=start+Vector2(axis.y,axis.x)*c.extent
-			var color:=Color(c.CYAN,.68 if i==0 or i==a.side else .52)
-			if targeting: c.pixel_trace(screen(c,start),screen(c,end),Color(c.INK,.67),3)
-			else: color.a*=.57
-			c.pixel_trace(screen(c,start),screen(c,end),color,1,10)
-	for idx in range(a.side*a.side):
-		var origin:=Vector2(idx%a.side,idx/a.side)*size
-		var center:=screen(c,origin+Vector2.ONE*.5*size)-Vector2(0,minf(41.,size*c.field.scale_factor*.175))
-		var lit:bool=idx==hover and armed
-		var enemy:int=a.contacts[idx]
-		var hot:int=a.calls[idx]
-		var tint:Color=c.GOLD if lit else (c.CYAN if idx==chosen else c.DIM)
-		if lit or idx==chosen:
-			var ring:=PackedVector2Array()
-			for corner in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN,Vector2.ZERO]:
-				ring.append(screen(c,origin+corner*size))
-			c.pixel_path(ring,tint,2)
-		if center.x<0 or center.x>=Hud.FIELD.x or center.y<49 or center.y>765: continue
-		var is_blue:bool=a.control[idx]>.22
-		var tag:="交战" if hot else ("空情" if enemy else ("制空" if is_blue else ""))
-		# Keep passive patrols readable. Only mark active sectors unless
-		# assigning close air support, when all sector numbers are needed.
-		if not targeting and not tag: continue
-		var box:=Rect2(center-Vector2(29,10),Vector2(58,20)) if tag else Rect2(center-Vector2(13,10),Vector2(26,20))
-		c.box(box,Color(c.INK,.92),tint)
-		c.label(box.position.x+6,box.position.y+14,C.sector_name(idx,a.side),tint)
-		if tag: c.label(box.position.x+27,box.position.y+14,tag,c.GOLD if hot else (c.RED if enemy else c.GREEN))
-		if absf(a.control[idx])>.06:
-			c.pixel_block(Rect2(box.position.x,box.end.y,box.size.x*absf(a.control[idx]),2),c.GREEN if is_blue else c.RED)
-		if enemy: c.pixel_block(Rect2(box.end.x-4,box.position.y+2,3,4),c.RED)
+	if f.get("kind",-1)==C.BOMBER: draw_carpet(c,f)
 	draw_entries(c,f)
 	var marked:={}
 	for p in a.planes:
@@ -275,27 +260,14 @@ func draw_sectors(c):
 func radar(c):
 	var a:Dictionary=c.frame.air
 	var r:Rect2=c.radar
-	if c.air_mode and (armed or current(c).get("kind",-1)==C.STRIKER):
-		var pitch:float=r.size.x/a.side
-		for k in range(1,a.side):
-			for axis in [Vector2.RIGHT,Vector2.DOWN]:
-				var start:Vector2=r.position+axis*k*pitch
-				c.pixel_trace(start,start+Vector2(axis.y,axis.x)*r.size.x,Color(c.CYAN,.83),1,4)
-		var selected_row:=current(c)
-		for i in a.side*a.side:
-			var corner:=r.position+Vector2(i%a.side,i/a.side)*pitch
-			var label:=C.sector_name(i,a.side)
-			var active:bool=selected_row.get("sector",-1)==i
-			if active: c.pixel_block(Rect2(corner+Vector2.ONE,Vector2.ONE*(pitch-2)),c.GOLD,false)
-			if pitch>=32.:
-				c.pixel_block(Rect2(corner+Vector2(2,2),Vector2(17,13)),Color(c.INK,.81))
-				c.label(corner.x+4,corner.y+13,label,c.GOLD if active else c.CYAN)
+	if c.air_mode and current(c).get("kind",-1)==C.BOMBER:
+		draw_carpet(c,current(c),true)
 	for p in a.planes:
-		var at:Vector2=r.position+p.pos*r.size/c.extent
+		var at:Vector2=r.position+c.field.chart_point(p.pos)*r.size/c.extent
 		if not r.has_point(at): continue
 		at=at.clamp(r.position+Vector2(5,5),r.end-Vector2(5,5))
 		var tint:Color=c.RED if p.team else c.CYAN
-		var dir:=Vector2.from_angle(p.heading)
+		var dir:Vector2=Vector2.from_angle(p.heading)*c.field.view_sign
 		c.pixel_trace(at-dir*3.,at+dir*4.,c.INK,3)
 		c.pixel_trace(at-dir*3.,at+dir*4.,tint,1)
 		c.pixel_trace(at-dir.orthogonal()*2.,at+dir.orthogonal()*2.,tint,1)
@@ -326,21 +298,20 @@ func draw_crews(c):
 		c.box(Rect2(x,top+31,Hud.WIDTH,72),c.INK)
 		c.label(x+5,top+51,"无可用机组" if c.frame.deathmatch else "点击上方飞机购入机组",c.LIGHT)
 		c.label(x+5,top+71,"制空 / 拦截覆盖全场",c.DIM)
-		c.label(x+5,top+91,"近地支援点选战区",c.DIM)
+		c.label(x+5,top+91,"全场近援  轰炸选点",c.DIM)
 	for j in mini(visible_count(c),a.crews.size()-offset):
 		var f:Dictionary=a.crews[offset+j]
-		var y:=top+31+j*40
+		var y:=top+30+j*32
 		var chosen:bool=f.id==selected
-		var rect:=Rect2(x,y,Hud.WIDTH,38)
+		var rect:=Rect2(x,y,Hud.WIDTH,31)
 		c.skin.bevel(c,rect,chosen,rect.has_point(c.cursor))
 		var color:Color=c.GOLD if chosen else c.LIGHT
 		c.label(x+5,y+15,"%02d %s"%[f.number,C.JET_NAMES[f.era][f.kind]],color,12,70)
 		c.label(x+75,y+15,Era.LABELS[f.era],c.DIM)
-		var task_name:String=["空闲","制空","拦截","近援"][f.task]
-		c.label(x+5,y+31,"%s %s"%[C.area_name(f.task,f.sector,a.side),task_name],c.CYAN)
+		c.label(x+5,y+28,MISSIONS[f.task],c.CYAN)
 		var state_text:=status(f)
 		var span:float=c.font.get_string_size(state_text,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x
-		c.label(r-5-span,y+31,state_text,c.RED if f.alive<1 else (c.GREEN if f.state in [1,2,3,4,5] else c.LIGHT))
+		c.label(r-5-span,y+28,state_text,c.RED if f.alive<1 else (c.GREEN if f.state in [1,2,3,4,5] else c.LIGHT))
 		for i in C.FORMATION:
 			var state:int=f.aircraft[i].state
 			c.pixel_block(Rect2(r-30+i*7,y+8,5,6),c.RED if state==Jet.LOST else (c.GOLD if state==Jet.SERVICE else c.CYAN))
@@ -371,6 +342,9 @@ func compare(c,hovered:int,m:Dictionary):
 		var values:=[Era.LABELS[i],candidate.name,"%.1f"%(candidate.sensor/c.Battle.Pace.WORLD_PER_KM),loadout,"$%d"%candidate.price]
 		if int(m.era)==i: c.pixel_block(Rect2(918,ypos-13,317,17),Color("213b43"))
 		for k in 5: c.label(xvalues[k],ypos,values[k],c.GOLD if int(m.era)==i else c.LIGHT)
+	if hovered==C.BOMBER:
+		c.label(921,y+235,"每架 %d 枚炸弹，单次出动后返航"%m.bombs,c.DIM)
+		return
 	c.label(921,y+235,"每架导弹 %d 枚  炸弹 %d 枚  防空优先"%[m.missiles,m.bombs] if hovered==C.STRIKER else "沿途侦察地面，每架次最多攻击两次",c.DIM)
 
 func meter(c,x:int,y:int,amount:float,color:Color):
@@ -384,17 +358,16 @@ func command(c):
 	var a:Dictionary=c.frame.air
 	if f.is_empty():
 		c.box(Rect2(left+188,814,485,54),c.INK,c.CYAN)
-		c.label(left+210,835,"死斗   停止购入与补机" if c.frame.deathmatch else "从右侧购入四机编队，点击制空或拦截即可启用全场任务。",c.LIGHT)
-		c.label(left+210,855,"制空主动巡场    拦截遇敌出动    近地支援点选战区",c.GOLD)
+		c.label(left+210,835,"死斗   停止购入与补机" if c.frame.deathmatch else "从右侧购入四机编队，点击制空、拦截或近地支援即可启用全场任务。",c.LIGHT)
+		c.label(left+210,855,"制空主动巡场    拦截遇敌出动    全场近援  轰炸选点",c.GOLD)
 		return
 	var model:Dictionary=C.JETS[f.kind]
 	var title:String=C.JET_NAMES[f.era][f.kind]
-	var selected_area:=C.area_name(f.task,f.sector,a.side)
 	c.skin.bevel(c,Rect2(left,777,862,113))
 	c.box(Rect2(left+5,782,852,103),c.INK)
 	c.skin.portrait(c,Rect2(left+12,792,144,82),f.era,Era.COUNT+f.kind)
 	c.label(left+170,805,"%02d   %s   %s"%[f.number,title,Era.LABELS[f.era]],c.GOLD)
-	c.label(left+170,828,"%s  %s  %s"%[selected_area,C.TASKS[f.task] if f.task else "未派遣",status(f)],c.CYAN)
+	c.label(left+170,828,"%s  %s"%[MISSIONS[f.task],status(f)],c.CYAN)
 	c.label(left+170,849,"出动 %d   战损 %d"%[f.sorties,f.losses],c.LIGHT)
 	c.label(left+170,870,"在编 %d / %d   补 %d"%[f.alive,C.FORMATION,f.filled],c.GREEN if f.alive==C.FORMATION else c.RED)
 	c.pixel_block(Rect2(left+302,793,1,79),Color("285368"))
@@ -420,14 +393,19 @@ func command(c):
 			continue
 		meter(c,left+354,y-8,plane.fuel,c.CYAN if plane.fuel>.32 else c.GOLD)
 		c.label(left+423,y,str(plane.missiles),c.GOLD if plane.missiles else c.DIM)
-		c.label(left+463,y,str(plane.bombs) if f.kind==C.STRIKER else "-",c.GOLD if plane.bombs else c.DIM)
+		c.label(left+463,y,str(plane.bombs) if f.kind in [C.BOMBER,C.STRIKER] else "-",c.GOLD if plane.bombs else c.DIM)
 		c.label(left+507,y,str(plane.flares),c.CYAN if plane.flares else c.DIM)
 		c.label(left+538,y,"规避" if plane.evading else Jet.STATUS[plane.state],c.RED if plane.health<1. else (c.GOLD if plane.evading else c.LIGHT))
 	c.pixel_block(Rect2(left+584,793,1,79),Color("285368"))
-	for j in 3:
+	if f.kind==C.BOMBER:
+		if f.ready:
+			c.btn(left+599,794,108,25,"地毯轰炸","jet_task",C.CARPET,armed)
+		else: c.label(left+604,811,"等待机组就绪",c.DIM)
+		c.label(left+721,811,"注意友军",c.GOLD)
+	for j in (0 if f.kind==C.BOMBER else 3):
 		var x:=left+599+j*82
 		if j+1 in model.tasks and f.alive:
-			c.btn(x,794,78,25,["制空巡逻","拦截待命","近地支援"][j],"jet_task",j+1,f.task==j+1 or (task==j+1 and armed))
+			c.btn(x,794,78,25,["制空巡逻","拦截待命","近地支援"][j],"jet_task",j+1,f.task==j+1)
 		else:
 			c.box(Rect2(x,794,78,25),c.PANEL)
 			c.label(x+15,811,C.TASKS[j+1],Color("587786"))
@@ -442,9 +420,10 @@ func command(c):
 	if not c.frame.deathmatch:
 		c.btn(left+599,853,107,23,"自动补机 "+("开" if f.auto else "关"),"jet_auto",0,f.auto)
 		c.btn(left+710,853,131,23,"补机优先级 "+["低","普通","高"][f.priority],"jet_priority",0,f.priority==2)
-	var hint:="选择近地支援后点选战区" if f.kind==C.STRIKER else "点击任务启用全场搜索"
-	if armed: hint="请点选战区  /  "+C.TASKS[task]
-	elif f.task==C.CAS: hint="本区防空优先，攻击后脱离"
+	var hint:="点击近地支援，响应全场交火" if f.kind==C.STRIKER else "点击任务启用全场搜索"
+	if f.kind==C.BOMBER:
+		hint="点选轰炸中心，范围内友军也会受伤" if armed else ("单次投弹后返航" if f.task else "机组就绪后可指定轰炸区")
+	elif f.task==C.CAS: hint="全场支援，优先压制防空"
 	elif f.task==C.INTERCEPT: hint="全场警戒，发现敌机后起飞"
 	elif f.task==C.CAP: hint="主动巡场，侦察沿途地面"
 	if armed or a.events.is_empty():

@@ -3,6 +3,7 @@ const Capture=preload("res://tests/capture.gd")
 const Main=preload("res://view/main.gd")
 const Drill=preload("res://tests/fixtures/approach.gd")
 const Era=Main.Era
+const Signals=preload("res://view/group_signals.gd")
 var ui:Main
 var checks:=0
 var failures:=0
@@ -52,19 +53,17 @@ func counters():
 	var table=ui.group_roster
 	var front:=0
 	var pending:=0
-	var away:=0
 	var planned:=0
 	var people:=0
 	for g in ui.frame.groups:
 		if g.team or g.id not in ui.selected: continue
 		front+=g.front
-		pending+=g.queued+g.assembling
-		away+=g.rotating
+		pending+=g.incoming
 		planned+=g.size
 		people+=g.people
 	for r in table.rows:
-		check(r.front+r.pending+r.away+r.missing==r.target and r.missing>=0,"row conservation "+str(r.sku))
-	check(table.totals.front==front and table.totals.pending==pending and table.totals.away==away,"totals across statuses")
+		check(r.front+r.pending+r.missing==r.target and r.missing>=0,"row conservation "+str(r.sku))
+	check(table.totals.front==front and table.totals.pending==pending,"totals across statuses")
 	check(table.totals.people==people and table.totals.target==planned,"headcount and establishment")
 
 func run():
@@ -123,9 +122,9 @@ func run():
 	check(table.rows.size()==8 and table.pages==1,"eight distinct models")
 	check(row(old).target==1 and row(next).target==1 and row(2).target==3,"three generations separated")
 	print("Roster sample ",row(0))
-	check(row(0).front==2 and row(0).pending==1 and row(0).away==1 and row(0).missing==1 and row(0).target==5,"infantry counts")
+	check(row(0).front==3 and row(0).pending==1 and row(0).missing==1 and row(0).target==5,"infantry counts")
 	check(row(0).people==3*ui.session.data.units[0].seats-1,"one casualty does not erase a squad")
-	check(row(2).people==2*ui.session.data.units[2].seats-1 and row(2).away==1,"vehicle crews counted once")
+	check(row(2).people==2*ui.session.data.units[2].seats-1 and row(2).pending==1 and row(2).front==2,"vehicle crews counted once")
 	check(row(18).target==1 and row(20).target==1,"helicopter and air defence in ground roster")
 	check(row(4).is_empty(),"visible enemy not in book")
 	counters()
@@ -224,10 +223,11 @@ func run():
 	for step in 5: bb.step()
 	position(broad,[0])
 	await frame()
-	check(table.totals.front==0 and table.totals.pending==63 and table.totals.away==0,"assembly is not repair")
+	check(table.totals.front==0 and table.totals.pending==63,"assembly is not repair")
 	check(ui.player().queued==61 and ui.player().assembling==2,"purchased vs assembled")
 	counters()
 	Main.Battle.Reinforcements.release(bb,bb.groups[0],true)
+	bb.step()
 	position(broad,[0])
 	await frame()
 	check(table.totals.front==2 and table.totals.pending==61 and table.totals.target==63,"live edge deployment")
@@ -265,7 +265,104 @@ func run():
 	await frame()
 	counters()
 	check(table.totals.missing==prior+1 and table.totals.people<live,"subsequent losses reduce the available roster")
+	await marching()
+	badge_timing()
 	print("GROUP ROSTER checks ",checks," failures ",failures)
 	ui.queue_free()
 	await process_frame
 	quit(int(failures>0))
+
+# Two friendly road columns far from the end of their orders. The second
+# has an eight-vehicle tail separated by a gap, all already on the map.
+func marching():
+	var sim:=Main.Session.new()
+	var b=sim._battle
+	b.pilot=[false,false]
+	b.air.auto_enabled=false
+	var groups:=[b.groups[0],b.create(0,"机步群",1)]
+	groups[0].label="装甲群"
+	for i in 2:
+		var g=groups[i]
+		var y:=566.+i*106.
+		var kit:=[]
+		for j in 20: kit.append(Era.sku(2 if j%3==0 else 1,Era.MID))
+		g.expand(kit)
+		for j in 20:
+			var p:=Vector2(782.-(j/2)*19.-(92. if i==1 and j>=12 else 0.),y+(j%2)*11.+10.*sin(j*.4))
+			b.spawn(g,kit[j],p,g.arrivals[0])
+		b.issue(g,b.MOVE,PackedVector2Array([Vector2(1200,y)]))
+	for tick in 8: b.step()
+	ui.field.scale_factor=3.25
+	ui.field.center=ui.field.project(Vector2(684,632))
+	ui.field.reframe()
+	position(sim,[0,groups[1].id])
+	ui.ghosts.clear()
+	for i in 100:
+		await process_frame
+		if not ui.field.levels.is_processing() and i>=5: break
+	await frame("marching")
+	counters()
+	check(groups[0].joined_ratio()==1. and is_equal_approx(groups[1].joined_ratio(),.6),"20 joined, 12 joined and 8 detached")
+	check(ui.group_roster.totals.front==32 and ui.group_roster.totals.pending==8,"marching strength on HUD")
+
+func badge_timing():
+	var f:=ui.frame.duplicate(false)
+	var group:Dictionary=ui.player().duplicate()
+	var peer:Dictionary=group.duplicate()
+	peer.id=99
+	f.groups=[group,peer,{"team":1}]
+	f.tick=0
+	var badges:=ui.signals
+	badges.update(f)
+	check(badges.displayed(group)==Signals.MARCH,"initial badge without delay")
+	group.gathering=true
+	peer.cut=true
+	f.tick=1
+	badges.update(f)
+	for draw in 20: badges.update(f)
+	check(badges.displayed(group)==Signals.MARCH,"paused refresh does not advance badge")
+	f.tick=10
+	badges.update(f)
+	check(badges.displayed(group)==Signals.MARCH,"brief assembly ignored")
+	group.gathering=false
+	group.evading=group.front
+	f.tick=11
+	badges.update(f)
+	check(badges.displayed(peer)==Signals.CUT and badges.displayed(group)==Signals.MARCH,"per-group delay and candidate restart")
+	f.tick=21
+	badges.update(f)
+	check(badges.displayed(group)==Signals.COVER,"stable cover after two seconds")
+	group.cut=true
+	group.gathering=true
+	group.engaged=1
+	badges.update(f)
+	check(badges.displayed(group)==Signals.FIRE,"combat immediately wins over supply, gathering and cover")
+	group.engaged=0
+	f.tick=22
+	badges.update(f)
+	f.tick=31
+	badges.update(f)
+	check(badges.displayed(group)==Signals.FIRE,"combat exit must stabilize")
+	group.engaged=1
+	badges.update(f)
+	group.engaged=0
+	f.tick=32
+	badges.update(f)
+	f.tick=41
+	badges.update(f)
+	check(badges.displayed(group)==Signals.FIRE,"renewed fire cancels pending exit")
+	f.tick=42
+	badges.update(f)
+	check(badges.displayed(group)==Signals.CUT,"stable combat exit")
+	f.groups=[]
+	badges.update(f)
+	group.cut=false
+	group.gathering=false
+	group.evading=0
+	f.groups=[group]
+	badges.update(f)
+	check(badges.displayed(group)==Signals.MARCH,"removed group forgets status")
+	f.tick=1
+	group.cut=true
+	badges.update(f)
+	check(badges.displayed(group)==Signals.CUT,"rewind clears history")

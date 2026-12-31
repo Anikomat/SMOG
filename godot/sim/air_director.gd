@@ -7,6 +7,7 @@ const PATH:="res://assets/air_policy.json"
 const INPUT:=21
 const HIDDEN:=8
 const SIZE:=(INPUT+2)*HIDDEN+1
+# Keep the deployed 21-input checkpoint and its joint economy weights.
 const VERSION:="air-sector-3"
 var policy:=[PackedFloat32Array(),PackedFloat32Array()]
 var calls:=[0,0]
@@ -38,8 +39,8 @@ static func valid(cfg) -> bool:
 
 # The previous land model continues to buy a legal ten-slot combination.
 # Fit the anti-air attachment into that budget, never replace logistics.
-func augment(b,t:int,ids:Array,budget:int,mechanized:=false):
-	if b.deathmatch or not b.pilot[t] or b.map.extent<600 or ids.size()<5: return
+func augment(b,t:int,ids:Array,budget:int,mechanized:=false,ally:=false):
+	if b.deathmatch or (not ally and not b.pilot[t]) or b.map.extent<600 or ids.size()<5: return
 	var phase:int=packs[t]%4
 	packs[t]+=1
 	var threat:bool=not b.air.enemies[t].is_empty()
@@ -76,7 +77,7 @@ func augment(b,t:int,ids:Array,budget:int,mechanized:=false):
 			slot=j
 	if slot>=0: ids[slot]=attachment
 
-# Row-major tanh residual over legal (mission, sector) candidates. Observations
+# Row-major tanh residual over legal missions. Observations
 # are shared between the two sides and mirror depth at the friendly edge.
 static func network(w:PackedFloat32Array,x:PackedFloat32Array) -> float:
 	if w.is_empty(): return 0.
@@ -89,85 +90,64 @@ static func network(w:PackedFloat32Array,x:PackedFloat32Array) -> float:
 		offset+=INPUT+1
 	return tanh(value)*1.45
 
-func observation(b,air,t:int) -> Array:
-	var fields:=[]
-	for i in air.side*air.side:
-		var x:=PackedFloat32Array()
-		x.resize(INPUT)
-		var point:Vector2=air.center(i)
-		x[10]=(point.x if t==0 else air.extent-point.x)/air.extent
-		x[11]=1.-absf(x[10]-.5)*2.
-		x[16]=clampf((air.extent-800.)/800.,0.,1.)
-		fields.append(x)
+func observation(b,air,t:int) -> PackedFloat32Array:
+	var x:=PackedFloat32Array()
+	x.resize(INPUT)
+	x[16]=clampf((air.extent-800.)/800.,0.,1.)
 	for i in b.points.size():
 		if not b.point_masks[i]: continue
-		var x:PackedFloat32Array=fields[air.region(b.points[i])]
 		x[7]=minf(1.,x[7]+(.32 if b.owner[i]==t else .55))
 		if b.presence[i]==3: x[8]=1.
-		fields[air.region(b.points[i])]=x
 	for u in b.living:
 		if u.hp<=0: continue
-		var i:int=air.region(u.pos)
 		if u.team==t:
-			fields[i][5]=minf(1.,fields[i][5]+.074)
-			if u.defence: fields[i][12]=minf(1.,fields[i][12]+.42)
+			x[5]=minf(1.,x[5]+.074)
+			if u.defence: x[12]=minf(1.,x[12]+.42)
 		elif u.seen>=b.time and u.defence:
-			fields[i][6]=minf(1.,fields[i][6]+(.72 if u.model.id==Catalog.SAM else .38))
+			x[6]=minf(1.,x[6]+(.72 if u.model.id==Catalog.SAM else .38))
 	for v in air.enemies[t]:
-		var i:int=air.region(v.pos)
-		fields[i][3]=minf(1.,fields[i][3]+(.53 if v.fixed else .23))
-		if v.fixed and v.kind==Catalog.STRIKER: fields[i][13]=1.
-		var soon:Vector2=v.pos+v.velocity*Catalog.LOOKAHEAD
-		if v.fixed and Catalog.is_inside(soon,air.extent):
-			var j:int=air.region(soon)
-			fields[j][14]=minf(1.,fields[j][14]+.67)
-	for v in air.clashes[t]:
-		var i:int=air.region(v.pos)
-		fields[i][4]=minf(1.,fields[i][4]+.32)
-	return fields
+		x[3]=minf(1.,x[3]+(.53 if v.fixed else .23))
+		if v.fixed and v.kind in [Catalog.STRIKER,Catalog.BOMBER]: x[13]=1.
+		if v.fixed and Catalog.is_inside(v.pos+v.velocity*Catalog.LOOKAHEAD,air.extent):
+			x[14]=minf(1.,x[14]+.67)
+	x[4]=minf(1.,air.clashes[t].size()*.32)
+	return x
 
-func choose(air,t:int,f,fields:Array,contacts_only:=false) -> Vector2i:
-	var pair:=Vector2i(-1,-1)
+func choose(air,t:int,f,observed:PackedFloat32Array,contacts_only:=false) -> int:
+	var choice:=Catalog.NONE
 	var best:=-INF
+	var lead:Jet=f.aircraft[0]
+	var origin:Vector2=lead.pos if lead.active else air.station(f)
 	for task in Catalog.JETS[f.kind].tasks:
-		# Do not put every fighter on ground alert when there is no raid.
 		if task==Catalog.INTERCEPT and f.kind==Catalog.FIGHTER and air.enemies[t].is_empty(): continue
-		# One proposal per global mission. Reuse the network's local
-		# features around the leading track, or around the patrol station.
-		var global:=Catalog.global_task(task)
-		var origin:Vector2=f.aircraft[0].pos if f.aircraft[0].active else air.station(f)
-		var track=air.intruder(t,origin) if global else null
-		var focus:int=air.region(track.pos if track else air.station(f))
-		for n in (1 if global else fields.size()):
-			var i:int=focus if global else n
-			var sector:int=-1 if global else i
-			var x:PackedFloat32Array=fields[i].duplicate()
-			if contacts_only and task==Catalog.CAS and x[4]<=0.: continue
-			x[task-1]=1.
-			x[15]=float(f.task==task and sector==f.sector)
-			x[18]=f.era*.5
-			x[19]=f.aircraft[0].model.sensor/air.extent
-			x[20]=float(f.kind==Catalog.INTERCEPTOR)
-			x[17]=clampf(air.center(i).distance_to(f.aircraft[0].pos)/air.extent,0.,1.) if f.aircraft[0].active else x[10]
-			for other in air.crews[t]:
-				if f==other or other.alive()==0 or not other.task: continue
-				if other.task==task and other.sector==sector: x[9]=minf(1.,x[9]+.82)
-				elif task==Catalog.CAS and Catalog.global_task(other.task) and other.aircraft[0].active and air.region(other.aircraft[0].pos)==i: x[12]=minf(1.,x[12]+.48)
-			var score:float=.45*x[7]+.52*x[5]+.48*x[8]-.72*x[6]-.93*x[9]+.46*x[15]
-			match task:
-				Catalog.CAP: score+=.53+x[11]*.72+.76*x[3]+.44*x[4]+.64*x[13]
-				Catalog.INTERCEPT: score+=x[3]*1.6+x[14]*1.18+.92*x[13]+.45*(1.-x[10])
-				Catalog.CAS:
-					# A reported battery gives support aircraft a task. Escort
-					# strength and hostile fighters still enter the decision.
-					score+=x[4]*3.3+x[12]*.35+x[11]*.47-.71*x[3]
-					if x[4]>0.: score+=1.45*x[6]
-			score+=network(policy[t],x)
-			calls[t]+=1
-			if score>best:
-				best=score
-				pair=Vector2i(task,sector)
-	return pair
+		var track=air.ground_target(t,origin,null) if task==Catalog.CAS else air.intruder(t,origin)
+		if contacts_only and task==Catalog.CAS and not track: continue
+		var focus:Vector2=track.pos if track else air.station(f)
+		var x:=observed.duplicate()
+		x[task-1]=1.
+		x[10]=(focus.x if t==0 else air.extent-focus.x)/air.extent
+		x[11]=1.-absf(x[10]-.5)*2.
+		x[15]=float(f.task==task)
+		x[17]=clampf(focus.distance_to(lead.pos)/air.extent,0.,1.) if lead.active else x[10]
+		x[18]=f.era*.5
+		x[19]=lead.model.sensor/air.extent
+		x[20]=float(f.kind==Catalog.INTERCEPTOR)
+		for other in air.crews[t]:
+			if f!=other and other.task==task and other.alive()>0: x[9]=minf(1.,x[9]+.82)
+		if task==Catalog.CAS and air.covered(t,focus): x[12]=minf(1.,x[12]+.48)
+		var score:float=.45*x[7]+.52*x[5]+.48*x[8]-.72*x[6]-.93*x[9]+.46*x[15]
+		match task:
+			Catalog.CAP: score+=.53+x[11]*.72+.76*x[3]+.44*x[4]+.64*x[13]
+			Catalog.INTERCEPT: score+=x[3]*1.6+x[14]*1.18+.92*x[13]+.45*(1.-x[10])
+			Catalog.CAS:
+				score+=x[4]*3.3+x[12]*.35+x[11]*.47-.71*x[3]
+				if x[4]>0.: score+=1.45*x[6]
+		score+=network(policy[t],x)
+		calls[t]+=1
+		if score>best:
+			best=score
+			choice=task
+	return choice
 
 # Both procurement passes share the same quote. A pending sortie must not
 # lose its funding to the next land pack every time cash crosses that price.
@@ -189,7 +169,7 @@ func offer(b,air,t:int) -> Dictionary:
 	var floor_cash:int=tuning.get("floor",LAND_FLOOR)
 	var initiative:float=tuning.get("sortie",0.)
 	var allowance:=floori(limit*resources-spent)
-	var counts:=[0,0,0]
+	var counts:=[0,0,0,0]
 	var restore:={}
 	var advanced:=false
 	for f in air.crews[t]:
@@ -199,7 +179,7 @@ func offer(b,air,t:int) -> Dictionary:
 		var fee:=Catalog.spare(f.aircraft[0].model)
 		if f.replenish and alive<Catalog.FORMATION and fee<=allowance and (restore.is_empty() or f.priority>restore.priority):
 			restore={"price":fee,"replace":f.id,"priority":f.priority}
-	var total:int=counts[0]+counts[1]+counts[2]
+	var total:int=counts[0]+counts[1]+counts[2]+counts[3]
 	var capacity:=mini(7,1+land/roundi(24.-initiative*7.))
 	# Buy a first complementary mission before tying up all eligible funds
 	# in one repeatedly depleted patrol or an unaffordable modernisation.
@@ -250,12 +230,13 @@ func procure(b,air,t:int):
 func decide(b,air,t:int,can_buy:=true):
 	if can_buy: procure(b,air,t)
 	if air.crews[t].is_empty(): return
-	var fields:=observation(b,air,t)
+	var observed:=observation(b,air,t)
 	for f in air.crews[t]:
+		if f.kind==Catalog.BOMBER: continue # Area bombardment requires a designated point.
 		if f.alive()==0 or (f.manual and not b.pilot[t]): continue
 		var status:int=f.status()
 		if status in [Jet.ATTACK,Jet.EXTEND,Jet.PURSUE,Jet.RETURN,Jet.SERVICE]: continue
 		if f.task and b.time-f.since<(45 if f.prepared() else 100): continue
-		var choice:=choose(air,t,f,fields,b.deathmatch)
-		if choice.x==f.task and choice.y==f.sector: continue
-		if choice.x>0 and air.assign(b,t,f.id,choice.x,choice.y,false): orders[t]+=1
+		var choice:=choose(air,t,f,observed,b.deathmatch)
+		if choice==f.task: continue
+		if choice>0 and air.assign(b,t,f.id,choice,false): orders[t]+=1

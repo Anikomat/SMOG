@@ -54,12 +54,11 @@ func _init():
 		var b=s._battle
 		var g=b.groups[0]
 		b.issue(g,b.ADVANCE,PackedVector2Array([Vector2(300,96),Vector2(300,288)]))
-		g.org=0.19
 		b.step()
 		for i in 70: b.step()
 		var id=g.order_id
-		print("before ",action," retreat ",g.retreat," org ",g.org," mode ",g.mode," order ",id)
+		print("before ",action," retreat ",g.retreat," field strength ",g.joined_ratio()," mode ",g.mode," order ",id)
 		s._apply([action,[0],b.COLUMN,PackedVector2Array([Vector2(120,160),Vector2(290,110)])])
 		b.step()
-		print("after ",action," retreat ",g.retreat," org ",g.org," mode ",g.mode," order ",g.order_id)
+		print("after ",action," retreat ",g.retreat," field strength ",g.joined_ratio()," mode ",g.mode," order ",g.order_id)
 	quit()

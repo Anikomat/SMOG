@@ -27,16 +27,16 @@ func _init():
 			check(u.hp>0 and u.model.sku==id and u.people.alive==m.seats,"spawn "+str(id))
 			for w in m.weapons:
 				check(w.pen>0 and w.range>w.min and w.cycle>0 and w.damage>0,"weapon "+str(id))
-		for kind in 3:
-			b.money[0]=1000.
+		for kind in Catalog.JETS.size():
+			b.money[0]=2000.
 			s._apply(["air_buy",kind,era])
 			var f=b.air.flights[-1]
 			var jet=f.aircraft[0].model
-			check(jet.era==era and f.era==era and f.aircraft[0].rounds==jet.ordnance and b.money[0]==1000.-jet.price,"air economics")
+			check(jet.era==era and f.era==era and f.aircraft[0].rounds==jet.ordnance and b.money[0]==2000.-jet.price,"air economics")
 		var v:=b.spawn(b.groups[1],Era.sku(2,era),Vector2(650.,790.))
 		instances.append(v)
 	var snapshot:=s._snapshot(false)
-	check(snapshot.groups[0].deployed.count(1)==63 and snapshot.air.crews.size()==9,"all variants in one formation")
+	check(snapshot.groups[0].deployed.count(1)==63 and snapshot.air.crews.size()==12,"all variants in one formation")
 	var shots:=[]
 	for era in 3:
 		var w:Dictionary=instances[era].model.weapons[0]

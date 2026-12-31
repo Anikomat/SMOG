@@ -34,29 +34,18 @@ func run():
 	var hit:Dictionary=u.model.weapons[0].duplicate()
 	hit.damage=1000
 	b.weapons.damage(b,u,hit,null,people.pos[3])
-	check(people.alive==5 and people.health[3]==0 and absf(u.hp-166.667)<.01,"one fatality")
+	check(people.alive==5 and people.health[3]==0 and absf(u.hp-5.*u.model.hp/6.)<.01,"one fatality")
 	check(R.quote(b,u)==2 and session._snapshot(false).pos.size()==5,"lost weapon and partial price")
 	people.ready(u,50)
 	check(u.cooldown[2]>0,"dead gunner cannot fire")
 	for i in 5: b.step()
-	check(u.state==R.OUTBOUND and b.money[0]==cash,"defer payment")
-	var new_line:=PackedVector2Array([Vector2(116,380),Vector2(116,400)])
-	b.issue(g,Battle.ADVANCE,new_line)
-	check(u.goals[-1].x<10,"new order preserves service route")
-	var states:={}
-	# Allow an infantry round trip at map scale, including terrain and service.
-	var distance:=origin.distance_to(g.entry)+g.entry.distance_to(new_line[0])
-	for i in ceili(distance*1.8/(u.model.speed*Battle.DT))+125:
-		b.step()
-		states[u.state]=true
-		if b.rotation.completed>0: break
-	check(states.has(R.WORKING) and states.has(R.RETURNING) and u.state==R.FRONT,"back in action")
-	check(people.alive==6 and absf(g.spent-2)<.01 and b.money[0]==cash-2,"exact replacement")
-	check(g.restored>0 and u.pos.x>96 and g.line==new_line,"rejoin latest command")
-	check(session._snapshot(false).pos.size()==6 and g.casualties==1,"revive one seat")
-	check(b.rotation.net.calls>0,"live rotation inference")
-	check(b.rotation.returned_by_team==[1,0],"only blue return counted")
+	check(u.state==R.FRONT and b.money[0]==cash and people.alive==5,"no rear trip without transport")
 	var truck:=b.spawn(g,5,Vector2(98,390))
+	g.size=2
+	for i in 30: b.step()
+	check(people.alive==6 and absf(g.spent-2)<.01 and b.money[0]==cash-2,"exact replacement")
+	check(g.restored>0 and u.state==R.FRONT and g.casualties==1,"replacement in place")
+	check(b.rotation.net.calls==0,"no ground rotation inference")
 	var tank:=b.spawn(g,2,Vector2(101,396))
 	g.size=3
 	tank.people.health[0]=0
@@ -68,8 +57,8 @@ func run():
 	b.issue(g,Battle.HOLD,PackedVector2Array([g.center]))
 	for i in 180:
 		b.step()
-		if b.rotation.completed>=2: break
-	check(truck.cargo<truck.model.cargo and tank.ammo==100,"truck stock")
+		if tank.hp>=tank.model.hp and tank.ammo==100: break
+	check(truck.delivered>=75. and tank.ammo==100,"truck stock consumed even if it has already reloaded")
 	check(tank.hp==tank.model.hp and tank.people.alive==3,"vehicle and crew")
 	check(absf(before-b.money[0]-bill)<.01 and tank.state==0,"proportional bill")
 	b.money[0]=0
@@ -89,18 +78,11 @@ func run():
 	for i in 10: b.step()
 	check(tank.state==0,"rotation toggle")
 	g.feed=true
-	b.rules.truck_slots=1
-	var second:=b.create(0,"queue",1)
-	second.size=1
-	var other:=b.spawn(second,0,truck.pos)
-	other.ammo=20
-	b.rotation.request(b,g,tank,truck.id)
-	b.rotation.request(b,second,other,truck.id)
-	b.rotation.step(b)
-	check(tank.state==R.WORKING and other.state==R.WAITING,"capacity and FIFO")
+	var old_stock:float=g.stock
 	truck.hp=0
 	b.recover()
-	check(other.station==R.GATE,"failed truck reroutes")
+	for i in 10: b.step()
+	check(tank.state==0 and g.stock<old_stock and tank.hp>tank.model.hp-40,"consume existing stores after truck loss")
 	var third:=b.create(0,"loss",1)
 	third.size=1
 	var lost:=b.spawn(third,0,origin)

@@ -4,6 +4,7 @@ const Geometry=preload("res://sim/fire_geometry.gd")
 const Pace=preload("res://sim/pace.gd")
 const Stability=preload("res://sim/stability.gd")
 const Squad=preload("res://sim/squad.gd")
+const Terrain=preload("res://sim/terrain.gd")
 const Armour=preload("res://sim/armour.gd")
 const Ballistics=preload("res://sim/ballistics.gd")
 const Compute=preload("res://sim/compute.gd")
@@ -126,7 +127,10 @@ var scores := PackedFloat32Array([0, 0, 0, 0])
 var direct_slots := PackedInt32Array()
 # Valid only inside one Personnel.fire. A casualty or a shot that can
 # change cover clears all pending rays before the next soldier acts.
-var volley:=PackedInt32Array()
+# The fused result carries integer codes in a Float64 tail. Accept the
+# older Int32 tape too, without converting either to a boxed Array.
+var volley=PackedInt32Array()
+var orders_ready:=false
 var max_dist:=PackedFloat64Array([0.,0.,0.,0.])
 var min_dist:=PackedFloat64Array([0.,0.,0.,0.])
 var base_range:=PackedFloat64Array([0.,0.,0.,0.])
@@ -257,7 +261,9 @@ func resolve_ready(b):
 		add_contact(u)
 	if native: table.prepare(b,self)
 	for u:Squad in b.living:
+		var was_prone:=u.prone
 		b.defilade.update(b,u)
+		if was_prone!=u.prone and table.active: table.posture(u)
 		if u.embarked() or u.hp<=0 or (u.ammo<u.model.min_cost and u.at_rounds==0) or u.cooldown.is_empty(): continue
 		if not u.aerial and b.map.tiles[b.map.index(u.pos)]==5: continue
 		if u.state in [Rotation.WAITING,Rotation.WORKING]: continue
@@ -270,10 +276,9 @@ func resolve_ready(b):
 			# No indirect missions, pursuit, or fire during service.
 			if close and not u.defence: direct_fire(b,u,CLOSE)
 			continue
-		if not close and u.hold_fire and b.time<u.next_plan-3 and not (u.model.k==4 and u.team==0 and b.zone.z>0): continue
+		if not close and u.hold_fire and b.time<u.next_plan-3 and not (u.model.k==4 and b.fire_zone(b.groups[u.group].account).z>0): continue
 		var spec: Array = u.model.weapons
 		if u.model.k==0:
-			if not u.people.ready(u,b.time): continue
 			targets.fill(null)
 			scores.fill(0)
 			if scan(b,u,u.model.directRange+(16 if b.tactics else 4)):
@@ -284,7 +289,7 @@ func resolve_ready(b):
 		# may only use the mount if the air director leaves it free.
 		if u.defence: continue
 		if spec[0].indirect:
-			if (u.team or (b.budget and b.groups[u.group].supporting)) and u.cooldown[0]<=.0001 and u.can_fire(spec[0]):
+			if ((u.team and not b.versus) or (b.fire_budget(b.groups[u.group].account) and b.groups[u.group].supporting)) and u.cooldown[0]<=.0001 and u.can_fire(spec[0]):
 				if barrage(b,u,spec[0]): continue
 			if spec.size()==1: continue
 		direct_fire(b,u)
@@ -440,16 +445,16 @@ func safe_impact(b,u:Squad,v:Squad,w:Dictionary,point:Vector2) -> bool:
 
 # Validate vetoes only as their candidate is reached. A previous shot may
 # have killed a blocker, requiring a fresh search before counting anything.
-func checked_seat(b,u:Squad,v:Squad,seats:PackedInt32Array,code:int) -> int:
+func checked_seat(b,u:Squad,v:Squad,seats,code:int) -> int:
 	var at:=-4-code
-	for j in range(at+2,at+2+seats[at+1]):
-		if not b.traffic.live_blocker(seats[j],u,v): return table.LIVE
+	for j in range(at+2,at+2+int(seats[at+1])):
+		if not b.traffic.live_blocker(int(seats[j]),u,v): return table.LIVE
 	b.discipline.blocked(u,b.time)
-	return seats[at]
+	return int(seats[at])
 
 func volley_target(b,u:Squad,v:Squad,w:Dictionary,j:int,k:int,index:int,seed_id:int) -> Vector2:
 	if not volley.is_empty():
-		var seat:=volley[4*j+2*k+index]
+		var seat:=int(volley[4*j+2*k+index])
 		if seat<table.CLEAR_HULL: seat=checked_seat(b,u,v,volley,seat)
 		if seat!=table.LIVE: return v.people.pos[seat] if seat>=0 else Vector2.INF
 	return member_target(b,u.people.pos[j],v,w,seed_id,0.,u.people.old_face[j],u.model.hull_step,u,j)
@@ -518,41 +523,37 @@ func observe(b,team:int,p:Vector2,altitude:float,radius:float,observer:Squad=nul
 			if keep<list.size(): list.resize(keep)
 
 func scan(b, u:Squad, radius:float) -> bool:
-	var weapons: Array = u.model.weapons
-	var found:=false
 	var tick:int=b.time
 	var tactical:bool=b.tactics!=null
 	var pad:=(16. if b.tactics else 4.) if u.model.k==0 else 0.
 	var source:int=u.source if u.response>=tick else -1
-	# During a scan the magazine, cooldowns and ranges are invariant.
-	# The personnel pass has already checked costs for individual loadouts.
-	direct_slots.clear()
-	if pad==0.:
-		for list:Array in shortlist: list.clear()
-	if pad>0 and b.tactics:
-		alternate.fill(null)
-		alt_scores.fill(0.)
-	var reach:=0.0
-	for i in weapons.size():
-		if u.cooldown[i]>.0001 and pad>0.: continue
-		var w:Dictionary=weapons[i]
-		if w.indirect or w.get("air_only",false) or (pad==0 and not u.can_fire(w)): continue
-		direct_slots.append(i)
-		max_dist[i]=w.range+pad
-		min_dist[i]=w.min
-		base_range[i]=w.range
-		bonuses[i]=w.vs
-		at_slot[i]=int(w.anti_tank)
-		reach=maxf(reach,max_dist[i])
-	if direct_slots.is_empty(): return false
-	radius=minf(radius,reach)
-	var individual:bool=tactical and pad>0
+	var ranked:bool=table.active and not table.contacts[1-u.team].is_empty()
 	var urgent:=pad==0. and u.close_tick==tick
 	var limit:=6 if tactical and not urgent and b.living.size()>160 else 12
-	if table.active and not table.contacts[1-u.team].is_empty():
-		found=ranked_scan(b,u,radius,pad,source,urgent,tick,2 if individual else limit)
+	var cap:=2 if tactical and pad>0. else limit
+	direct_slots.clear()
+	if pad>0. and tactical:
+		orders_ready=false
+		alternate.fill(null)
+		alt_scores.fill(0.)
+	var found:=false
+	var result:=PackedFloat64Array()
+	if ranked and table.combined:
+		result=table.acquire(b,u,selection.weights,radius,pad,source,urgent,cap,CLOSE)
+	if not result.is_empty():
+		# Restore the same slot order and aggregate cooldowns used by the
+		# live scan, even when no eligible enemy is inside the radius.
+		var end:=1+4*(1+2*cap)
+		var available:=int(result[end])
+		if pad>0.: u.cooldown.fill(1.)
+		for slot in u.cooldown.size():
+			if not (available&(1<<slot)): continue
+			direct_slots.append(slot)
+			if pad>0.: u.cooldown[slot]=0.
+		found=ranked_scan(b,u,result,urgent,cap,pad,true)
 	else:
-		found=script_scan(b,u,radius,source,urgent,pad,limit)
+		if pad>0. and not u.people.ready(u,tick): return false
+		found=scan_slots(b,u,radius,pad,source,urgent,tick,cap,ranked)
 	if tactical and found and pad>0.:
 		for i in direct_slots:
 			if targets[i]:
@@ -562,11 +563,48 @@ func scan(b, u:Squad, radius:float) -> bool:
 				break
 	return found
 
-func ranked_scan(b,u:Squad,radius:float,pad:float,source:int,urgent:bool,tick:int,cap:int) -> bool:
-	var result:=table.rank(self,u,radius,pad,source,urgent,tick,cap)
+# Reference path and compatibility with a pre-acquisition extension. The
+# personnel pass has already checked costs for individual loadouts.
+func scan_slots(b,u:Squad,radius:float,pad:float,source:int,urgent:bool,tick:int,cap:int,ranked:bool) -> bool:
+	var weapons:Array=u.model.weapons
+	if not ranked and pad==0.:
+		for list:Array in shortlist: list.clear()
+	var reach:=0.0
+	var mask:=0
+	for i in weapons.size():
+		if u.cooldown[i]>.0001 and pad>0.: continue
+		var w:Dictionary=weapons[i]
+		if w.indirect or w.get("air_only",false) or (pad==0 and not u.can_fire(w)): continue
+		direct_slots.append(i)
+		if ranked:
+			# The native catalogue already holds ranges and armour matchups.
+			# Only this shooter's available slots and scan radius can change.
+			mask|=1<<i
+			reach=maxf(reach,w.range+pad)
+			continue
+		max_dist[i]=w.range+pad
+		min_dist[i]=w.min
+		base_range[i]=w.range
+		bonuses[i]=w.vs
+		at_slot[i]=int(w.anti_tank)
+		reach=maxf(reach,max_dist[i])
+	if direct_slots.is_empty(): return false
+	radius=minf(radius,reach)
+	if ranked:
+		var result:=table.rank(selection.weights,u,radius,pad,source,urgent,tick,cap,mask,CLOSE*1.25)
+		return ranked_scan(b,u,result,urgent,cap,pad,false)
+	return script_scan(b,u,radius,source,urgent,pad,cap)
+
+func ranked_scan(b,u:Squad,result:PackedFloat64Array,urgent:bool,cap:int,pad:float,combined:bool) -> bool:
 	tested+=int(result[0])
+	if result[0]==0.: return false
 	var list:Array=table.contacts[1-u.team]
-	var seats:=table.sight(b,self,u,result,urgent,cap) if not pad else PackedInt32Array()
+	var seats=PackedInt32Array()
+	if combined:
+		var start:=2+4*(1+2*cap)
+		if result.size()>start: seats=result.slice(start)
+	elif not pad:
+		seats=table.sight(b,self,u,result,urgent,cap)
 	var found:=false
 	var foot:=false
 	for i in direct_slots:
@@ -586,7 +624,7 @@ func ranked_scan(b,u:Squad,radius:float,pad:float,source:int,urgent:bool,tick:in
 		var w:Dictionary=u.model.weapons[i]
 		for j in n:
 			var v:Squad=list[int(result[base+1+2*j])]
-			var seat:=seats[i*cap+j] if not seats.is_empty() else table.LIVE
+			var seat:=int(seats[i*cap+j]) if not seats.is_empty() else table.LIVE
 			if seat<table.CLEAR_HULL: seat=checked_seat(b,u,v,seats,seat)
 			if seat==table.OCCLUDED: continue
 			var point:Vector2
@@ -600,7 +638,10 @@ func ranked_scan(b,u:Squad,radius:float,pad:float,source:int,urgent:bool,tick:in
 			targets[i]=v
 			found=true
 			break
-	if foot: volley=table.volley(b,u,result)
+	if pad>0. and combined and table.orders and not seats.is_empty():
+		orders_ready=true
+		volley=seats
+	elif foot: volley=seats if combined else table.volley(b,u,result)
 	return found
 
 func script_scan(b,u:Squad,radius:float,source:int,urgent:bool,pad:float,limit:int) -> bool:
@@ -713,18 +754,33 @@ func script_scan(b,u:Squad,radius:float,source:int,urgent:bool,pad:float,limit:i
 
 func damage(b, v, w: Dictionary, attacker=null, point:=Vector2.INF, factor:=1.0,seat:=-1,muzzle:=Vector2.INF,responsible:=-1):
 	if v.hp<=0 or factor<=0 or w.vs[v.model.protection]<=0: return
+	var base:=-1.
 	if not v.people.foot and w.has("pen") and (attacker!=null or w.indirect):
 		var origin:Vector2=muzzle if muzzle.is_finite() else (attacker.pos if attacker!=null else v.pos)
-		factor*=Armour.factor(v,w,origin,origin.distance_to(v.pos),true)
+		if native and settlement and v.garrison<0:
+			var result:=Armour.impact(b.map,v,w,origin,factor)
+			factor=result[0]
+			base=result[5]
+		else:
+			factor*=Armour.factor(v,w,origin,origin.distance_to(v.pos),true)
 		v.last_hit=b.time
 		if factor<=0.:
 			if table.active: table.refresh(v,true)
 			return
-	var cover_point:Vector2=point if v.people.foot and point.is_finite() else v.pos
-	var cover:float=1.-.22*b.map.cover_at(b.map.index(cover_point)) if v.altitude<=3. else 1.
-	if v.garrison>=0: cover*=b.Garrison.reduction(b.environment.props.stage[v.garrison],w.get("kind",""))
-	var loss:float=w.damage*factor*w.vs[v.model.protection]*cover*b.rng.randf_range(.95,1.05)
+	if base<0.:
+		var cover_point:Vector2=point if v.people.foot and point.is_finite() else v.pos
+		var cover:float=1.-.22*b.map.cover_at(b.map.index(cover_point)) if v.altitude<=3. else 1.
+		if v.garrison>=0: cover*=b.Garrison.reduction(b.environment.props.stage[v.garrison],w.get("kind",""))
+		base=w.damage*factor*w.vs[v.model.protection]*cover
+	var loss:float=base*b.rng.randf_range(.95,1.05)
 	if attacker!=null and attacker.isolated: loss*=b.ISOLATED_FIRE
+	# Full-effect peer tank hits should finish a pristine hull in three.
+	# Retain the armour calculation for weak hits, range and older guns.
+	if v.role==2 and attacker!=null and attacker.role==2 and w.get("kind","")=="cannon" and factor>=.9 and not attacker.isolated:
+		if (attacker.model.id==10)==(v.model.id==10):
+			loss=maxf(loss,v.model.hp*.334)
+	if v.people.foot and v.garrison<0 and w.get("kind","")=="auto" and factor>0.:
+		loss=maxf(loss,v.people.max_hp)
 	loss=minf(v.hp,loss/v.health_scale())
 	var old:float=v.people.effective(v)
 	var was:int=v.people.alive
@@ -735,6 +791,7 @@ func damage(b, v, w: Dictionary, attacker=null, point:=Vector2.INF, factor:=1.0,
 	if was!=v.people.alive: volley.clear()
 	if table.active: table.refresh(v,true)
 	if loss<=0.: return
+	v.last_hit=b.time
 	var team:int=attacker.team if attacker!=null else responsible
 	v.last_hit_team=team
 	v.last_hit_by=weakref(attacker) if attacker!=null else null
@@ -750,27 +807,27 @@ func damage(b, v, w: Dictionary, attacker=null, point:=Vector2.INF, factor:=1.0,
 	if v.garrison<0 and attacker!=null and not friendly and not w.indirect and v.hp>0 and v.response<b.time:
 		v.response=b.time+8
 		v.search_at=0
-		if (v.hp < .35*v.model.hp or v.model.k==5 or v.ammo<.5) and not v.concealment:
+		if (v.model.k==5 or (v.aerial and (v.hp<v.model.hp*.35 or v.ammo<.5))) and not v.concealment:
 			# Keep one escape point under sustained fire. The old seven-tick
 			# reverse expired just before the next hit, causing repeated
 			# forward/reverse changes instead of a withdrawal.
 			if v.avoid_until<=b.time:
-				v.avoid=v.pos.move_toward(b.groups[v.group].entry,18)
-			v.avoid_until=b.time+(7 if v.people.foot else (38 if v.role==5 else 18))
+				v.avoid=v.pos.move_toward(group.entry,18.)
+			v.avoid_until=b.time+(38 if v.role==5 else 18)
 		elif attacker.seen>=b.time:
 			v.source=attacker.id
-	var g = b.groups[v.group]
-	g.absorb_loss(b.time,loss*.5 if b.support.holding(g.team,b.time) else loss)
-	if not friendly and team>=0: b.report_contact()
+	group.last_loss=b.time
+	if not friendly and team>=0: b.report_contact(v)
 	if not friendly: b.heat = minf(1, b.heat + loss * 0.0027)
 
 # Signed solution up to the fire decision. A failed track cannot be turned
 # into a lucky hit by rounding up a negative value before dispersion.
-static func hit_chance(map,v,w:Dictionary,start:Vector2,end:Vector2,d:float,retained:float,speed:=0.) -> float:
+static func hit_chance(map:Terrain,v:Squad,w:Dictionary,start:Vector2,end:Vector2,d:float,retained:float,speed:=0.) -> float:
 	var chance:float=Ballistics.accuracy(w,d)*retained*Stability.target_factor(v,start,end)*map.atomic_visibility
 	if v.altitude<=3.:
-		chance*=1.-.12*map.cover_at(map.index(end))
-		if Geometry.in_woods(map,end,v.altitude): chance*=.64
+		var cell:=map.index(end)
+		chance*=1.-.12*map.cover_at(cell)
+		if Geometry.wooded_cell(map,cell): chance*=.64
 	if v.prone and not v.moving and not v.aerial: chance*=.61 if v.people.foot else .88
 	var guided:bool=w.kind=="missile"
 	var far:=maxf(0.,(d*Pace.METRES-600.)/3000.)
@@ -785,12 +842,28 @@ static func worthwhile(w:Dictionary,chance:float,d:float) -> bool:
 	# Cost per attempt matters most for the limited AT magazine.
 	return chance>.035+.055*Ballistics.falloff(w,d)+(.09 if w.anti_tank else 0.)
 
-static func viable(b,u,v,w:Dictionary,start:Vector2,end:Vector2,person:=-1) -> bool:
-	var d:=start.distance_to(end)
+static var settlement:=ClassDB.class_exists(&"SmogKernel") and ClassDB.class_has_method(&"SmogKernel",&"shot_solution") \
+	and ClassDB.class_has_method(&"SmogKernel",&"plate_impact") and ClassDB.class_has_method(&"SmogKernel",&"blast_field")
+
+# One evaluation for acquisition or release. The body actually intercepted
+# by a dispersed shot can still require a different power calculation.
+static func solution(map:Terrain,v:Squad,w:Dictionary,start:Vector2,end:Vector2,d:float,motion:Vector4) -> PackedFloat64Array:
+	var low:=1.
+	if v.prone and not v.moving and not v.aerial: low=.61 if v.people.foot else .88
+	var profile:Array=Ballistics.PROFILE[w.kind]
+	return ClassDB.class_call_static(&"SmogKernel",&"shot_solution",start,end,v.pos,v.prev,v.people.pos,v.people.prev,
+		float(v.model.step_speed),float(w.range),float(w.accuracy),w.kind=="missile",w.mount==Stability.HAND,bool(w.anti_tank),
+		d,motion.x,motion.dot(w.sensitivity),map.width,map.pitch,map.tiles,map.shelter,map.obscurity,map.atomic_visibility,
+		v.altitude,low,Pace.METRES,profile[0],profile[1],profile[2])
+
+static func viable(b,u,v,w:Dictionary,start:Vector2,end:Vector2,person:=-1,d:=-1.) -> bool:
+	if d<0.: d=start.distance_to(end)
 	var motion:=Stability.load_at(u,person)
 	# Acquisition precedes the turn. Ignore transient slew only in this
 	# estimate, then use the actual swing at release.
 	motion.w=0.
+	if settlement and b.map.native:
+		return solution(b.map,v,w,start,end,d,motion)[2]>0.
 	var p:=hit_chance(b.map,v,w,start,end,d,Stability.retention(w,motion,d),motion.x)
 	return worthwhile(w,p,d)
 
@@ -813,17 +886,21 @@ func shoot(b,u,v,i:int,person:=-1,aim_point:=Vector2.INF) -> bool:
 	var d:=start.distance_to(aim)
 	var motion:=Stability.load_at(u,person)
 	var moving:=motion.x>.01
-	var retained:=Stability.retention(w,motion,d)
-	var chance:=hit_chance(b.map,v,w,start,aim,d,retained,motion.x)
-	if not worthwhile(w,chance,d):
+	var result:=solution(b.map,v,w,start,aim,d,motion) if native and settlement else PackedFloat64Array()
+	var retained:=result[1] if not result.is_empty() else Stability.retention(w,motion,d)
+	var chance:=result[0] if not result.is_empty() else hit_chance(b.map,v,w,start,aim,d,retained,motion.x)
+	var release:=result[2]>0. if not result.is_empty() else worthwhile(w,chance,d)
+	if not release:
 		if person<0: u.search_at=0
 		return false
 	if person<0: u.engaged_until=maxi(u.engaged_until,b.time+ceili(w.cycle/b.DT))
 	if not u.aerial and not v.aerial:
 		u.last_clash=b.time
 		v.last_clash=b.time
-	var delta:=Ballistics.deviation(b.rng,w,d,chance,moving,retained)
+	var delta:=Ballistics.deviation(b.rng,w,d,chance,moving,retained,result[4] if not result.is_empty() else -1.)
 	var hit:=Ballistics.inside(delta)
+	if w.kind=="auto" and v.people.foot and v.garrison<0:
+		hit=Ballistics.inside(delta/1.15)
 	var end:=aim+delta.rotated((aim-start).angle())
 	var za:float=b.map.altitude(start)+Geometry.height(u)
 	var zb:float=b.map.altitude(aim)+Geometry.height(v)
@@ -848,12 +925,13 @@ func shoot(b,u,v,i:int,person:=-1,aim_point:=Vector2.INF) -> bool:
 		var scale:=1.0
 		if person>=0 and w.kind in ["rifle","mg"]:
 			scale=.20 if u.model.id==0 else (.48 if u.model.id==6 else .4)
-		scale*=Ballistics.power(w,start.distance_to(point))
+		scale*=result[3] if not result.is_empty() and point==aim else Ballistics.power(w,start.distance_to(point))
 		if w.kind=="cannon" and struck.people.foot:
 			blast_squad(b,struck,w,u,point,10.,scale*.5,true)
-			for nearby:Squad in b.living:
-				if nearby==struck or nearby.hp<=0. or nearby.embarked() or not nearby.people.foot: continue
-				if nearby.pos.distance_squared_to(point)<=900.: blast_squad(b,nearby,w,u,point,10.,scale*.5)
+			if not blast_field(b,point,10.,scale*.5,w,u,-1,struck):
+				for nearby:Squad in b.living:
+					if nearby==struck or nearby.hp<=0. or nearby.embarked() or not nearby.people.foot: continue
+					if nearby.pos.distance_squared_to(point)<=900.: blast_squad(b,nearby,w,u,point,10.,scale*.5)
 		else:
 			damage(b,struck,w,u,point,scale,seat,start)
 	if struck.altitude<=3. and w.kind not in ["rifle","mg","hmg"]:
@@ -874,7 +952,7 @@ func shoot(b,u,v,i:int,person:=-1,aim_point:=Vector2.INF) -> bool:
 	var source:=Vector4(u.model.id,i,u.heading,u.gun_yaw if person<0 else u.people.facing[person])
 	if person>=0:
 		source.z=float(not moving and (u.people.planted(person,b.time) or w.kind=="missile"))
-	b.report_contact()
+	b.report_contact(u)
 	shots.append([start,end,w.kind,u.team,u.seen>=b.time,w.trace,round_id,hit and struck.model.k!=0,0.,source,8*u.id+person+1])
 	fired += 1
 	return true
@@ -882,9 +960,10 @@ func shoot(b,u,v,i:int,person:=-1,aim_point:=Vector2.INF) -> bool:
 func select_barrage(b,u:Squad,w:Dictionary) -> Vector2:
 	u.spot=null
 	var dest:=Vector2.INF
-	if u.team == 0 and b.zone.z > 0:
+	var area:Vector3=b.fire_zone(b.groups[u.group].account)
+	if area.z > 0:
 		for j in 8:
-			var p: Vector2 = Vector2(b.zone.x, b.zone.y) + Vector2.RIGHT.rotated(b.rng.randf() * TAU) * sqrt(b.rng.randf()) * b.zone.z
+			var p: Vector2 = Vector2(area.x, area.y) + Vector2.RIGHT.rotated(b.rng.randf() * TAU) * sqrt(b.rng.randf()) * area.z
 			var d := p.distance_to(u.pos)
 			if d >= w.min and d <= w.range:
 				dest = p
@@ -930,8 +1009,8 @@ func select_barrage(b,u:Squad,w:Dictionary) -> Vector2:
 # Sample one mission per round. Never re-roll the zone while traversing
 # or train the barrel onto the random point of impact.
 func barrage(b,u:Squad,w:Dictionary) -> bool:
-	if not u.can_fire(w) or (u.team==0 and b.budget<=0): return false
-	var zone:Vector3=b.zone if u.team==0 and b.zone.z>0 else Vector3.ZERO
+	if not u.can_fire(w) or b.fire_budget(b.groups[u.group].account)<=0: return false
+	var zone:Vector3=b.fire_zone(b.groups[u.group].account)
 	if zone!=u.mission_zone or u.sight_tick<b.time-1 or u.sight_slot!=0:
 		u.mission=Vector2.INF
 	if u.mission.is_finite() and zone==Vector3.ZERO:
@@ -972,9 +1051,9 @@ func barrage(b,u:Squad,w:Dictionary) -> bool:
 	shells.append([b.time+flight,dest,1-u.team,w,u])
 	u.last_shot=b.time
 	var source:=Vector4(u.model.id,0,u.heading,u.gun_yaw)
-	if zone==Vector3.ZERO: b.report_contact()
+	if zone==Vector3.ZERO: b.report_contact(u)
 	shots.append([u.pos,dest,w.kind,u.team,u.seen>=b.time,[1,0,flight*b.DT],0,false,w.blast,source,8*u.id])
-	u.cooldown[0] = w.cycle * u.crew_delay() * 100.0 / (65 if u.team else b.budget)
+	u.cooldown[0] = w.cycle * u.crew_delay() * 100.0 / b.fire_budget(b.groups[u.group].account)
 	consume(b,u,w)
 	b.groups[u.group].next_gun = b.time + 3
 	fired += 1
@@ -998,14 +1077,38 @@ func impact(b,p:Vector2,team:int,w:Dictionary,gunner=null):
 	# Soldier positions can extend outside the squad's cell, including
 	# across a bridge. Check actual positions, not only the squad anchor.
 	var radius:float=w.blast
-	for v:Squad in b.living:
-		if v.hp<=0 or v.altitude>3. or v.embarked(): continue
-		if v.people.foot:
-			blast_squad(b,v,w,gunner,p,radius,.68,false,1-team)
-		else:
-			var d2:=p.distance_squared_to(v.pos)
-			if d2<radius*radius:
-				damage(b,v,w,gunner,v.pos,Ballistics.splash(sqrt(d2),radius),-1,Vector2.INF,1-team)
+	if not blast_field(b,p,radius,.68,w,gunner,1-team):
+		for v:Squad in b.living:
+			if v.hp<=0 or v.altitude>3. or v.embarked(): continue
+			if v.people.foot:
+				blast_squad(b,v,w,gunner,p,radius,.68,false,1-team)
+			else:
+				var d2:=p.distance_squared_to(v.pos)
+				if d2<radius*radius:
+					damage(b,v,w,gunner,v.pos,Ballistics.splash(sqrt(d2),radius),-1,Vector2.INF,1-team)
 	# Resolve the footprint once, even if there is nobody in the blast radius.
-	b.environment.impact(p,w)
+	b.environment.impact(p,w,b,1-team,gunner)
 	b.quarters.flush(b,gunner,1-team)
+
+# A collapse can eject residents after the body rebuild. Ignore this
+# snapshot for the rest of the step, then reuse the next fresh one.
+var blast_evacuations:=0
+var blast_invalid_tick:=-1
+
+func blast_field(b,p:Vector2,radius:float,scale:float,w:Dictionary,gunner,responsible:int,primary:Squad=null) -> bool:
+	var t=b.traffic
+	if not native or not settlement or not t._packed or t.stamp!=b.time or radius<=0.: return false
+	var evacuations:int=b.quarters.evacuations[0]+b.quarters.evacuations[1]
+	if evacuations!=blast_evacuations:
+		blast_evacuations=evacuations
+		blast_invalid_tick=b.time
+	if blast_invalid_tick==b.time: return false
+	var hits:PackedFloat64Array=ClassDB.class_call_static(&"SmogKernel",&"blast_field",p,radius,scale,t.points,t.seats,t.count)
+	for j in range(0,hits.size(),2):
+		var idx:=int(hits[j])
+		var v:Squad=t.owners[idx]
+		var seat:int=t.seats[idx]
+		if v.hp<=0 or v.embarked() or (seat>=0 and v.people.health[seat]<=0.): continue
+		if primary!=null and (v==primary or seat<0 or v.pos.distance_squared_to(p)>900.): continue
+		damage(b,v,w,gunner,t.points[idx],hits[j+1],seat,Vector2.INF,responsible)
+	return true

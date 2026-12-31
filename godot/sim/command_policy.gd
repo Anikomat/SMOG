@@ -91,6 +91,7 @@ func command(brain,b,g,reserved:Dictionary,pressure:PackedFloat32Array):
 	if active and b.time<g.plan_due and not deploy:
 		reserved[g.objective]=true
 		return
+	var strength:float=g.joined_ratio()
 	var actions:=[]
 	var features:=[]
 	var mobile:=0.
@@ -104,16 +105,14 @@ func command(brain,b,g,reserved:Dictionary,pressure:PackedFloat32Array):
 	# Finish an uncontested capture before choosing a new AI objective.
 	# Do not tie a second group to a point already covered by an ally.
 	var finish:=-1
-	if not g.cut and combat>0 and not deploy:
+	var pin:Vector2=g.capture_position()
+	if not g.cut and pin.is_finite() and not deploy:
 		for i in b.points.size():
 			if not b.point_masks[i]: continue
 			if b.owner[i]==s or reserved.has(i) or b.presence[i]&(2-s): continue
-			if g.center.distance_to(b.points[i])>b.ranges.point and (not active or i!=g.objective): continue
-			for u in g.units:
-				if u.state==0 and u.model.k<4 and u.hp>0 and u.pos.distance_to(b.points[i])<=b.ranges.point:
-					finish=i
-					break
-			if finish>=0: break
+			if pin.distance_to(b.points[i])<=b.ranges.point:
+				finish=i
+				break
 	if pressure.is_empty(): point_pressure(b,s,pressure)
 	for i in b.points.size():
 		if not b.point_masks[i]: continue
@@ -146,7 +145,7 @@ func command(brain,b,g,reserved:Dictionary,pressure:PackedFloat32Array):
 				if detour>.35 or (gain<.095 and not (rival and contested>0 and gain>=0)): continue
 				if same and g.mode==b.COLUMN and g.plan_type!=style: continue
 			var obs:=PackedFloat32Array([minf(1,d/b.map.extent),float(owned),float(rival),float(paying),float(priority),
-				float(reserved.has(i)),float(same),contested,float(d<=b.ranges.point)+maxf(0.,b.occupation[i]*(1-2*s)/float(b.CAPTURE_SECONDS)),minf(1.,risk),g.org,g.isolation,
+				float(reserved.has(i)),float(same),contested,float(pin.distance_to(p)<=b.ranges.point)+maxf(0.,b.occupation[i]*(1-2*s)/float(b.CAPTURE_SECONDS)),minf(1.,risk),strength,g.isolation,
 				mobile/maxi(1,combat),engaged/maxi(1,combat),minf(1.,combat/12.),float(style==1),
 				float(flank),gain,detour,float(same and style==g.plan_type)])
 			features.append(obs)

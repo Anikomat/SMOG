@@ -1,6 +1,7 @@
 extends RefCounted
 # Per-second contributions. Different columns deliberately use a common
 # scale before weighting. Unit ids are local to a single episode.
+const Supply=preload("res://sim/field_supply.gd")
 const WEIGHTS:=[
 # task, survival, hits, armor hits, spotting, delivery, repairs, loss, ammo
 	[1.5,.6,.9,.1,.2,0,0,1.0,.1], # infantry
@@ -8,7 +9,7 @@ const WEIGHTS:=[
 	[.8,1.1,.6,1.2,.1,0,0,1.6,.2], # armor
 	[.45,1.2,.15,0,2.4,0,0,1.3,.10], # reconnaissance
 	[.5,1.0,2.4,.25,0,0,0,1.25,.8], # indirect fire
-	[.25,1.4,0,0,0,1.5,1.8,1.6,0] # supply and field service
+	[0,.1,0,0,0,Supply.DELIVERY_REWARD,.15,Supply.LOSS_PENALTY,0]
 ]
 const Discipline=preload("res://sim/discipline.gd")
 var pending_tk:=0.

@@ -120,10 +120,11 @@ static func supported_guns(b,s:int,roles:Array) -> int:
 	if roles[0]+roles[1]+roles[2]+roles[3]<minimum: return 0
 	for g in b.groups:
 		if g.team!=s or not g.alive or g.cut or g.retreat: continue
+		if g.feed and g.stock>=18.: supported=true
 		for u in g.units:
-			if u.staging or u.state!=0 or u.isolated or u.hp<u.model.hp*.45: continue
+			if u.staging or (u.state!=0 and not u.freight) or u.isolated or u.hp<u.model.hp*.45: continue
 			if u.role==5:
-				if u.cargo>=18.: supported=true
+				if g.feed and u.cargo>=18.: supported=true
 			elif u.role<4 and not u.defence and not u.aerial and u.ammo_level()>=30.:
 				guards+=1
 	return maxi(0,guards/16-roles[4]) if supported else 0

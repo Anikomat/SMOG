@@ -333,63 +333,94 @@ func effective(u) -> float:
 
 func ready(u,now:int) -> bool:
 	u.cooldown.fill(1.0)
-	var any:=false
+	var kits:Array=u.model.kits
+	var weapons:Array=u.model.weapons
+	var checked:=0
+	var available:=false
 	for j in health.size():
 		if health[j]<=0: continue
-		var loadout:Array=u.model.kits[j]
+		var loadout:Array=kits[j]
 		for k in loadout.size():
+			if reload_at[j*2+k]>now: continue
 			var slot:=int(loadout[k])
-			if reload_at[j*2+k]<=now and u.can_fire(u.model.weapons[slot]):
+			# Squad ammunition is shared. Test each slot once until fire()
+			# begins spending it in seat order.
+			if checked&(1<<slot): continue
+			checked|=1<<slot
+			if u.can_fire(weapons[slot]):
 				u.cooldown[slot]=0
-				any=true
-	return any
+				available=true
+	return available
 
 func fire(b,u,gun):
+	var kits:Array=u.model.kits
+	var weapons:Array=u.model.weapons
+	var tactical:bool=b.tactics!=null
+	var now:int=b.time
+	var primary:Array=gun.targets
+	var alternate:Array=gun.alternate
 	for j in health.size():
-		if health[j]<=0 or (j==health.size()-1 and u.man_hold>=b.time): continue
-		var loadout:Array=u.model.kits[j]
+		if health[j]<=0 or (j==health.size()-1 and u.man_hold>=now): continue
+		var loadout:Array=kits[j]
 		var best:=0.0
 		var choice:=-1
 		var target=null
 		var aim_point:=Vector2.INF
-		for k in loadout.size():
-			var slot:=int(loadout[k])
-			if reload_at[2*j+k]>b.time: continue
-			var w:Dictionary=u.model.weapons[slot]
-			if not u.can_fire(w): continue
-			for index in (2 if b.tactics else 1):
-				var victim=gun.targets[slot] if index==0 else gun.alternate[slot]
-				if not victim or victim.hp<=0: continue
-				var utility:float=(gun.scores[slot] if index==0 else gun.alt_scores[slot])*w.damage
-				if utility<=best: continue
-				var point:Vector2=victim.pos
-				if b.tactics:
-					if victim.people.foot:
-						# A burst keeps its target through the turn. At short range
-						# prefer a visible member reachable within this turn budget.
+		# The native tail contains one decision per person. Kills and cover
+		# changes invalidate the entire remaining tape. A shared magazine
+		# can also run dry between two members, requiring a new choice.
+		if tactical and gun.orders_ready and not gun.volley.is_empty():
+			var order:=int(gun.volley[gun.volley.size()-health.size()+j])
+			if order==-1: continue
+			if order>=0:
+				var weapon:=int(loadout[order/2])
+				var victim=primary[weapon] if order%2==0 else alternate[weapon]
+				if victim and victim.hp>0. and u.can_fire(weapons[weapon]):
+					var seat:=int(gun.volley[4*j+order])
+					choice=order/2
+					target=victim
+					aim_point=victim.pos if seat<0 else victim.people.pos[seat]
+		if choice<0:
+			for k in loadout.size():
+				if reload_at[2*j+k]>now: continue
+				var slot:=int(loadout[k])
+				if not primary[slot] and (not tactical or not alternate[slot]): continue
+				var w:Dictionary=weapons[slot]
+				if not u.can_fire(w): continue
+				for index in (2 if tactical else 1):
+					var victim=primary[slot] if index==0 else alternate[slot]
+					if not victim or victim.hp<=0: continue
+					var utility:float=(gun.scores[slot] if index==0 else gun.alt_scores[slot])*w.damage
+					if utility<=best: continue
+					var point:Vector2=victim.pos
+					var member:bool=tactical and victim.people.foot
+					if member:
+						# Keep the burst on a visible member reachable this turn.
 						var seed_id:int=u.id+j+maxi(1,reload_at[2*j+k])
 						point=gun.volley_target(b,u,victim,w,j,k,index,seed_id)
 						if not point.is_finite(): continue
-					utility*=1.-.32*pos[j].distance_to(point)/w.range
-				var d:=pos[j].distance_to(point)
-				if d>w.range or d<w.min: continue
-				if not gun.viable(b,u,victim,w,pos[j],point,j): continue
-				if utility>best and ((b.tactics and victim.people.foot) or gun.Geometry.can_reach(b,u,victim,w,pos[j],point,j)):
-					best=utility
-					choice=k
-					target=victim
-					aim_point=point
+					var d:=pos[j].distance_to(point)
+					if d>w.range or d<w.min: continue
+					if tactical:
+						utility*=1.-.32*d/w.range
+						if utility<=best: continue
+					if not gun.viable(b,u,victim,w,pos[j],point,j,d): continue
+					if member or gun.Geometry.can_reach(b,u,victim,w,pos[j],point,j):
+						best=utility
+						choice=k
+						target=victim
+						aim_point=point
 		if choice<0: continue
 		var slot:=int(loadout[choice])
-		var w:Dictionary=u.model.weapons[slot]
+		var w:Dictionary=weapons[slot]
 		active[j]=slot
 		selected_ids[j]=target.id
-		selected_ticks[j]=b.time
+		selected_ticks[j]=now
 		# Keep one turn budget when a shot takes priority over marching.
 		var bearing:float=(aim_point-pos[j]).angle()
 		facing[j]=rotate_toward(old_face[j],bearing,u.model.hull_step)
 		if absf(angle_difference(facing[j],bearing))>w.cone: continue
-		if b.tactics and b.tactics.enabled[u.team] and b.tactics.fire_pace.defer_shot(b,u,target,slot,j,aim_point): continue
-		if gun.shoot(b,u,target,slot,j,aim_point if b.tactics else Vector2.INF):
-			reload_at[j*2+choice]=b.time+ceili(w.cycle/b.DT)
-			u.engaged_until=b.time+5
+		if tactical and b.tactics.enabled[u.team] and b.tactics.fire_pace.defer_shot(b,u,target,slot,j,aim_point): continue
+		if gun.shoot(b,u,target,slot,j,aim_point if tactical else Vector2.INF):
+			reload_at[j*2+choice]=now+ceili(w.cycle/b.DT)
+			u.engaged_until=now+5

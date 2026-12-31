@@ -176,7 +176,7 @@ func replacement(b,g) -> int:
 	if b.deathmatch: return -1
 	var p:=current(b,g.team)
 	if p.is_empty(): return 0
-	var cash:float=b.money[g.team]
+	var cash:float=b.money[g.account]
 	var ledgers:Dictionary=skipped[g.team]
 	var deferred:int=ledgers.get(g.id,0)
 	var floor_cost:=0.

@@ -57,7 +57,11 @@ static bool valid_index(double x,size_t size) {
     return x>=0. && x<(double)size && x==(double)(size_t)x;
 }
 
-bool rank_contacts(const Arg *a,Result *r) {
+enum { MAX_RANK=1+SLOTS*(1+2*12) };
+
+// Caller owns the zeroed shortlist. Acquisition keeps it on the stack
+// until both the ranking and ray passes have consumed it.
+static bool rank_rows(const Arg *a,double *out,size_t *length) {
     if (a[0].len%MODEL || a[1].len%TARGET || a[2].len!=QUERY) return false;
     size_t models=a[0].len/MODEL,count=a[1].len/TARGET;
     const double *catalog=a[0].real,*contacts=a[1].real,*q=a[2].real;
@@ -65,18 +69,17 @@ bool rank_contacts(const Arg *a,Result *r) {
         || !valid_index(q[MASK],16) || !valid_index(q[CAP],13) || q[CAP]<2.) return false;
     const double *model=catalog+MODEL*(size_t)q[TYPE];
     int cap=(int)q[CAP],mask=(int)q[MASK],width=1+2*cap;
-    size_t n=1+SLOTS*width;
-    double *out=calloc(n,sizeof(double));
-    r->owned=out;
-    r->value.len=n;
-    if (!out) return false;
+    *length=1+SLOTS*width;
     bool foot=q[PAD]>0.;
+    double radius2=q[RADIUS]*q[RADIUS],turn=fmax(.01,q[TURN])*9.;
+    int slots[SLOTS],active=0;
+    for (int j=0;j<SLOTS;j++) if (mask&(1<<j)) slots[active++]=j;
     for (int idx=0;idx<(int)count;idx++) {
         const double *v=contacts+TARGET*idx;
         if (v[LIFE]<=0.) continue;
         float dx=(float)(v[X]-q[OX]),dy=(float)(v[Y]-q[OY]);
         double d2=dx*dx+dy*dy;
-        if (d2>q[RADIUS]*q[RADIUS]) continue;
+        if (d2>radius2) continue;
         out[0]++;
         if (!valid_index(v[SKU],models) || !valid_index(v[PROTECTION],TYPES)) return false;
         const double *other=catalog+MODEL*(size_t)v[SKU];
@@ -87,8 +90,11 @@ bool rank_contacts(const Arg *a,Result *r) {
         if (source) bias*=q[AIM]==2.?3.:1.25;
         double access=0.;
         if (!foot) {
-            double error=fabs(remainder(q[YAW]-atan2f(dy,dx),6.283185307179586));
-            access=clamp01(error/(fmax(.01,q[TURN])*9.));
+            const double tau=6.283185307179586;
+            double error=fabs(q[YAW]-atan2f(dy,dx));
+            // For normalized bearings the nearest multiple is 0 or 1.
+            if (error>tau*.5) error=error<=tau?tau-error:fabs(remainder(error,tau));
+            access=clamp01(error/turn);
             if (q[URGENT] && d<q[CLOSE]) {
                 double align=1.-smooth(.08,1.75,error);
                 bias*=1.+(1.-smooth(10.,q[CLOSE],d))*(2.+3.5*align);
@@ -103,8 +109,8 @@ bool rank_contacts(const Arg *a,Result *r) {
         if (v[ID]==q[LOCK]) score*=1.+q[STICK];
         double pressure=v[COMMITTED]/fmax(1.,v[LIFE]);
         bias*=score/((1.+q[SLEW]*access)*(1.+q[ASSIST]*fmin(1.5,pressure)));
-        for (int j=0;j<SLOTS;j++) {
-            if (!(mask&(1<<j))) continue;
+        for (int k=0;k<active;k++) {
+            int j=slots[k];
             const double *w=model+7+GUN*j;
             if (d>w[RANGE]+q[PAD] || d<w[MIN_D] || (v[ALT]>3. && !w[AIR])) continue;
             if (w[AT] && (v[PROTECTION]==5. || (v[ROLE]==3. && q[ROUNDS]<=1. && !source))) continue;
@@ -121,6 +127,118 @@ bool rank_contacts(const Arg *a,Result *r) {
     }
     return true;
 }
+
+bool rank_contacts(const Arg *a,Result *r) {
+    r->owned=calloc(MAX_RANK,sizeof(double));
+    return r->owned && rank_rows(a,r->owned,&r->value.len);
+}
+
+// One shooter, one call. Never rank subsequent shooters against stale HP,
+// cover or reservations. Existing ray kernels retain their original layouts.
+// The query begins with rank's 21 fields, then the state and loadout below.
+static bool acquire_rows(const Arg *a,Result *r,bool orders) {
+    enum { TICK=QUERY, SHOOTER, TEAM, MOVING, HEIGHT, ROOM, LATE, FAN, CELL, SCALE,
+           FOOT_HEIGHT, HULL_STEP, AMMO, CLOSE_SQ, COST, GUN_ROWS=COST+SLOTS, GUN_FIELDS=6,
+           KIT=GUN_ROWS+SLOTS*GUN_FIELDS, MAX_PEOPLE=32 };
+    if (a[0].len%MODEL || a[1].len%TARGET || a[2].len<KIT ||
+        a[3].len!=3*(a[1].len/TARGET)) return false;
+    const double *q=a[2].real;
+    if (!valid_index(q[TYPE],a[0].len/MODEL)) return false;
+    const double *model=a[0].real+MODEL*(size_t)q[TYPE];
+    bool foot=q[PAD]>0.;
+    size_t people=foot?a[6].len:0;
+    if (orders && !foot) return false;
+    if (people>MAX_PEOPLE || a[2].len!=KIT+2*people ||
+        (foot && (!people || q[CAP]!=2. || a[7].len!=people ||
+                  a[8].len!=2*people || a[9].len!=people))) return false;
+
+    // A common magazine is sampled only here. Personnel.fire checks it
+    // again after each earlier shot. Duplicate loadout slots share a bit.
+    int ready=0,mask=0;
+    if (foot) {
+        for (size_t k=0;k<2*people;k++) {
+            if (a[9].single[k/2]<=0. || a[8].ids[k]>q[TICK]) continue;
+            double slot=q[KIT+k];
+            if (slot==-1.) continue;
+            if (!valid_index(slot,SLOTS)) return false;
+            ready|=1<<(int)slot;
+        }
+    }
+    double reach=0.;
+    for (int j=0;j<SLOTS && j<model[GUN_COUNT];j++) {
+        const double *w=model+7+GUN*j;
+        if ((foot && !(ready&(1<<j))) || q[COST+j]<0.) continue;
+        if (w[AT]?q[ROUNDS]<=0.:q[AMMO]<q[COST+j]) continue;
+        mask|=1<<j;
+        reach=fmax(reach,w[RANGE]+q[PAD]);
+    }
+    double query[QUERY],rank[MAX_RANK]={0};
+    memcpy(query,q,sizeof(query));
+    query[MASK]=mask;
+    query[RADIUS]=fmin(reach,q[RADIUS]);
+    Arg rows[]={a[0],a[1],{.real=query,.len=QUERY}};
+    if (!valid_index(q[CAP],13) || q[CAP]<2.) return false;
+    int cap=(int)q[CAP],width=1+2*cap,probes=0;
+    size_t count=1+SLOTS*width;
+    if (mask && !rank_rows(rows,rank,&count)) return false;
+    bool needs_members=false;
+    for (int j=0;j<SLOTS;j++) {
+        const double *list=rank+1+j*width;
+        probes+=(int)list[0];
+        if (foot) for (int k=0;k<(int)list[0];k++) {
+            size_t index=(size_t)list[1+2*k];
+            if (a[1].real[index*TARGET+ROLE]==0.) needs_members=true;
+        }
+    }
+    Result seats={0};
+    if (foot?(needs_members || (orders && probes)):probes>=4) {
+        Arg rays[28]={{.real=rank,.len=count},{0},a[3],a[4],a[5]};
+        double params[11+SLOTS*GUN_FIELDS+2*MAX_PEOPLE];
+        size_t size;
+        if (foot) {
+            const double header[]={q[TICK],q[SHOOTER],q[TEAM],q[MOVING],q[HEIGHT],
+                q[ROOM],q[FAN],q[CELL],q[SCALE],q[FOOT_HEIGHT],q[HULL_STEP]};
+            memcpy(params,header,sizeof(header));
+            size=sizeof(header)/sizeof(double);
+            memcpy(rays+5,a+6,23*sizeof(Arg));
+        } else {
+            const double header[]={q[OX],q[OY],q[CAP],q[SHOOTER],q[TEAM],q[YAW],
+                fmax(.001,q[TURN]),q[LATE],q[CLOSE_SQ],q[MOVING],
+                q[HEIGHT],q[ROOM],q[FAN],q[CELL],q[SCALE],mask,q[FOOT_HEIGHT]};
+            memcpy(params,header,sizeof(header));
+            size=sizeof(header)/sizeof(double);
+            memcpy(rays+5,a+10,19*sizeof(Arg));
+        }
+        memcpy(params+size,q+GUN_ROWS,(a[2].len-GUN_ROWS)*sizeof(double));
+        rays[1]=(Arg){.real=params,.len=size+a[2].len-GUN_ROWS};
+        if (!(foot?volley_lines(rays,&seats,orders):ranked_sight(rays,&seats))) {
+            free(seats.owned);
+            return false;
+        }
+    }
+    // The unchanged rank prefix is followed by the slot mask and optional
+    // seat tape. Veto offsets are relative to that tape, as in the old API.
+    size_t extra=orders && probes?people:0;
+    size_t size=count+1+seats.value.len+extra;
+    double *out=malloc(size*sizeof(double));
+    if (!out) { free(seats.owned); return false; }
+    memcpy(out,rank,count*sizeof(double));
+    out[count]=mask;
+    const int32_t *codes=seats.owned;
+    for (size_t i=0;i<seats.value.len;i++) out[count+1+i]=codes[i];
+    if (extra && !select_orders(a,rank,codes,out+size-extra)) {
+        free(seats.owned);
+        free(out);
+        return false;
+    }
+    free(seats.owned);
+    r->owned=out;
+    r->value.len=size;
+    return true;
+}
+
+bool acquire(const Arg *a,Result *r) { return acquire_rows(a,r,false); }
+bool squad_orders(const Arg *a,Result *r) { return acquire_rows(a,r,true); }
 
 // Cover search for a ground unit, using *reported* models only. Ignore the
 // opponent's ammo, gunner state, cooldowns and orders. Return possible threats

@@ -40,6 +40,7 @@ class Round:
 	var infrared:=false
 	var portable:=false
 	var shown:=false
+	var spotted:=false
 	var trail:=PackedVector3Array()
 	var first:int
 
@@ -76,9 +77,10 @@ func add(b,air,who,target,kind:int,aim:Vector3,speed:float,damage:float,chance:f
 	r.chance=chance*b.map.atomic_visibility
 	r.lifetime=duration
 	r.first=b.time
-	r.shown=who.team==0 or who.seen>=b.time
+	r.spotted=who.seen>=b.time
+	r.shown=who.team==0 or r.spotted
 	r.trail.append(r.pos)
-	b.report_contact()
+	b.report_contact(who)
 	rounds.append(r)
 	if kind==ROCKET: return
 	focus[target.id]=int(focus.get(target.id,0))+1
@@ -90,7 +92,9 @@ func defend(b,air,r:Round,p:Jet):
 	var closing:=locate(p)-r.pos
 	if closing.dot(r.velocity)<=0. or closing.length()>r.velocity.length()*1.85: return
 	r.reacted=true
-	if p.evade_until<=b.time:
+	# A bomber committed to a straight pass can dispense flares but
+	# cannot claim an evasive turn bonus while staying on its release line.
+	if p.evade_until<=b.time and (p.kind!=Catalog.BOMBER or p.leaving()):
 		var cross:=Vector2.from_angle(p.heading).cross(ground(r.velocity))
 		p.break_side=signf(cross) if absf(cross)>.01 else (-1. if p.index%2 else 1.)
 		p.evade_until=b.time+7
@@ -99,8 +103,8 @@ func defend(b,air,r:Round,p:Jet):
 	p.flares-=1
 	p.decoy_ready=b.time+10
 	air.stats[p.team].flares+=1
-	if p.team==0 or p.seen>=b.time:
-		decoys.append({"tick":b.time,"origin":locate(p),"velocity":p.velocity,"heading":p.heading})
+	if b.versus or p.team==0 or p.seen>=b.time:
+		decoys.append({"team":p.team,"spotted":p.seen>=b.time,"tick":b.time,"origin":locate(p),"velocity":p.velocity,"heading":p.heading})
 	# A hot decoy can pull infrared guidance away. No effect on gun rounds
 	# or radar missiles, and no blanket invulnerability while manoeuvring.
 	if air.rng.randf()>.29+p.model.countermeasures: return
@@ -212,7 +216,7 @@ func record_flak(b,air,u,w:Dictionary,v,speed:float,velocity:Vector3):
 		var duration:=maxf(.005,start.distance_to(end)/speed)
 		shells.append(Vector4(end.x,end.y,end.z,duration))
 		until=maxf(until,delay+duration)
-	flak.append({"tick":b.time,"key":8*u.id,"origin":u.pos,"drift":motion,"yaw":u.gun_yaw,"fixed":v.fixed,
+	flak.append({"team":u.team,"spotted":u.seen>=b.time,"tick":b.time,"key":8*u.id,"origin":u.pos,"drift":motion,"yaw":u.gun_yaw,"fixed":v.fixed,
 		"gap":gap,"shells":shells,"expires":b.time+ceili((until+.12)/b.DT)+2})
 
 func ground_fire(b,air,u):
@@ -235,7 +239,7 @@ func ground_fire(b,air,u):
 		if not b.map.air_clear(u.pos,3.,v.pos,v.altitude): continue
 		var score:float=1.-d/spec.range
 		if v.id==u.air_target: score+=.37
-		if v.fixed and v.kind==Catalog.STRIKER: score+=.3
+		if v.fixed and v.kind in [Catalog.STRIKER,Catalog.BOMBER]: score+=.3
 		if not v.fixed and not sam: score+=.26
 		if focus.get(v.id,0)>0: score-=.65
 		if score>best:
@@ -266,7 +270,7 @@ func ground_fire(b,air,u):
 	if candidate.fixed and not sam: chance*=.81
 	var duration:float=spec.range*1.38/speed+.32/Catalog.FLIGHT_RATE if sam else distance/speed+.45/Catalog.FLIGHT_RATE
 	add(b,air,u,candidate,SAM if sam else BURST,intercept,speed,spec.damage,chance,duration)
-	if not sam and (u.team==0 or u.seen>=b.time):
+	if not sam and (b.versus or u.team==0 or u.seen>=b.time):
 		record_flak(b,air,u,w,candidate,speed,velocity)
 	u.last_shot=b.time
 	u.last_aa_fire=b.time
@@ -330,8 +334,34 @@ func shoulder_fire(b,air,u):
 	u.seen=maxi(u.seen,b.time+5)
 	air.stats[u.team].manpads+=1
 
-func flash(b,pos:Vector3,size:float,hit:bool):
-	effects.append([pos,size,b.time,hit])
+func flash(b,pos:Vector3,size:float,hit:bool,viewer:=-1):
+	if viewer==1 and not b.versus: return
+	effects.append([pos,size,b.time,hit,viewer])
+
+# Independent stores follow the normal bomb trajectory and area damage
+# path. Lost contact, recall or the loss of a carrier cannot steer them.
+func carpet(b,air,p:Jet,center:Vector2,forecast:bool):
+	var area:=Catalog.footprint(center,air.extent)
+	var advance:float=p.model.speed*Pace.MAP_PER_MPS
+	var direction:=1. if p.team==0 else -1.
+	var lead_time:=minf(2.4,maxf(.15,(absf(center.x-p.home.x)-area.size.x*.5)/advance))
+	while p.bombs>0:
+		var column:=Catalog.RACK-p.bombs if p.team==0 else p.bombs-1
+		var mark:=Catalog.drop_point(area,p.index,column)
+		if (mark.x-p.pos.x)*direction>advance*lead_time: break
+		p.bombs-=1
+		p.rounds-=1
+		if forecast: continue
+		var drift:Vector2=Vector2.from_angle(air.rng.randf()*TAU)*air.rng.randf()*5.*float(p.model.scatter)
+		var point:Vector2=(mark+drift).clampf(1.,air.extent-1.)
+		add(b,air,p,null,ROCKET,Vector3(point.x,point.y,0.),advance,BOMB.damage,1.,2.4)
+		rounds[-1].bomb=true
+		air.stats[p.team].bombs+=1
+		air.stats[p.team].strikes+=1
+		p.seen=maxi(p.seen,b.time+6)
+	p.state=Jet.ATTACK if p.attacks()>0 else Jet.INBOUND
+	if p.bombs==0: p.break_off(air.extent)
+	else: p.steer(p.sweep_goal,p.model.speed,p.model.alt,b.DT)
 
 func detonate(b,air,r:Round):
 	var dest:=ground(r.dest)
@@ -344,7 +374,7 @@ func detonate(b,air,r:Round):
 		if u.team!=r.team and u.hp>0.: after+=u.hp
 	air.stats[r.team].support+=maxf(0.,before-after)
 	if before>after: air.stats[r.team].assist+=1
-	if r.shown or before>after: flash(b,r.dest,3.6 if r.bomb else 1.95,true)
+	flash(b,r.dest,3.6 if r.bomb else 1.95,true,-1 if r.spotted or before>after else r.team)
 
 func hit_air(b,air,r:Round):
 	var v=r.target
@@ -355,7 +385,7 @@ func hit_air(b,air,r:Round):
 	else: chance-=[-.045,0.,.085][v.model.era]
 	if not r.guidance and r.kind!=BURST: chance*=.22
 	if air.rng.randf()>=clampf(chance,0.,1.):
-		if r.shown or v.team==0: flash(b,r.pos,.39,false)
+		flash(b,r.pos,.39,false)
 		return
 	var old:float=v.hp
 	var fatal:bool=air.rng.randf()<(PORTABLE_LETHAL if r.portable else LETHAL_ON_HIT[r.kind])
@@ -368,11 +398,11 @@ func hit_air(b,air,r:Round):
 		if v.hp<=0.: air.lose(b,v)
 		else: v.break_off(air.extent)
 	else:
-		# Preserve crew, cohesion, casualty costs and the normal wreck path.
+		# Preserve crew, casualty costs and the normal wreck path.
 		# The ground damage routine includes a small roll of its own.
 		b.weapons.damage(b,v,ANTI_AIR,null,v.pos,old*1.2 if fatal else loss)
 		if v.hp<=0.: air.stats[r.team].kills+=1
-	if r.shown or v.team==0: flash(b,locate(v),1.52 if v.hp<=0. else .76,true)
+	flash(b,locate(v),1.52 if v.hp<=0. else .76,true)
 	air.stats[r.team].air_damage+=old-v.hp
 
 func travel(b,air,r:Round) -> bool:
@@ -415,7 +445,7 @@ func travel(b,air,r:Round) -> bool:
 			hit_air(b,air,r)
 			return false
 		if r.age>r.lifetime:
-			if r.diverted and r.shown: flash(b,r.pos,.58,false)
+			if r.diverted: flash(b,r.pos,.58,false,-1 if r.spotted else r.team)
 			return false
 	r.trail.append(r.pos)
 	if r.trail.size()>7: r.trail.remove_at(0)
@@ -434,9 +464,9 @@ func step(b,air):
 	for i in range(rounds.size()-1,-1,-1):
 		var r:=rounds[i]
 		if travel(b,air,r): continue
-		if r.kind!=BURST and r.shown and r.pos!=r.prev:
+		if r.kind!=BURST and (r.shown or b.versus) and r.pos!=r.prev:
 			r.trail.append(r.pos)
-			terminal.append([b.time,r.kind,r.team,r.trail,r.prev,r.pos,r.before,r.age,r.origin,r.bomb])
+			terminal.append([b.time,r.kind,r.team,r.trail,r.prev,r.pos,r.before,r.age,r.origin,r.bomb,r.spotted])
 		rounds.remove_at(i)
 	focus.clear()
 	for r in rounds:

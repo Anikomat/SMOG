@@ -133,6 +133,8 @@ func grid_tests():
 		reference.rebuild(b)
 		check(grid._packed==(i!=2 and i!=3),"grid path %d"%i)
 		check(grid.count==reference.count,"body count %d"%i)
+		for column in ["points","motions","_identity","radii","seats","owners"]:
+			check(grid[column].slice(0,grid.count)==reference[column].slice(0,reference.count),"body %s %d"%[column,i])
 		check(grid.floors.slice(0,grid.count)==reference.floors.slice(0,grid.count),"body height %d"%i)
 		if grid._packed:
 			var expected:=reference_contacts(reference)
@@ -622,7 +624,8 @@ func queue_tests():
 		var step:=i%8 not in [2,5]
 		for c in delivery_commands(i,center): serial._apply(c)
 		if step: serial._battle.step()
-		expected=serial._snapshot(step)
+		# Worker deliveries include the vision mask, unlike the startup snapshot.
+		expected=serial._snapshot(step,true)
 		var until:=Time.get_ticks_msec()+10000
 		var received:=worker.poll()
 		while received.is_empty() and Time.get_ticks_msec()<until:

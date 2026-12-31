@@ -67,6 +67,7 @@ texture_format/etc2_astc=false
 ssh_remote_deploy/enabled=false
 ''')
 preloaded=set()
+runtime_data=set()
 for tree in ['sim','view']:
     for f in (G/tree).rglob('*'):
         if f.suffix=='.gd':
@@ -86,14 +87,21 @@ for tree in ['sim','view']:
                 text=text.replace('spatial_requested="--world3d" in args or (world_3d and "--world2d" not in args)','spatial_requested=world_3d')
             assert 'codex-runtimes' not in text and 'ProjectSettings.globalize_path(' not in text, f
             preloaded.update(re.findall(r"""preload\(\s*['"]res://(assets/[^'"]+)['"]\s*\)""",text))
+            runtime_data.update(re.findall(r"""['"]res://assets/([^/'"]+\.json)['"]""",text))
             write(S/f.relative_to(G),text)
         elif f.suffix in {'.gdshader','.gdshaderinc','.uid'}:
             copy(f)
 for name in ('unit_focus.png','unit_cards.png','field.fnt','glyphs.png','air_wings.png'):
     copy(A/name)
     copy(A/(name+'.import'))
-for f in A.glob('*.json'):
-    if f.name!='rotation_policy.json': copy(f)
+# Ship only samples and top-level data referenced by the game. Map-specific
+# data and dynamic filenames are handled by the preset loop below.
+for rel in sorted(preloaded):
+    if not rel.startswith('assets/combat/') or not rel.endswith('.wav'): continue
+    f=G/rel
+    copy(f)
+    copy(f.with_name(f.name+'.import'))
+for name in sorted(runtime_data): copy(A/name)
 for f in (A/'relief').glob('geometry.*'): copy(f)
 # Raw unwarped streamed world textures. Keep the same bytes and Godot file API.
 def raw(f):

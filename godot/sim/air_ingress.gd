@@ -17,7 +17,7 @@ class Leg:
 	var tick:=0
 	var path:=PackedVector2Array()
 
-# A support request is sector-bound. Its launch point can be on either
+# A support flight approaches its reported contact from either
 # friendly flank or the rear, never over the opponent's end of the map.
 static func plan(b,air,f,anchor:Vector2,track) -> Array[Leg]:
 	var size:float=air.extent
@@ -30,6 +30,20 @@ static func plan(b,air,f,anchor:Vector2,track) -> Array[Leg]:
 	var n:=ready.size()
 	var legs:Array[Leg]=[]
 	if n==0: return legs
+	if f.task==C.CARPET:
+		# Fixed lanes keep each surviving aircraft over its own strip.
+		var area:=C.footprint(anchor,size)
+		for i in n:
+			var leg:=Leg.new()
+			leg.plane=ready[i]
+			var lane:=C.drop_point(area,leg.plane.index,0)
+			leg.gate=Vector2(rear,lane.y)
+			leg.inward=Vector2(forward,0.)
+			leg.outward=-leg.inward
+			leg.aim=leg.gate+leg.inward*(size*2.)
+			leg.tick=b.time+i*2
+			legs.append(leg)
+		return legs
 	if f.launches==0: f.first_slot=fposmod(b.time*.03683,1.)
 	var key:float=air.route_phase+f.number*.438317+f.team*.371+f.first_slot+f.launches*.618034
 	var bias:=fposmod(key*1.81,1.)-.5
@@ -60,7 +74,7 @@ static func plan(b,air,f,anchor:Vector2,track) -> Array[Leg]:
 			route.inward=Vector2.DOWN if north else Vector2.UP
 		else: flank=false
 		route.sweep=sweep
-		route.offset=Vector2.DOWN*(row-.5)*minf(56.,.10*air.width)
+		route.offset=Vector2.DOWN*(row-.5)*minf(50.,.05*size)
 		route.aim=anchor
 		if track:
 			route.aim=air.lead(route.gate,track.pos,track.velocity,ready[0].model.dash*C.Pace.MAP_PER_MPS,12./C.FLIGHT_RATE)

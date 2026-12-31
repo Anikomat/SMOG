@@ -10,6 +10,7 @@ const FLIGHT:=14
 const ROUNDS:=38
 const HE:={"kind":"shell","support":"artillery","indirect":true,"blast":24.,"damage":66.,
 	"vs":[1.35,.83,.36,1.06,1.23,1.48,.92],"pen":12.,"chemical":false,"era":1}
+var allied_ai:=false
 var team:int
 var target:=Vector2.ZERO
 var origin:=Vector2.ZERO
@@ -26,7 +27,7 @@ func _init(side:int=0):
 	team=side
 
 func ready(b) -> bool:
-	return b.winner<0 and b.escalation.permits("artillery") and b.time>=available
+	return b.winner<0 and b.readiness(team,allied_ai).permits("artillery") and b.time>=available
 
 func request(b,p:Vector2) -> bool:
 	if not ready(b) or not b.environment.inside(p): return false

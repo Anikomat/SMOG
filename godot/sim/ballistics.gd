@@ -74,10 +74,11 @@ static func accuracy(w:Dictionary,d:float) -> float:
 
 # Sample one dispersion ellipse per volley. The effective target area is an
 # abstraction at map scale. Both combat and tracers consume the same impact.
-static func deviation(rng:RandomNumberGenerator,w:Dictionary,d:float,chance:float,moving:bool,retained:=-1.) -> Vector2:
-	var q:=clampf(d/w.range,0.,1.)
-	var multiplier:=.7+.94*(1.-retained) if retained>=0. else (1. if moving else .7)
-	var spread:float=PROFILE[w.kind][2]*(.4+q*q*1.4)*multiplier
+static func deviation(rng:RandomNumberGenerator,w:Dictionary,d:float,chance:float,moving:bool,retained:=-1.,spread:=-1.) -> Vector2:
+	if spread<0.:
+		var q:=clampf(d/w.range,0.,1.)
+		var multiplier:=.7+.94*(1.-retained) if retained>=0. else (1. if moving else .7)
+		spread=PROFILE[w.kind][2]*(.4+q*q*1.4)*multiplier
 	var r:=rng.randf()
 	var angle:=rng.randf()*TAU
 	var distance:=sqrt(r/chance) if r<chance else 1.+spread*(1.+minf(10.,d*.034))*sqrt((r-chance)/(1.-chance))

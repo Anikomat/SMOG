@@ -1,11 +1,14 @@
 extends RefCounted
+const Squad=preload("res://sim/squad.gd")
+const Terrain=preload("res://sim/terrain.gd")
 
 # Terminal concealment is separate from the ray through intervening trees.
 const WOOD_SIGHT_SQ:=.68*.68
 
-static func in_woods(map,point:Vector2,altitude:float) -> bool:
-	if altitude>3.: return false
-	var cell:int=map.index(point)
+static func in_woods(map:Terrain,point:Vector2,altitude:float) -> bool:
+	return altitude<=3. and wooded_cell(map,map.index(point))
+
+static func wooded_cell(map:Terrain,cell:int) -> bool:
 	return map.tiles[cell]==2 and map.obscurity[cell]<3
 const Pace=preload("res://sim/pace.gd")
 const SAFETY_FAN:=2.35
@@ -13,10 +16,13 @@ const INFANTRY_HEIGHT:=1.48
 
 # Heights in metres above the terrain. Positions in the horizontal plane
 # use the simulation's horizontal scale.
-static func height(u) -> float:
-	if u.aerial and u.altitude>3.: return u.altitude
-	if u.garrison>=0: return 3.25
-	return INFANTRY_HEIGHT if u.people.foot else (2.38 if u.role==2 else 2.15)
+static func height(u:Squad) -> float:
+	return eye_height(u.people.foot,u.role==2,u.garrison,u.altitude if u.aerial else 0.)
+
+static func eye_height(foot:bool,tank:bool,room:int,altitude:float) -> float:
+	if altitude>3.: return altitude
+	if room>=0: return 3.25
+	return INFANTRY_HEIGHT if foot else (2.38 if tank else 2.15)
 
 static func air_capable(w:Dictionary) -> bool:
 	return w.kind in ["auto","rifle","mg","hmg"] or w.get("air_only",false)
@@ -40,7 +46,7 @@ static func within_arc(u,w:Dictionary,horizontal:float,rise:float) -> bool:
 	var limits:=arc_limits(u,w)
 	return slope>=limits[0] and slope<=limits[1]
 
-static func visible(b,a:Vector2,u,v) -> bool:
+static func visible(b,a:Vector2,u:Squad,v:Squad) -> bool:
 	var ha:=height(u)
 	var hb:=height(v)
 	if ha>4. or hb>4.:
@@ -52,7 +58,7 @@ static func safety_fan(w:Dictionary,d:float,moving:bool) -> float:
 	var factor:float=clampf(d/maxf(w.range,.1),0.,1.)
 	return minf(SAFETY_FAN,(.35+1.75*factor*factor+(.32 if moving else 0.))*(1. if heavy else .47))
 
-static func can_reach(b,u,v,w:Dictionary,a:Vector2,p:Vector2,seat:=-1,safety:=true) -> bool:
+static func can_reach(b,u:Squad,v:Squad,w:Dictionary,a:Vector2,p:Vector2,seat:=-1,safety:=true) -> bool:
 	if u.embarked() or v.embarked() or v.hp<=0. or u.hp<=0. or v.team==u.team: return false
 	var airborne:bool=v.altitude>3.
 	if airborne and not air_capable(w): return false

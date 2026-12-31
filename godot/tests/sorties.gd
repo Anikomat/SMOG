@@ -38,9 +38,9 @@ func spawn(b:Battle,t:int,model:int,pos:Vector2) -> Battle.Squad:
 	g.roster.append(model)
 	return b.spawn(g,model,pos)
 
-func task(b:Battle,t:int,kind:int,mission:int,sector:=-1,era:=1) -> Air.Flight:
+func task(b:Battle,t:int,kind:int,mission:int,era:=1) -> Air.Flight:
 	var id:=b.air.buy(b,t,kind,true,era)
-	check(id>=0 and b.air.assign(b,t,id,mission,sector),"mission accepted")
+	check(id>=0 and b.air.assign(b,t,id,mission),"mission accepted")
 	return b.air.flights[id]
 
 func test_scout(team:int):
@@ -118,7 +118,7 @@ func test_flight_observers():
 			var b:=sim._battle
 			b.map.visibility=1.
 			var mission:int=[C.CAP,C.INTERCEPT,C.CAS][kind]
-			var f:=task(b,0,kind,mission,4 if mission==C.CAS else -1,era)
+			var f:=task(b,0,kind,mission,era)
 			var p:=f.aircraft[0]
 			var base:=Vector2(800.,800.)
 			var radius:=roundf(C.GROUND_SIGHT[kind]*5.*[.80,1.,1.18][era])
@@ -195,7 +195,7 @@ func test_obstacles():
 func test_salvo():
 	var sim:=arena()
 	var b:=sim._battle
-	var f:=task(b,0,C.STRIKER,C.CAS,4,2)
+	var f:=task(b,0,C.STRIKER,C.CAS,2)
 	var targets:=[]
 	for x in [640.,830.,1000.]:
 		# A full flight needs targets across the two element lanes.
@@ -224,7 +224,7 @@ func test_salvo():
 			if p.leaving():
 				inbound[p.index]=false
 				if not retasked and p.attacks()>=2:
-					b.air.assign(b,0,f.id,C.CAS,4,false)
+					b.air.assign(b,0,f.id,C.CAS,false)
 					retasked=true
 			if p.attacks()>fired[p.index]:
 				check(p.old_alt>=C.STRIKE_RUN-.01 and p.old_alt<=C.RELEASE_LIMIT,"weapons released inside strike window")
@@ -311,9 +311,7 @@ func test_routes():
 						var id:=a.buy(b,t,kind,true,era)
 						var f:=a.flights[id]
 						f.number=lane+1
-						var q:=a.side*a.side-1
-						var address:int=[0,q/2,q][lane] if mission==C.CAS else -1
-						a.assign(b,t,id,mission,address)
+						a.assign(b,t,id,mission)
 						# Deliberately lose the contact after takeoff on CAS/alert.
 						b.time=0
 						a.launch(b,f)
@@ -351,7 +349,7 @@ func test_first_sweeps():
 			b.time=start
 			b.air=Air.new(800,74219+start*319)
 			b.money[team]=6000.
-			var f:=task(b,team,C.FIGHTER,C.CAP,-1,0)
+			var f:=task(b,team,C.FIGHTER,C.CAP,0)
 			b.air.launch(b,f)
 			var lead:=f.aircraft[0]
 			var wing:=f.aircraft[1]
@@ -422,7 +420,7 @@ func test_ridge_height():
 	var crest:=Vector2(794,794)
 	map.heights[map.index(crest)]=36
 	var air=Field.AirDisplay
-	var field:={"map":map,"floor_map":map,"flight_levels":air.FlightLevels.new(map),
+	var field:={"map":map,"floor_map":map,"view_sign":1.,"flight_levels":air.FlightLevels.new(map),
 		"ground":{"position":Vector2.ZERO},"extent":map.extent,"MODEL_SCALE":Field.MODEL_SCALE}
 	var crash:={"start":1,"end":8,"pos":crest,"dest":crest+Vector2(22,10),"fixed":true,"alt":C.STRIKE_RUN}
 	for zoom in [.4,1.,3.,7.,14.]:

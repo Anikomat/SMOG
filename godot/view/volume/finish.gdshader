@@ -10,8 +10,7 @@ uniform vec2 phase;
 uniform vec4 day_sun;
 
 // Bright pass in scene colour only. The tactical overlays are drawn later.
-vec3 glow_sample(sampler2D source,vec2 uv,float threshold){
-	vec3 light=textureLod(source,uv,0.).rgb;
+vec3 glow_sample(vec3 light,float threshold){
 	float energy=mix(tone(light),max(light.r,max(light.g,light.b)),.48);
 	return light*smoothstep(threshold,threshold+.28,energy);
 }
@@ -67,7 +66,7 @@ void fragment(){
 			for(int i=0;i<18;i++){
 				float r=float(i)/17.;
 				vec2 dv=ray*px*(1.5+14.*r*r)*pixel_profile.w;
-				glow+=glow_sample(TEXTURE,at+dv,cutoff)*(1.-.52*r);
+				glow+=glow_sample(textureLod(TEXTURE,at+dv,0.).rgb,cutoff)*(1.-.52*r);
 				ray=turn*ray;
 			}
 			c+=glow*(1.-overview)*(.031-.011*day_sun.z)*(1.-clamp(c,0.,1.));

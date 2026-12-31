@@ -70,7 +70,7 @@ static func build(m, floors:int, finish:int, state:int, near:bool):
 					for u in centers:
 						m.panel(n,.443,u-bay_width*.48,u+bay_width*.48,y,y+step*.55,GLASS.lerp(tone,.34))
 				else:
-					m.panel(n,.443,-.296,.296,y,y+step*.55,GLASS.lerp(tone,.34))
+					m.window_row(n*.443+Vector3.UP*y,n.cross(Vector3.UP)*.296,Vector3.UP*step*.55,5,tone)
 				if principal:
 					for u in [-.075,.075]:
 						m.panel(n,.444,u-.037,u+.037,y+step*.12,y+step*.49,GLASS)

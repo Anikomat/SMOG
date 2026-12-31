@@ -3,6 +3,7 @@ extends RefCounted
 ## along that route each tick. No purchases, casualties or order history.
 const FirePace=preload("res://sim/fire_pace.gd")
 const Progress=preload("res://sim/order_progress.gd")
+const Intent=preload("res://sim/intent_policy.gd")
 const Drive=preload("res://sim/drive.gd")
 const GroundPace=preload("res://sim/ground_pace.gd")
 const Squad=preload("res://sim/squad.gd")
@@ -25,6 +26,24 @@ class Parking:
 	const RADIUS:=18.
 	var bins:={}
 	var ready:=false
+	# One unchanged roster per order. Prefix counts include unfilled
+	# slots so a reinforcement still gets its place in the front line.
+	# Units without a ticket can use the live order in the same batch.
+	var roster_support:=PackedInt32Array()
+	var live_support:=PackedInt32Array()
+
+	func position_in_rank(models:Array,g:Group,u:Squad,index:int) -> Vector2i:
+		var nominal:=u.slot>=0 and u.slot<g.roster.size()
+		var prefix:=roster_support if nominal else live_support
+		var n:=g.roster.size() if nominal else g.units.size()
+		if prefix.is_empty():
+			prefix.resize(n+1)
+			for i in n:
+				var model:Dictionary=models[g.roster[i]] if nominal else g.units[i].model
+				prefix[i+1]=prefix[i]+int(Group.echelon(model))
+		var slot:=u.slot if nominal else index
+		if Group.echelon(u.model): return Vector2i(prefix[slot],maxi(1,prefix[n]))
+		return Vector2i(slot-prefix[slot],maxi(1,n-prefix[n]))
 
 	func reserve(v:Squad,own:bool):
 		if v.hp<=0. or v.aerial or v.people.foot or v.staging or v.state!=Rotation.FRONT: return
@@ -104,7 +123,6 @@ static func parking(b,g:Group,u:Squad,p:Vector2,batch:Parking=null) -> Vector2:
 	return best
 
 static func assign(b,g:Group,u:Squad,i:int,batch:Parking=null):
-	var map:Terrain=b.map
 	var time:int=b.time
 	if u.state!=Rotation.FRONT: return
 	var same_front:bool=g.mode==b.ADVANCE and not g.retreat and not u.people.foot and not u.aerial and not u.rider
@@ -112,6 +130,7 @@ static func assign(b,g:Group,u:Squad,i:int,batch:Parking=null):
 	var previous:=u.goals[0] if preserve else Vector2.INF
 	u.formation_order=g.order_id if same_front else -2
 	GroundPace.reset(u)
+	Intent.reset(u)
 	u.regroup=false
 	Defilade.reset(u)
 	Progress.restart(b,g,u)
@@ -142,22 +161,53 @@ static func assign(b,g:Group,u:Squad,i:int,batch:Parking=null):
 	u.retry = 0
 	if g.mode == b.HOLD or g.line.is_empty():
 		return
+	place_goals(b,g,u,i,batch,same_front,preserve,previous)
+
+# A spacing change owns only the remaining route. Preserve firing/cover
+# decisions, the command history, service destinations and passed bends.
+static func reform(b,g:Group):
+	var batch:=Parking.new()
+	g.gathering=false
+	for i in g.units.size():
+		var u:=g.units[i]
+		if u.state!=Rotation.FRONT or u.garrison>=0 or u.house_goal>=0: continue
+		var leg:=u.leg
+		u.regroup=false
+		u.wait_since=-1
+		u.column_wait=-1
+		u.route.clear()
+		u.waypoint=0
+		u.retry=0
+		u.march_leg=-1
+		u.goals.clear()
+		var same_front:bool=g.mode==b.ADVANCE and not u.people.foot and not u.aerial and not u.rider
+		place_goals(b,g,u,i,batch,same_front,false,Vector2.INF)
+		u.leg=clampi(leg,0,maxi(0,u.goals.size()-1))
+		batch.reserve(u,true)
+
+static func place_goals(b,g:Group,u:Squad,i:int,batch:Parking,same_front:bool,preserve:bool,previous:Vector2):
+	var map:Terrain=b.map
 	var n := maxi(g.size, 1)
 	if u.slot>=0 and g.mode!=b.ADVANCE: i=u.slot
-	var side := (float(i % g.columns) - (g.columns-1)*.5) * 15
+	var interval:=1. if g.retreat else Group.Policy.interval(g.density)
+	var side := interval * (float(i % g.columns) - (g.columns-1)*.5) * 15
 	var last := g.line.size() - 1
 	if g.mode == b.ADVANCE:
-		var place:=g.position_in_rank(b.data.units,u,i)
+		var place:=batch.position_in_rank(b.data.units,g,u,i) if batch else g.position_in_rank(b.data.units,u,i)
 		i=place.x
 		n=place.y
 		# Keep the ordered frontage. A narrow sector gets staggered ranks
 		# on the approach side rather than several goals at the same point.
 		var span:=g.path.get_baked_length()
-		var files:=clampi(floori(span/13.),1,n)
+		var pitch:=13.*interval
+		var files:=clampi(roundi(span/pitch),1,n)
 		var rank:=i/files
 		var count:=mini(files,n-rank*files)
 		var fraction:=(float(i%files)+.5)/maxi(1,count)
-		var mark:=g.path.sample_baked(span*fraction)
+		# A long user-painted front still spans the ordered sector. A tap
+		# leaves room for the widest preset around the same midpoint.
+		var occupied_span:=minf(span,interval*maxf(n*13.,span/1.5))
+		var mark:=g.path.sample_baked(span*.5+occupied_span*(fraction-.5))
 		if rank>0:
 			# If even five ranks won't fit, keep the front on the requested
 			# segment and fan the remaining squads out behind its midpoint.
@@ -171,7 +221,7 @@ static func assign(b,g:Group,u:Squad,i:int,batch:Parking=null):
 				lateral=((i-files)%reserve-(width-1)*.5)*17.+(2. if rank%2 else -2.)
 			var back:=mark.direction_to(g.entry)
 			if back==Vector2.ZERO: back=Vector2.LEFT if g.team==0 else Vector2.RIGHT
-			var candidate:=mark+back*minf(60.,rank*16.)+back.orthogonal()*lateral
+			var candidate:=mark+back*minf(80.,rank*16.*interval)+back.orthogonal()*lateral*interval
 			if u.aerial or map.passable(mark,candidate,u.swim,u.clearance): mark=candidate
 		u.goals.append(mark)
 	elif g.spear:
@@ -181,13 +231,13 @@ static func assign(b,g:Group,u:Squad,i:int,batch:Parking=null):
 			var dir := g.line[maxi(0, j - 1)].direction_to(g.line[mini(last, j + 1)])
 			# All files reach the exit of the ordered corridor. Pack the
 			# final ranks tightly instead of cutting off a whole bend.
-			var depth:=minf(30.,(i/g.columns)*6.) if j==last else 0.
+			var depth:=minf(30.,(i/g.columns)*6.*interval) if j==last else 0.
 			if j==last and last>0: depth=minf(depth,g.line[last-1].distance_to(g.line[last])*.25)
 			var spread:=side
 			if j==last and i/g.columns>5: spread+=(1. if i%2 else -1.)*6.*(i/g.columns-5)
 			u.goals.append(g.line[j] + dir.orthogonal() * spread - dir * depth)
 	else:
-		u.goals.append(g.line[last] + Vector2.RIGHT.rotated(i * 2.4) * sqrt(i) * 12)
+		u.goals.append(g.line[last] + Vector2.RIGHT.rotated(i * 2.4) * sqrt(i) * 12 * interval)
 	if (u.model.k >= 4 or u.defence) and g.mode==b.ADVANCE:
 		var rear := 92 if u.model.k==5 else 190
 		if u.defence: rear=88 if u.model.id==Catalog.SAM else 42
@@ -216,7 +266,7 @@ static func assign(b,g:Group,u:Squad,i:int,batch:Parking=null):
 		else:
 			u.goals[j]=goal if u.aerial else map.safe_point(goal,u.swim,u.clearance)
 
-static func move(b,u:Squad,g:Group):
+static func move(b,u:Squad,g:Group,roster_index:=-1):
 	var map:Terrain=b.map
 	var time:int=b.time
 	u.before = u.prev
@@ -267,7 +317,9 @@ static func move(b,u:Squad,g:Group):
 		speed_limit=minf(speed_limit,g.spear.limit(b,g,u))
 		if speed_limit<=0.: return
 	elif u.state==Rotation.FRONT and g.mode==b.COLUMN and u.leg==0 and g.units.size()>g.columns and not u.goals.is_empty():
-		var row := g.units.find(u)-g.columns
+		# The main advance loop already knows the live column order.
+		# Individual moves from drills still resolve it on demand.
+		var row := (roster_index if roster_index>=0 else g.units.find(u))-g.columns
 		if row>=0:
 			var ahead := g.units[row]
 			if ahead.state==Rotation.FRONT and not ahead.ride and ahead.garrison<0 and ahead.leg==u.leg:
@@ -290,18 +342,39 @@ static func move(b,u:Squad,g:Group):
 			u.fire_window=FirePace.EMPTY
 		else:
 			braking=u.fire_window.y
-			if braking==FirePace.STOP and g.mode==b.ADVANCE: return
+			if braking==FirePace.STOP and g.mode==b.ADVANCE:
+				if (g.tempo!=Group.Tempo.PRESSURE and u.intent_pace!=2) or u.role>=4 or u.defence: return
+				braking=FirePace.SLOW
+	# For a fire-first advance, steady the vehicle over the last part of
+	# the reload, then move between shots. Never stop a column this way.
+	if tactical and g.mode==b.ADVANCE and g.tempo==Group.Tempo.CAREFUL and not u.people.foot and u.role<4 and not u.defence:
+		var slot:=u.sight_slot
+		if u.sight_tick==time-1 and slot>=0 and slot<u.cooldown.size() and u.cooldown[slot]<=.6 and u.can_fire(u.model.weapons[slot]):
+			return
 	var site:=u.fire_site if tactical and not u.people.foot else null
 	if site and site.arrived>=0: return
 	if tactical and g.mode==b.ADVANCE and u.covering_ally>=0: return
 	var cruise:=1.
-	if tactical and u.engaged_until>=time and g.mode==b.ADVANCE:
+	if tactical and u.engaged_until>=time and (g.mode==b.ADVANCE or (g.mode==b.COLUMN and g.tempo==Group.Tempo.CAREFUL)):
 		if u.people.foot:
 			# The squad's centre walks at a continuous pace. Individual
 			# riflemen still bound, take cover or steady their own weapon.
 			cruise=GroundPace.foot_pace(u.pace)
 		else:
 			cruise=u.approach_speed*CONTACT_SPEED[u.pace]
+		if u.role<4 and not u.defence:
+			cruise=minf(1.,cruise*float(Group.Policy.rows[g.tempo][0]))
+	# Apply the squad decision before traffic, terrain and safety limits.
+	# An exposed leader can ease off without waiting for the whole group.
+	if tactical:
+		# The group's fire-first pace already allows the vehicle to settle.
+		# Do not compound both reductions throughout a long exchange.
+		if u.intent_pace==0 and u.sight_tick>=time-1 and g.tempo!=Group.Tempo.CAREFUL:
+			cruise=minf(cruise,.77)
+		if u.intent_shape==0 and u.intent_lead>.15 and g.release_until<time:
+			cruise*=clampf(1.-.65*u.intent_lead,.60,1.)
+		elif u.intent_shape==0 and u.intent_lead<-.18:
+			cruise=lerpf(cruise,1.,.55)
 	if tactical and u.pace==1 and u.response>=time and u.role>=4: return
 	if not u.people.foot and tactical:
 		# Keep a clear firing lane on contact. Only a visible, engageable
@@ -314,7 +387,7 @@ static func move(b,u:Squad,g:Group):
 	while remaining>.00001 and u.leg<u.goals.size():
 		if u.route.is_empty():
 			u.route = Progress.route(b,u)
-			if u.route.is_empty() and u.rider and map.budget>0:
+			if u.route.is_empty() and u.rider and not u.freight and map.budget>0:
 				u.route=b.transport.drop_route(b,g,u)
 			if u.route.is_empty():
 				u.retry = time + (1 if map.budget == 0 else (6 if u.route_attempt<=3 else 30))
@@ -346,7 +419,18 @@ static func move(b,u:Squad,g:Group):
 			if u.pos!=dest: return
 			remaining-=distance/speed
 		else:
+			u.back_out=false
+			u.lane_guide=Vector2.INF
 			speed=b.traffic.safe_speed(u,dest,speed,DT,map if not site else null)
+			if u.back_out:
+				# Check behind with the ordinary traffic grid and keep the
+				# vehicle's actual order intact. A blocked shoulder stays put.
+				var back:=u.pos-Vector2.from_angle(u.heading)*6.
+				var limit:float=b.traffic.safe_speed(u,back,minf(4.5,u.model.speed),DT)
+				u.back_out=false
+				if limit>0. and Drive.clear_path(u,map,back):
+					Drive.advance(u,map,back,limit,remaining,true,1.,6.,b.traffic)
+				return
 			if not site and u.bypass_mark.is_finite():
 				dest=u.bypass_mark
 				if speed<=0.:
@@ -364,8 +448,9 @@ static func move(b,u:Squad,g:Group):
 				return
 			# This local route already accounts for parked hulls. A second
 			# lateral push can steer the vehicle into a building corner.
-			if u.parking_route and not site: u.steering_force=Vector2.ZERO
-			remaining=Drive.advance(u,map,dest,speed,remaining,false,cruise,to_stop)
+			var guide:=u.lane_guide
+			if (u.parking_route and not site) or guide.is_finite(): u.steering_force=Vector2.ZERO
+			remaining=Drive.advance(u,map,guide if guide.is_finite() else dest,speed,remaining,false,cruise,to_stop)
 			if u.pos.distance_squared_to(dest)>Drive.EPS*Drive.EPS: return
 		if site:
 			if site.stop:

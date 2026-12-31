@@ -26,6 +26,7 @@ const SPEED := {"rifle":540., "mg":510., "hmg":590., "auto":660.,
 const BELT := {"rifle":10, "mg":5, "hmg":4, "auto":3}
 
 class Volley:
+	var sounded:=0 # Muzzle and impact are independent one-shot cues.
 	var source: Vector2
 	var target: Vector2
 	var geometry:=Vector4(-1,0,0,0)
@@ -271,6 +272,7 @@ func draw(c,field):
 	if field.volume: c=field.volume.particles
 	var climate:Dictionary=field.landscape.wind_state.get("climate",{})
 	var breeze:Vector2=climate.get("wind",Vector2.ZERO)
+	if field.volume: breeze*=field.view_sign
 	var wind:=clampf((breeze.x-breeze.y)*.17,-1.75,1.75)
 	var powder:bool=climate.get("cold",false) or climate.get("pack",0.)>.33
 	var z := clampf(field.scale_factor,.62,5.6)

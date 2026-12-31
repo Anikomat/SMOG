@@ -17,14 +17,14 @@ static func begin(b):
 		# roster slots from the tail, preserving every surviving slot index.
 		while not g.arrivals.is_empty():
 			var ticket:Group.Slot=g.arrivals.pop_back()
-			b.money[g.team]+=ticket.paid
+			b.money[g.account]+=ticket.paid
 			if ticket.replacement:
-				b.replacements_paid[g.team]-=ticket.paid
+				b.replacements_paid[g.account]-=ticket.paid
 				g.spent-=ticket.paid
 				ticket.paid=0
 				g.vacancies.append(ticket)
 			else:
-				b.land_paid[g.team]-=ticket.paid
+				b.land_paid[g.account]-=ticket.paid
 				if ticket.index==g.roster.size()-1:
 					g.roster.pop_back()
 					g.size=g.roster.size()
@@ -41,13 +41,13 @@ static func fighter(u) -> bool:
 
 # The sidebar and the victory rule read the same force. Only the local
 # player's remaining numbers are published, even with both pilots on.
-static func survivors(b) -> Dictionary:
+static func survivors(b,side:=0) -> Dictionary:
 	var counts:=PackedInt32Array([0,0,0,0,0,0,0,0])
 	var groups:=0
 	var people:=0
 	var fighting:=0
 	for g:Group in b.groups:
-		if g.team or g.units.is_empty(): continue
+		if g.team!=side or g.units.is_empty(): continue
 		groups+=1
 		for u in g.units:
 			if u.hp<=0.: continue
@@ -64,6 +64,9 @@ static func settle(b):
 	# Never throw away a missile that was in flight as the last point fell.
 	for n in b.support.nukes:
 		if n.due>=0 and n.impact<0: return
+	if b.ally_support:
+		for n in b.ally_support.nukes:
+			if n.due>=0 and n.impact<0: return
 	var mask:=0
 	for u in b.living:
 		if fighter(u): mask|=1<<u.team
@@ -73,7 +76,7 @@ static func settle(b):
 # An AI without flags must still seek contact. Chase confirmed contacts only.
 # When contact is lost, sweep through public map landmarks, then the opposing
 # entries. Neither targeting nor routes gain access to unseen enemy positions.
-static func hunt(b,side:int):
+static func hunt(b,side:int,ai:=false):
 	var contacts:=PackedVector2Array()
 	for u in b.living:
 		if u.team!=side and u.seen>=b.time and not u.embarked() and fighter(u): contacts.append(u.pos)
@@ -86,7 +89,7 @@ static func hunt(b,side:int):
 			closest=distance
 			rendezvous=p
 	for g:Group in b.groups:
-		if not g.alive or g.team!=side or g.retreat or g.units.is_empty() or b.time<g.plan_due: continue
+		if g.allied_ai!=ai or not g.alive or g.team!=side or g.retreat or g.units.is_empty() or b.time<g.plan_due: continue
 		if not g.units.any(fighter): continue
 		var goal:=Vector2.INF
 		var best:=INF

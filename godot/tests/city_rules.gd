@@ -105,7 +105,7 @@ func vanguard():
 		ids.append(j)
 	points.append(Vector2(810,0))
 	ids.append(10)
-	var p=Session.FrameProjection
+	var p=B.Group
 	check(p.badge_row(points,ids,Vector2.RIGHT)==8,"attack leader excludes outlier")
 	check(p.badge_row(points,ids,Vector2.LEFT)==2,"retreat reversed")
 	var s:=scenario()

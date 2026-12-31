@@ -101,8 +101,8 @@ func test():
 				else: all_jets[hit[2]]=true
 		if DisplayServer.get_name()!="headless":
 			verify(tabs==4,"four branch icons")
-			verify(seen==[18,18,20,12][tab],"visible cards")
-	if DisplayServer.get_name()!="headless": verify(all_jets.size()==9,"nine separate jets")
+			verify(seen==[18,18,20,15][tab],"visible cards")
+	if DisplayServer.get_name()!="headless": verify(all_jets.size()==12,"twelve separate jets")
 	var zoom := ui.field.scale_factor
 	for i in 3:
 		mouse(ui.CARD_LIST.get_center(),MOUSE_BUTTON_WHEEL_DOWN,true)

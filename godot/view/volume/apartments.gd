@@ -8,6 +8,8 @@ const Slab=preload("res://view/volume/moscow_slab.gd")
 const Tower=preload("res://view/volume/moscow_tower.gd")
 const PanelModel=preload("res://view/volume/moscow_panel.gd")
 const Point=preload("res://view/volume/moscow_point.gd")
+const Roofscape=preload("res://view/volume/roofscape.gd")
+const Courtyard=preload("res://view/volume/moscow_courtyard.gd")
 enum Series { STANDARD, WALKUP, SLAB, TOWER, PANEL, POINT }
 # Each family has two coordinated finishes. Use vertex paint, shared by
 # all instances of a model, including its distant and damaged variants.
@@ -30,17 +32,26 @@ const WINDOW:=64
 var vertices:=PackedVector3Array()
 var paint:=PackedColorArray()
 var indices:=PackedInt32Array()
+var glazing:=PackedVector2Array()
 
-static func profile(size:Vector3,style:int,id:int) -> int:
+static func profile(size:Vector3,style:int,id:int,precinct:int=0) -> int:
 	var ratio:=maxf(size.x,size.y)/minf(size.x,size.y)
 	var family:=id%3 if ratio>1.65 else (3 if style==9 else 4)
 	var n:=size.z*1.55/3.2
 	var floors:=4 if n<6. else (8 if n<10. else (12 if n<14. else (16 if n<18. else 22)))
-	return floors*10+family
+	var code:=floors*10+family
+	# A precinct shares its construction period. The finish bit supplied by the
+	# district remains in the units digit, and the floor count stays intact.
+	if posmod(hash(precinct),5)==0: return code
+	match series(code):
+		Series.SLAB: return 1000+code
+		Series.TOWER, Series.POINT: return 2000+code
+		Series.WALKUP, Series.PANEL: return 3000+code
+	return code
 
 static func series(type:int) -> int:
 	var family:=type%5
-	var floors:=type/10
+	var floors:=(type%1000)/10
 	if floors==4 and family in [0,2]: return Series.WALKUP
 	if floors==4 and family==1: return Series.PANEL
 	if (floors==8 and family==3) or (floors==12 and family==4): return Series.POINT
@@ -57,7 +68,7 @@ static func title(type:int) -> String:
 		Series.TOWER: return "塔式住宅"
 		Series.PANEL: return "板式住宅"
 		Series.POINT: return "点式住宅"
-	if type/10==4: return "多层住宅"
+	if (type%1000)/10==4: return "多层住宅"
 	return BLOCK_NAMES[type%5]
 
 # The real footprint stays fixed. Point local +Z toward the nearer street.
@@ -83,16 +94,25 @@ static func street_angle(map,p:Vector2,s:Vector3,fallback:float,yaw:=0.) -> floa
 	return angle
 
 static func door_offset(type:int) -> float:
+	if type>=1000: return 0.
 	# One of the existing landings; never put a light under a blank pier.
 	match series(type):
 		Series.WALKUP: return .0 if Walkup.section_count(type%10)==3 else .22
 		Series.PANEL: return .1125
 	return .0
 
-static func ensure(type:int,state:int,near:bool) -> String:
+static func ensure(type:int,state:int,near:bool,kit:=0) -> String:
+	if not near or state>=2: kit=0
 	var key:="court_%d_%d_%d"%[type,state,int(near)]
+	if kit: key+="_r"+str(kit)
 	if Geometry.models.has(key): return key
 	var maker:=new()
+	var design:=type/1000
+	var floors:=(type%1000)/10
+	if design:
+		Courtyard.build(maker,design,floors,type%10,state,near)
+		if kit: Roofscape.detail(maker,type,kit,state)
+		return maker.publish(key)
 	match series(type):
 		Series.WALKUP: Walkup.build(maker,type/10,type%10,state,near)
 		Series.SLAB: Slab.build(maker,type/10,type%10,state,near)
@@ -100,12 +120,16 @@ static func ensure(type:int,state:int,near:bool) -> String:
 		Series.PANEL: PanelModel.build(maker,type/10,type%10,state,near)
 		Series.POINT: Point.build(maker,type/10,8 if type%10>=5 else 3,state,near)
 		_: maker.build(type/10,type%10,state,near)
+	if kit: Roofscape.detail(maker,type,kit,state)
 	return maker.publish(key)
 
 func publish(key:String) -> String:
 	var arrays:=[]
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX]=vertices
+	if not glazing.is_empty():
+		glazing.resize(vertices.size())
+		arrays[Mesh.ARRAY_TEX_UV]=glazing
 	arrays[Mesh.ARRAY_COLOR]=paint
 	arrays[Mesh.ARRAY_INDEX]=indices
 	var mesh:=ArrayMesh.new()
@@ -116,6 +140,13 @@ func publish(key:String) -> String:
 	return key
 
 # Points on a vertical facade. Tangent follows the same winding as apartments.
+# Two triangles cover one floor. Interpolate the true window spacing
+# from the close model, filtering to its mean once panes are subpixel.
+func window_row(at:Vector3,half:Vector3,up:Vector3,cols:int,wall:Color):
+	glazing.resize(vertices.size())
+	glazing.append_array(PackedVector2Array([Vector2.ZERO,Vector2(cols,0.),Vector2(cols,1.),Vector2.DOWN]))
+	quad(at-half,at+half,at+half+up,at-half+up,wall,151)
+
 func panel(n:Vector3, distance:float, u0:float, u1:float, y0:float, y1:float, color:Color, material:=35):
 	var t:=n.cross(Vector3.UP)
 	var p:=n*distance
@@ -165,7 +196,7 @@ func box(x:float,z:float,y:float,w:float,d:float,h:float,col:Color,material:=35)
 func facade(n:Vector3,h:float,cols:int,rows:int,finish:int,stage:int,near:bool):
 	var style:=finish%5
 	var pane:=Color("274965") if style==4 else GLASS
-	var band:=pane.lerp(WALLS[finish],.28 if style==4 else .49).darkened(.20*stage)
+	var band:Color=WALLS[finish].darkened(.20*stage)
 	var axis:=n.cross(Vector3.UP)
 	var base:=n*.483
 	var step:=h/rows
@@ -175,8 +206,7 @@ func facade(n:Vector3,h:float,cols:int,rows:int,finish:int,stage:int,near:bool):
 		var origin:=base+Vector3.UP*y
 		var top:=Vector3.UP*(step*.51)
 		if not near:
-			# Blend the subpixel piers into the glass at city overview zoom.
-			quad(origin-axis*.434,origin+axis*.434,origin+axis*.434+top,origin-axis*.434+top,band)
+			window_row(origin,axis*.434,top,cols,band)
 			continue
 		for i in cols:
 			var damaged:=stage>0 and ((i*17+j*7+style)%11<stage or (j>rows*.54 and i<cols*.32))

@@ -5,6 +5,25 @@ enum { FRONT,SIDE,REAR,TOP }
 const EROSION:=[.34,.255,.195]
 const FACES:=["正面","侧面","后部","顶部"]
 
+# Only for a committed hit. Return the multiplier, face, penetrating power,
+# plate, panel usage and pre-roll damage including terrain cover.
+static func impact(map,v,w:Dictionary,origin:Vector2,scale:float) -> PackedFloat64Array:
+	var reactive:=0.
+	if w.chemical and v.panels>0:
+		reactive=(11. if v.model.era==1 else 20.)*(.17 if w.tandem else 1.)
+	var erosion:float=0. if w.chemical or w.kind=="shell" else EROSION[w.era]
+	var floor_hit:=0. if w.kind in ["rifle","mg","hmg","auto"] else .035
+	var result:PackedFloat64Array=ClassDB.class_call_static(&"SmogKernel",&"plate_impact",
+		origin,v.pos,Vector2.from_angle(v.heading),v.model.armour,bool(w.indirect),float(w.pen),
+		float(w.get("range",1.)),erosion,reactive,floor_hit,scale,float(w.damage),float(w.vs[v.model.protection]),
+		v.altitude,map.width,map.tiles,map.shelter,map.pitch)
+	if result[1]>=0.:
+		v.last_face=int(result[1])
+		v.last_pen=result[2]
+		v.last_plate=result[3]
+		v.panels-=int(result[4])
+	return result
+
 static func face(v,origin:Vector2,top:bool) -> int:
 	if top: return TOP
 	var direction:=Vector2.from_angle(v.heading)

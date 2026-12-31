@@ -1,4 +1,5 @@
 extends RefCounted
+const Bomber=preload("res://view/bomber.gd")
 const Layout=preload("res://view/hud_layout.gd")
 
 # Console chrome uses the field palette. Unit art retains its own colours.
@@ -124,6 +125,9 @@ static func portrait_source(era:int,role:int,large:bool) -> Rect2:
 	return Rect2(Vector2(idx%COLUMNS,idx/COLUMNS)*LARGE,LARGE)
 
 func portrait(c:CanvasItem,r:Rect2,era:int,role:int):
+	if role==PER_ERA:
+		Bomber.portrait(c,r,era)
+		return
 	var large:=r.size.x>=LARGE.x and r.size.y>=LARGE.y
 	var src:=portrait_source(era,role,large)
 	# Each image was pixelated on its own native grid, so don't rescale it.
@@ -141,4 +145,7 @@ func icon(c: CanvasItem,at: Vector2,idx: int,active: bool):
 # Cards are baked together. Switching tabs and eras never reads back an
 # atlas, resizes an Image or uploads a texture from the draw callback.
 func plate(c:CanvasItem,at:Vector2,era:int,role:int):
+	if role==PER_ERA:
+		Bomber.portrait(c,Rect2(at,CARD),era)
+		return
 	c.draw_texture_rect_region(CHIPS,Rect2(at,CARD),card_source(era,role))

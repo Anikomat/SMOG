@@ -7,7 +7,7 @@ const FireReadout=preload("res://view/fire_readout.gd")
 const Catalog=Battle.Catalog
 const AIR:=3
 const NAMES:=["步兵","装甲","支援","空军"]
-const PAGES:=[[0,6,7,1,8,9],[2,10,11,3,12,13],[19,20,4,14,15,5,16,17],[21,22,23,18]]
+const PAGES:=[[0,6,7,1,8,9],[2,10,11,3,12,13],[19,20,4,14,15,5,16,17],[21,22,23,18,24]]
 const TYPES:=3
 
 static func limit(page:int) -> int:
@@ -98,6 +98,12 @@ static func draw_market(c,frame:Dictionary):
 		return
 	var hover:Dictionary={}
 	var focus_group:Dictionary=c.player()
+	var fielded:={}
+	if not focus_group.is_empty():
+		for index in focus_group.roster.size():
+			if focus_group.strength[index]==Battle.Group.Strength.FIELD:
+				var sku:int=focus_group.roster[index]
+				fielded[sku]=fielded.get(sku,0)+1
 	var roles:Array=PAGES[c.page]
 	var first:int=c.card_row*2
 	var count:=roles.size()*TYPES
@@ -108,7 +114,7 @@ static func draw_market(c,frame:Dictionary):
 		var r:=Hud.tile(i)
 		var over:bool=r.has_point(c.cursor) and c.popup=="" and c.card_drag<0
 		var fixed:=role>=Era.COUNT
-		var id:=era*TYPES+role-Era.COUNT if fixed else Era.sku(role,era)
+		var id:=Catalog.card(role-Era.COUNT,era) if fixed else Era.sku(role,era)
 		var t:Dictionary=Catalog.jet(role-Era.COUNT,era) if fixed else c.session.data.units[id]
 		var have:=0
 		var waiting:=0
@@ -116,15 +122,15 @@ static func draw_market(c,frame:Dictionary):
 			for f in frame.air.crews:
 				if f.era==era and f.kind==role-Era.COUNT: have+=f.alive
 		elif not focus_group.is_empty():
-			have=focus_group.deployed[id]
-			waiting=focus_group.pending[id]
+			have=fielded.get(id,0)
+			waiting=focus_group.deployed[id]+focus_group.pending[id]-have
 		paint(c,r,era,role,t.name,t.price,frame.money<t.price or (not fixed and focus_group.get("cut",false)),have,waiting,over)
 		c.buttons.append([r,"jet_buy" if fixed else "card",id])
 		if over: hover={"fixed":fixed,"id":id,"model":t}
 	if c.air_mode: c.air_panel.draw_crews(c)
 	else: footer(c,focus_group,count,first)
 	if not hover.is_empty():
-		if hover.fixed: c.air_panel.compare(c,hover.id%TYPES,hover.model)
+		if hover.fixed: c.air_panel.compare(c,Catalog.card_kind(hover.id),hover.model)
 		else: details(c,frame,hover.model)
 	if c.card_drag>=0:
 		c.portrait(Rect2(c.cursor.round()-Vector2(72,41),Vector2(144,82)),c.session.data.units[c.card_drag])
@@ -137,18 +143,17 @@ static func footer(c,focus_group:Dictionary,count:int,first:int):
 		c.label(Hud.X+32,835,"%02d-%02d / %02d"%[first+1,mini(count,first+Hud.ROWS*2),count],c.LIGHT)
 	else:
 		c.box(Rect2(Hud.X,820,Hud.WIDTH,21),c.INK)
-		c.label(Hud.X+5,835,"在场",c.GREEN)
-		c.label(Hud.X+35,835,"待命",c.GOLD)
+		c.label(Hud.X+5,835,"归队",c.GREEN)
+		c.label(Hud.X+35,835,"在途",c.GOLD)
 		c.label(Hud.X+66,835,"%02d 型号"%count,c.LIGHT)
 	c.box(Rect2(Hud.X,845,Hud.WIDTH,50),c.INK)
 	if not focus_group.is_empty():
-		var n:="%d/%d"%[focus_group.count,focus_group.size]
+		var n:="%d/%d"%[focus_group.front,focus_group.size]
 		var span:float=c.font.get_string_size(n,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x
 		c.label(Hud.X+5,861,"%02d %s"%[focus_group.number,focus_group.label],c.GOLD,12,int(Hud.WIDTH-span-14.))
 		c.label(Hud.X+Hud.WIDTH-5-span,861,n,c.LIGHT)
-		c.label(Hud.X+5,878,"人 %d/%d  轮换 %d"%[focus_group.people,focus_group.seats,focus_group.rotating],c.CYAN,12,Hud.TRACK)
-		c.pixel_block(Rect2(Hud.X+5,884,Hud.TRACK,5),c.PANEL)
-		c.pixel_block(Rect2(Hud.X+5,884,Hud.TRACK*focus_group.org if focus_group.count else 0,5),c.GREEN)
+		c.label(Hud.X+5,878,"实 %d  虚 %d  空 %d"%[focus_group.front,focus_group.incoming,focus_group.losses],c.CYAN,12,Hud.TRACK)
+		c.strength_bar(Vector2(Hud.X+5,882),Hud.TRACK,focus_group)
 
 # Leave room below the popover for ground orders and flight controls.
 static func detail_top(c,t:Dictionary) -> int:
@@ -168,7 +173,7 @@ static func details(c,frame:Dictionary,t:Dictionary):
 	c.label(918,y+132,"人员 %d × $%d    装备 $%d    合计 $%d"%[t.seats,t.wage,t.equipment,t.price],c.GREEN)
 	c.label(918,y+151,c.armour_line(t,t.reactive),c.LIGHT)
 	compare_models(c,frame,t,y+h-102)
-	c.label(918,y+h-11,"点击增编至当前群    切回地面分类指挥武直" if t.id==18 else "绿条在场   黄条部署中    点击增编或拖入群牌",c.GOLD)
+	c.label(918,y+h-11,"点击增编至当前群    切回地面分类指挥武直" if t.id==18 else "绿色已归队   金色在途    点击增编或拖入群牌",c.GOLD)
 	for i in t.weapons.size():
 		var w: Dictionary = t.weapons[i]
 		var prop:String="穿深 "+String.num(w.pen,1)

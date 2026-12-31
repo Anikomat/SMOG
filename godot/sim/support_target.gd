@@ -28,11 +28,12 @@ func avoid(skill,radius:float,tick:int):
 	if skill.due>=0 and (skill.impact<0 or skill.get("end")!=null and tick<skill.end):
 		hazards.append(Vector3(skill.target.x,skill.target.y,radius))
 
-func threatened(b,team:int) -> bool:
+func threatened(b,team:int,ai:=false) -> bool:
 	if contacts.size()<5: return false
 	for g in b.groups:
-		if g.team!=team or not g.alive or g.units.is_empty(): continue
-		if g.retreat or (g.last_loss>=0 and b.time-g.last_loss<=30): return true
+		if g.allied_ai!=ai or g.team!=team or not g.alive or g.units.is_empty(): continue
+		if not (g.staged or not g.arrivals.is_empty() or (g.replenish and not g.vacancies.is_empty())): continue
+		if g.last_loss>=0 and b.time-g.last_loss<=30: return true
 		var count:=0
 		for p in contacts:
 			if p.distance_squared_to(g.center)<220.*220.:

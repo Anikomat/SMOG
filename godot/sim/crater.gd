@@ -2,6 +2,7 @@ extends RefCounted
 ## Immutable records are Vector4(world x, world y, core radius, impact tick).
 ## All renderers use the same bowl and ejecta profile as the gameplay grid.
 const CLEAR:=1.5
+const PIT_RADIUS:=.42
 const EDGE:=1.16
 const DEPTH:=9.
 const ASH:=1.65

@@ -67,7 +67,7 @@ func decide(b,g,candidates:Array,n:int,away:int,deficit:float,limit:int):
 		var unit=item[1]
 		if unit.hp<.45*unit.model.hp or unit.ammo_level()<10 or (unit.model.k==5 and unit.cargo<.1*unit.model.cargo):
 			urgent+=1
-	var common:=PackedFloat32Array([g.org,minf(1,b.money[g.team]/160.0),deficit,float(away)/n,
+	var common:=PackedFloat32Array([g.joined_ratio(),minf(1,b.money[g.account]/160.0),deficit,float(away)/n,
 		minf(1,float(candidates.size())/n),b.heat,float(urgent)/candidates.size(),float(g.mode==b.HOLD),
 		0,0,0,0,0,0,0,0,0,0,0,0])
 	var capacity:=limit

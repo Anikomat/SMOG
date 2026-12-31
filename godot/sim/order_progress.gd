@@ -7,8 +7,7 @@ const Group=preload("res://sim/battlegroup.gd")
 const Rotation=preload("res://sim/rotation.gd")
 # Soft time limit on yielding to local tactics and a bounded window to
 # advance along the original leg. Indexed by CAREFUL / TOGETHER / PRESSURE.
-const PATIENCE:=[84,54,19]
-const RESUME:=[12,18,33]
+const Policy=Group.Policy
 
 # A tap has no drawn direction. Lay a frontage across the selected force's
 # approach, or a short final corridor in line with its direction of march.
@@ -24,7 +23,11 @@ static func point_order(b,groups:Array,mode:int,target:Vector2) -> PackedVector2
 	if mode==b.COLUMN:
 		var lead:=clampf(start.distance_to(target)*.25,6.,36.)
 		return PackedVector2Array([target-axis*lead,target])
-	var reach:=clampf(count*6.5,36.,135.)
+	var reach:=minf(clampf(count*6.5,36.,135.)*1.5,b.map.extent*.48)
+	var normal:=axis.orthogonal().abs()
+	# Narrow the frontage at the boundary instead of moving the ordered point.
+	for i in 2:
+		if normal[i]>.0001: reach=minf(reach,maxf(2.,minf(target[i]-2.,b.map.extent-2.-target[i])/normal[i]))
 	var side:=-axis.orthogonal()*reach
 	var centre:=target.clamp(Vector2.ONE*2.+side.abs(),Vector2.ONE*(b.map.extent-2.)-side.abs())
 	return PackedVector2Array([centre-side,centre+side])
@@ -35,13 +38,14 @@ static func restart(b,g:Group,u:Squad):
 	u.march_best=INF
 	u.next_detour=0
 	u.column_wait=-1
+	u.cross_wait=-100
 	u.route_attempt=0
 	u.force_move_until=-1
 	u.resume_order=false
 	u.avoid_until=-1
 	# A redirect starts immediately, including when the unit was backing
 	# away from a previous hit. Reserve short self-defence stops later.
-	if not b.pilot[g.team] and g.issued_at==b.time and not g.retreat:
+	if not g.allied_ai and not b.pilot[g.team] and g.issued_at==b.time and not g.retreat:
 		if g.mode==b.MOVE: u.force_move_until=b.time+18
 		elif g.mode==b.COLUMN: u.force_move_until=b.time+11
 
@@ -87,18 +91,21 @@ static func track(b,g:Group,u:Squad):
 			# necessary turn around a river. Distinguish net movement from
 			# repeated shunting near the same obstacle.
 			var tactical:bool=u.avoid_until>=b.time or u.concealment!=0 or u.covering_ally>=0 or u.fire_site!=null or u.garrison>=0 or u.house_goal>=0 or u.engaged_until>=b.time or (u.aerial and u.contact_until>=b.time)
-			var pause:int=PATIENCE[g.tempo]
+			var pause:int=int(Policy.rows[g.tempo][1])
+			if u.intent_pace==2: pause=mini(pause,15)
 			if g.mode==b.MOVE: pause=mini(pause,50)
 			if g.mode==b.COLUMN: pause=mini(pause,34)
 			if tactical and waited>=pause and not g.retreat and u.state==Rotation.FRONT and not u.regroup and b.time>=u.force_move_until:
-				var duration:int=RESUME[g.tempo]
+				var duration:int=int(Policy.rows[g.tempo][2])
 				if u.hp<u.model.hp*.48 and g.tempo!=Group.Tempo.PRESSURE: duration=mini(12,duration)
 				u.force_move_until=b.time+duration
 				u.march_since=u.force_move_until
 				u.march_best=gap
 				checkpoint(u)
 			elif not u.aerial and not tactical and waited>=(13 if u.yield_until>=b.time and not u.people.foot else 30) and not u.regroup and not b.transport.collecting(u):
-				if u.pos.distance_squared_to(u.march_origin)<10.*10. and not progressing(b,u):
+				# A queue with a reserved crossing should restart in order.
+				# An ordinary stall still requests a local detour.
+				if u.cross_wait<b.time-5 and u.pos.distance_squared_to(u.march_origin)<10.*10. and not progressing(b,u):
 					u.route.clear()
 					u.shunt_left=0.
 					u.retry=0

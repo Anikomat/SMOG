@@ -12,6 +12,7 @@ uniform sampler2D horizons : filter_nearest,repeat_disable;
 uniform sampler2D fog : filter_nearest,repeat_disable;
 uniform sampler2D ownership : filter_nearest,repeat_disable;
 uniform vec4 stamp_view;
+uniform float view_sign=1.;
 uniform sampler2D decals : filter_nearest,repeat_disable;
 uniform sampler2DArray pages : filter_linear,repeat_disable;
 uniform sampler2D slots : filter_nearest,repeat_disable;
@@ -39,7 +40,8 @@ void fragment(){
 	vec2 uv=clamp(cell/extent,vec2(0.),vec2(.999999));
 	vec3 c=texture(soil,uv).rgb;
 	float pixels=stamp_view.z*pixel_profile.w*world_scale;
-	float near_ground=ground_fade(pixels);
+	float near_ground=surface_fade(pixels);
+	float close_brush=ground_fade(pixels);
 	if(detailed){
 		vec2 page=uv*page_count;
 		float k=round(texelFetch(slots,ivec2(floor(page)),0).r*255.);
@@ -48,8 +50,9 @@ void fragment(){
 			vec2 dim=vec2(textureSize(pages,0).xy);
 			vec2 q=fract(page)*dim-.5;
 			vec2 snap=(floor(q)+.5+smoothstep(vec2(.19),vec2(.81),fract(q)))/dim;
+			if(urban)snap=mix(fract(page),snap,smoothstep(1.8,4.2,pixels));
 			vec3 paint=textureLod(pages,vec3(snap,k-1.),0.).rgb;
-			if(near_ground>.001){
+			if(close_brush>.001){
 				// Resolve the low-resolution palette stipple into an albedo.
 				// Keep authored strokes, then add finer world-locked pigment.
 				vec2 t=fract(page);
@@ -59,12 +62,15 @@ void fragment(){
 				                 textureLod(pages,vec3(t+vec2(f.x,-f.y),k-1.),0.).rgb+
 				                 textureLod(pages,vec3(t+vec2(-f.x,f.y),k-1.),0.).rgb)*.25;
 				float edge=smoothstep(.084,.29,length(plane_tone-paint));
-				paint=mix(paint,plane_tone,near_ground*(.79-.61*edge));
+				paint=mix(paint,plane_tone,close_brush*(.79-.61*edge));
 			}
-			c=mix(c,paint,smoothstep(2.72,4.35,stamp_view.z));
+			// At one rendered pixel per source texel, use the detailed pages.
+			// Linear filtering at the first transition avoids snapping to a texel.
+			float blend=urban?smoothstep(1.09,2.32,pixels):smoothstep(2.72,4.35,stamp_view.z);
+			c=mix(c,paint,blend);
 		}
 	}
-	vec2 plane=vec2(cell.x-cell.y,(cell.x+cell.y)*.5-offset);
+	vec2 plane=view_sign*vec2(cell.x-cell.y,(cell.x+cell.y)*.5)-vec2(0.,offset);
 	// Fade in a brush cell only when the camera resolves its full width.
 	// At half width adjacent samples would all change phase on the same frame.
 	float brush=smoothstep(.72,1.38,stamp_view.z*pixel_profile.w/5.);
@@ -135,7 +141,7 @@ void fragment(){
 	float far_view=pixel_profile.y;
 	// Soften terrain noise only, maintaining easy separation of live units.
 	c=mix(c,vec3(tone(c)),.085*far_view);
-	c=stepped_paint(c,mix(30.,42.,pixel_profile.z),.5+(checker(floor(plane*5.))-.5)*(.30-.22*far_view)*brush*(1.-near_ground));
+	c=stepped_paint(c,mix(30.,42.,pixel_profile.z)+(urban?30.*smoothstep(.58,1.9,pixels):0.),.5+(checker(floor(plane*5.))-.5)*(.30-.22*far_view)*brush*(1.-near_ground));
 	if(crater_pitch>0. && (!baked || round(texture(horizons,uv).b*7.96875)!=5.))c=scar_color(c,cell);
 	c=daylight(c,cloud(plane));
 	if(fine && reflecting){

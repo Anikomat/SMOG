@@ -38,7 +38,7 @@ func trial(team:int,era:int,key:int,kind:int):
 	var other=add(b,enemy,5,loc+Vector2(0.,86.))
 	var id=a.buy(b,team,C.STRIKER,true,era)
 	var f=a.flights[id]
-	a.assign(b,team,id,C.CAS,a.region(loc))
+	a.assign(b,team,id,C.CAS)
 	var plan:={}
 	var first:={}
 	var starts:={}

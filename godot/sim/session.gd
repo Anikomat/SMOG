@@ -2,6 +2,9 @@ extends RefCounted
 const Battle = preload("res://sim/battle.gd")
 const Commands=preload("res://sim/player_commands.gd")
 const FrameProjection=preload("res://sim/frame_projection.gd")
+const Vision=preload("res://sim/terrain_vision.gd")
+var _vision:=Vision.new()
+var _remote_vision:=Vision.new()
 var _battle: Battle
 # Publish startup capabilities before the worker starts.
 var tactics_available:bool
@@ -16,6 +19,18 @@ var start_weather:String:
 # Arrays of last confirmed poses for the six-tick presentation interval.
 # Only when a report expires is a pose copied. Neither side can target it.
 var _fading:={}
+var _other_fading:={}
+var _guest_zones:=FrameProjection.GuestZones.new()
+const Link=preload("res://sim/lan_link.gd")
+
+# Guest loads local render resources but never advances a second simulation.
+func configure_lan(guest:bool,allies:=false) -> Dictionary:
+	assert(not _thread.is_started())
+	_battle.configure_versus(allies)
+	if guest:
+		data.entries.reverse()
+		return FrameProjection.new().build(_battle,false,{},1)
+	return start()
 
 func _init(custom := {}):
 	_battle = Battle.new(int(custom.get("seed",74219)),custom)
@@ -65,10 +80,10 @@ func finish():
 	if _thread.is_started():
 		_thread.wait_to_finish()
 
-func request(commands: Array, step: bool):
+func request(commands: Array, step: bool, remote:=[]):
 	assert(has_room())
 	_outstanding+=1
-	var request_data:=[commands.duplicate(true),step]
+	var request_data:=[commands.duplicate(true),step,remote.duplicate(true)]
 	_lock.lock()
 	_requests.append(request_data)
 	_lock.unlock()
@@ -95,10 +110,13 @@ func _loop():
 		var start := Time.get_ticks_usec()
 		for c in commands:
 			_apply(c)
+		if _battle.versus:
+			for c in job[2]:
+				Commands.apply(_battle,c,1)
 		if step:
 			_battle.step()
 		var projected:=Time.get_ticks_usec()
-		var frame := _snapshot(step)
+		var frame := _snapshot(step,true)
 		var finished:=Time.get_ticks_usec()
 		frame.ms = (finished - start) / 1000.0
 		# Copy wall-clock diagnostics only into the threaded delivery. Replay
@@ -119,8 +137,32 @@ func apply_options(options:Dictionary):
 func _apply(c):
 	Commands.apply(_battle,c)
 
-func _snapshot(advanced:bool) -> Dictionary:
+static func _encode_guest(view:Dictionary,output:Array[PackedByteArray]):
+	output[0]=Link.encode(["frame",view],true)
+
+func _snapshot(advanced:bool,with_vision:=false) -> Dictionary:
 	var projection:=FrameProjection.new()
 	var frame:=projection.build(_battle,advanced,_fading)
 	_fading=projection.confirmed
+	var encoding:=-1
+	var packet:Array[PackedByteArray]
+	if _battle.versus:
+		var other:=FrameProjection.new()
+		other.guest_zones=_guest_zones
+		var view:=other.build(_battle,advanced,_other_fading,1)
+		if with_vision:
+			view.vision_pixels=_remote_vision.snapshot(view,_battle.map)
+			_vision.share_rooms(_remote_vision)
+		_other_fading=other.confirmed
+		# The guest view is complete and read-only. Compress it while the
+		# host computes its own mask, joining before publishing either view.
+		packet=[PackedByteArray()]
+		if with_vision and _battle.parallel:
+			encoding=WorkerThreadPool.add_task(_encode_guest.bind(view,packet),true,"Guest snapshot")
+		else:
+			_encode_guest(view,packet)
+	if with_vision: frame.vision_pixels=_vision.snapshot(frame,_battle.map)
+	if encoding>=0:
+		WorkerThreadPool.wait_for_task_completion(encoding)
+	if _battle.versus: frame.remote_packet=packet[0]
 	return frame

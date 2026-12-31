@@ -117,12 +117,9 @@ func play(path:String,seed_id:int,side:int,mode:String):
 			if joint and g.alive and g.objective>=0:
 				var key:int=g.id
 				var target:Vector2=b.points[g.objective]
-				var d:=float(b.map.extent)
-				var near:=false
-				for v in g.units:
-					if v.state or v.model.k>=4: continue
-					d=minf(d,v.pos.distance_to(target))
-					if d<=b.ranges.point: near=true
+				var pin:Vector2=g.capture_position()
+				var d:=minf(float(b.map.extent),pin.distance_to(target))
+				var near:bool=d<=b.ranges.point
 				if not group_track.has(key): group_track[key]={}
 				var last:Array=prior.get(key,[-1,d,0.,0.,-1,-1,0.])
 				var captured:bool=b.owner[g.objective]==g.team and last[4]!=g.team and g.objective==last[0] and near

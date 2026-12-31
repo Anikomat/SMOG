@@ -400,7 +400,10 @@ func combined_orders():
 			if at.at_rounds<charges: break
 		expect(at.garrison==0 and at.at_rounds<charges and tank.seen>=b.time,"acquire and engage from cover")
 		b.issue_many([g.id],b.MOVE,PackedVector2Array([Vector2(20,150)]))
-		for n in 30: b.step()
+		# A destroyed contact may allow immediate re-boarding at the door.
+		for n in 180:
+			b.step()
+			if at.garrison<0 and at.pos.distance_to(target)>9.: break
 		expect(at.garrison<0 and at.pos.distance_to(target)>9. and b.quarters.claims.is_empty(),"release door and march away")
 	var queued:=arena()
 	var foot=queued.create(0,"waiting",1)

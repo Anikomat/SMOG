@@ -7,6 +7,8 @@ const Group=preload("res://sim/battlegroup.gd")
 const Squad=preload("res://sim/squad.gd")
 const Commander=preload("res://sim/command_policy.gd")
 const Doctrine=preload("res://sim/doctrine.gd")
+const Intent=preload("res://sim/intent_policy.gd")
+var intent:=Intent.new()
 var doctrine:=Doctrine.new()
 var positions:=preload("res://sim/fire_position.gd").new()
 var fire_pace:=preload("res://sim/fire_pace.gd").new()
@@ -82,6 +84,10 @@ func dense(x:PackedFloat32Array,y:PackedFloat32Array,w:PackedFloat32Array,bias:P
 		y[j]=value if linear else tanh(value)
 
 var native:=preload("res://sim/compute.gd").enabled
+var packed_policy:=native and ClassDB.class_has_method(&"SmogKernel",&"tactical_policy")
+
+func policy(x:PackedFloat32Array,net:Array,mode:int,branches:int) -> PackedInt32Array:
+	return ClassDB.class_call_static(&"SmogKernel",&"tactical_policy",x,net[0],net[1],net[2],net[3],net[4],net[5],mode,branches)
 
 func evaluate(x:PackedFloat32Array,layers:Array,h:PackedFloat32Array,z:PackedFloat32Array,output:PackedFloat32Array) -> PackedFloat32Array:
 	if native:
@@ -93,6 +99,9 @@ func evaluate(x:PackedFloat32Array,layers:Array,h:PackedFloat32Array,z:PackedFlo
 
 func decide(x:PackedFloat32Array,level:int,team:int,tick:int,id:int,role:int,branches:int) -> Array:
 	var net:Array=opponent_squad if level==0 and team==opponent_side else networks[level]
+	if native and packed_policy and not (training and team==0):
+		calls[level]+=1
+		return Array(policy(x,net,level,branches))
 	logits=evaluate(x,net,hidden,latent,logits)
 	calls[level]+=1
 	var actions:=[]
@@ -126,6 +135,7 @@ func squad(b,g:Group,u:Squad):
 		else: positions.review(b,g,u)
 	if g.retreat or u.state!=0 or b.time<u.next_plan: return
 	if not enabled[g.team]:
+		Intent.reset(u)
 		if u.people.foot: u.people.deploy(b,u,g)
 		u.next_plan=b.time+8
 		return
@@ -135,7 +145,7 @@ func squad(b,g:Group,u:Squad):
 	var close:bool=u.response>=b.time or u.engaged_until>=b.time or contact
 	var d:=minf(1.,u.pos.distance_to(u.goals[-1])/160.) if u.leg<u.goals.size() else 0.
 	var x:=PackedFloat32Array([0,0,0,0,0,0,u.hp*u.health_scale()/u.model.hp,u.people.effective(u),
-		u.cargo/u.model.cargo if k==5 else u.ammo_level()*.01,g.org,d,float(g.mode==b.COLUMN),
+		u.cargo/u.model.cargo if k==5 else u.ammo_level()*.01,g.joined_ratio(),d,float(g.mode==b.COLUMN),
 		float(g.mode==b.ADVANCE),float(u.response>=b.time),float(close),float(u.moving),
 		float(b.map.tiles[b.map.index(u.pos)] in [2,3]),float(u.isolated),
 		minf(1.,u.pos.distance_to(focus)/maxf(1,u.model.range)) if contact else 1.,b.heat])
@@ -145,6 +155,13 @@ func squad(b,g:Group,u:Squad):
 	u.shape=a[1]
 	u.aim=a[2] if a.size()>2 else 0
 	u.hold_fire=a.size()>3 and a[3]==1
+	if g.tempo==Group.Tempo.CAREFUL and close and g.mode in [b.ADVANCE,b.COLUMN] and u.role<4 and not u.aerial and not u.defence:
+		u.hold_fire=false
+	intent.plan(self,b,g,u,x)
+	if u.intent_pace==0 and close:
+		u.hold_fire=false
+	elif u.intent_pace==2:
+		u.pace=0
 	u.next_plan=b.time+(8 if close else 16)
 	if close and spread_plans:
 		# Vary phases across successive five-unit rows and across teams.
@@ -186,7 +203,7 @@ func command(b,g,reserved:Dictionary,pressure=null):
 	for u in g.units:
 		counts[u.model.k]+=1./maxi(1,g.units.size())
 		if u.engaged_until>=b.time: engaged+=1./maxi(1,g.units.size())
-	var x:=PackedFloat32Array(counts+[g.org,engaged,float(g.cut),0.,minf(1,g.size/30.),
+	var x:=PackedFloat32Array(counts+[g.joined_ratio(),engaged,float(g.cut),0.,minf(1,g.size/30.),
 		float(b.owner.count(g.team))/b.points.size(),0.,float(g.mode==b.ADVANCE)]+distances)
 	for id in choices: x.append(float(b.owner[id]==1-g.team))
 	# Compare approach terrain with samples on either side of the axis.

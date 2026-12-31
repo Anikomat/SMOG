@@ -2,10 +2,11 @@ extends RefCounted
 # Optional local exercise. Normal scenarios still start with empty rosters.
 const C=preload("res://sim/air_catalog.gd")
 const Era=preload("res://sim/eras.gd")
-# Keep both lines under one air-support assignment after the 4x4 split.
+# Keep the exercise aligned with the original camera framing.
 const SHIFT:=Vector2(-45.,-25.)
 const FOCUS:=Vector2(796.,778.)+SHIFT
-const START_TICK:=66
+# Global support engages immediately. Show the opening SAM launch, too.
+const START_TICK:=30
 
 static func setup(b,warmup:=START_TICK,offset:=SHIFT):
 	b.pilot=[false,false]
@@ -35,6 +36,6 @@ static func setup(b,warmup:=START_TICK,offset:=SHIFT):
 		# and must enter from the real edge, including in this scenario.
 		for kind in [C.STRIKER,C.FIGHTER,C.INTERCEPTOR]:
 			var id:int=b.air.buy(b,t,kind,true,[1,0,2][kind])
-			b.air.assign(b,t,id,[C.CAP,C.INTERCEPT,C.CAS][kind],b.air.region(FOCUS-SHIFT+offset))
+			b.air.assign(b,t,id,[C.CAP,C.INTERCEPT,C.CAS][kind])
 	for tick in warmup: b.step()
 	b.pilot[1]=true

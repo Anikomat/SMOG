@@ -6,6 +6,8 @@ const REGROUP := 1.30
 const RELOAD := 1.20
 # Applied after era rounding, once per model. Buildings keep their own scale.
 const UNIT_HP := 2.
+# Relative to the authored hull/section, after era rounding.
+const GROUND_HP:=[.55,.42,.39,.38,.40,.46]
 
 # Horizontal world space is shared by the renderer, mobility and every weapon.
 # An authored map coordinate expands to 1.25 world units (2.5 metres).

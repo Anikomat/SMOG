@@ -171,9 +171,10 @@ func run():
 	button("replenish")
 	button("priority",2)
 	button("tempo",0)
+	button("density",2)
 	await sync()
 	for id in ui.selected:
-		check(ui.group(id).priority==2 and ui.group(id).tempo==0,"multiple group settings")
+		check(ui.group(id).priority==2 and ui.group(id).tempo==0 and ui.group(id).density==2,"multiple group settings")
 	button("release")
 	await sync()
 	await photo("service")

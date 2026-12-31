@@ -176,7 +176,7 @@ func can_attack(tick:int) -> bool:
 	if not active or leaving() or tick>=sortie_until: return false
 	if next_store>=0: return true
 	if rounds<1: return false
-	if attacks()==0: return true
+	if attacks()==0 or kind==Catalog.BOMBER: return true
 	return attacks()<Catalog.MAX_ATTACKS and tick<follow_until
 
 func can_follow(point:Vector2) -> bool:

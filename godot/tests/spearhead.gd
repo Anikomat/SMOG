@@ -23,6 +23,7 @@ func _init():
 		ids.push_front(g.id)
 		g.roster=[5,2,1,2] if i==4 else [5,1,1,1]
 		g.size=g.roster.size()
+		g.feed=false # Exercise formation goals without replacing them with freight runs.
 		for j in g.size: b.spawn(g,g.roster[j],g.center+Vector2(5*j,3*j))
 	var route:=PackedVector2Array([Vector2(110,190),Vector2(210,190),Vector2(230,208),Vector2(230,288),Vector2(193,305),Vector2(115,305)])
 	s._apply(["order",ids,b.COLUMN,route])

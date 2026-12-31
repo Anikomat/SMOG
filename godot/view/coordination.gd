@@ -179,7 +179,7 @@ static func draw(ui):
 				if p.distance_squared_to(nearest)>36.*36.:
 					ui.pixel_trace(p,nearest.move_toward(p,14.),Color(TONES[5],.69),1,9)
 		var d:Vector2=f.pos[j]-f.prev[j]
-		mark(ui,p,state,Vector2(d.x-d.y,(d.x+d.y)*.5).normalized())
+		mark(ui,p,state,ui.field.flat(d).normalized())
 		if state!=3 and firing(f,j):
 			mark(ui,p+Vector2(10,0),3,Vector2.ZERO)
 	var x:=423

@@ -175,7 +175,7 @@ func intercept(c,event:InputEvent) -> bool:
 	if c.show_service and not c.air_mode and not c.big_map and c.group_panel.rect.has_point(c.cursor) and event is InputEventMouseButton and event.pressed and c.drag<0:
 		if event.button_index==MOUSE_BUTTON_LEFT:
 			for action in c.reversed_buttons():
-				if action[1] in ["priority","tempo","release","replenish","feed","service"] and action[0].has_point(c.cursor):
+				if action[1] in ["priority","tempo","density","release","replenish","feed","service"] and action[0].has_point(c.cursor):
 					c.act(action[1],action[2])
 					break
 		return true
@@ -208,7 +208,7 @@ func intercept(c,event:InputEvent) -> bool:
 			return true
 	if c.radar_drag or c.slider != "":
 		if c.radar_drag:
-			c.field.focus_on(((c.cursor-c.radar.position)/c.radar.size*c.extent).clampf(0,c.extent))
+			c.field.focus_on(c.field.chart_point(((c.cursor-c.radar.position)/c.radar.size*c.extent).clampf(0,c.extent)))
 			c.field.present(c.frame,c.interp)
 		elif not c.live and c.slider=="duration":
 			var idx:=roundi(Hud.fraction(c.OPENING_RECT,c.cursor)*(Battle.Maps.MINUTES.size()-1))

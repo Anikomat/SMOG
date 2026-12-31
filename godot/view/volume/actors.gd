@@ -1,6 +1,7 @@
 extends RefCounted
 const Geometry=preload("res://view/volume/geometry.gd")
 const Geo=preload("res://view/model_geo.gd")
+const Bomber=preload("res://view/bomber.gd")
 const Air=preload("res://view/air_display.gd")
 const SQ:=1.414213562373
 const LIFT:=1.15470053838
@@ -36,6 +37,12 @@ func _init(node:Node3D,view,shader:ShaderMaterial):
 	moving=Geometry.new(node,shader)
 	wings=Geometry.new(node,shader)
 	burnt=Geometry.new(node,shader)
+	for era in 3:
+		var key:=Bomber.key(era,Bomber.C.BOMBER)
+		if Geometry.models.has(key): continue
+		var mesh:=Bomber.new().build(era)
+		Geometry.models[key]=mesh
+		Geometry.weights[key]=mesh.surface_get_array_len(0)/3
 	fragments=Geometry.Batch.new(node,shader,broken_plate(),4)
 	fragments.node.name="WreckFragments"
 	fragments.node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -219,13 +226,16 @@ func rebuild_wrecks():
 		if id==18 or id>=21:
 			var angle:=(-1. if item.key%2 else 1.)*(.21+.23*mode)
 			var tf:=Transform3D(orient(slope_at(p,factor),item.yaw)*Basis(Vector3.RIGHT,angle)*factor,at+Vector3.UP*.46)
-			burnt.add("heli" if id==18 else "jet"+str(item.era*3+id-21),tf,Color(team,0.,0.,0.))
+			burnt.add("heli" if id==18 else Bomber.key(item.era,id-21),tf,Color(team,0.,0.,0.))
 		elif id>=19 or Geo.BODY[id]>=0:
 			vehicle(burnt,p,at,id,gen,item.yaw,item.turret,factor,team,0,10.,0,0.,true)
 		for i in [1,2,5,0][mode]:
 			var seed_angle:float=item.key*2.39+i*1.77
 			var q:=p+Vector2.from_angle(seed_angle)*(2.18+fposmod(item.key*.71+i*1.17,2.42))
 			if field.map.tiles[field.map.index(q)]==5: continue
+			# Loose fragments have no simulation identity. A later impact can
+			# remove a fragment even when its parent wreck lies outside the pit.
+			if field.landscape.clearings.contains(q): continue
 			var pos:=Vector3(q.x*SQ,field.floor_map.lift(q)*LIFT+.046,q.y*SQ)
 			var scale:=factor*(.57+.62*absf(sin(seed_angle*.81)))
 			var piece:=orient(slope_at(q,.45),seed_angle*3.73)*scale
@@ -258,7 +268,7 @@ func update_air(frame:Dictionary,alpha:float):
 		var bank:=lerpf(plane.old_bank,plane.bank,t) if alpha>=0 else lerpf(plane.last_bank,plane.old_bank,t)
 		var amount:float=clampf(zoom*1.095,1.12,11.5)*field.MODEL_SCALE/zoom
 		var tf:=Transform3D(facing(yaw)*Basis(Vector3.RIGHT,bank)*amount,Vector3(pos.x*SQ,high,pos.y*SQ))
-		wings.add("jet"+str(plane.era*3+plane.kind),tf,Color(float(plane.team),0.,0.,0.))
+		wings.add(Bomber.key(plane.era,plane.kind),tf,Color(float(plane.team),0.,0.,0.))
 	var tick:float=frame.tick+alpha-1.
 	for d in frame.air.get("falls",[]):
 		if tick>=d.end: continue
@@ -268,6 +278,6 @@ func update_air(frame:Dictionary,alpha:float):
 		var amount:float=clampf(zoom*1.095,1.12 if d.fixed else 1.19,11.5)*field.MODEL_SCALE/zoom
 		var basis:=facing(d.yaw)*Basis(Vector3.BACK,-pose.w*.76)*Basis(Vector3.RIGHT,roll)
 		var tf:=Transform3D(basis*amount,Vector3(pose.x*SQ,pose.z,pose.y*SQ))
-		var key:="jet"+str(d.era*3+d.model-21) if d.fixed else "heli"
+		var key:=Bomber.key(d.era,d.model-21) if d.fixed else "heli"
 		wings.add(key,tf,Color(float(d.team),0.,0. if d.fixed else -clock*7.,0.))
 	wings.finish()

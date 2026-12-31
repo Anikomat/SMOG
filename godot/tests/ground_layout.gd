@@ -41,6 +41,43 @@ func survey(name:String,data:Dictionary):
 		check(tract.g<.5 and tract.r>.1,"river upstream of bridge")
 		check(mask.get_pixel(870,805).r<.72,"no parking spaces on the verge")
 		check(info.industrial and info.paths.any(func(item):return item[4]==3),"freight rails")
+	elif name=="moscow":
+		var finishes:={}
+		for item in info.plots: finishes[int(item[6])]=true
+		check(finishes.size()==6 and info.plots.size()>600,"Moscow surface palette")
+		check(info.terraces.size()>=110 and info.retail.size()>1400,"Moscow street blocks")
+		for item in info.retail:
+			check(Ground.numeric(item,5) and item[2]>=0 and item[2]<=57,"Moscow street prop")
+		check(info.industrial and info.widths.size()==info.paths.size(),"Moscow road widths")
+		check(info.coverage.tiles.size()==400 and info.coverage.districts.size()==49,"Moscow survey")
+		var rail_count:=0
+		for rail in info.paths:
+			if rail[4]!=3: continue
+			rail_count+=1
+			var start:=Vector2(rail[0],rail[1])
+			var end:=Vector2(rail[2],rail[3])
+			check(start.y==0. or end.y==n,"rail access at map edge")
+			for i in info.paths.size():
+				var path=info.paths[i]
+				if path[4]==3: continue
+				var a:=Vector2(path[0],path[1])
+				var b:=Vector2(path[2],path[3])
+				var near:=Geometry2D.get_closest_points_between_segments(start,end,a,b)
+				check(near[0].distance_to(near[1])>info.widths[i]+5.5,"rail clear of road and sidewalk")
+		check(rail_count==6 and info.yards.size()==2,"two industrial railheads")
+		var tee:=0
+		var hub:=0
+		for walk in info.walks:
+			var p:=Vector2(walk[0],walk[1])
+			var d:=Vector2(walk[2],walk[3])
+			check(Ground.numeric(walk,5) and absf(d.length_squared()-1.)<.001,"straight curb crossing")
+			if p.distance_to(Vector2(3600,2000))<16.:
+				tee+=1
+				check(d.y>=0.,"no phantom fourth arm on T")
+			if p.distance_to(Vector2(1040,2800))<16.: hub+=1
+		check(tee==3 and hub==4,"crosswalks follow street arms")
+		check(info.pitches.size()>50 and info.streets.size()>100,"Moscow street and sports layout")
+		check(mask.get_pixel(2368,960).g<.5 and mask.get_pixel(1600,1600).g>.9,"river and plaza coverage")
 	else:check(not info.industrial,"local lanes only "+name)
 	var t:=Time.get_ticks_usec()
 	art.build(info,n)
@@ -70,7 +107,7 @@ func compatibility():
 	]:
 		art.build(bad,800)
 		check(art.side==0 and art.lookup==null,"invalid extra data ignored")
-	for n in [0,-2,65536,3201]:
+	for n in [0,-2,65536,4001]:
 		art.build(old,n)
 		check(art.side==0 and art.lookup==null,"invalid extent guard")
 	var too_many:=[]

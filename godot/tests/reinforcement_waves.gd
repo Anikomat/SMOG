@@ -58,7 +58,11 @@ func trial(tempo:int):
 		if b.time%25==0:
 			snapshot=s._snapshot(false)
 			var info=snapshot.groups[0]
-			check(info.front+info.rotating+info.assembling+info.queued+info.losses==roster.size(),"every slot accounted for")
+			check(info.front+info.incoming+info.losses==roster.size(),"every slot accounted for")
+			check(info.front+info.incoming==g.units.size()+g.arrivals.size() and info.losses==g.vacancies.size(),"live and paid exactly once")
+			check(info.incoming>=info.queued+info.assembling,"gate and assembly are inbound")
+			for u in g.units:
+				check(info.strength[u.roster_slot]!=0,"each survivor retains its own slot")
 	check(g.order_id==order and g.label=="东路支队" and g.roster==roster,"identity after reformation")
 	check(b.replacements_paid[0]==repl and g.spent==repl and b.money[0]==3000-price-repl and repl<price,"exact cost of full rebuild")
 	check(allowed.size()==20 and g.units.size()==10,"all ten replacements dispatched")

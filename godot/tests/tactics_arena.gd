@@ -33,6 +33,7 @@ func terrain(seed_id:int,variant:int) -> Dictionary:
 
 func play(seed_id:int,variant:int,policy:String):
 	var b:=Battle.new(seed_id,terrain(seed_id,variant))
+	if OS.get_environment("SMOG_RULE_FREIGHT")=="1": b.rotation.freight_policy=null
 	var rand:=RandomNumberGenerator.new()
 	rand.seed=seed_id*73
 	b.pilot=[false,false]
@@ -53,7 +54,6 @@ func play(seed_id:int,variant:int,policy:String):
 	for team in 2:
 		var group:=b.groups[team]
 		group.size=8
-		group.org=rand.randf_range(.65,1.)
 		group.center=Vector2(54 if team==0 else 186,rand.randf_range(74,166))
 		if variant>=6: group.center.y=120
 		for i in 8:
@@ -125,7 +125,7 @@ func play(seed_id:int,variant:int,policy:String):
 		# Incremental effective damage, objective control and organization.
 		var delta:float=g.damage_dealt-previous
 		previous=g.damage_dealt
-		meter.shared[-1]+=.008*delta+.38*b.owner.count(0)-.31*b.owner.count(1)-.1*(1-g.org)+.14*(access[0]+access[1]+access[2])
+		meter.shared[-1]+=.008*delta+.38*b.owner.count(0)-.31*b.owner.count(1)-.1*(1-g.joined_ratio())+.14*(access[0]+access[1]+access[2])
 	if brain.training:
 		for s in brain.samples:
 			var ret:=0.
@@ -145,6 +145,14 @@ func _init():
 	if args.size()!=5 or not brain.load_model(args[0]):
 		quit(1)
 		return
+	var opponent:=OS.get_environment("SMOG_FIXED_OPPONENT")
+	if not opponent.is_empty():
+		var frozen:=Battle.Tactics.new()
+		if not frozen.load_model(opponent):
+			quit(1)
+			return
+		brain.opponent_side=1
+		brain.opponent_squad=frozen.networks[0]
 	for i in int(args[3]):
 		var s:=int(args[2])+i
 		var variant:int=[0,1,2,3,6,7][s%6] if args[4] not in ["eval","exercise"] else s%8

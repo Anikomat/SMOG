@@ -30,7 +30,17 @@ const zones=[
  [498,2100,1040,2580,7,32,'slab'],[717,2668,1040,2956,-12,-12,'factory'],
  [3194,956,3506,1330,-6,-6,'factory'],[3160,1480,3620,2000,-31,-8,'court'],
  [3160,2080,3540,2640,13,13,'factory'],[3190,2760,3460,3000,-8,-8,'factory'],
- [1680,1200,1840,1520,-9,21,'tower']
+ [1680,1200,1840,1520,-9,21,'tower'],
+ // Transitions from the broad Varshavskoye corridor to the wooded
+ // southwest, the lower eastern industrial bank and outer housing estates.
+ [82,766,592,1164,-32,13,'court'],[160,1228,632,1500,33,-10,'slab'],
+ [458,1530,732,1970,9,-18,'tower'],[125,2050,460,2340,-17,28,'park'],
+ [480,2640,710,3080,21,2,'court'],[785,772,1036,1050,-11,18,'slab'],
+ [1260,344,1546,706,-34,12,'court'],[1220,56,1760,328,-29,-9,'slab'],
+ [1900,86,2130,675,8,16,'tower'],[3080,140,3495,572,-14,16,'factory'],
+ [3620,804,3944,1200,12,-26,'tower'],[3652,1998,3956,2475,-14,14,'court'],
+ [3500,2612,3900,3120,19,38,'slab'],[1250,3360,1460,3840,4,-21,'court'],
+ [1610,3560,1930,3960,-9,12,'tower'],[2190,3710,2610,3950,-3,25,'park']
 ]
 const covered=(x,y)=>zones.some(([l,t,r,b])=>x>l&&x<r&&y>t&&y<b)
 function streets(roads){
@@ -86,11 +96,11 @@ function streets(roads){
   if(x>=1200&&u<=2800&&y>=720&&v<=3280)continue
   const middle=(y+v)/2,drop=(u-x)*Math.tan(rad(d))*.27
   add([[x,middle-drop],[x+(u-x)*.3,middle-drop],[u-(u-x)*.16,middle+drop],[u,middle+drop]],type==='factory'?9:7)
-  const gate=type==='factory'?(x<2000?1040:3200):(Math.abs(2000-x)<980?2000:x<2000?400:3600)
+  const gate=type==='factory'?(x<2000?1040:3200):[400,1040,1200,1840,2000,2160,2800,3200,3600].reduce((a,b)=>Math.abs(b-(u+x)/2)<Math.abs(a-(u+x)/2)?b:a)
   const link=gate<x?[x,middle-drop]:[u,middle+drop]
   if(gate<x||gate>u)add([link,[gate,link[1]]],8)
   if(type!=='factory'){
-   const end=y<720?720:(y>=3100?3280:(y<2000?2000:2320))
+   const end=[720,1200,2000,2800,3280].reduce((a,b)=>Math.abs(b-middle)<Math.abs(a-middle)?b:a)
    const mid=x+(u-x)*.3
    add([[mid,middle-drop],[mid-17,(middle+end)/2],[mid+12,end]],7)
   }
@@ -298,7 +308,7 @@ function access(roads,solids,sites,keepOut,draw,turn,rect,bayCars){
  for(const [p,w] of lanes)draw(p,w*.24,'#8e8a7650')
  console.log('residential and service drives',lanes.length,'links',runs.length,'merged',merged,'narrow',narrow,'short landings',unlinked,'pedestrian only',sites.length-entrances.length)
 }
-function place({canopy,g,roads,objects,points,block,paint,line,oval,rect,house,prop,tree,car,bayCars,rand,pick}){
+function place({precincts,canopy,g,roads,objects,points,block,paint,line,oval,rect,house,prop,tree,car,bayCars,rand,pick}){
  streets(roads)
  const fixed=index(),walls=index(),trees=index(),drives=index(),sites=[],grounds=[]
  for(const [seq,w] of roads){
@@ -501,6 +511,38 @@ function place({canopy,g,roads,objects,points,block,paint,line,oval,rect,house,p
    else plant(x,y,z)
   }
  }
+ // Add short street walls along free sections of the orbital and radial
+ // roads. Reserve the whole parcel before inserting the individual houses.
+ let ribbons=0
+ for(const [path,width] of roads){
+  if(width<8||width>19)continue
+  for(let j=1;j<path.length;j++){
+   const [x0,y0]=path[j-1],[x1,y1]=path[j],len=Math.hypot(x1-x0,y1-y0)
+   if(len<104)continue
+   const axis=Math.atan2(y1-y0,x1-x0),at=local(x0,y0,axis)
+   for(let i=0,t=47;t<len-35;t+=82,i++){
+    const side=(i+j)%2?1:-1
+    const [x,y]=at(t,side*(width*.5+8.75))
+    if(x<450||x>2770||y<620||y>3420||Math.abs(x-1080)<62)continue
+    const ward=zones.find(([l,t,r,b])=>x>l&&x<r&&y>t&&y<b)
+    if(!ward||ward[6]==='factory'||points.some(([a,b])=>Math.hypot(a-x,b-y)<72))continue
+    const a=axis+(side>0?Math.PI:0),street=local(x,y,a)
+    const reserve=box(x,y,42,9,a)
+    if(fixed.intersects(reserve,2.1)||walls.intersects(reserve,4.5))continue
+    const [u,v]=street(0,5.75)
+    turn(x,y,a,()=>rect(-20,-5.4,40,13.7,'#bdb3a4'))
+    precincts.plots.push([u,v,Math.cos(a),Math.sin(a),19.5,1.8,i%2?2:1])
+    for(let k=-1;k<=1;k++){
+     const [px,py]=street(k*13,0)
+     if(!house(px,py,12.96,8,k===0?12:10,11,a))throw Error('incomplete frontage')
+     walls.add(box(px,py,12.96,8,a))
+    }
+    for(const k of [-1,1])precincts.retail.push([...street(k*12.2,5.72),4,0,a])
+    precincts.groups.push([x,y,3,a]);ribbons++
+   }
+  }
+ }
+ console.log('radial shopping terraces',ribbons)
  g.save();g.lineJoin='round';g.lineCap='round'
  access(roads,walls.items.concat(grounds),sites,drives,lane,turn,rect,bayCars)
  g.restore()
@@ -533,8 +575,9 @@ function place({canopy,g,roads,objects,points,block,paint,line,oval,rect,house,p
  console.log('new planted rows',planted)
  console.log('oblique buildings',buildings,'microdistricts',zones.length)
  const clear=(x,y,pad)=>!walls.intersects(box(x,y,.1,.1),pad)
+ clear.pitches=grounds.map(b=>[b.x,b.y,Math.atan2(b.s,b.c)])
  clear.add=(x,y,w,h)=>walls.add(box(x,y,w,h))
- clear.drive=(x,y)=>drives.intersects(box(x,y,1,1))
+ clear.drive=(x,y,r=.5)=>drives.intersects(box(x,y,2*r,2*r))
  return clear
 }
-module.exports={covered,place,box,hit}
+module.exports={covered,place,box,hit,index,zones}

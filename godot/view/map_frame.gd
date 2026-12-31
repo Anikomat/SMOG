@@ -36,7 +36,7 @@ func haze(c):
 	veil.visible=true
 	material.set_shader_parameter("extent",float(c.extent))
 	material.set_shader_parameter("origin",c.field.ground.position)
-	material.set_shader_parameter("zoom",c.field.scale_factor)
+	material.set_shader_parameter("zoom",c.field.scale_factor*c.field.view_sign)
 	material.set_shader_parameter("density",dust)
 	material.set_shader_parameter("wind",climate.drift)
 
@@ -47,7 +47,7 @@ static func world_at(field,p:Vector2) -> Vector2:
 	var q:Vector2=(p-field.ground.position)/field.scale_factor
 	var flat:=Vector2(q.y+q.x*.5,q.y-q.x*.5)
 	var lift:float=field.floor_map.lift(field.contact(q))
-	return flat+Vector2.ONE*lift
+	return (flat+Vector2.ONE*lift)*field.view_sign
 
 static func footprint(field) -> PackedVector2Array:
 	var v:=VIEW
@@ -75,11 +75,11 @@ func inset(c):
 		cached=footprint(f)
 	locator.clear()
 	if cached.is_empty(): return
-	var target:Vector2=(r.position+f.world(VIEW.get_center())*r.size/c.extent).clamp(r.position+Vector2.ONE,r.end-Vector2.ONE)
+	var target:Vector2=(r.position+f.chart_point(f.world(VIEW.get_center()))*r.size/c.extent).clamp(r.position+Vector2.ONE,r.end-Vector2.ONE)
 	var bounds:=Rect2(target,Vector2.ZERO)
 	var loop:=PackedVector2Array()
 	for p in cached:
-		var q:Vector2=(r.position+p*r.size/c.extent).clamp(r.position+Vector2.ONE,r.end-Vector2.ONE)
+		var q:Vector2=(r.position+f.chart_point(p)*r.size/c.extent).clamp(r.position+Vector2.ONE,r.end-Vector2.ONE)
 		bounds=bounds.expand(q)
 		if loop.is_empty() or q.distance_squared_to(loop[-1])>.01: loop.append(q)
 	# Place the fill and dark backing under the symbols, the single-pixel

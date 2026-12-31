@@ -8,6 +8,7 @@ var tile_edge:float
 var across:int
 var last_bounds:=Rect2i()
 var last_level:=-1
+var last_group:=-1
 var count:=0
 var triangles:=0
 var max_h:=0.
@@ -26,11 +27,22 @@ func _init(node:Node3D,view):
 func refresh(view_rect:Rect2,zoom:float):
 	# All patches switch together. Common vertices prevent LOD cracks.
 	var z:float=zoom*field.map.world_scale
-	var steps:=50 if z>4. else (25 if z>1.65 else (10 if z>.7 else 5))
-	var lo:=(view_rect.position/tile_edge).floor()
-	var hi:=(view_rect.end/tile_edge).ceil()
+	var steps:=50 if z>8. else (25 if z>4.5 else (16 if z>2.65 else (10 if z>1.44 else (6 if z>.78 else (4 if z>.39 else 2)))))
+	# Crater lips need enough vertices to preserve their depth and silhouettes.
+	if not field.map.craters.is_empty() and z>1.65: steps=maxi(steps,50 if z>4. else 25)
+	# Combine adjacent flat patches when distant. The shared height samples
+	# stay on the same lattice, with fewer CPU transforms and GPU instances.
+	var block:=1
+	if steps<=4 and across%5==0: block=5
+	elif steps<=6 and across%2==0: block=2
+	var edge:=tile_edge*block
+	var n:=across/block
+	steps*=block
+	var lo:=(view_rect.position/edge).floor()
+	var hi:=(view_rect.end/edge).ceil()
 	var snap:=Rect2i(Vector2i(lo),Vector2i(hi-lo))
-	if last_level==steps and last_bounds==snap: return
+	if last_level==steps and last_bounds==snap and last_group==block: return
+	last_group=block
 	last_bounds=snap
 	last_level=steps
 	for key in meshes: meshes[key].node.visible=key==steps
@@ -48,14 +60,14 @@ func refresh(view_rect:Rect2,zoom:float):
 		meshes[steps]=patch
 	var group:Geom.Batch=meshes[steps]
 	group.count=0
-	var basis:=Basis.from_scale(Vector3(tile_edge*SQ,1.,tile_edge*SQ))
-	for y in across:
-		for x in across:
-			var projected:=(x-y)*tile_edge
-			if projected<(lo.x-1.)*tile_edge or projected>(hi.x+1.)*tile_edge: continue
-			var depth:=(x+y+1)*tile_edge*.5
-			if depth<(lo.y-.5)*tile_edge or depth>(hi.y+.5)*tile_edge+max_h: continue
-			var center:=Vector3(x+.5,0,y+.5)*(tile_edge*SQ)
+	var basis:=Basis.from_scale(Vector3(edge*SQ,1.,edge*SQ))
+	for y in n:
+		for x in n:
+			var projected:float=(x-y)*edge*field.view_sign
+			if projected<(lo.x-1.)*edge or projected>(hi.x+1.)*edge: continue
+			var depth:float=(x+y+1)*edge*.5*field.view_sign
+			if depth<(lo.y-.5)*edge or depth>(hi.y+.5)*edge+max_h: continue
+			var center:=Vector3(x+.5,0,y+.5)*(edge*SQ)
 			group.add(Transform3D(basis,center),Color.WHITE)
 	group.flush()
 	count=group.count
@@ -64,17 +76,17 @@ func refresh(view_rect:Rect2,zoom:float):
 func contact(q:Vector2) -> Vector2:
 	# Follow the fixed camera ray from high to low. The heightmap is shared
 	# with the vertex shader. Keep screen-space commands on the same surface.
-	var flat:=Vector2(q.y+q.x*.5,q.y-q.x*.5)
+	var flat:Vector2=Vector2(q.y+q.x*.5,q.y-q.x*.5)*field.view_sign
 	# A ray that crosses an elevated bridge has two valid roots. Select
 	# the solid span before trying the lower, continuous land surface.
 	for bridge in bridges.values():
 		var deck:float=bridge.level
-		var hit:=flat+Vector2(deck,deck)
+		var hit:Vector2=flat+Vector2(deck,deck)*field.view_sign
 		var local:Vector2=(hit-bridge.p).abs()
 		if local.x>bridge.half.x or local.y>bridge.half.y: continue
 		if bridge.broken and local.x<bridge.half.x*.276: continue
 		if absf(field.floor_map.lift(hit)-deck)<.0007: return hit
-	return field.floor_map.unproject(q)
+	return field.floor_map.unproject(q,field.view_sign)
 
 # The channel is kept below the deck in the real terrain and depth buffer.
 # A display-only copy of the elevation grid supplies the camera, people and

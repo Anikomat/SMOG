@@ -11,7 +11,7 @@ class Arc:
 		var p:Vector2=state.source
 		var zoom:float=field.scale_factor
 		end=field.screen(state.target)
-		var edge:Vector2=field.ground.position+Vector2(p.x-p.y,(p.x+p.y)*.5)*zoom-end
+		var edge:Vector2=field.ground.position+field.flat(p)*zoom-end
 		lift=clampf(940.*pow(zoom,.22),755.,1310.)
 		span=Vector2(signf(edge.x)*lift*.14,-lift)
 

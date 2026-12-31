@@ -82,14 +82,14 @@ func _init():
 	var models:=[]
 	for h in after.marks.hulks: models.append(h.model)
 	models.sort()
-	check(models==[1,2,17],"keep old armour, newly killed armour and distant truck")
+	check(models==[17],"only the distant truck remains")
 	for fire in after.burning: check(P.distance_to(fire.p)>90.,"no fire in the cleared zone")
 	for mark in after.marks.scars: check(P.distance_to(mark.p)>90.,"no residual scars from fuel reactions")
 	b.time+=1
 	env.step(b)
 	env.wreck(P,5,0,.1,0.)
 	env.flush(b)
-	check(env.hulks.size()==4 and env.fires.size()>=1,"future losses can leave debris")
+	check(env.hulks.size()==2 and env.fires.size()>=1,"future losses can leave debris")
 	check(not b.support.request(b,0,"nuclear",P),"cannot retarget")
 	b.time=b.strike.due
 	env.time=b.time
@@ -98,7 +98,7 @@ func _init():
 	env.flush(b)
 	check(m.craters.size()==2 and m.altitude(P)<elevation-38,"overlapping deformation")
 	check(after.craters.size()==1 and after.relief.heights[m.index(P)]>m.heights[m.index(P)],"published relief immutable")
-	check(env.hulks.size()==3,"cleanup on repeated strike")
+	check(env.hulks.size()==1,"cleanup on repeated strike")
 	check(b.support.nukes[0].disabled!=b.support.nukes[1].disabled,"point disabled only once")
 	print("CRATER checks ",checks," failures ",failures," old and new armour ",models)
 	quit(int(failures>0))

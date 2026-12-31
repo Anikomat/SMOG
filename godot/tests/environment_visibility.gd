@@ -18,7 +18,8 @@ func literal(m:Battle.Terrain,a:Vector2,b:Vector2) -> bool:
 			4:
 				if not m.has_relief and j>1 and j<n-1: return false
 			2: occlusion+=[6,5,4,1,0][m.obscurity[k]]
-			3: occlusion+=4-m.obscurity[k]
+			3:
+				if m.structures.boxes.is_empty(): occlusion+=4-m.obscurity[k]
 		if not m.smoke.is_empty(): occlusion+=m.smoke[k]
 		if occlusion>=16: return false
 	return true

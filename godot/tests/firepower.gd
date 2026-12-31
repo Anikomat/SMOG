@@ -31,10 +31,10 @@ func armor():
 		gun.damage(b,v,u.model.weapons[i],u)
 	check(v.hp==v.model.hp and v.people.alive==3 and v.response==-1,"small arms cannot penetrate or provoke tank")
 	gun.damage(b,v,u.model.weapons[1],u)
-	check(v.model.hp==270 and v.model.hp-v.hp>29 and v.model.hp-v.hp<37,"RPG damage")
+	check(is_equal_approx(v.model.hp,52.65) and v.model.hp-v.hp>29 and v.model.hp-v.hp<37,"RPG damage")
 	var after:=v.hp
 	gun.damage(b,v,b.data.units[7].weapons[0],u)
-	check(after-v.hp>58,"ATGM damage")
+	check(after>0. and v.hp==0.,"ATGM damage")
 	var truck:=b.spawn(b.groups[1],5,p)
 	var tracked:=b.spawn(b.groups[1],16,p)
 	gun.damage(b,truck,u.model.weapons[0])
@@ -80,23 +80,17 @@ func magazines():
 		g.replenish=false
 		u.engaged_until=-1
 		b.rotation.step(b)
-		check(u.state==b.Rotation.OUTBOUND and u.station==t.id,"empty AT requests truck")
-		var stock:=t.cargo
-		b.time+=5
-		b.rotation.step(b)
-		check(u.at_rounds==0 and t.cargo==stock,"no instant refill")
-		for n in limit:
+		check(u.state==b.Rotation.FRONT and u.at_rounds==1,"in-place launcher reload")
+		for n in range(1,limit):
 			b.time+=5
 			b.rotation.step(b)
-			check(u.at_rounds==n+1 and t.cargo==stock-(n+1)*6,"one round per service second")
-		check(u.can_fire(u.model.weapons[slot]),"restored AT")
+			check(u.at_rounds==n+1 and u.state==0,"one round per second without leaving")
+		check(u.can_fire(u.model.weapons[slot]) and t.delivered>=limit*6,"restored AT debited to delivered lot")
 		u.at_rounds=0
-		t.cargo=5
-		check(b.rotation.station(b,g,u)==b.Rotation.GATE,"insufficient truck reroutes")
-		u.ammo=100
-		u.progress=1
-		b.rotation.service(b,g,u,null)
-		check(u.at_rounds==1,"gate replenishes special ammunition")
+		g.feed=false
+		b.time+=5
+		b.rotation.step(b)
+		check(u.at_rounds==0 and u.state==0,"no free gate fallback")
 
 func artillery():
 	var b:=field(480)
@@ -115,7 +109,7 @@ func artillery():
 	foot.people.pos[1]=p+Vector2(13,0)
 	foot.people.pos[2]=p+Vector2(28,0)
 	gun.impact(b,p,1,w,firing)
-	check(foot.people.health[0]>0 and foot.people.health[0]<foot.people.max_hp*.5,"fresh soldier survives the first blast")
+	check(foot.people.health[0]==0 and foot.people.health[2]>0,"central blast kills only exposed soldiers")
 	gun.impact(b,p,1,w,firing)
 	check(center.hp<edge.hp and edge.hp<edge.model.hp,"blast hits multiple vehicles with falloff")
 	check(outside.hp==outside.model.hp and ally.hp<ally.model.hp,"friendly units take blast damage only within radius")

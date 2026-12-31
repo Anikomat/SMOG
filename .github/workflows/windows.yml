@@ -75,5 +75,5 @@ jobs:
           if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); fi
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "SMOG $TAG" --generate-notes "${flags[@]}" \
-            --notes 'Windows x64 · 下载 SMOG-Windows-x64.zip，解压后运行 Play.exe。按 N 选择战场，按 B 整编，空格开战。' \
+            --notes 'Windows x64 · 完整解压 SMOG-Windows-x64.zip，将 Play.exe 和 smog.dll 放在同一目录，运行 Play.exe。N 选战场，B 整编，空格开战。F2 打开局域网房间，L 调整战斗群，F10 开关战斗音效。' \
             SMOG-Windows-x64.zip SHA256SUMS.txt

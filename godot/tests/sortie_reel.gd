@@ -56,9 +56,9 @@ func unit(team:int,id:int,at:Vector2,yaw:=0.) -> B.Squad:
 	u.gun_before=yaw
 	return u
 
-func sortie(team:int,kind:int,mission:int,sector:=-1,era:=1):
+func sortie(team:int,kind:int,mission:int,era:=1):
 	var id=b.air.buy(b,team,kind,true,era)
-	if not b.air.assign(b,team,id,mission,sector): failed=true
+	if not b.air.assign(b,team,id,mission): failed=true
 
 func deploy(section:int):
 	b=sim._battle
@@ -76,7 +76,7 @@ func deploy(section:int):
 				unit(1,1,Vector2(x+18,1028),PI)
 				unit(1,0,Vector2(x+24,1050),PI)
 		1:
-			sortie(0,C.STRIKER,C.CAS,b.air.region(Vector2(755,750)),2)
+			sortie(0,C.STRIKER,C.CAS,2)
 			for x in [650.,830.,957.]:
 				unit(1,2,Vector2(x,739),PI*.5)
 				unit(1,1,Vector2(x+12.,762),PI*.5)

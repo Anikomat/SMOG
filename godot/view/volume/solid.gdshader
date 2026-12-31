@@ -11,6 +11,11 @@ float masonry_noise(vec3 cell){
 	p+=dot(p,p.yzx+19.17);
 	return fract((p.x+p.z)*p.y);
 }
+float street_window(float at,float footprint){
+	float ratio=paint_band(cycle(at-.5,1.),.32,min(.45,footprint*.5));
+	return mix(ratio,.64,smoothstep(.4,.96,footprint));
+}
+uniform float view_sign=1.;
 void fragment(){
 	// Build the face normal at raster time. Even neighbouring materials keep
 	// a crisp crease, independent of the original model's polygon winding.
@@ -21,7 +26,7 @@ void fragment(){
 	vec3 c=COLOR.rgb;
 	float salt=marks.x;
 	vec2 flat_xy=world.xz*.70710678;
-	vec2 projected=vec2(flat_xy.x-flat_xy.y,(flat_xy.x+flat_xy.y)*.5-world.y*.8660254);
+	vec2 projected=view_sign*vec2(flat_xy.x-flat_xy.y,(flat_xy.x+flat_xy.y)*.5)-vec2(0.,world.y*.8660254);
 	vec2 stamp_at=projected*stamp_view.z+stamp_view.xy;
 	// Model-space pigment travels with a turning turret or swaying tree.
 	float density=scenery?33.:5.;
@@ -54,6 +59,26 @@ void fragment(){
 			c+=vec3(.14,.115,.028)*step(.74,level)*layer;
 			c-=vec3(.032,.027,.008)*step(level,.26);
 			mask=.56+.34*up.y+level*.28;
+		}else if(kind==152.){
+			c*=.63+.56*local.y;
+			mask=.65;
+		}else if(kind==151. && marks.z==1.){
+			float dx=max(fwidth(UV.x),.001);
+			float window=street_window(UV.x,dx);
+			float pane=fract(floor(UV.x)*.618+salt*33.+floor(local.y*19.)*.27);
+			vec3 glass=mix(vec3(.168,.221,.267),vec3(.274,.364,.429),pane);
+			float glow=marks.w*(1.-sun.z)*smoothstep(1.6,3.8,zoom)*step(.878,pane);
+			c=mix(c,mix(glass,vec3(.95,.69,.36),glow),window);
+		}else if(kind>=129. && kind<=150. && marks.z==1.){
+			float row=local.y*(kind-128.)/(marks.y>1.5?.60:.92);
+			float col=(local.x+local.z)*10.;
+			float dy=max(fwidth(row),.0001);
+			float dx=max(fwidth(col),.0001);
+			float pane=paint_band(cycle(row-.53,1.),.239,min(.46,.50*dy));
+			float bay=paint_band(cycle(col,1.),.32,min(.46,.50*dx));
+			bay=mix(bay,.64,smoothstep(.38,.88,dx));
+			pane=mix(pane,.48,smoothstep(.45,1.,dy));
+			c=mix(c,vec3(.195,.26,.31),pane*bay*.86);
 		}else if(kind==34.){
 			vec2 st=vec2(local.x*26.,local.z*22.);
 			float seam=step(.875,fract(st.x+.5*floor(st.y)))+step(.84,fract(st.y));
@@ -219,6 +244,14 @@ void fragment(){
 		float glow=(1.-sun.z)*(1.-far_view)*active_pane;
 		vec3 tungsten=mix(vec3(1.,.59,.22),vec3(1.,.87,.58),fract(salt*23.));
 		c=mix(c,tungsten,glow*.98);
+	}
+	if(scenery && marks.z==7. && kind>=45. && kind<=47.){
+		vec3 lens=kind==45.?vec3(1.,.105,.04):(kind==46.?vec3(1.,.66,.07):vec3(.08,1.,.48));
+		// Opposing lanes share green. Cross traffic waits through amber
+		// and a short all-red interval. Pausing also freezes the signal.
+		float phase=mod(seconds+marks.w,54.);
+		float active_lens=phase<23.?47.:(phase<26.?46.:45.);
+		c=kind==active_lens?lens:c*.31;
 	}
 	if(scenery||marks.x>=8.) c=chart_fog(c,visibility_at(fog,base,period),far_view);
 	else{

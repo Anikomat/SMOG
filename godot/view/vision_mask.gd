@@ -49,7 +49,26 @@ func add(cell:Vector2i,radius:int):
 	_sources.append(cell.y)
 	_sources.append(radius)
 
-func paint(frame:Dictionary,eyes:Image,memory:Image):
+var terrain_vision:=preload("res://sim/terrain_vision.gd").new()
+
+func remember(eyes:Image,memory:Image):
+	var size:=eyes.get_size()
+	if not _explored or _explored.get_size()!=size:
+		_explored=Image.create(size.x,size.y,false,Image.FORMAT_RGBA8)
+		_explored.fill(DIM)
+	memory.blit_rect_mask(_explored,eyes,Rect2i(Vector2i.ZERO,size),Vector2i.ZERO)
+
+func paint(frame:Dictionary,eyes:Image,memory:Image,map=null):
+	if map!=null:
+		var pixels:PackedByteArray=frame.get("vision_pixels",PackedByteArray())
+		if pixels.size()==eyes.get_width()*eyes.get_height()*4:
+			eyes.set_data(eyes.get_width(),eyes.get_height(),false,Image.FORMAT_RGBA8,pixels)
+		else:
+			# Offline snapshots and older peers have no precomputed mask.
+			terrain_vision.paint(frame,eyes,map)
+		remember(eyes,memory)
+		return
+	# Map-free disk rasterizer for comparison tests.
 	_sources.clear()
 	var lingering:Dictionary=frame.get("lingering",{})
 	var observers:Dictionary=frame.get("observers",{})
@@ -69,10 +88,7 @@ func paint(frame:Dictionary,eyes:Image,memory:Image):
 		var size:=eyes.get_size()
 		var pixels:PackedByteArray=ClassDB.class_call_static(&"SmogKernel",&"vision",_sources,size.x,size.y,Hex.DX,Hex.DY)
 		eyes.set_data(size.x,size.y,false,Image.FORMAT_RGBA8,pixels)
-		if not _explored or _explored.get_size()!=size:
-			_explored=Image.create(size.x,size.y,false,Image.FORMAT_RGBA8)
-			_explored.fill(DIM)
-		memory.blit_rect_mask(_explored,eyes,Rect2i(Vector2i.ZERO,size),Vector2i.ZERO)
+		remember(eyes,memory)
 		return
 	eyes.fill(Color(0.,0.,0.,0.))
 	for i in range(0,_sources.size(),3):

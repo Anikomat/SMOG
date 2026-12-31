@@ -38,9 +38,9 @@ func spawn(b:Battle,t:int,model:int,pos:Vector2) -> Battle.Squad:
 	g.roster.append(model)
 	return b.spawn(g,model,pos)
 
-func task(b:Battle,t:int,kind:int,mission:int,sector:=-1,era:=1) -> Air.Flight:
+func task(b:Battle,t:int,kind:int,mission:int,era:=1) -> Air.Flight:
 	var id:=b.air.buy(b,t,kind,true,era)
-	check(id>=0 and b.air.assign(b,t,id,mission,sector),"mission accepted")
+	check(id>=0 and b.air.assign(b,t,id,mission),"mission accepted")
 	return b.air.flights[id]
 
 func _init():
@@ -59,7 +59,7 @@ func _init():
 					b.time=stamp
 					b.air=Air.new(n,74219+stamp*319)
 					b.money[team]=6000.
-					var f=task(b,team,C.FIGHTER,C.CAP,-1,era)
+					var f=task(b,team,C.FIGHTER,C.CAP,era)
 					b.air.launch(b,f)
 					var lead=f.aircraft[0]
 					var wing=f.aircraft[1]

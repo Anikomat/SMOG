@@ -3,6 +3,9 @@ extends RefCounted
 const Air=preload("res://sim/air_catalog.gd")
 const Squad=preload("res://sim/squad.gd")
 enum Priority { LOW, NORMAL, HIGH }
+const Policy=preload("res://sim/group_policy.gd")
+enum Density { TIGHT, NORMAL, LOOSE }
+var density:=Density.NORMAL
 enum Tempo { CAREFUL, TOGETHER, PRESSURE }
 var priority:=Priority.NORMAL
 var tempo:=Tempo.TOGETHER
@@ -26,6 +29,7 @@ var order_id:=0
 var issued_at:=-1
 var shelter_id:=-1
 var shelter_squad:=-1
+var settled_since:=-1
 var spent:=0.0
 var casualties:=0
 var damage_dealt:=0.0
@@ -51,8 +55,22 @@ func prune(start:int):
 
 var id: int
 var team: int
+# Team controls allegiance and sight. Each commander pays for their own group.
+var allied_ai:=false
+var account:int:
+	get: return team+2 if allied_ai else team
 var label: String
 var units: Array[Squad] = []
+# One cached connectivity result per group. Store indices, never owners.
+var body_points:=PackedVector2Array()
+var body_flags:=PackedByteArray()
+var body_origin:=Vector2.INF
+var body_rows:=PackedInt32Array()
+var body_changed:=true
+# The depot owns the same paid trucks while they are outside the map.
+# Only units participate in capture, formations, service and elimination.
+var parked:Array[Squad]=[]
+var next_truck_release:=0
 
 var entry: Vector2
 var center: Vector2
@@ -60,13 +78,8 @@ var mode := 0
 var line := PackedVector2Array()
 var size := 0
 var path := Curve2D.new()
-var org := 1.0
 var retreat := false
-var low_since:=-1
-var besieged_since:=-1
 var last_loss:=-10000
-var rally:=false
-var rearm_at:=-1
 var fallback_at:=-1
 var fallback_from:=Vector2.ZERO
 var guards:={}
@@ -75,23 +88,20 @@ var relieved:=false
 func covering(u:Squad) -> bool:
 	return retreat and guards.has(u.id)
 
-func absorb_loss(tick:int,loss:float):
-	last_loss=tick
-	# Damage to a handful of survivors must not rout their replacements.
-	var strength:=maxi(units.size(),ceili(size*.6))
-	org=maxf(0.,org-.82*loss/(maxf(maximum,80.)*maxi(1,strength)))
-
 var next_gun := 0
 var supporting := true
 var cut := false
 var isolation:=0.
 var replenish := true
 var feed := true
+var stock:=0.
+var stock_limit:=0.
+var deliveries:=[]
+var supply_cursor:=0
 var columns := 3
 const Spearhead=preload("res://sim/spearhead.gd")
 var spear:Spearhead
 var roster := []
-var maximum := 0
 var history := []
 var alive := true
 
@@ -135,17 +145,45 @@ func fresh_count() -> int:
 
 func admit(u:Squad,tick:int,arrival:Slot=null):
 	assert(u.group==id and u.team==team)
+	body_changed=true
 	if arrival:
 		assert(arrivals.front()==arrival and arrival.sku==u.model.sku)
 		arrivals.pop_front()
+		u.joined=false
+		u.in_body=false
 		if arrival.replacement: record(tick,0,1)
 	units.append(u)
 
 func lose(u:Squad):
 	assert(u.group==id and units.has(u))
+	body_changed=true
 	guards.erase(u.id)
 	units.erase(u)
 	vacancies.append(Slot.new(u.roster_slot,u.model.sku,true))
+
+enum Strength { EMPTY, INBOUND, FIELD }
+# Each ticket and its successor occupy the same permanent roster slot.
+# Never index by the temporary position in the firing line.
+func strength_slots() -> PackedByteArray:
+	var slots:=PackedByteArray()
+	slots.resize(size)
+	for ticket in arrivals:
+		if ticket.index>=0 and ticket.index<size: slots[ticket.index]=Strength.INBOUND
+	for u in parked:
+		if u.roster_slot>=0 and u.roster_slot<size:
+			slots[u.roster_slot]=Strength.FIELD if u.joined else Strength.INBOUND
+	for u in units:
+		if u.hp<=0 or u.roster_slot<0 or u.roster_slot>=size: continue
+		slots[u.roster_slot]=Strength.FIELD if u.joined else Strength.INBOUND
+	return slots
+
+func joined_ratio() -> float:
+	var count:=0
+	for u in parked:
+		if u.joined: count+=1
+	for u in units:
+		if u.joined and u.hp>0: count+=1
+	return float(count)/maxi(1,maxi(size,units.size()+parked.size()))
 
 # Preserve the original frontage policy even when two identical models
 # are funded in reverse slot order. A direct exercise spawn has no ticket.
@@ -155,6 +193,9 @@ func open_slot(model:int,nominal:=false) -> int:
 	if nominal:
 		for ticket in arrivals+vacancies:
 			if ticket.index>=0 and ticket.index<busy.size(): busy[ticket.index]=1
+	for v in parked:
+		var index:=v.roster_slot if nominal else v.slot
+		if index>=0 and index<busy.size(): busy[index]=1
 	for v in units:
 		var index:=v.roster_slot if nominal else v.slot
 		if index>=0 and index<busy.size(): busy[index]=1
@@ -185,3 +226,57 @@ func position_in_rank(models:Array,u:Squad,index:int) -> Vector2i:
 func remember(mode_id:int,route:PackedVector2Array):
 	if history.size()>=16: history.pop_front()
 	history.append([mode_id,route.duplicate(),spear])
+
+static func badge_row(points:PackedVector2Array,rows:PackedInt32Array,course:=Vector2.ZERO) -> int:
+	if rows.is_empty(): return -1
+	if rows.size()==1: return rows[0]
+	var center:=Vector2.ZERO
+	for j in rows: center+=points[j]
+	center/=rows.size()
+	# Use a leading percentile along the order. One isolated scout must
+	# not pull the marker beyond the screen of a regular formation.
+	var axis:=course.normalized()
+	if not axis.is_zero_approx():
+		var ranks:=PackedFloat32Array()
+		for j in rows: ranks.append(axis.dot(points[j]-center))
+		ranks.sort()
+		center+=axis*ranks[roundi(.82*(ranks.size()-1))]
+	var nearest:=-1
+	var distance:=INF
+	for j in rows:
+		var offset:=points[j]-center
+		var projected:=axis.dot(offset)
+		var d:=offset.length_squared()+2.*projected*projected
+		if d<distance:
+			distance=d
+			nearest=j
+	return nearest
+
+# Select once per query in world space. Only a live combat element in
+# the current body can carry the badge for capture. Green slots alone do
+# not make stragglers eligible. This is read-only for threaded projections.
+func badge_unit() -> Squad:
+	var candidates:Array[Squad]=[]
+	var points:=PackedVector2Array()
+	var rows:=PackedInt32Array()
+	var course:=Vector2.ZERO
+	var motion:=Vector2.ZERO
+	for u in units:
+		if not u.in_body or u.hp<=0 or u.staging or u.embarked() or u.state!=0: continue
+		if u.role>=4 or u.aerial or u.defence or covering(u): continue
+		var p:=u.badge_position()
+		if not p.is_finite(): continue
+		rows.append(points.size())
+		points.append(p)
+		candidates.append(u)
+		motion+=u.pos-u.prev
+		if u.leg<u.goals.size(): course+=u.pos.direction_to(u.goals[u.leg])
+	if candidates.is_empty(): return null
+	if retreat: course=(line[-1] if not line.is_empty() else entry)-center
+	if course.is_zero_approx(): course=motion
+	return candidates[badge_row(points,rows,course)]
+
+func capture_position() -> Vector2:
+	if not alive or retreat: return Vector2.INF
+	var bearer:=badge_unit()
+	return bearer.badge_position() if bearer else Vector2.INF

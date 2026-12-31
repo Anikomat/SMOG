@@ -79,6 +79,7 @@ func play():
 	await key(KEY_L)
 	await button("priority",2)
 	await button("tempo",1)
+	await button("density",0)
 	await key(KEY_L)
 	await draw_order(KEY_A,[Vector2(480,415),Vector2(495,579)])
 	await key(KEY_B)
@@ -88,9 +89,11 @@ func play():
 	check(two!=one and ui.player().size==10 and ui.player().number==2,"second group")
 	await key(KEY_L)
 	await button("tempo",2)
+	await button("density",2)
 	await key(KEY_L)
 	await draw_order(KEY_D,[Vector2(124,665),Vector2(253,706),Vector2(406,680),Vector2(502,631)])
 	check(ui.group(one).priority==2 and ui.group(one).tempo==1 and ui.group(two).tempo==2,"separate pace and priority")
+	check(ui.group(one).density==0 and ui.group(two).density==2,"separate formation spacing")
 	await key(KEY_Y)
 	await button("jet_buy",3)
 	await button("jet_task",1)
@@ -129,7 +132,7 @@ func play():
 		var other:Dictionary=ui.group(two)
 		if f.pilot or main.label!=original1.label or other.label!=original2.label or main.roster!=original1.roster or other.roster!=original2.roster:
 			check(false,"rosters and commander");break
-		if main.number!=1 or other.number!=2 or main.priority!=2 or main.tempo!=1 or other.tempo!=2:
+		if main.number!=1 or other.number!=2 or main.priority!=2 or main.tempo!=1 or other.tempo!=2 or main.density!=0 or other.density!=2:
 			check(false,"group identity and policies");break
 		for j in f.squads.size():
 			if f.sprites[j]<18*32 or not f.lingering.has(f.squads[j]): continue

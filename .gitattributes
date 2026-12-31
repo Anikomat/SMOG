@@ -1,6 +1,6 @@
 * text=auto eol=lf
 # Training reports compare raw file hashes, including line endings.
-*.json -text
+*.json -text whitespace=cr-at-eol
 *.jsonl -text
 *.cmd text eol=crlf
 *.bat text eol=crlf
@@ -8,6 +8,7 @@
 *.bin binary
 *.safetensors binary
 *.png binary
+*.wav binary
 *.webp binary
 *.jpg binary
 *.woff2 binary

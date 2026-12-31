@@ -13,6 +13,7 @@ var available:=-1
 var launches:=0
 var target:=Vector2.ZERO
 var source:=Vector2.ZERO
+var allied_ai:=false
 var team:int
 var disabled:=""
 
@@ -20,7 +21,7 @@ func _init(side:=0):
 	team=side
 
 func ready(b) -> bool:
-	return team in [0,1] and b.winner<0 and not b.deathmatch and b.escalation.permits("nuclear") \
+	return team in [0,1] and b.winner<0 and not b.deathmatch and b.readiness(team,allied_ai).permits("nuclear") \
 		and b.time>=available and (due<0 or impact>=0) and b.point_masks.count(0)<b.point_masks.size()
 
 static func objective(points:PackedVector2Array,masks:PackedByteArray,p:Vector2,radius:float) -> int:

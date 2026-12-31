@@ -54,7 +54,6 @@ func place(g,sku:int,site:Vector2,heading:float,rate:float,travel:bool) -> Battl
 	g.units.clear()
 	g.mode=b.HOLD
 	g.retreat=false
-	g.org=1.
 	g.changes.clear()
 	var u:=b.spawn(g,sku,site)
 	u.heading=heading

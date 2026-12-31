@@ -31,7 +31,6 @@ func play(seed_id:int,policy:String) -> Dictionary:
 	brain.calls=0
 	var pool:=[[0,6,7],[1,8,9],[2,10,11],[3,12,13],[4,14,15],[5,16,17]]
 	g.size=8
-	g.org=rng.randf_range(.6,1)
 	red.size=6
 	for j in g.size:
 		var k:int=j if j<6 else j-6

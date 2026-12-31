@@ -27,7 +27,7 @@ func original(map,a:Vector2,end:Vector2) -> bool:
 		var tile:int=map.tiles[cell]
 		if tile==4 and not map.has_relief and j>1 and j<n-1: return false
 		if tile==2: count+=[6,5,4,1,0][map.obscurity[cell]]
-		if tile==3: count+=4-map.obscurity[cell]
+		if tile==3 and map.structures.boxes.is_empty(): count+=4-map.obscurity[cell]
 		if count>=16: return false
 	return true
 

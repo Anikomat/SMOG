@@ -36,7 +36,6 @@ func run_episode(weights:PackedFloat32Array,seed_id:int,stress:="normal") -> Dic
 	var kit:Array=kits[seed_id%3]
 	g.size=kit.size()
 	enemy.size=5
-	g.org=rand.randf_range(.55,1.)
 	for j in kit.size():
 		var p:=Vector2(rand.randf_range(82,117),65+20*j)
 		if j==6: p=Vector2(37+seed_id%39,120)

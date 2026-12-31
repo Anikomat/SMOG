@@ -1,0 +1,12 @@
+SMOG / Moscow terrain
+
+SRTM data courtesy of the U.S. Geological Survey.
+Mapzen Terrain Tiles, Skadi N55E037
+https://registry.opendata.aws/terrain-tiles/
+https://elevation-tiles-prod.s3.amazonaws.com/skadi/N55/N55E037.hgt.gz
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+
+The game uses a cropped, resampled and smoothed elevation grid with a
+redesigned channel, banks, bridge approaches, building pads and square.
+The city and its gameplay routes are fictional. The source raster and
+reference imagery are not distributed with the game.

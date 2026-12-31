@@ -123,7 +123,7 @@ func reset():
 	changed=true
 
 func stamp(p:Vector2) -> Vector2:
-	return Vector2(p.x-p.y,(p.x+p.y)*.5) if field.volume else field.project(p)
+	return field.flat(p) if field.volume else field.project(p)
 
 func roll(frame:Dictionary):
 	# Long, continuous strokes, capped by a reusable circular buffer. One
@@ -151,7 +151,7 @@ func roll(frame:Dictionary):
 		if not Rect2(-80,-80,1420,1060).has_point(screen): continue
 		var tracked:=base in [1,2,4,9,10,11,14,15,16,19,20]
 		var right:Vector2=start.direction_to(p).orthogonal()*(2.54 if tracked else 1.99)
-		var across:=Vector2(right.x-right.y,(right.x+right.y)*.5)
+		var across:Vector2=field.flat(right)
 		var along:Vector2=(stamp(p)-stamp(start))*1.065
 		table.set_instance_transform_2d(cursor,Transform2D(along,across,at))
 		table.set_instance_custom_data(cursor,Color(float(tracked),now,id%17,d))
@@ -240,7 +240,7 @@ func sync_lists(env:Dictionary):
 			var pitch:=41. if fixed else 48.
 			var t:=Transform2D.IDENTITY.scaled(span)
 			t.origin=at+Vector2(0.,(38.-pitch)*span.y/76.)
-			var row:int=8+(3*m.era+id-21)*5+2 if fixed else m.variant
+			var row:int=8+(3*m.era+mini(2,id-21))*5+2 if fixed else m.variant
 			crashes.multimesh.set_instance_transform_2d(jets,t)
 			crashes.multimesh.set_instance_custom_data(jets,Color(angle,row,m.variant,0.))
 			jets+=1

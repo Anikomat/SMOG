@@ -6,7 +6,6 @@ const Terrain=preload("res://sim/terrain.gd")
 const Props=preload("res://sim/field_objects.gd")
 const Climate=preload("res://sim/climate.gd")
 const Crater=preload("res://sim/crater.gd")
-const Eras=preload("res://sim/eras.gd")
 const MAX_SCARS:=640
 const MAX_HULKS:=256
 const MAX_FIRES:=96
@@ -30,6 +29,8 @@ var remains:=preload("res://sim/fallen.gd").new()
 var fires:={}
 var runs:={}
 var pits:={}
+var fresh_pits:=PackedVector3Array()
+var pit_tick:=-1
 var dirty_cells:={}
 var next_id:=0
 var revision:=0
@@ -85,15 +86,15 @@ func mobility(cell:int,foot:bool,tracked:bool) -> float:
 	var tile:=map.tiles[cell]
 	return climate.speed(tile,foot,tracked)*(1.-map.debris[cell]*(.31 if foot else (.74 if tracked else 1.)))
 
-func mark(p:Vector2,kind:int,size:float):
+func mark(p:Vector2,kind:int,size:float) -> float:
 	# Fuel reactions triggered by a detonation are drained at the end of
 	# the step. They must not stamp a smaller old-style crater over it.
-	if not inside(p) or (not map.craters.is_empty() and Crater.swept(p,map.craters,time)): return
+	if not inside(p) or (not map.craters.is_empty() and Crater.swept(p,map.craters,time)): return 0.
 	var cell:=map.index(p)
 	if kind!=MARK_WATER and pits.has(cell):
 		var old=scars[pits[cell]]
-		if old.size_m>=size*.91 and old.born>=time-10: return
-		if old.size_m>size*1.7: return
+		if old.size_m>=size*.91 and old.born>=time-10: return 0.
+		if old.size_m>size*1.7: return 0.
 		scars.erase(pits[cell])
 	if scars.size()>=MAX_SCARS:
 		var key=scars.keys()[0]
@@ -108,11 +109,65 @@ func mark(p:Vector2,kind:int,size:float):
 		pits[cell]=next_id
 		dirty_cells[cell]=true
 	revision+=1
+	# Ordinary impact pits remove objects whose centres lie inside the pit.
+	# Nearby structures still use the normal blast damage calculation.
+	if kind in [MARK_SOIL,MARK_PAVEMENT,MARK_SNOW]:
+		var r:=size*Crater.PIT_RADIUS
+		if pit_tick!=time:
+			pit_tick=time
+			fresh_pits.clear()
+		fresh_pits.append(Vector3(p.x,p.y,r))
+		clear_objects(p,r,false)
+		clear_debris(p,r)
+		return r
+	return 0.
 
-static func armored(model:int,era:int) -> bool:
-	# Reserve persistent wrecks for ground vehicles with a protected hull.
-	# Soft-skinned supply trucks and downed aircraft leave no hull in the pit.
-	return model>=0 and model<Eras.COUNT and model!=18 and Eras.PROTECTION[model][clampi(era,0,2)][1]>=2
+func just_excavated(p:Vector2,tick:int) -> bool:
+	if pit_tick==tick:
+		for c in fresh_pits:
+			if p.distance_squared_to(Vector2(c.x,c.y))<=c.z*c.z: return true
+	return not map.craters.is_empty() and Crater.swept(p,map.craters,tick)
+
+func clear_occupants(b,center:Vector2,radius:float,team:int,effect:Dictionary,source=null):
+	var r2:=radius*radius
+	# Ground personnel inside the excavation are removed through the normal
+	# casualty accounting path. Aircraft and their passengers remain airborne.
+	for u in b.living:
+		if u.hp<=0. or (u.aerial and u.altitude>3.): continue
+		if u.people.foot:
+			# Personnel in transport have stale walking positions. Check their
+			# carrier before recover() can eject them into an empty crater.
+			var carrier:Squad=u.ride.get_ref() if u.embarked() else null
+			if carrier and carrier.aerial and carrier.altitude>3.: continue
+			var erased_house:bool=u.garrison>=0 and props.cleared.has(u.garrison)
+			for j in u.people.health.size():
+				if u.people.health[j]<=0.: continue
+				var p:Vector2=carrier.pos if carrier else (u.pos if u.garrison>=0 else u.people.pos[j])
+				if erased_house or center.distance_squared_to(p)<=r2:
+					b.weapons.damage(b,u,effect,source,center,u.model.hp*100.,j,Vector2.INF,team)
+		elif center.distance_squared_to(u.pos)<=r2:
+			b.weapons.damage(b,u,effect,source,center,u.model.hp*100.,-1,Vector2.INF,team)
+
+func clear_objects(center:Vector2,radius:float,footprints:bool):
+	# The largest authored footprint has a half-diagonal of about 91 units.
+	for i in props.crater_nearby(center,radius+(91. if footprints else 0.)):
+		if props.cleared.has(i): continue
+		var distance:=props.distance(center,i) if footprints else center.distance_to(props.pos[i])
+		if distance>radius: continue
+		props.cleared[i]=true
+		stop_fire(i)
+		# Fixed scenery is indestructible to ordinary damage, but excavation
+		# removes it too. Use the normal stage/structure lifecycle for blockers.
+		if props.stage[i]<3: damage(i,props.full[i],false,true)
+		props.revision+=1
+		dirty_cells[props.cells[i]]=true
+		sight_cells[props.cells[i]]=true
+
+func clear_debris(center:Vector2,radius:float):
+	var r2:=radius*radius
+	for key in hulks.keys():
+		if center.distance_squared_to(hulks[key].p)<=r2: remove_hulk(key)
+	if not remains.active.is_empty(): remains.erase_area(center,radius)
 
 func nuclear_crater(b,center:Vector2,core:float,edge:float,team:=-1):
 	time=b.time
@@ -126,19 +181,10 @@ func nuclear_crater(b,center:Vector2,core:float,edge:float,team:=-1):
 	for k:int in changed:
 		topology[k]=true
 		dirty_cells[k]=true
-	# A flattened tree still has a stage-3 trunk. Remove that visual and
-	# its obstruction even if it died long before this strike.
-	for i in props.nearby(center,radius):
-		if props.kind[i]==Props.BRIDGE or props.flags[i]&Props.FIXED: continue
-		if props.cleared.has(i): continue
-		if props.stage[i]<3: damage(i,props.full[i],false)
-		props.cleared[i]=true
-		props.revision+=1
-		dirty_cells[props.cells[i]]=true
+	clear_objects(center,radius,true)
+	clear_occupants(b,center,radius,team,preload("res://sim/nuclear_strike.gd").BLAST)
 	b.quarters.flush(b,null,team)
-	for key in hulks.keys():
-		var h:Dictionary=hulks[key]
-		if center.distance_squared_to(h.p)<=r2 and not armored(h.model,h.era): remove_hulk(key)
+	clear_debris(center,radius)
 	for key in scars.keys():
 		var scar:Dictionary=scars[key]
 		if center.distance_squared_to(scar.p)>r2: continue
@@ -147,7 +193,6 @@ func nuclear_crater(b,center:Vector2,core:float,edge:float,team:=-1):
 		scars.erase(key)
 	for key in fires.keys():
 		if center.distance_squared_to(fires[key].p)<=r2: stop_fire(key)
-	remains.erase_area(center,radius)
 	revision+=1
 	var lo:=map.cell(center-Vector2.ONE*radius)
 	var hi:=map.cell(center+Vector2.ONE*radius)
@@ -167,8 +212,7 @@ func wreck(p:Vector2,model:int,team:int,yaw:float,turret:float,scale:=1.,era:=1)
 	if not inside(p) or model in [0,6,7]: return
 	# recover() materialises dead hulls *after* the explosion. Do not leave
 	# a ring of freshly created trucks. Later combat here still leaves debris.
-	var swept:=not map.craters.is_empty() and Crater.swept(p,map.craters,time)
-	if swept and not armored(model,era): return
+	if just_excavated(p,time): return
 	var cell:=map.index(p)
 	if map.tiles[cell]==5:
 		mark(p,MARK_WATER,8.*scale)
@@ -185,7 +229,6 @@ func wreck(p:Vector2,model:int,team:int,yaw:float,turret:float,scale:=1.,era:=1)
 	runs[cell].append(id)
 	dirty_cells[cell]=true
 	revision+=1
-	if swept: return
 	mark(p,MARK_SCORCH,6.7*scale)
 	start_fire(-id,p,1.28*scale,burn)
 
@@ -325,8 +368,8 @@ func cross_trees(u:Squad):
 		felled+=1
 		u.brush_until=time+(2 if u.tracked else 4)
 
-func damage(i:int,energy:float,ignite_chance:=true):
-	if i<0 or i>=props.hp.size() or props.flags[i]&Props.FIXED or props.hp[i]<=0. or energy<=0.: return
+func damage(i:int,energy:float,ignite_chance:=true,excavated:=false):
+	if i<0 or i>=props.hp.size() or (not excavated and (props.flags[i]&Props.FIXED or props.cleared.has(i))) or props.hp[i]<=0. or energy<=0.: return
 	props.hp[i]=maxf(0.,props.hp[i]-energy)
 	var ratio:=props.hp[i]/props.full[i]
 	var value:=3 if ratio<=0. else (2 if ratio<.40 else (1 if ratio<.79 else 0))
@@ -340,7 +383,7 @@ func damage(i:int,energy:float,ignite_chance:=true):
 	total_losses+=1
 	if props.kind[i]==Props.HOUSE: fallen.append(i)
 	if props.kind[i]==Props.BRIDGE: change_span(i,true)
-	if props.flags[i]&Props.FUEL:
+	if not excavated and props.flags[i]&Props.FUEL:
 		ignite(i)
 		reactions.append({"action":"impact","at":[props.pos[i].x,props.pos[i].y],"radius":11.,"energy":48.})
 	if props.named.has(i) or props.links.has(i):
@@ -357,15 +400,16 @@ func restore(i:int):
 	map.structures.set_closed(i,true)
 	dirty_cells[props.cells[i]]=true
 
-func strike(p:Vector2,radius:float,energy:float):
-	if not inside(p) or radius<=0. or energy<=0.: return
+func strike(p:Vector2,radius:float,energy:float) -> float:
+	if not inside(p) or radius<=0. or energy<=0.: return 0.
 	impacts+=1
 	var t:=map.tiles[map.index(p)]
 	if t==5:
 		mark(p,MARK_WATER,clampf(radius*.63,3.,14.))
-		return
+		return 0.
 	var kind:=MARK_PAVEMENT if t in [1,6] else (MARK_SNOW if climate.pack>.33 else MARK_SOIL)
-	if energy>=9.: mark(p,kind,clampf(radius*.78,2.6,14.))
+	var hole:=0.
+	if energy>=9.: hole=mark(p,kind,clampf(radius*.78,2.6,14.))
 	# Footprint distance matters for long bridges and factory corners.
 	var ids:=props.nearby(p,radius+9.*map.world_scale)
 	# A factory wall can be farther than nine source units from its centre.
@@ -383,11 +427,17 @@ func strike(p:Vector2,radius:float,energy:float):
 		var loss:=energy*pow(1.-d/radius,1.34)
 		if props.kind[i]==Props.BRIDGE: loss*=.57
 		damage(i,loss)
+	return hole
 
-func impact(p:Vector2,w:Dictionary):
+func impact(p:Vector2,w:Dictionary,b=null,team:=-1,source=null):
 	var kind:String=w.kind
 	if kind=="shell":
-		strike(p,clampf(float(w.blast)*.56,6.,24.),clampf(float(w.damage)*2.35,30.,119.))
+		var hole:=strike(p,clampf(float(w.blast)*.56,6.,24.),clampf(float(w.damage)*2.35,30.,119.))
+		# Only a new ground impact excavates a hole. A direct hit on
+		# armour retains the weapon's penetration and damage calculation.
+		if b!=null and hole>0.:
+			var blast:={"kind":"shell","indirect":true,"damage":1.,"vs":[1.,1.,1.,1.,1.,1.,1.],"support":w.get("support","shell")}
+			clear_occupants(b,p,hole,team,blast,source)
 	elif DIRECT.has(kind):
 		var effect:Vector2=DIRECT[kind]
 		strike(p,effect.x,effect.y)

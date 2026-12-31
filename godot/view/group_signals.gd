@@ -7,8 +7,8 @@ const FAINT=Color("071620bc")
 const WALK=Color("80f6db")
 const TRACK=Color("ff9866")
 const FRAME=Color("f6dc8c")
-enum { IDLE, MARCH, PUSH, FILE, FIRE, HOLD, SERVICE, CUT, BACK, COVER, BUILD, RUSH, DEPLOY, MISSING, DEFEND }
-const WORD:=["待命","移动","推进","穿插","交火","集结","轮换","断补","重整","隐蔽","补员","强攻","部署","缺编","固守"]
+enum { IDLE, MARCH, PUSH, FILE, FIRE, HOLD, SERVICE, CUT, BACK, COVER, BUILD, RUSH, DEPLOY, MISSING }
+const WORD:=["待命","移动","推进","穿插","交火","集结","轮换","断补","撤退","隐蔽","补员","直达","部署","缺编"]
 # Hand-drawn nine-pixel status glyphs. Their silhouettes remain distinct
 # when the near-empty card is too small for a sentence.
 const GLYPHS:=[
@@ -25,8 +25,28 @@ const GLYPHS:=[
 	[56,56,511,511,56,56,0,511,257],
 	[32,48,56,508,126,31,14,6,2],
 	[511,257,297,365,511,365,297,257,511],
-	[511,257,257,257,381,257,257,257,511],
-	[341,511,257,273,313,273,130,68,56]]
+	[511,257,257,257,381,257,257,257,511]]
+const SWITCH_TICKS:=roundi(2.0/Field.DT)
+
+class BadgeStatus:
+	var shown:int
+	var candidate:int
+	var since:int
+
+	func _init(initial:int,tick:int):
+		shown=initial
+		candidate=initial
+		since=tick
+
+	func observe(value:int,tick:int):
+		if value!=candidate:
+			candidate=value
+			since=tick
+		if value==FIRE or tick-since>=SWITCH_TICKS:
+			shown=value
+
+var _statuses:Dictionary[int,BadgeStatus]={}
+var _last_tick:=-1
 var icons:=[]
 var tooltip:=""
 var pointer:=Vector2.ZERO
@@ -44,31 +64,51 @@ func _init():
 				if row[y]&(1<<(8-x)): img.set_pixel(x,y,Color.WHITE)
 		icons.append(ImageTexture.create_from_image(img))
 
+# Update every friendly group on each snapshot, including off-screen groups.
+# Drawing the map and the strip or refreshing a paused frame costs no ticks.
+func update(frame:Dictionary):
+	var tick:int=frame.tick
+	if tick<_last_tick: _statuses.clear()
+	_last_tick=tick
+	var current:Dictionary[int,BadgeStatus]={}
+	for g in frame.groups:
+		if g.team or g.get("ally",false) or not g.size: continue
+		var value:=state(g)
+		var status:BadgeStatus=_statuses.get(g.id)
+		if status: status.observe(value,tick)
+		else: status=BadgeStatus.new(value,tick)
+		current[g.id]=status
+	_statuses=current
+
+func displayed(g:Dictionary) -> int:
+	return _statuses[g.id].shown if _statuses.has(g.id) else state(g)
+
 static func state(g:Dictionary) -> int:
+	if g.engaged: return FIRE
 	if g.cut: return CUT
 	if g.retreat: return BACK
-	if g.get("rally",false) and g.count: return DEFEND
 	if not g.count and g.size:
 		if g.queued: return DEPLOY if g.fresh else BUILD
+		if g.get("parked",0)==g.size: return IDLE
 		return BUILD if g.replenish else MISSING
 	if g.gathering or (g.staged and g.front==0): return HOLD
 	if g.evading and g.evading*2>=maxi(1,g.front): return COVER
-	if g.engaged: return FIRE
 	if g.tempo==2 and g.mode in [2,3]: return RUSH
 	if g.staged or g.queued: return HOLD
-	if g.count>g.front: return SERVICE
+	if g.incoming and g.mode==0: return MARCH
+	if g.rotating and g.get("freight",Vector3i.ZERO)==Vector3i.ZERO: return SERVICE
 	if g.losses and g.replenish: return BUILD
 	return clampi(g.mode,0,3)
 
 static func color(c,index:int) -> Color:
 	if index in [FIRE,CUT,BACK,MISSING]: return c.RED
-	if index in [HOLD,RUSH,BUILD,DEFEND]: return c.GOLD
+	if index in [HOLD,RUSH,BUILD]: return c.GOLD
 	if index in [SERVICE,COVER]: return c.GREEN
 	return c.DIM if index==IDLE else c.CYAN
 
 func badge(c,g:Dictionary,at:Vector2,wide:bool):
 	if not g.size: return
-	var key:=state(g)
+	var key:=displayed(g)
 	var tint:=color(c,key)
 	var rect:=Rect2(at.round(),Vector2(55 if wide else 17,17))
 	c.pixel_block(rect.grow(1),Color("031019"))
@@ -80,14 +120,14 @@ func badge(c,g:Dictionary,at:Vector2,wide:bool):
 	if rect.has_point(c.cursor) and c.popup=="" and c.mode==0:
 		pointer=rect.position
 		hint_color=tint
-		tooltip="%02d  %s   %s   补员%s"%[g.number,WORD[key],R.TEMPOS[g.tempo],R.PRIORITIES[g.priority] if g.replenish else "关"]
+		tooltip="%02d  %s   %s · %s   补员%s"%[g.number,WORD[key],R.TEMPOS[g.tempo],R.DENSITIES[g.density],R.PRIORITIES[g.priority] if g.replenish else "关"]
 		if lead: tooltip+="    穿插前锋"
 		if g.get("guards",0)>0: tooltip+="    掩护 %d"%g.guards
-		if key==DEFEND: tooltip+="    就地恢复，可下令"
-		if g.deferred>=0: tooltip+="    恢复后"+c.MODES[g.deferred]
+		if g.deferred>=0: tooltip+="    撤退后"+c.MODES[g.deferred]
 		elif g.staged: tooltip+="    集结 %d"%g.staged
 		elif g.gathering: tooltip+="    先头等候主力"
 		elif g.queued: tooltip+="    待进场 %d"%g.queued
+		elif g.incoming: tooltip+="    在途 %d"%g.incoming
 		elif g.losses: tooltip+="    缺编 %d"%g.losses
 		if g.progress.y:
 			tooltip+="    到位 %d/%d"%[g.progress.x,g.progress.y]

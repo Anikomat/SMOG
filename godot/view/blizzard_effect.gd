@@ -39,7 +39,7 @@ func update(c,state:Dictionary):
 		texture=ImageTexture.create_from_image(image)
 		mat.set_shader_parameter("travel",texture)
 		var wind:Vector2=state.wind
-		var direction:=Vector2(wind.x-wind.y,(wind.x+wind.y)*.5)
+		var direction:Vector2=field.flat(wind)
 		mat.set_shader_parameter("wind",direction.normalized() if direction.length_squared()>.01 else Vector2.RIGHT)
 	patch.visible=true
 	patch.scale=Vector2.ONE*field.scale_factor

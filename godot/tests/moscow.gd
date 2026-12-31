@@ -37,6 +37,18 @@ func _init():
 	var p:=env.props
 	var unit:=m.world_scale
 	check(m.extent==5000 and m.width==500 and m.pitch==10.,"metric sampling")
+	var grades:=0
+	var levels:={}
+	var water_error:=0
+	for i in m.heights.size():
+		var h:int=m.heights[i]
+		levels[h]=true
+		if i%m.width>0: grades=maxi(grades,absi(h-m.heights[i-1]))
+		if i>=m.width: grades=maxi(grades,absi(h-m.heights[i-m.width]))
+		if m.ground_type[i]==5 and h!=0: water_error+=1
+	print("RELIEF levels ",levels.size()," max step ",grades," raised water cells ",water_error)
+	check(levels.size()>=32 and grades<=2,"regional relief and bounded slopes")
+	check(water_error==0,"river at reflection plane")
 	check(b.points.size()==9 and b.owner.count(-1)==5 and b.owner.count(1)==2 and b.owner.count(0)==2,"two flanks, five neutral points")
 	for point:Vector2 in b.points:
 		check(m.passable(point,point,false,2.),"point free "+str(point))
@@ -64,7 +76,7 @@ func _init():
 	print("CITY houses ",houses," high rises ",tall," overlapping footprints ",collisions)
 	check(m.structures.axes.size()>=1200 and axes.size()>=20,"multiple district bearings")
 	print("CITY rotated ",m.structures.axes.size()," directions ",axes.size())
-	check(houses>1600 and tall>60 and tower>=0 and collisions==0,"density and solid lots")
+	check(houses>=3000 and tall>=650 and tower>=0 and collisions==0,"density and solid lots")
 	if tower>=0:
 		var center:Vector2=p.pos[tower]
 		var a:=center-Vector2.from_angle(p.yaw[tower])*(p.sizes[tower].x*.5+2.)

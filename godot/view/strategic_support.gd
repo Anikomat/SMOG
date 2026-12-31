@@ -8,7 +8,7 @@ const BlizzardEffect=preload("res://view/blizzard_effect.gd")
 const Clock=preload("res://sim/escalation.gd")
 const KEYS:=["artillery","stand","blizzard","nuclear"]
 const STATES:=["batteries","stands","blizzards","nukes"]
-const LABELS:=["远程炮击","死战不退","局部暴雪","战术核打击"]
+const LABELS:=["远程炮击","增援加急","局部暴雪","战术核打击"]
 const Pace=preload("res://sim/pace.gd")
 const COLORS:=[Color.WHITE,Color("ff775f"),Color("ffa95c"),Color("ffda72"),Color("84e9ae"),Color("84ddec")]
 const COOLDOWN:=[Support.Artillery.COOLDOWN,Support.STAND_COOLDOWN,Support.Blizzard.COOLDOWN,Support.Nuclear.COOLDOWN]
@@ -49,9 +49,9 @@ func active(s:Dictionary,i:int,tick:int) -> bool:
 func alerts(c) -> Array:
 	var rows:=[]
 	for i in [3,2,0,1]:
-		var s:Dictionary=c.frame.defcon[STATES[i]][1]
-		if not active(s,i,c.frame.tick): continue
-		rows.append([i,Rect2(panel(c).position+Vector2(0,panel(c).size.y+4+22*rows.size()),Vector2(WIDTH,20))])
+		for s in c.frame.defcon[STATES[i]]:
+			if not s.team or not active(s,i,c.frame.tick): continue
+			rows.append([i,Rect2(panel(c).position+Vector2(0,panel(c).size.y+4+22*rows.size()),Vector2(WIDTH,20)),s])
 	return rows
 
 func aimed(c) -> Vector2:
@@ -120,7 +120,7 @@ func mouse(c,event:InputEventMouseButton) -> bool:
 	for warning in alerts(c):
 		if not warning[1].has_point(c.cursor): continue
 		var i:int=warning[0]
-		if i!=1: locate(c,c.frame.defcon[STATES[i]][1].target)
+		if i!=1: locate(c,warning[2].target)
 		return true
 	if aiming:
 		if c.cursor.x>=Hud.FIELD.x or c.cursor.y<43 or c.cursor.y>=797:
@@ -138,7 +138,10 @@ func update(c):
 	if aiming and (not visible(c) or not d[STATES[choice]][0].ready): cancel()
 	if choice==3 and lock.is_finite() and Support.Nuclear.objective(c.frame.points,c.frame.point_masks,lock,c.frame.ranges.point)<0: lock=Vector2.INF
 	scar=not c.frame.environment.craters.is_empty()
-	for team in 2:
+	while storms.size()<d.nukes.size():
+		storms.append(BlizzardEffect.new())
+		clouds.append(null)
+	for team in d.nukes.size():
 		storms[team].update(c,d.blizzards[team])
 		var n:Dictionary=d.nukes[team]
 		var cloud:Plume=clouds[team]
@@ -161,7 +164,7 @@ static func radius(ranges:Dictionary,index:int) -> float:
 	return 0.
 
 func marker(c,p:Vector2,i:int,ink:Color):
-	var at:Vector2=c.radar.position+p*c.radar.size/c.extent
+	var at:Vector2=c.radar.position+c.field.chart_point(p)*c.radar.size/c.extent
 	var size:=maxf(2.,radius(c.frame.ranges,i)*c.radar.size.x/c.extent)
 	c.chart.circle(c,at,size,ink,2)
 	c.pixel_mark(at.round(),2,ink)
@@ -250,7 +253,7 @@ func status(c,i:int,s:Dictionary) -> String:
 func tip(c,i:int,r:Rect2):
 	var details:=[
 		"半径 %d 米   3 秒预警   25 秒散布 38 发"%roundi(c.frame.ranges.artillery*Pace.METRES),
-		"全军 60 秒内不自动撤退   组织度损失减半",
+		"60 秒内增援免集结，直接出发   费用照常",
 		"持续 75 秒   随风与地势蔓延至 %d 米"%roundi(c.frame.ranges.limit*Pace.METRES),
 		"限据点内   8 秒预警   内外圈 %d / %d 米"%[roundi(c.frame.ranges.core*Pace.METRES),roundi(c.frame.ranges.edge*Pace.METRES)]]
 	var action:="直接生效   手动命令仍可执行" if i==1 else "左键选点，再点本行确认   范围内有友伤"
@@ -315,7 +318,7 @@ func draw(c):
 		c.label(x+WIDTH-11-w,baseline,text,tint)
 	for warning in alerts(c):
 		var i:int=warning[0]
-		var s:Dictionary=d[STATES[i]][1]
+		var s:Dictionary=warning[2]
 		var area:Rect2=warning[1]
 		c.box(area,Color("321b20"),c.RED)
 		c.label(x+7,area.position.y+15,"敌方 "+LABELS[i],c.RED)
@@ -325,10 +328,10 @@ func draw(c):
 		var info:="首次交火后开始升级" if d.contact<0 else "升级 %d%%   烈度 %d%%"%[int(d.progress*100),int(c.frame.heat*100)]
 		c.box(Rect2(r.end.x+6,y,161,24),c.INK,ink)
 		c.label(r.end.x+13,y+17,info,ink)
-	for team in [1,0]:
+	for team in ([1,3,0,2] if d.nukes.size()==4 else [1,0]):
 		var n:Dictionary=d.nukes[team]
 		if active(n,3,c.frame.tick):
-			var side:="敌方" if team else "我方"
+			var side:="敌方" if n.team else ("友军" if team==2 else "我方")
 			banner(c,side+"核打击   "+remaining(n,3,c.frame.tick)+"   撤离警戒区   点击左侧定位",c.RED)
 			return
 	if aiming:
@@ -344,7 +347,7 @@ func draw(c):
 			banner(c,"核打击已落地"+("   据点 "+n.disabled+" 永久失效" if n.disabled!="" else ""),c.RED)
 			return
 	if c.frame.deathmatch and c.frame.tick-c.frame.deathmatch_at<60:
-		banner(c,"核打击已停用   未入场订单已退款   轮换仅补弹药",c.GOLD)
+		banner(c,"核打击已停用   未入场订单已退款   仅补弹药",c.GOLD)
 	elif d.changed>=0 and c.frame.tick-d.changed<15:
 		var info:String="首次交火" if level==Clock.CONTACT else LABELS[4-level]+" 已授权"
 		banner(c,"DEFCON  %d    "%level+info,ink)

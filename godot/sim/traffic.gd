@@ -5,11 +5,15 @@ extends RefCounted
 const Squad=preload("res://sim/squad.gd")
 const CELL:=24.
 const STRIDE:=4096
+# Amortize a single native grid over driving, contacts and fire traces
+# even during the opening waves, before both sides reach full strength.
+const BULK_MIN:=50
 # The margin is used for bin membership only. Collision and actual shots
 # still use physical body radii, independent of intended weapon dispersion.
 const Geometry=preload("res://sim/fire_geometry.gd")
 const SAFETY_FAN=Geometry.SAFETY_FAN
 const Structures=preload("res://sim/structures.gd")
+const PARKING_RANGE=preload("res://sim/parking_route.gd").LIMIT
 const IMPACT:={"kind":"ram","vs":[1.,1.,1.,1.,1.,1.,1.],"damage":1.,"indirect":true}
 var stamp:=-1
 # Sparse fallback, also exposed to the grid parity tests. The dense
@@ -36,15 +40,57 @@ var native:=preload("res://sim/compute.gd").enabled
 var _identity:=PackedInt32Array()
 var _grid:=PackedInt32Array()
 var _clearance2:=PackedFloat32Array()
+
+# Nearby approaches share a short right-of-way lease. The axis is fixed
+# for the duration so a passing manoeuvre cannot flip the priority.
+const CROSS_RADIUS:=16.
+const CROSS_WINDOW:=60
+const CROSS_IDLE:=12
+const CLEAR_TICKS:=18
+class Junction:
+	var at:Vector2
+	var axis:Vector2
+	var until:int
+	var last:int
+	var clear_until:int
+
+var junctions:=[{},{}]
+
+func junction(team:int,p:Vector2) -> Junction:
+	var zones:Dictionary=junctions[team]
+	var node:Junction=zones.get(Vector2i((p/CROSS_RADIUS).floor()))
+	if not node or stamp-node.last>=CROSS_IDLE or p.distance_squared_to(node.at)>CROSS_RADIUS*CROSS_RADIUS: return null
+	if stamp>=node.until:
+		node.axis=node.axis.orthogonal()
+		node.until=stamp+CROSS_WINDOW
+	return node
+
+func reserve(team:int,p:Vector2,axis:Vector2,locked:bool) -> Junction:
+	var node:=Junction.new()
+	node.at=p
+	node.axis=axis
+	node.clear_until=stamp+(CLEAR_TICKS if locked else 0)
+	node.until=node.clear_until+CROSS_WINDOW
+	node.last=stamp
+	var zones:Dictionary=junctions[team]
+	var key:=Vector2i((p/CROSS_RADIUS).floor())
+	for y in range(-1,2):
+		for x in range(-1,2): zones[key+Vector2i(x,y)]=node
+	return node
+
 var _tried:=false
 var _packed:=false
 
 func rebuild(b):
 	stamp=b.time
+	if stamp%CROSS_WINDOW==0:
+		for zones:Dictionary in junctions:
+			for key in zones.keys():
+				if stamp-zones[key].last>=CROSS_IDLE: zones.erase(key)
 	_grid.clear()
 	_clearance2.clear()
 	_tried=false
-	var bulk:bool=native and b.living.size()>=96
+	var bulk:bool=native and b.living.size()>=BULK_MIN
 	if _packed or bulk: _bins.clear()
 	else:
 		for list in active: list.clear()
@@ -55,7 +101,24 @@ func rebuild(b):
 	count=0
 	for u:Squad in b.living:
 		if u.hp<=0. or u.embarked() or u.altitude>3.: continue
-		if u.people.foot:
+		if bulk and u.people.foot:
+			# Pack a squad in one pass. Fetch the three member columns once
+			# and reserve the full span before compacting the live seats.
+			var health:=u.people.health
+			var current:=u.people.pos
+			var previous:=u.people.prev
+			var identity:=u.id*2+u.team
+			if count+health.size()>owners.size(): grow(count+health.size())
+			for j in health.size():
+				if health[j]<=0.: continue
+				owners[count]=u
+				_identity[count]=identity
+				seats[count]=j
+				points[count]=current[j]
+				radii[count]=.34
+				motions[count]=current[j]-previous[j]
+				count+=1
+		elif u.people.foot:
 			for j in u.people.health.size():
 				if u.people.health[j]>0.: add(b,u,u.people.pos[j],j,.34,bulk)
 		else:
@@ -78,18 +141,20 @@ func rebuild(b):
 			for i in count:
 				insert(i,points[i],.34 if seats[i]>=0 else (1.14 if owners[i].role==2 else .89))
 
+func grow(required:int):
+	var n:=maxi(128,required*2)
+	owners.resize(n)
+	points.resize(n)
+	seats.resize(n)
+	_identity.resize(n)
+	radii.resize(n)
+	floors.resize(n)
+	motions.resize(n)
+
 func add(b,u:Squad,p:Vector2,seat:int,radius:float,bulk:bool):
 	var i:=count
 	count+=1
-	if count>owners.size():
-		var n:=maxi(128,count*2)
-		owners.resize(n)
-		points.resize(n)
-		seats.resize(n)
-		_identity.resize(n)
-		radii.resize(n)
-		floors.resize(n)
-		motions.resize(n)
+	if count>owners.size(): grow(count)
 	owners[i]=u
 	_identity[i]=u.id*2+u.team
 	seats[i]=seat
@@ -134,7 +199,7 @@ func friendly_at(b,team:int,p:Vector2,r:float,exclude=null) -> bool:
 # Owners can die or embark after indexing. Check them before resolving.
 func prepare_safety(b) -> bool:
 	if stamp!=b.time: rebuild(b)
-	if not native or count<128: return false
+	if not native or count<BULK_MIN: return false
 	if not _tried:
 		_tried=true
 		_grid=ClassDB.class_call_static(&"SmogKernel",&"traffic_index",points,radii,count,ceili(b.map.extent/CELL)+2,CELL,SAFETY_FAN)
@@ -248,6 +313,32 @@ func forward_bodies(u:Squad,axis:Vector2,reach:float) -> PackedInt32Array:
 					results.append(j)
 	return results
 
+# Predict the intersection of two active approaches. Each vehicle that
+# follows sees the same temporary priority, including the opposing lane.
+func detect_junction(u:Squad,axis:Vector2,distance:float,bodies:PackedInt32Array) -> Junction:
+	var stopped:=u.pos.distance_squared_to(u.before)<.01
+	for j in bodies:
+		if seats[j]>=0: continue
+		var v:Squad=owners[j]
+		if v.leg>=v.goals.size() or v.hp<=0. or v.aerial or v.embarked(): continue
+		var lane:=Vector2.from_angle(v.heading)
+		var rel:=points[j]-u.pos
+		var stationary:=stopped and motions[j].length_squared()<.01
+		if stationary and rel.length_squared()<5.*5. and lane.dot(axis)<-.94 and absf(rel.cross(axis))<2.:
+			return reserve(u.team,u.pos+rel*.5,axis,true)
+
+		var cross:=axis.cross(lane)
+		if absf(cross)<.8: continue
+		var mine:=rel.cross(lane)/cross
+		var theirs:=rel.cross(axis)/cross
+		if minf(mine,theirs)<=0. or maxf(mine,theirs)>14. or mine>distance: continue
+		var boxed:=maxf(mine,theirs)<7. and stationary
+		if not boxed and minf(mine,theirs)<5.: continue
+		var p:=u.pos+axis*mine
+		var zone:=junction(u.team,p)
+		return zone if zone else reserve(u.team,p,axis if mine<=theirs else lane,boxed)
+	return null
+
 # Predict short crossings from the previous completed step. Every driver
 # sees the same motion snapshot, independent of the order of group updates.
 # A stopped vehicle may still pivot to clear a blocked route.
@@ -258,15 +349,24 @@ func safe_speed(u:Squad,dest:Vector2,speed:float,dt:float,map=null) -> float:
 	var distance:=a.distance_to(dest)
 	var stride:=minf(speed*dt,distance)
 	var passing:bool=map!=null and distance>8. and stamp>=u.bypass_after and u.shunt_left==0.
-	var reach:=maxf(15. if passing else 7.,stride*2.3+3.8)
+	var reach:=maxf(15. if map!=null and distance>5. else 7.,stride*2.3+3.8)
+	# Vehicles fanning out onto assigned parking marks have intersecting
+	# headings by design. Leave their final approach to ParkingRoute.
+	var through:=map!=null and u.leg<u.goals.size() and (u.freight or u.pos.distance_squared_to(u.goals[-1])>PARKING_RANGE*PARKING_RANGE)
+	var zone:=junction(u.team,a) if through and not junctions[u.team].is_empty() else null
 	# A subsequent leg can start away from the indexed point. A fresh
 	# reinforcement or a dismounted passenger may have no current row.
 	var i:=u.traffic_body
-	if i>=0 and i<_clearance2.size() and reach*reach<_clearance2[i] and native and owners[i]==u and points[i]==a and _identity[i]==u.id*2+u.team:
+	if not zone and i>=0 and i<_clearance2.size() and reach*reach<_clearance2[i] and native and owners[i]==u and points[i]==a and _identity[i]==u.id*2+u.team:
 		return speed
 	var aim:=a.direction_to(dest)
 	var axis:=Vector2.from_angle(u.heading)
-	if axis.dot(aim)<0.: axis=-axis
+	# A wide forward turn can start with the goal behind the doors.
+	# Match Drive's reverse threshold before looking for the next bumper.
+	if map==null:
+		if axis.dot(aim)<0.: axis=-axis
+	elif u.shunt_left<0. or (u.shunt_left==0. and not u.tracked and distance<u.model.wheel_radius*3. and axis.dot(aim)<cos(PI*.56)):
+		axis=-axis
 	# Reserve tight parking clearances for the final approach. An occupied
 	# intermediate bend still needs enough room to pivot onto its tangent.
 	var maneuver:bool=map!=null and u.route_attempt>0 and u.leg==u.goals.size()-1 and u.shunt_left==0.
@@ -276,6 +376,7 @@ func safe_speed(u:Squad,dest:Vector2,speed:float,dt:float,map=null) -> float:
 		# infinite line along its old heading.
 		axis=axis.rotated(clampf(axis.angle_to(aim),-.26,.26))
 	var obstacle:=-1
+	var blocked_waypoint:=-1
 	var nearest:=minf(distance-2.,reach)
 	var own:=1.14 if u.role==2 else .89
 	var bodies:PackedInt32Array
@@ -284,8 +385,36 @@ func safe_speed(u:Squad,dest:Vector2,speed:float,dt:float,map=null) -> float:
 			_grid,points,_identity,seats,motions,radii,own,stride)
 	else:
 		bodies=forward_bodies(u,axis,reach)
-	if bodies.is_empty(): return speed
+
 	var result:=speed
+	if bodies.is_empty() and not zone: return speed
+	if not zone and through and distance>7.:
+		zone=detect_junction(u,axis,distance,bodies)
+	var lane_mark:=Vector2.INF
+	if zone:
+		var left:=(zone.at-a).dot(axis)
+		var side:=(zone.at-a).cross(axis)
+		if left> -8. and absf(side)<7. and distance>left-2.:
+			# Clear a pre-existing lock only briefly. A car that already
+			# crossed the stop line must be allowed to finish its turn.
+			if stamp<zone.clear_until and left>0.:
+				zone.last=stamp
+				u.cross_wait=stamp
+				u.back_out=left<12.
+				return 0.
+			if absf(axis.dot(zone.axis))>=.7 and left>0.: zone.last=stamp
+			if left>5. and absf(axis.dot(zone.axis))<.7:
+				result=minf(speed,maxf(0.,(left-10.)*1.8))
+				u.cross_wait=stamp
+				if result<.18: return 0.
+			elif distance>maxf(14.,left+10.) and aim.dot(axis)>.8 and u.shunt_left==0.:
+				# One moving look-ahead on our side of the road. Never
+				# require a truck to park exactly on a temporary lane point.
+				var along:=zone.axis if absf(aim.dot(zone.axis))>.707 else zone.axis.orthogonal()
+				if along.dot(aim)<0.: along=-along
+				var via:=a+along*10.+along.orthogonal()*clampf((zone.at-a).dot(along.orthogonal())+3.4,-4.,4.)
+				if via==via.clampf(1.,map.extent-1.) and map.passable(a,via,u.swim,u.clearance) and map.passable(via,dest,u.swim,u.clearance):
+					lane_mark=via
 	var loading=u.rider.get_ref() if u.rider else null
 	for j:int in bodies:
 		var rel:=points[j]-a
@@ -295,14 +424,24 @@ func safe_speed(u:Squad,dest:Vector2,speed:float,dt:float,map=null) -> float:
 		var ahead:=rel.dot(axis)
 		var gap:=own+radii[j]+.38
 		var other:=motions[j]
+		# A route node is only a guide. Keep the actual order, but move a
+		# blocked internal node off a parked hull before starting the turn.
+		if passing and seats[j]<0 and v.leg>=v.goals.size() and u.waypoint+1<u.route.size() and points[j].distance_squared_to(dest)<gap*gap:
+			blocked_waypoint=j
 		if seats[j]<0 and v.leg<v.goals.size():
 			var lane:=Vector2.from_angle(v.heading)
+			if passing and lane.dot(aim)<-.85 and ahead<nearest and absf(rel.cross(aim))<gap and rel.dot(aim)>4.:
+				obstacle=j
+				nearest=ahead
 			var cross:=axis.cross(lane)
 			if absf(cross)>.75:
 				# Arbitrate a crossing before either bumper gets
 				# there, including the moment both vehicles stop.
 				var mine:=rel.cross(lane)/cross
 				var theirs:=rel.cross(axis)/cross
+				if zone and mine>0. and mine<14. and theirs>0. and theirs<14.:
+					zone.last=stamp
+					if theirs>gap+1. and v.cross_wait>=stamp-2: continue
 				if mine>0. and theirs>0. and maxf(mine,theirs)<10.:
 					if mine>theirs+.6 or (absf(mine-theirs)<=.6 and u.id>v.id):
 						var wait:=maxf(0.,(mine-gap-1.1)*1.8)
@@ -331,7 +470,7 @@ func safe_speed(u:Squad,dest:Vector2,speed:float,dt:float,map=null) -> float:
 		# Use the previous completed tick for every neighbour so
 		# order of movement cannot change its perceived velocity.
 		if following:
-			var free:=ahead-gap-2.05
+			var free:=ahead-gap-(.35 if u.back_out else 2.05)
 			if maneuver and other.length_squared()<.01:
 				# While threading a stationary line the free longitudinal
 				# distance is measured to the hull, not its bounding box.
@@ -340,6 +479,7 @@ func safe_speed(u:Squad,dest:Vector2,speed:float,dt:float,map=null) -> float:
 			cap=maxf(0.,lead+free*1.65)
 			if cap<.18: cap=0.
 		if cap<result:
+			if v.cross_wait>=stamp-2: u.cross_wait=v.cross_wait
 			result=cap
 			u.yield_until=stamp+2
 			if cap==0.:
@@ -351,12 +491,24 @@ func safe_speed(u:Squad,dest:Vector2,speed:float,dt:float,map=null) -> float:
 					u.bypass_mark=shoulder(map,u,points[j],turn*4.8,u.goals[u.leg])
 					if u.bypass_mark.is_finite(): u.bypass_after=stamp+18
 				return cap
+	if blocked_waypoint>=0:
+		var via:=shoulder(map,u,points[blocked_waypoint],aim.orthogonal()*4.6,u.route[u.waypoint+1])
+		if via.is_finite():
+			u.route.remove_at(u.waypoint)
+			u.bypass_mark=via
+			u.bypass_after=stamp+18
+			return result
+	if lane_mark.is_finite():
+		u.lane_guide=lane_mark
+		return result
 	if obstacle>=0:
 		# Pass on the same hand from both approaches. Only commit a
 		# waypoint when both legs are navigable, including the bridge deck.
 		var origin:=points[obstacle]
 		var lateral:=aim.orthogonal()
-		if motions[obstacle].length_squared()<.001 and (a-origin).dot(lateral)<-.3: lateral=-lateral
+		if owners[obstacle].leg<owners[obstacle].goals.size():
+			origin=a.lerp(origin,.68)
+		elif (a-origin).dot(lateral)<-.3: lateral=-lateral
 		u.bypass_mark=shoulder(map,u,origin,lateral*3.65,dest)
 		u.bypass_after=stamp+(18 if u.bypass_mark.is_finite() else 6)
 	return result

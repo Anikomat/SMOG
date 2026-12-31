@@ -3,6 +3,8 @@ extends RefCounted
 # reach the door. Service buildings, bridges, burning houses and ruins never host.
 const Geometry=preload("res://sim/fire_geometry.gd")
 const COVER_TICKS:=30
+const SETTLE_TICKS:=15
+const SETTLE_RADIUS:=32.
 var claims:={}
 var entries:=[0,0]
 var evacuations:=[0,0]
@@ -88,6 +90,7 @@ func prioritize(b,groups:Array,p:Vector2):
 # The slot is an order, never a remote reservation. Only squads near an
 # entrance can claim it, and another team may arrive first.
 func direct(b,g):
+	g.settled_since=-1
 	g.shelter_id=-1
 	g.shelter_squad=-1
 	if g.mode!=b.MOVE or g.line.is_empty(): return
@@ -117,24 +120,39 @@ static func supports(b,u,id:int) -> bool:
 			return b.map.clear(p,contact,true,id,-1,3.25,1.48)
 	return false
 
+# Count arrivals, not low speed. A traffic jam, a firing pause or a column
+# waiting at a bend must never turn an unfinished march into a garrison.
+static func observe_stop(b,g):
+	if g.retreat or b.map.structures.bins.is_empty():
+		g.settled_since=-1
+		return
+	var present:=0
+	var stopped:=0
+	for u in g.units:
+		if u.hp<=0 or u.staging or u.state or u.aerial or u.role>=4 or u.ride: continue
+		present+=1
+		if u.leg>=u.goals.size() and (not u.moving or u.house_goal>=0): stopped+=1
+	if stopped*2<=present: g.settled_since=-1
+	elif g.settled_since<0: g.settled_since=b.time
+
 func reserve(b,g,u):
 	if b.map.structures.bins.is_empty() or u.house_after>b.time: return
 	var directed:bool=g.mode==b.MOVE and g.shelter_id>=0 and g.shelter_squad==u.id
 	if u.resume_order and not directed: return
 	if not directed and u.avoid_until>b.time: return
 	var end:Vector2=u.pos
-	var radius:=15.
+	var radius:=SETTLE_RADIUS
 	var temporary:=false
-	if g.mode!=b.HOLD and not u.goals.is_empty():
-		if g.mode==b.COLUMN and u.leg<u.goals.size(): return
-		end=u.goals[-1]
+	if directed:
+		end=g.line[-1]
+		if u.pos.distance_squared_to(u.goals[-1] if not u.goals.is_empty() else end)>625.: return
 		radius=13.
-		if u.pos.distance_squared_to(end)>625.:
-			if g.mode!=b.ADVANCE or u.contact_until<b.time or u.leg>=u.goals.size(): return
-			temporary=true
-			end=u.pos
-			radius=18.
-		elif directed: end=g.line[-1]
+	elif u.leg<u.goals.size():
+		if g.mode!=b.ADVANCE or u.contact_until<b.time: return
+		temporary=true
+		radius=18.
+	elif g.settled_since<0 or b.time-g.settled_since<SETTLE_TICKS or u.moving:
+		return
 	u.house_after=b.time+12
 	var best:=INF
 	var best_id:=-1
