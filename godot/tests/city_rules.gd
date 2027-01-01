@@ -154,11 +154,11 @@ func dust():
 	var support=b.strike
 	check(not support.request(b,Vector2(NAN,0.)) and not support.request(b,Vector2(3,3)) and support.launches==0,"unmarked terrain rejects target without charge")
 	for i in b.points.size():
-		check(Nuclear.objective(b.points,b.point_masks,b.points[i],b.ranges.point)==i,"either side and unclaimed objectives legal")
+		check(b.sectors.objective(b.points,b.point_masks,b.points[i])==i,"either side and unclaimed objectives legal")
 	var first:Vector2=b.points[0]
-	var outward:=Vector2.UP*float(b.ranges.point)
-	check(Nuclear.objective(b.points,b.point_masks,first+outward,b.ranges.point)==0,"inclusive capture boundary")
-	check(Nuclear.objective(b.points,b.point_masks,first+outward+Vector2.UP,b.ranges.point)<0,"past capture boundary")
+	var outward:Vector2=b.sectors.outlines[0][6]
+	check(b.sectors.objective(b.points,b.point_masks,first+outward)==0,"inclusive capture boundary")
+	check(b.sectors.objective(b.points,b.point_masks,first+outward+Vector2.UP)<0,"past capture boundary")
 	var unit=b.spawn(b.groups[1],2,Vector2(350,350))
 	var gun:Dictionary=unit.model.weapons[0]
 	var last:=1.
@@ -169,7 +169,7 @@ func dust():
 		check(b.map.atomic_visibility==last,"no dust before detonation")
 		b.time+=Nuclear.WARNING
 		support.step(b)
-		check(Nuclear.objective(b.points,b.point_masks,b.points[i],b.ranges.point)==-1,"destroyed objective cannot be struck again")
+		check(b.sectors.objective(b.points,b.point_masks,b.points[i])==-1,"destroyed objective cannot be struck again")
 		check(b.map.atomic_visibility<last and b.map.atomic_visibility>=.5,"monotonic visibility with floor")
 		last=b.map.atomic_visibility
 		var frame:Dictionary=s._snapshot(false)

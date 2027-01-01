@@ -3,6 +3,7 @@ extends RefCounted
 ## the same model that supplies the live animated infantry. All integration
 ## is driven by the simulation clock, including pauses and double speed.
 const JOINTS:=17
+const PHASES:=preload("res://view/rhythm.gd").PHASES
 const STEP:=1./60.
 const MAX_STEPS:=144
 const GRAVITY:=Vector3(0.,-9.81*STEP*STEP,0.)
@@ -53,7 +54,7 @@ var orientation:=Basis.IDENTITY
 func sampled(kit:int,phase:int,yaw:float,impact:Vector2,normal:Vector3):
 	if crowd.is_empty(): crowd=bytes_to_var(FileAccess.get_file_as_bytes(TRACK))
 	orientation=Basis(Quaternion(Vector3.UP,normal))*basis(yaw)
-	var index:=(kit*32+phase)*2+int(Vector2.from_angle(yaw).dot(impact)<0.)
+	var index:=(kit*PHASES+phase)*2+int(Vector2.from_angle(yaw).dot(impact)<0.)
 	offset=index*JOINTS*SAMPLES
 	points.resize(JOINTS)
 
@@ -69,7 +70,7 @@ func playback(seconds:float) -> PackedVector3Array:
 
 static func pose(kit:int,phase:int) -> PackedVector3Array:
 	if library.is_empty(): library=bytes_to_var(FileAccess.get_file_as_bytes(SRC))
-	var start:=(clampi(kit,0,4)*32+clampi(phase,0,31))*JOINTS
+	var start:=(clampi(kit,0,4)*PHASES+clampi(phase,0,PHASES-1))*JOINTS
 	return library.slice(start,start+JOINTS)
 
 static func basis(yaw:float) -> Basis:

@@ -1,34 +1,24 @@
 extends Node2D
 
 # All overlays share nearest-sampled bitmap stamps. Cache only bounded sizes.
-const FlagLayout=preload("res://view/hud_layout.gd")
 const STRIKE_RADIUS:=9
 var _white: ImageTexture
 var _marks := {}
 var _strokes := {}
-var _disc: ImageTexture
 
 func _init():
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var im := Image.create(1,1,false,Image.FORMAT_RGBA8)
 	im.fill(Color.WHITE)
 	_white = ImageTexture.create_from_image(im)
-	for radius in [2,3,6,STRIKE_RADIUS]+range(FlagLayout.FLAG_MIN,FlagLayout.FLAG_MAX+1):
+	for radius in [2,3,6,STRIKE_RADIUS]:
 		var n: int = radius*2+1
 		im = Image.create(n,n,false,Image.FORMAT_RGBA8)
 		for y in n:
 			for x in n:
 				var dx := absi(x-radius)
 				var dy := absi(y-radius)
-				if radius>=FlagLayout.FLAG_MIN:
-					var inset:int=radius-dx-dy
-					if inset<0: continue
-					var tone := Color("151d1d") if inset>3 else Color.WHITE
-					if inset==0 or inset==4: tone=Color("0a1010")
-					elif inset==3: tone=Color("938b73")
-					elif inset>4 and y%3==1: tone=Color("252c2e")
-					im.set_pixel(x,y,tone)
-				elif radius==STRIKE_RADIUS:
+				if radius==STRIKE_RADIUS:
 					# Keep the target itself visible. Dark rims survive both
 					# bright sand and dark terrain under the CRT mask.
 					var outer:=maxi(dx,dy)
@@ -92,29 +82,3 @@ func pixel_trace(a: Vector2,b: Vector2,col: Color,weight:=1.0,dash:=0):
 func pixel_path(points: PackedVector2Array,col: Color,w: int):
 	for i in range(1,points.size()):
 		pixel_trace(points[i-1],points[i],col,w)
-
-func pixel_zone(at: Vector2,radii: Vector2,color: Color,shaded:=true):
-	if not Rect2(at-radii,radii*2).intersects(Rect2(0,0,1440,900)): return
-	# Keep the strokes at bitmap pitch. Stretching a hatched stamp over the
-	# entire objective puts thick scanlines through the troops at high zoom.
-	var tint:=.095*(1.-smoothstep(60.,330.,radii.x))
-	if shaded and tint>.002:
-		if not _disc:
-			var im:=Image.create(257,257,false,Image.FORMAT_RGBA8)
-			for y in range(-128,129):
-				var half:=roundi(sqrt(16384.-y*y))
-				im.fill_rect(Rect2i(128-half,y+128,2*half+1,1),Color.WHITE)
-			_disc=ImageTexture.create_from_image(im)
-		draw_texture_rect(_disc,Rect2((at-radii).round(),radii.round()*2+Vector2.ONE),false,Color(color,color.a*tint))
-	# Anchor dashes to the world, with short cached 1-pixel bitmap strokes
-	# along each arc. At most three strokes per dash at maximum zoom.
-	var count:=24 if shaded else 16
-	var step:=TAU/count
-	var pieces:=clampi(ceili(sqrt(radii.x)*step*.23),1,4)
-	for i in count:
-		var a:=at+radii*Vector2.from_angle(i*step)
-		for j in pieces:
-			var b:=at+radii*Vector2.from_angle((i+.46*(j+1)/pieces)*step)
-			pixel_trace(a,b,color)
-			a=b
-

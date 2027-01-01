@@ -8,13 +8,7 @@ var failures:=0
 var checks:=0
 var saved:={}
 var scenes:={}
-# Viewport samples for the current map and model. Leave the historical
-# training/replay cases unchanged. No hard-coded positions after deployment.
-const VIEW_CASES:=[
-	{"origin":Vector2(806,384),"start":37,"unit":5,"zoom":12.},
-	{"origin":Vector2(695,979),"start":120,"unit":6,"zoom":16.},
-	{"origin":Vector2(1530,404),"start":63,"unit":7,"zoom":11.},
-]
+const Positions=preload("res://tests/fixtures/position.gd")
 
 func check(ok:bool,why:String):
 	checks+=1
@@ -67,7 +61,7 @@ func watch(f:Dictionary,j:int,tag:String):
 func run():
 	var sample:=1 if "--site-at" in OS.get_cmdline_user_args() else (2 if "--site-mobile" in OS.get_cmdline_user_args() else 0)
 	ui=Main.new(Main.Layout.POSITION,sample)
-	ui.position_case=VIEW_CASES[sample]
+	ui.position_case=Positions.VIEW_CASES[sample]
 	root.add_child(ui)
 	ui.set_process(false)
 	ui.set_process_input(false)

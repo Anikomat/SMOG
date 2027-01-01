@@ -78,7 +78,7 @@ func _init(root:Node3D,view,structures:ShaderMaterial):
 				# facing the play space and a litter bin at the edge.
 				for spec:Array in [[0,Vector2(-3.4,0.)],[1,Vector2(3.2,1.8)],[3,Vector2(2.3,-3.2)],[2,Vector2(-2.2,-4.2)],[4,Vector2(-3.4,3.8)],[5,Vector2(-5.1,3.8)]]:
 					var local:Vector2=spec[1]
-					var at:=q+(dir*local.x+dir.orthogonal()*local.y)/SQ
+					var at:Vector2=q+(dir*local.x+dir.orthogonal()*local.y)*field.METRE/SQ
 					var facing:Vector2=-dir if int(spec[0])==4 else dir
 					if place(int(spec[0]),at,facing,true): made+=1
 				if made>=2:
@@ -146,10 +146,10 @@ func suitable(p:Vector2,r:float,lawn:bool) -> bool:
 	return true
 
 func place(kind:int,p:Vector2,dir:Vector2,lawn:bool) -> bool:
-	var radius:float=RADII[kind]/SQ
+	var radius:float=RADII[kind]*field.METRE/SQ
 	if not suitable(p,radius,lawn): return false
 	var h:float=field.map.lift(p)*UP-.035
-	var basis:=Basis(Vector3.UP,-dir.angle())
+	var basis:Basis=Basis(Vector3.UP,-dir.angle())*field.METRE
 	var world:=Transform3D(basis,Vector3(p.x*SQ,h,p.y*SQ))
 	var projected:Vector2=field.flat(p)-Vector2(0.,h/UP)
 	var bin:=Vector2i((projected/BUCKET).floor())

@@ -129,16 +129,11 @@ static func _hall_faces(m, h:float, brick:Color, state:int, near:bool):
 				m.quad(a, b, b+u, a+u, DARK if state == 2 else GLASS, 35 if state == 2 else m.WINDOW)
 			else:
 				m.quad(b, a, a+u, b+u, DARK if state == 2 else GLASS, 35 if state == 2 else m.WINDOW)
-	# Main service entrance, on the +Z elevation at x = -.13.
+	# Plant staff door beside the pump house.
+	var top:float=m.entry(-.13,.174,.055,1.9,state,near,CAP,DARK,2.22)
 	if near:
-		m.box(-.13, .158, .055, .104, .025, h * .31, CAP if not state else BASE)
-		m.box(-.13, .174, .055, .079, .014, h * .285, DARK)
-		m.box(-.13, .19, h * .36, .13, .09, .014, STEEL)
-		m.box(-.13, .19, .02, .12, .08, .035, BASE)
-	else:
-		m.quad(Vector3(-.09,.055,.173), Vector3(-.17,.055,.173),
-			Vector3(-.17,.055+h*.285,.173), Vector3(-.09,.055+h*.285,.173), DARK)
-
+		m.box(-.13,.19,top+.014,3.2/m.metres.x,.09,.014,STEEL)
+		m.box(-.13,.19,.02,3.2/m.metres.x,.08,.035,BASE)
 
 static func _pump_faces(m, h:float, brick:Color, state:int, near:bool):
 	for x:float in [.265, .345, .425]:

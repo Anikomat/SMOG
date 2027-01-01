@@ -81,6 +81,7 @@ func place(key:String,p:Vector2,angle:float,size:Vector3):
 	p*=field.map.world_scale
 	var h:float=field.map.lift(p)*UP-.035
 	var basis:=Basis(Vector3.UP,-angle)*Basis.from_scale(size)
+	if key=="bench": basis*=float(field.METRE)*.68
 	var t:=Transform3D(basis,Vector3(p.x*SQ,h,p.y*SQ))
 	var projected:Vector2=field.flat(p)-Vector2(0.,h/UP)
 	var bin:=Vector2i((projected/BUCKET).floor())

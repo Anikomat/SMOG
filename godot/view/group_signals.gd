@@ -109,23 +109,29 @@ static func color(c,index:int) -> Color:
 func badge(c,g:Dictionary,at:Vector2,wide:bool):
 	if not g.size: return
 	var key:=displayed(g)
-	var tint:=color(c,key)
+	var risk:bool=g.get("disband_review",-1)>=0
+	var tint:Color=c.RED if risk else color(c,key)
 	var rect:=Rect2(at.round(),Vector2(55 if wide else 17,17))
 	c.pixel_block(rect.grow(1),Color("031019"))
 	c.pixel_block(rect,c.INK)
 	var lead:bool=g.get("tip",false)
 	c.pixel_block(rect,c.GOLD if lead else tint.darkened(.38),false)
 	c.draw_texture(icons[key],rect.position+Vector2(4,4),tint)
-	if wide: c.label(at.x+20,at.y+13,"矛头" if lead and key==3 else WORD[key],c.GOLD if lead else tint)
+	var word:String="矛头" if lead and key==3 else WORD[key]
+	if g.get("disbanding",false): word="裁撤"
+	elif risk: word="拟撤"
+	if wide: c.label(at.x+20,at.y+13,word,c.GOLD if lead and not risk else tint)
 	if rect.has_point(c.cursor) and c.popup=="" and c.mode==0:
 		pointer=rect.position
 		hint_color=tint
 		tooltip="%02d  %s   %s · %s   补员%s"%[g.number,WORD[key],R.TEMPOS[g.tempo],R.DENSITIES[g.density],R.PRIORITIES[g.priority] if g.replenish else "关"]
+		if g.get("disbanding",false): tooltip="%02d  裁撤中   已返还 $%d   余部预计 $%d"%[g.number,g.refund,g.estimate]
+		elif risk: tooltip="%02d  补员缺口过大   AI 最早 %d 秒后考虑裁撤   按 P 接管"%[g.number,g.disband_review]
 		if lead: tooltip+="    穿插前锋"
 		if g.get("guards",0)>0: tooltip+="    掩护 %d"%g.guards
 		if g.deferred>=0: tooltip+="    撤退后"+c.MODES[g.deferred]
 		elif g.staged: tooltip+="    集结 %d"%g.staged
-		elif g.gathering: tooltip+="    先头等候主力"
+		elif g.gathering: tooltip+="    先头减速等候主力"
 		elif g.queued: tooltip+="    待进场 %d"%g.queued
 		elif g.incoming: tooltip+="    在途 %d"%g.incoming
 		elif g.losses: tooltip+="    缺编 %d"%g.losses

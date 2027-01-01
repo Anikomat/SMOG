@@ -404,7 +404,13 @@ func combined_orders():
 		for n in 180:
 			b.step()
 			if at.garrison<0 and at.pos.distance_to(target)>9.: break
-		expect(at.garrison<0 and at.pos.distance_to(target)>9. and b.quarters.claims.is_empty(),"release door and march away")
+		# With a second infantry section present (BTR case), it may claim the
+		# newly vacant house while the directed AT team is walking away.
+		var released:=b.quarters.claims.is_empty()
+		if model==8 and b.quarters.claims.has(0):
+			var next=other.units[0]
+			released=b.quarters.claims[0].get_ref()==next and (next.house_goal==0 or next.garrison==0)
+		expect(released and at.garrison<0 and at.house_goal<0 and at.pos.distance_to(target)>9.,"release door and march away")
 	var queued:=arena()
 	var foot=queued.create(0,"waiting",1)
 	queued.buy(foot,[7,1])

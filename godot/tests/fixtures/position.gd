@@ -9,6 +9,13 @@ const CASES:=[
 ]
 const CENTER:=Vector2(1250,1542)
 const START:=53
+# Real decisions in the current plains encounter. Retain CASES for the
+# original training replays and use the same openings for both UI checks.
+const VIEW_CASES:=[
+	{"origin":Vector2(1366,770),"start":18,"unit":5,"zoom":12.},
+	{"origin":Vector2(832,792),"start":2,"unit":6,"zoom":16.},
+	{"origin":Vector2(388,604),"start":2,"unit":0,"zoom":11.},
+]
 
 static func actor(b,id:int):
 	# Destroyed squads can disappear from the roster during warm-up.

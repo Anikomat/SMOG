@@ -3,7 +3,7 @@ extends RefCounted
 const PORT:=47621
 const MAX_FRAME:=32*1024*1024
 const MAX_INPUT:=64*1024
-const VERSION:="SMOG-LAN-4"
+const VERSION:="SMOG-LAN-5"
 var listener:=TCPServer.new()
 var socket:StreamPeerTCP
 var host:=false

@@ -4,7 +4,8 @@ const {PI,TAU,sin,cos,add,sub,mul,norm,cross,mix,tint,cloth,M,Mesh}=require('./m
 // 0–3 ready/aim/kick/kneel. 4–15 low carry and 16–27 shouldered
 // movement use the same footfall clock. 28–31 kneeling kick, shoulder
 // transition, relaxed low guard and kneeling recovery.
-const STRIDE=3.08;
+const STRIDE=1.42;
+const PHASES=40;
 const signs=[-1,1];
 function joint(start,end,l,r,bend){
  const n=norm(sub(end,start)),d=Math.min(l+r-.0001,Math.hypot(...sub(end,start)));
@@ -13,14 +14,28 @@ function joint(start,end,l,r,bend){
  return add(start,add(mul(n,t),mul(perp,Math.sqrt(Math.max(0,l*l-t*t)))))
 }
 function bootPath(f){
- // A planted foot travels backwards at exactly the forward root speed.
- const plant=.307,far=.421;
- if(f<plant)return [far-f*STRIDE,.095,0];
+ // Each shoe stays on the ground for 57% of a distance-driven step
+ // cycle. Both soles carry weight through the transfer, with no flight.
+ const plant=.57,far=plant*STRIDE*.5;
+ if(f<plant)return [far-f*STRIDE,.102,0];
  const t=(f-plant)/(1-plant);
- const x=far-plant*STRIDE+(.5-.5*cos(t*PI))*plant*STRIDE-.248*sin(t*TAU);
- const z=.093+sin(PI*t)*(.338+.108*sin(t*TAU));
- return [x,z,-.68*sin(t*PI)*(.9+.61*cos(PI*t))]
+ const x=-far*cos(t*PI)-.034*sin(t*TAU);
+ const z=.102+sin(PI*t)*(.102+.023*sin(t*TAU));
+ return [x,z,sin(PI*t)*(-.09-.285*cos(t*PI))]
 }
+// Descent from a low step, trailing knee, planted hand, then elbows.
+// Coordinates are metres in model space (X forward, Y across, Z up).
+// Each row contains pelvis X/Z, trunk pitch and the two foot contacts.
+const LOWER=[
+ [-.066,.676,-.358,[.216,.153,.102,0],[-.186,.152,.108,-.03]],
+ [-.114,.497,-.655,[.208,.187,.102,0],[-.367,.195,.207,-.68]],
+ [-.105,.456,-.978,[-.098,.249,.222,-.75],[-.776,.211,.186,-.46]],
+ [-.117,.347,-1.183,[-.729,.353,.215,-.55],[-.94,.267,.202,-.53]],
+ [-.163,.264,-1.277,[-.975,.338,.188,-.48],[-.994,.315,.194,-.50]],
+ [-.189,.228,-1.337,[-1.014,.346,.178,-.395],[-1.024,.304,.172,-.37]],
+ [-.191,.231,-1.296,[-1.017,.346,.178,-.395],[-1.026,.304,.172,-.37]],
+ [-.202,.232,-1.286,[-1.019,.346,.178,-.395],[-1.028,.304,.172,-.37]]
+];
 function rifle(kind,braced){
  const m=new Mesh(),rpk=kind===1,fold=kind===4;
  const length=rpk?1.098:(fold?.86:.94);
@@ -69,24 +84,29 @@ function launcher(deployed){
  return m
 }
 function soldier(kind,phase){
- const out=new Mesh(),f=((phase-4)%12)/12,run=phase>=4&&phase<28;
- const kneel=!run&&(phase===3||kind===3||phase===28||phase===31);
- const firingRun=run&&phase>=16,raise=phase===29,low=phase===30||phase===31;
- const fire=firingRun||[1,2,3,28].includes(phase),back=phase===2||phase===28;
+ const out=new Mesh(),f=((phase-4)%12)/12,walking=phase>=4&&phase<28;
+ const descent=LOWER[phase-32],flat=phase>=36,contact=phase>=33;
+ const kneel=!descent&&!walking&&(phase===3||kind===3||phase===28||phase===31);
+ const aimedWalk=walking&&phase>=16,raise=phase===29,low=phase===30||phase===31;
+ const fire=aimedWalk||[1,2,3,28,38,39].includes(phase),back=phase===2||phase===28||phase===39;
  const support=kind===1,heavy=kind===2||kind===3;
  const clothColor=cloth([0x868159,0x737949,0x758053,0x898356,0x80895c][kind]);
  const coat=tint(clothColor,1.06),fold=tint(clothColor,.76),web=cloth(0x515841),pouch=cloth(0x727248);
- const hip=run?(firingRun?.843:.882)-(firingRun?.044:.068)*cos(TAU*(2*f-.265)):(kneel?.493:low?.873:.89);
- const pelvis=[kneel?-.103:0,run?.028*sin(f*TAU):0,hip];
+ const hip=walking?(aimedWalk?.842:.865)-.018*cos(TAU*(2*f-.07)):(kneel?.493:low?.873:.89);
+ const pelvis=descent?[descent[0],0,descent[1]]:[kneel?-.103:0,walking?-.026*sin(f*TAU):0,hip];
  // Preserve exact joint locations for the falling pose, in model metres.
  const rig=out.tags.rig=[pelvis];
  for(const k of signs){
   const origin=add(pelvis,[0,.115*k,0]);
-  let foot=run?bootPath((f+(k===1?.5:0))%1):[k>0?-.177:.216,.095,0];
-  if(kneel)foot=k>0?[-.32,.094,-.7]:[.267,.09,0];
-  const ankle=[foot[0],.143*k,foot[1]];
-  const knee=kneel&&k>0?[.124,.198,.13]:joint(origin,ankle,.437,.433,[1,k*.15,0]);
+  let foot=walking?bootPath((f+(k===1?.5:0))%1):[k>0?-.177:.216,.095,0];
+  if(kneel)foot=k>0?[-.312,.208,-.64]:[.267,.102,0];
   const side=k<0?0:1;
+  const shoe=descent&&descent[3+side];
+  const ankle=shoe?[shoe[0],shoe[1]*k,shoe[2]]:[foot[0],.143*k,foot[1]];
+  const bent=contact&&(k>0||phase>33);
+  const knee=kneel&&k>0?[.124,.198,.13]:joint(origin,ankle,.437,.433,
+   bent?[.55,k*(flat?1.6:.5),-.78]:[1,k*.15,0]);
+  if(bent)knee[2]=Math.max(.11,knee[2]);
   rig[3+side]=origin;rig[7+side]=knee;rig[9+side]=ankle;
   out.tube(origin,knee,.126,clothColor,9,.09);
   out.ball(knee,.106,.093,.105,fold);
@@ -97,9 +117,10 @@ function soldier(kind,phase){
   const boot=new Mesh();
   boot.box(.063,0,-.064,.281,.136,.061,M.ink,.042);
   boot.hull([[-.047,.066,.281,.129,.04],[.03,.049,.244,.128,.047],[.059,0,.129,.138,.026]],M.tyre);
-  out.merge(boot,ankle,.055*k,foot[2])
+  out.merge(boot,ankle,(flat?.91:.055)*k,shoe?shoe[3]:foot[2])
  }
- const torso=new Mesh(),twist=run?(firingRun?.046:.093)*sin(f*TAU):-.11,tilt=run?(firingRun?-.18:-.26):(back?.008:kneel?-.147:low?-.135:-.084);
+ const torso=new Mesh(),twist=walking?(aimedWalk?.043:.098)*cos(f*TAU):descent?-.025:-.11;
+ const tilt=descent?descent[2]:walking?(aimedWalk?-.141:-.105)+.012*cos(f*2*TAU):(back?.008:kneel?-.147:low?-.135:-.084);
  torso.lathe([[-.125,0,0,.146,.19],[.03,0,0,.176,.209],[.332,0,0,.18,.23],[.516,0,0,.159,.224],[.598,0,0,.123,.13]],coat);
  torso.lathe([[.032,0,0,.181,.209],[.11,0,0,.185,.215]],M.leather);
  torso.hull([[.085,-.211,.196,.38,.05],[.355,-.23,.215,.421,.054],[.48,-.205,.174,.371,.048]],web);
@@ -114,7 +135,7 @@ function soldier(kind,phase){
  torso.tube([0,0,.448],[.073,0,.678],.094,M.cheek);
  out.merge(torso,pelvis,twist,tilt);
  const shoulder=add(pelvis,[-sin(tilt)*.479,0,.474*cos(tilt)]);
- const face=add(shoulder,[.107+(fire?.04:0),fire?.028:0,.227-(fire?.046:0)]);
+ const face=add(shoulder,descent?[flat?.194:.168,fire?.025:0,flat?(fire?.125:.105):.168]:[.107+(fire?.04:0),fire?.028:0,.227-(fire?.046:0)]);
  rig[1]=shoulder;rig[2]=face;out.tags.torso=torso;
  out.ball(face,.125,.112,.153,0xf9af7a);
  out.box(face[0]+.119,face[1],face[2]-.033,.065,.064,.055,0xe79a69);
@@ -124,13 +145,13 @@ function soldier(kind,phase){
  helmet.lathe([[-.012,-.023,0,.163,.157],[.017,-.023,0,.169,.16]],tint(web,.86));
  helmet.box(-.169,0,.046,.035,.16,.056,M.unit,.01);
  if(support)for(let j=0;j<5;j++)helmet.box(.113*cos(j*2),.113*sin(j*2),.081,.062,.072,.117,pouch,.021);
- out.merge(helmet,add(face,[-.015,0,.014]),0,run?-.058:fire?-.034:.045);
- let gunPitch=firingRun?.043+.023*cos(2*TAU*f):run?-.24+.064*cos(TAU*f):fire?.044:raise?-.078:low?-.409:-.248;
+ out.merge(helmet,add(face,[-.015,0,.014]),0,walking?-.058:fire?-.034:.045);
+ let gunPitch=descent?(flat?(fire?.023:-.047):-.205):aimedWalk?.043+.01*cos(2*TAU*f):walking?-.2+.034*cos(TAU*f):fire?.044:raise?-.078:low?-.409:-.248;
  let hands=[];
  if(heavy){
-  const aiming=kind===3&&kneel;
-  let where=add(shoulder,[aiming?.264:.043,.185,aiming?-.004:.088]);
-  const angle=aiming?.067:(firingRun?.021:run?.131+.041*sin(f*TAU):low?-.078:.04);
+  const aiming=kind===3&&(kneel||flat);
+  let where=add(shoulder,[flat?(back?-.017:.026):aiming?.264:.043,flat?.226:.185,flat?.104:aiming?-.004:.088]);
+  const angle=flat?(back?.067:.026):aiming?.067:(aimedWalk?.021:walking?.131+.041*sin(f*TAU):low?-.078:.04);
   rig[15]=add(where,[-.48*cos(angle),0,-.48*sin(angle)]);
   rig[16]=add(where,[.74*cos(angle),0,.74*sin(angle)]);
   out.merge(launcher(kind===3),where,0,angle);
@@ -140,17 +161,20 @@ function soldier(kind,phase){
   }
   hands=[add(where,[.187,.029,-.167]),add(where,[.401,-.058,-.092])];
  }else{
-  const butt=add(shoulder,[back?-.058:.018,.149,fire?.019:raise?-.028:low?-.116:-.077]);
+  const butt=add(shoulder,[back?-.044:.018,.149,flat?(support?.11:.037):fire?.019:raise?-.028:low?-.116:-.077]);
   if(back)gunPitch+=.06;
   rig[15]=butt;
   rig[16]=add(butt,[cos(gunPitch)*.93,-.079,sin(gunPitch)*.93]);
-  out.merge(rifle(kind,kneel),butt,-.084,gunPitch);
+  out.merge(rifle(kind,kneel||flat),butt,-.084,gunPitch);
   hands=[add(butt,[.329,.015,.336*sin(gunPitch)-.106]),add(butt,[.56,-.095,.57*sin(gunPitch)-.058])]
  }
+ // The supporting hand meets the ground before the trunk settles.
+ if(phase===34||phase===35)hands[1]=add(shoulder,[phase===34?.123:.244,-.246,.086-shoulder[2]]);
  for(let k of signs){
-  const start=add(shoulder,[k>0?-.036:.076,k*.215,0]);
+  const start=add(shoulder,[(k>0?-.036:.076)-k*.207*sin(twist),k*.215,0]);
   const hand=hands[k>0?0:1];
-  const elbow=joint(start,hand,.308,.335,[-.15,k*.56,-1]);
+  const elbow=joint(start,hand,.308,.335,[-.15,k*(flat?.31:.56),-1]);
+  if(descent)elbow[2]=Math.max(.093,elbow[2]);
   const side=k<0?0:1;
   rig[5+side]=start;rig[11+side]=elbow;rig[13+side]=hand;
   out.ball(start,.119,.098,.111,coat);
@@ -162,4 +186,4 @@ function soldier(kind,phase){
  }
  return out
 }
-module.exports={soldier,STRIDE,bootPath}
+module.exports={soldier,STRIDE,PHASES,bootPath}

@@ -10,6 +10,7 @@ var allies:=false
 var active:=false
 var guest:=false
 var opened:=false
+var from_menu:=false
 var loading:=false
 var ready_local:=false
 var ready_peer:=false
@@ -21,18 +22,22 @@ var snapshot:={}
 var synced:=false
 var handshake:=false
 var signature:=0
+var peer_slots:Array=[]
 
 func open(c):
 	c.router.cancel(c)
 	c.conditions.expanded=false
 	c.popup=""
 	opened=true
+	scan_ips()
+	c.queue_redraw()
+
+func scan_ips():
 	ips.clear()
 	for ip in IP.get_local_addresses():
 		if not Link.local(ip) or ip.begins_with("127."): continue
 		if ip.begins_with("169.254."): ips.append(ip)
 		else: ips.insert(0,ip)
-	c.queue_redraw()
 
 func connect_room(c,hosting:bool,port:=Link.PORT):
 	if link or active: return
@@ -42,8 +47,13 @@ func connect_room(c,hosting:bool,port:=Link.PORT):
 	if hosting and c.frame.opening==0 and c.frame.income==0:
 		status="请先设置初始资金或收入"
 		return
+	begin(hosting,port)
+	c.queue_redraw()
+
+func begin(hosting:bool,port:=Link.PORT):
 	guest=not hosting
 	handshake=false
+	peer_slots=[]
 	link=Link.new()
 	if hosting:
 		link.listen(port)
@@ -51,7 +61,6 @@ func connect_room(c,hosting:bool,port:=Link.PORT):
 	else:
 		link.join(address,port)
 		status="正在连接  "+address
-	c.queue_redraw()
 
 func cancel(c):
 	if active and not link.error.is_empty(): return
@@ -59,6 +68,9 @@ func cancel(c):
 		link.fail("")
 		link=null
 		status=""
+	elif from_menu and not active:
+		loading=true
+		c.get_tree().call_deferred("change_scene_to_file","res://view/briefing/menu.tscn")
 	else:
 		opened=false
 	c.queue_redraw()
@@ -90,22 +102,35 @@ func publish(frame:Dictionary):
 	link.enqueue(frame.remote_packet)
 	frame.erase("remote_packet")
 
-func _lobby(c,msg:Array):
+# Both the room terminal and the battlefield lobby use the same handshake.
+# Only a recognized preset can end the lobby and start the simulation.
+func negotiate(msg:Array,local_id:String,slots:Array)->String:
 	if not handshake and msg==[Link.VERSION]:
 		handshake=true
-		if not guest:
-			var f:Dictionary=c.frame
-			c.match_options={"opening":f.opening,"rate":f.income,"duration":f.time_limit/300,"weather":f.start_weather,"hour":f.start_hour}
-			link.send(["map",Maps.at(c.map_folder).id,allies])
-			_reload(c,c.map_folder)
-		return
+		if guest:link.send(["deck",slots])
+		return ""
+	if not guest and handshake and msg.size()==2 and msg[0]=="deck":
+		if not Commands.Battle.Loadout.valid(msg[1]) and not (slots.is_empty() and msg[1] is Array and msg[1].is_empty()):
+			link.fail("出战编制无效")
+			return ""
+		peer_slots=msg[1].duplicate()
+		link.send(["map",local_id,allies])
+		return local_id
 	if guest and handshake and msg.size()==3 and msg[0]=="map" and msg[2] is bool:
-		allies=msg[2]
 		for preset in Maps.presets:
 			if preset.id==msg[1]:
-				_reload(c,Maps.folder(preset.id))
-				return
+				allies=msg[2]
+				return preset.id
 	link.fail("版本或地图不匹配")
+	return ""
+
+func _lobby(c,msg:Array):
+	var id:=negotiate(msg,Maps.at(c.map_folder).get("id",""),c.match_slots)
+	if id.is_empty():return
+	if not guest:
+		var f:Dictionary=c.frame
+		c.match_options={"opening":f.opening,"rate":f.income,"duration":f.time_limit/300,"weather":f.start_weather,"hour":f.start_hour}
+	_reload(c,Maps.folder(id))
 
 func _receive(c,msg:Array):
 	if msg.size()!=2:
@@ -187,7 +212,8 @@ func update(c) -> bool:
 func leave(c):
 	loading=true
 	link.fail("")
-	c.get_tree().call_deferred("reload_current_scene")
+	if from_menu:c.get_tree().call_deferred("change_scene_to_file","res://view/briefing/menu.tscn")
+	else:c.get_tree().call_deferred("reload_current_scene")
 
 func input(c,event:InputEvent) -> bool:
 	if loading: return true
@@ -231,9 +257,9 @@ func draw(c):
 	if not opened: return
 	c.buttons.clear()
 	c.pixel_block(Rect2(Vector2.ZERO,c.Hud.WINDOW),Color(c.INK,.76))
-	c.skin.bevel(c,Rect2(360,222,720,452))
-	c.box(Rect2(366,228,708,440),c.INK,c.CYAN)
-	c.label(400,276,"局域网对战    /    "+("2 v 2" if allies else "1 v 1"),c.CYAN,23)
+	c.skin.housing(c,Rect2(360,222,720,452))
+	c.box(Rect2(366,228,708,440),Color("061b18"),c.GREEN)
+	c.label(400,276,"局域网对战    /    "+("2 v 2" if allies else "1 v 1"),c.GREEN,23)
 	c.label(879,274,"TCP   %d"%Link.PORT,c.DIM,16)
 	var title:String=Maps.at(c.map_folder).get("title","自定义地图")
 	c.label(400,320,"战场    "+title+"      /      房主模拟    ·    固定 1×",c.LIGHT,17)
@@ -261,4 +287,4 @@ func draw(c):
 		c.label(400,510,"双方可在开战前编制部队、预设命令，均准备后自动开战。",c.LIGHT,15)
 	c.label(400,553,status,c.GOLD,17)
 	if active and not link.error.is_empty(): return
-	c.btn(865,581,170,42,"取消连接" if link and not active else "返回   Esc","lan_cancel")
+	c.btn(865,581,170,42,"取消连接" if link and not active else "返回","lan_cancel")

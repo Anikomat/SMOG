@@ -29,18 +29,21 @@ static func build(m, _floors:int, finish:int, state:int, near:bool):
 	m.box(.324,-.005,.075,.326,.924,h-.075,wall)
 	m.box(0,-.135,.075,.328,.664,h-.075,wall)
 	m.box(0,.327,h*.75,.328,.28,h*.25,wall)
-	# The center shutter is set back behind a deep masonry jamb.
-	m.panel(Vector3.BACK,.199,-.15,.15,.077,h*.75,DARK)
-	m.panel(Vector3.BACK,.201,-.132,.132,.084,h*.71,STEEL)
+	# Retain the recessed dock. A long warehouse fits several truck bays.
+	var loading_h:float=minf(4.1,m.metres.y*(h*.75-.077)-.28)
+	var lanes:=clampi(floori(.294*m.metres.x/5.8),1,5)
+	for i in lanes:
+		var x:=((i+.5)/lanes-.5)*.294
+		m.loading(x,.20,.077,3.72,loading_h,state,near,STEEL)
 	for n:Vector3 in [Vector3.BACK,Vector3.FORWARD,Vector3.LEFT,Vector3.RIGHT]:
 		var long_side:=absf(n.z)>.5
 		var dist:=.468 if long_side else .489
-		var count:=6 if long_side else 4
+		var count:int=clampi(m.bays(n,.94,6.8 if near else 10.),4,15)
 		var span:float=(.94 if long_side else .90)/count
 		for i in count:
 			var u:=(-.5*count+i+.5)*span
 			var damaged:=state>0 and (i+int(n.x>0))%4==1
-			if n.z>0 and i in [2,3]: continue
+			if n.z>0 and absf(u)<.163+span*.35: continue
 			m.panel(n,dist+.001,u-span*.35,u+span*.35,h*.43,h*.78,DARK)
 			m.panel(n,dist+.002,u-span*.31,u+span*.31,h*.45,h*.75,DARK if damaged else GLASS,35 if damaged else m.WINDOW)
 			if near:
@@ -58,9 +61,6 @@ static func build(m, _floors:int, finish:int, state:int, near:bool):
 		# A pale string course under the cornice.
 		m.panel(n,dist+.008,-.46,.46,h*.86,h*.885,TRIM)
 	if near:
-		for j in range(1,9):
-			var y:=.084+(h*.71-.084)*j/9.
-			m.panel(Vector3.BACK,.203,-.13,.13,y,y+.005,DARK)
 		m.block(Vector3.BACK,0,.478,h*.75,.39,.047,.023,TRIM)
 		# Door tracks and a small loading dock canopy.
 		for x:float in [-.154,.154]:

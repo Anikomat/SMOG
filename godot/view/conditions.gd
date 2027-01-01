@@ -4,7 +4,7 @@ const Crater=preload("res://sim/crater.gd")
 const Garrison=preload("res://sim/garrison.gd")
 const Props=preload("res://sim/field_objects.gd")
 const Climate=preload("res://sim/climate.gd")
-const STRIP:=Rect2(9,43,226,20)
+const STRIP:=Rect2(9,43,194,20)
 const AREA:=Rect2(9,65,540,361)
 static var trim:=true
 const CUSTOM_TIMES:=[6.5,10.,14.,17.6,20.]
@@ -59,6 +59,10 @@ func handle(ui,key:String,value:int) -> bool:
 				limits=limit_choices(DisplayServer.screen_get_refresh_rate(ui.get_window().current_screen))
 				if Engine.max_fps!=startup_limit and not limits.has(Engine.max_fps): limits.append(Engine.max_fps)
 		"diagnostics": ui.debug=not ui.debug
+		"scans":
+			ui.skin.set_scans(not ui.skin.scans)
+			ui.glass.material.set_shader_parameter("scan_enabled",ui.skin.scans)
+			screen.save({"projector_scan":ui.skin.scans})
 		"trim": trim=not trim
 		"zones":
 			ui.control=not ui.control
@@ -86,7 +90,7 @@ func handle(ui,key:String,value:int) -> bool:
 			paired=not paired
 			ui.field.frames.configure(ui.field,paired)
 			ui.field.reframe()
-			ui.notify("战场插帧   开    F3 查看计数" if paired else "战场插帧   关")
+			ui.notify("战场插帧   开" if paired else "战场插帧   关")
 		"lighting":
 			rich=not rich
 			ui.field.landscape.set_quality(rich)
@@ -127,7 +131,7 @@ func mouse(ui,event:InputEvent) -> bool:
 	if event.button_index==MOUSE_BUTTON_LEFT:
 		if STRIP.has_point(event.position): return handle(ui,"atmosphere",0)
 		for b in ui.reversed_buttons():
-			if b[1] in ["graphics","interpolate","lighting","frame_limit","display","sky","hour","diagnostics","zones","trim","match_time","funds","multiplier","atmosphere"] and b[0].has_point(event.position): return handle(ui,b[1],b[2])
+			if b[1] in ["graphics","interpolate","lighting","frame_limit","display","sky","hour","diagnostics","zones","trim","scans","match_time","funds","multiplier","atmosphere"] and b[0].has_point(event.position): return handle(ui,b[1],b[2])
 	return true
 
 func draw(ui):
@@ -145,9 +149,9 @@ func draw(ui):
 		for i in 7:
 			if ICONS[v][j][i]=="#": ui.pixel_block(Rect2(15+i*2,46+j*2,2,2),col)
 	ui.label(35,57,"%s  %s  %d°C  %.1f m/s"%[clock,label,roundi(c.temp),c.wind.length()],ui.LIGHT)
-	ui.label(211,57,"F6",ui.GOLD if active else ui.DIM)
 	if not expanded: return
-	ui.box(AREA,ui.INK,ui.CYAN)
+	ui.skin.housing(ui,AREA.grow(4))
+	ui.box(AREA,ui.INK,ui.Style.EDGE)
 	var wind_deg:=fposmod(rad_to_deg(c.wind.angle())+45.,360.)
 	var cardinal:String=["东","东南","南","西南","西","西北","北","东北"][roundi(wind_deg/45.)%8]
 	ui.label(19,83,"风向 %s   目视 %d%%   湿地 %d%%   积雪 %d%%"%[cardinal,roundi(c.vision*100),roundi(c.wet*100),roundi(c.pack*100)],ui.CYAN)
@@ -165,7 +169,7 @@ func draw(ui):
 		ui.label(19,107,"自动气候" if c.auto else "固定气候",ui.GOLD)
 		ui.label(19,132,"降水影响地表和视距，路面干燥需要时间。",ui.LIGHT)
 	ui.pixel_block(Rect2(17,152,252,1),Color("2b5365"))
-	ui.label(19,171,"战场分辨率   F8" if ui.field.volume else "地形分辨率   F8",ui.CYAN)
+	ui.label(19,171,"战场分辨率" if ui.field.volume else "地形分辨率",ui.CYAN)
 	var pixels:Vector2i=ui.field.scaler.internal
 	ui.label(175,171,"%d x %d"%[pixels.x,pixels.y],ui.DIM)
 	ui.btn(18,181,51,80,"原生","graphics",0,scale_mode==0)
@@ -175,8 +179,8 @@ func draw(ui):
 	ui.btn(169,209,98,24,"SGSR 1 性能","graphics",4,scale_mode==4)
 	ui.btn(70,237,98,24,"NIS 质量","graphics",5,scale_mode==5)
 	ui.btn(169,237,98,24,"NIS 性能","graphics",6,scale_mode==6)
-	ui.btn(18,265,249,24,"战场插帧    F7   "+("开" if paired else "关"),"interpolate",0,paired)
-	ui.btn(18,293,249,24,"精细地表、光影与降水  F9  "+("开" if rich else "关"),"lighting",0,rich)
+	ui.btn(18,265,249,24,"战场插帧    "+("开" if paired else "关"),"interpolate",0,paired)
+	ui.btn(18,293,249,24,"精细地表、光影与降水    "+("开" if rich else "关"),"lighting",0,rich)
 	ui.label(19,337,"帧率上限",ui.CYAN)
 	var selected:int=-1 if Engine.max_fps==startup_limit else Engine.max_fps
 	var width:=int(196./maxi(1,limits.size()))
@@ -184,11 +188,10 @@ func draw(ui):
 		var cap:=limits[i]
 		ui.btn(71+i*width,321,width-1,24,"默认" if cap<0 else str(cap),"frame_limit",cap,selected==cap)
 	var fullscreen:=screen.full(ui.get_window())
-	ui.label(19,366,"显示   F11",ui.CYAN)
+	ui.label(19,366,"显示",ui.CYAN)
 	ui.btn(96,349,85,24,"窗口化","display",0,not fullscreen)
 	ui.btn(182,349,85,24,"全屏","display",1,fullscreen)
-	ui.label(19,387,"开局前可选天气和时间，开战后锁定。",ui.LIGHT)
-	ui.label(19,410,"F3 性能   F6 收起   Alt 指向地物",ui.GOLD)
+	ui.btn(18,377,249,23,"界面扫描纹    "+("开" if ui.skin.scans else "关"),"scans",0,ui.skin.scans)
 	ui.pixel_block(Rect2(279,76,1,338),Color("2b5365"))
 	match_panel(ui,c,changeable)
 
@@ -223,7 +226,7 @@ func match_panel(ui,c:Dictionary,editable_now:bool):
 	ui.label(292,223,"沙盘与调试",ui.GOLD)
 	ui.btn(291,231,122,24,"地图标尺    "+("开" if trim else "关"),"trim",0,trim)
 	ui.btn(416,231,121,24,"控制区    "+("开" if ui.control else "关"),"zones",0,ui.control)
-	ui.btn(291,260,246,24,"性能监控   F3   "+("开" if ui.debug else "关"),"diagnostics",0,ui.debug)
+	ui.btn(291,260,246,24,"性能监控    "+("开" if ui.debug else "关"),"diagnostics",0,ui.debug)
 	ui.label(292,305,"核爆 %02d 次     核尘遮蔽 %d%%"%[f.environment.craters.size(),roundi(c.get("dust",0.)*100)],ui.LIGHT)
 	var meter=ui.presentation
 	var status:=meter_status(ui)
@@ -239,7 +242,7 @@ func match_panel(ui,c:Dictionary,editable_now:bool):
 		ui.label(292,375,"移动 %.1f   前线 %.1f   火控 %.1f ms"%[stats.x,stats.y,stats.z],ui.DIM)
 	else:
 		ui.label(292,375,"运行时每 2 秒统计一次模拟耗时",ui.DIM)
-	ui.label(292,409,"开局参数与右栏同步   F11 全屏",ui.DIM)
+	ui.label(292,409,"开局参数与右栏同步",ui.DIM)
 
 const SOIL:=["旷野","道路","林地","居民区","山地","水域","桥面"]
 const BUILDINGS:=[
@@ -332,7 +335,7 @@ func inspect_site(ui):
 	ui.label(x+86,y+17,state,ui.GOLD)
 	if housing:
 		var stage:int=view.known[row]
-		var caption:="右键驻楼    容纳 1 班"
+		var caption:="驻楼容量   1 班"
 		for fire in env.burning:
 			if fire.key==row: caption="建筑起火    无法驻扎"
 		for squad in ui.frame.indoor.values():

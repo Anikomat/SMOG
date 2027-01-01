@@ -1,6 +1,7 @@
 extends RefCounted
 ## Only this bootstrap tunes raw model definitions. Keep the sequence stable:
 ## era expansion precedes motion calibration and is never applied twice.
+const Group=preload("res://sim/battlegroup.gd")
 const Stability=preload("res://sim/stability.gd")
 const Pace=preload("res://sim/pace.gd")
 const Traverse=preload("res://sim/traverse.gd")
@@ -30,6 +31,18 @@ static func build(custom:Dictionary,rules:Dictionary,dt:float) -> Dictionary:
 	if custom.get("battlefield",not custom.has("grid") or custom.has("sourceStarts") or custom.has("scenery")):
 		Terrain.expand(data)
 	if data.units.size()>Catalog.BASE and data.units[0].has("sku"): data.units=raw
+	configure_units(data,rules,dt)
+	return data
+
+# The briefing room needs the same prices, armour and calibrated weapon
+# ranges as a live session, without loading a battlefield or starting AI.
+static func catalogue(dt:float) -> Array:
+	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://assets/scenario.json"))
+	var rules:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://assets/personnel.json"))
+	configure_units(data,rules,dt)
+	return data.units
+
+static func configure_units(data:Dictionary,rules:Dictionary,dt:float):
 	data.units=data.units.slice(0,Catalog.BASE).duplicate(true)
 	data.formations=data.formations.duplicate(true)
 	for kit in data.formations:
@@ -46,17 +59,17 @@ static func build(custom:Dictionary,rules:Dictionary,dt:float) -> Dictionary:
 	Traverse.configure(data.units,dt)
 	Stability.configure(data.units,dt)
 	assert(catalog_error(data).is_empty(),catalog_error(data))
-	return data
 
 static func catalog_error(data:Dictionary) -> String:
 	var units:Array=data.units
-	if units.size()!=Eras.COUNT*Eras.LABELS.size(): return "Unexpected era catalogue size"
+	if units.size()!=Eras.TOTAL: return "Unexpected era catalogue size"
 	for i in units.size():
 		var m:Dictionary=units[i]
-		if m.sku!=i or m.id!=i%Eras.COUNT or Eras.sku(m.id,m.era)!=i: return "Invalid SKU at %d"%i
+		if m.sku!=i or m.id!=i%Eras.COUNT or Eras.sku(m.id,m.era,m.nato)!=i: return "Invalid SKU at %d"%i
 		if m.k<0 or m.k>=data.mobility.size() or m.k>=data.amphib.size(): return "Unknown role at %d"%i
 		if m.price<=0 or m.hp<=0: return "Invalid cost or strength at %d"%i
 	for kit in data.formations:
+		if kit.kinds.size()!=Group.LIMIT: return "Invalid formation size"
 		for sku in kit.kinds:
 			if sku<0 or sku>=units.size(): return "Invalid formation SKU %d"%sku
 	return ""

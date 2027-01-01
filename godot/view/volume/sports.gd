@@ -69,7 +69,8 @@ func add_record(source:Vector2,yaw:float,stadium:bool):
 		var x:=Vector3(SQ,dx*UP,0.)
 		var z:=Vector3(0.,dz*UP,SQ)
 		var grade:=Basis(x,Vector3(0.,UP,0.),z)
-		store_record(p,h,grade*basis*scale,ensure_pitch(true),ensure_pitch(false),false)
+		var unit:float=view.METRE/scale
+		store_record(p,h,grade*basis*scale,ensure_pitch(true,unit),ensure_pitch(false,unit),false)
 
 func store_record(p:Vector2,h:float,basis:Basis,near_key:String,far_key:String,stadium:bool):
 	var t:=Transform3D(basis,Vector3(p.x*SQ,h*UP+.025,p.y*SQ))
@@ -167,17 +168,25 @@ static func mast(m,p:Vector3,dir:Vector3,h:float,detail:bool):
 		for y in range(1,roundi(h)):
 			rod(m,p+Vector3(-.22,y,0.),p+Vector3(.22,y,0.),.023,STEEL)
 
-static func ensure_pitch(detail:bool) -> String:
-	var key:="moscow_pitch_%d"%int(detail)
+# Fixtures have physical dimensions but their anchors follow the field
+# markings. Convert each fixture about its own base, never the pitch centre.
+static func fit(m,first:int,anchor:Vector3,unit:Vector3):
+	for i in range(first,m.vertices.size()):
+		m.vertices[i]=anchor+(m.vertices[i]-anchor)*unit
+
+static func ensure_pitch(detail:bool,unit:float) -> String:
+	var key:="moscow_pitch_%d_%s"%[int(detail),unit]
 	if Geometry.models.has(key): return key
 	var m:=Paint.new()
 	if not detail:
 		# The distant version preserves the frame and overall fence outline.
 		for s:float in [-1.,1.]:
 			var x:=s*12.
-			rod(m,Vector3(x,0.,-1.65),Vector3(x,1.85,-1.65),.06,WHITE)
-			rod(m,Vector3(x,0.,1.65),Vector3(x,1.85,1.65),.06,WHITE)
-			rod(m,Vector3(x,1.85,-1.65),Vector3(x,1.85,1.65),.06,WHITE)
+			var half:=1.50*unit
+			var h:=2.0*unit
+			rod(m,Vector3(x,0.,-half),Vector3(x,h,-half),.06*unit,WHITE)
+			rod(m,Vector3(x,0.,half),Vector3(x,h,half),.06*unit,WHITE)
+			rod(m,Vector3(x,h,-half),Vector3(x,h,half),.06*unit,WHITE)
 		var corners:=[Vector3(-13.75,0.,-7.75),Vector3(13.75,0.,-7.75),Vector3(13.75,0.,7.75),Vector3(-13.75,0.,7.75)]
 		for i in 4:
 			var a:Vector3=corners[i]
@@ -194,10 +203,16 @@ static func ensure_pitch(detail:bool) -> String:
 		return m.publish(key)
 	for x:float in [-12.,12.]:
 		var sign_dir:=signf(x)
-		goal(m,Vector3(x,.04,0.),Vector3(sign_dir,0.,0.),Vector3.BACK,3.3,1.85,1.05,detail)
+		var first:int=m.vertices.size()
+		var base:=Vector3(x,.04,0.)
+		goal(m,base,Vector3(sign_dir,0.,0.),Vector3.BACK,3.,2.,1.05,detail)
+		fit(m,first,base,Vector3.ONE*unit)
 	var corners:=[Vector3(-13.75,0.,-7.75),Vector3(13.75,0.,-7.75),Vector3(13.75,0.,7.75),Vector3(-13.75,0.,7.75)]
 	for i in 4: fence(m,corners[i],corners[(i+1)%4],2.1,detail)
-	for x:float in [-4.,4.]: bench(m,x,7.05,detail)
+	for x:float in [-4.,4.]:
+		var first:int=m.vertices.size()
+		bench(m,x,7.05,detail)
+		fit(m,first,Vector3(x,0.,7.05),Vector3.ONE*unit)
 	for s:float in [-1.,1.]:
 		mast(m,Vector3(s*13.35,0.,s*7.25),Vector3(-s,0.,-s).normalized(),5.5,detail)
 	return m.publish(key)
@@ -257,7 +272,10 @@ func stadium_equipment(m,center:Vector2,base:float,detail:bool):
 	for s:float in [-1.,1.]:
 		var local:=Vector2(0.,s*32.)
 		var h:float=view.map.lift((center+local)*scale)/scale-base
-		goal(m,Vector3(0.,h+.05,s*32.),Vector3(0.,0.,s),Vector3.RIGHT,8.,2.65,2.,detail)
+		var first:int=m.vertices.size()
+		var pivot:=Vector3(0.,h+.05,s*32.)
+		goal(m,pivot,Vector3(0.,0.,s),Vector3.RIGHT,7.32,2.44,2.,detail)
+		fit(m,first,pivot,Vector3.ONE*view.METRE/(Vector3(SQ,UP,SQ)*scale))
 		for end:float in [-1.,1.]:
 			var pos:=Vector2(s*43.,end*25.)
 			var floor_h:float=view.map.lift((center+pos)*scale)/scale-base

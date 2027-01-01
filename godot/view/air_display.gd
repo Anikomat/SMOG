@@ -42,6 +42,16 @@ class FlightLevels:
 
 const UP:=1.15470054
 
+# Like ground vehicles, aircraft use their mesh metre at tactical zoom.
+# Only the overview has a minimum pixel size. Altitude compression stays
+# independent of apparent fuselage length and wingspan.
+static func pixels_per_metre(zoom:float,fixed:bool,model_scale:float) -> float:
+	return maxf(zoom*sqrt(2.)/Pace.METRES,(1.12 if fixed else 1.19)*model_scale)
+
+static func aircraft_bounds(zoom:float) -> Rect2:
+	# Include the longest banked bomber even when its pivot is offscreen.
+	return Rect2(Vector2.ZERO,Layout.FIELD).grow(maxf(180.,20.*zoom*sqrt(2.)/Pace.METRES))
+
 # Compression keeps a ground target and the aircraft on the same tactical
 # display. Preserve altitude differences at inspection zoom with a soft cap.
 static func height(metres:float,zoom:float,fixed:bool) -> float:
@@ -61,7 +71,7 @@ static func elevation(field,p:Vector2,alt:float,fixed:bool) -> float:
 		var level:float=field.flight_levels.at(p)*.82+offset
 		return UP*clampf(level,ground+offset*.82,ground+offset+minf(.4*offset,85./z))
 	if field.volume:
-		var rotor:float=clampf(z*1.095,1.19,11.5)*field.MODEL_SCALE/z
+		var rotor:=pixels_per_metre(z,false,field.MODEL_SCALE)/z
 		return UP*ground+maxf(UP*offset,rotor*1.37)
 	return (ground+offset)*UP
 
@@ -89,8 +99,8 @@ static func paint(c,world:Vector2,alt:float,heading:float,row:int,hp:float,enemy
 	var zoom:float=field.scale_factor
 	var high:=elevation(field,world,alt,fixed)
 	var at:=project_air(field,world,high)
-	var pix:=clampf(zoom*1.095,1.12 if fixed else 1.19,11.5)*float(field.MODEL_SCALE)
-	if not Rect2(Vector2.ZERO,Layout.FIELD).grow(170).has_point(at): return
+	var pix:=pixels_per_metre(zoom,fixed,field.MODEL_SCALE)
+	if not aircraft_bounds(zoom).has_point(at): return
 	var tile:=Rect2(Vector2(field.facing_col(heading),row)*CELL,CELL)
 	var pivot:=Vector2(64,41 if fixed else 48)
 	var size:Vector2=(CELL*pix/PPM).round()
@@ -187,8 +197,8 @@ static func draw_fall(c,ink,d:Dictionary,clock:float,z:float):
 	var pose:=fall_pose(f,d,clock)
 	if pose.w<0.: return
 	var at:=fall_screen(f,pose)
-	if not Rect2(Vector2.ZERO,Layout.FIELD).grow(180).has_point(at): return
-	var pix:float=clampf(f.scale_factor*1.095,1.12 if d.fixed else 1.19,11.5)*f.MODEL_SCALE
+	if not aircraft_bounds(f.scale_factor).has_point(at): return
+	var pix:=pixels_per_metre(f.scale_factor,d.fixed,f.MODEL_SCALE)
 	if not f.volume:
 		var bank:float=d.bank+d.roll*pose.w*2.16
 		var row:int=8+5*(d.era*3+mini(2,d.model-21))+2+clampi(roundi(bank/.522),-2,2) if d.fixed else floori(clock*2.)&7

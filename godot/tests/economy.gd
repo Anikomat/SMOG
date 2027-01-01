@@ -2,6 +2,7 @@ extends SceneTree
 const Session=preload("res://sim/session.gd")
 const Battle=Session.Battle
 const Econ=Battle.Airspace.Director.Economy
+const F=Battle.Deployment.Formation
 const Era=Battle.Eras
 const C=Battle.Catalog
 var errors:=0
@@ -85,7 +86,7 @@ func _init():
 	var cheapest:int=test.deployment[0].formation.min_price
 	test.money[0]=float(cheapest)
 	test.strategy(0)
-	check(test.groups[0].queue.size()==10 and test.money[0]==0 and cheapest<215,"buy an early pack at its real price")
+	check(test.groups[0].queue.size()==F.SIZE and test.money[0]==0 and cheapest<test.cost(F.pack(test.data,0,Era.MID)),"buy an early pack at its real price")
 	test.pilot[0]=false
 	var initial:float=test.money[0]
 	test.strategy(0)

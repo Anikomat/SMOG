@@ -102,23 +102,41 @@ func direct(b,g):
 		g.shelter_squad=unit.id
 		unit.house_after=0
 
-# An ADVANCE can pause at a nearby firing position. Use only the squad's
-# current contact report and weapons carried by living soldiers. Ordinary
-# orders, including a march along a route, keep their own destinations.
-static func supports(b,u,id:int) -> bool:
+# An ADVANCE can borrow a firing position from a reported contact.
+# Evaluate the actual window height, living loadout and the other house
+# (if any). A wall between the buildings still blocks the shot.
+static func window(b,u,id:int,contacts:Array,mask:int) -> float:
 	var p:Vector2=b.environment.props.pos[id]
-	var contact:Vector2=u.contact
-	var d:=p.distance_to(contact)
-	var goal:Vector2=u.goals[-1]
-	if p.distance_to(goal)>u.pos.distance_to(goal)+3.: return false
-	var rise:float=b.map.altitude(contact)+1.48-b.map.altitude(p)-3.25
-	for j in u.people.health.size():
-		if u.people.health[j]<=0.: continue
-		for slot in u.model.kits[j]:
-			var w:Dictionary=u.model.weapons[int(slot)]
-			if w.min>d or d>w.range or not u.can_fire(w) or not Geometry.within_arc(u,w,d,rise): continue
-			return b.map.clear(p,contact,true,id,-1,3.25,1.48)
-	return false
+	var quality:=-INF
+	var floor_height:float=b.map.altitude(p)+3.25
+	for v in contacts:
+		if not v: continue
+		var d:float=p.distance_to(v.pos)
+		var slot:int=b.Assault.weapon(b,u,v,mask,d,p)
+		if slot<0: continue
+		var w:Dictionary=u.model.weapons[slot]
+		if d>w.range: continue
+		var height:=Geometry.height(v)
+		if not Geometry.within_arc(u,w,d,b.map.altitude(v.pos)+height-floor_height): continue
+		if not b.map.clear(p,v.pos,true,id,v.garrison,3.25,height): continue
+		# Prefer the subject of the current exchange and enough range to
+		# keep the lane when the enemy takes a few steps back.
+		var score:=5.*clampf(1.-d/w.range,0.,1.)
+		if v.id==u.source and u.response>=b.time: score+=6.
+		if w.anti_tank: score+=3.
+		quality=maxf(quality,score)
+	return quality
+
+# The whole formation need not have halted before one squad reaches its
+# assigned end of the line. Do not divert an intermediate route leg.
+static func field_post(b,g,u,temporary:bool) -> bool:
+	if g.mode!=b.ADVANCE or g.spear or g.release_until>=b.time or u.force_move_until>b.time: return false
+	if not b.tactics or not b.tactics.enabled[g.team] or u.rejoin_idle: return false
+	if temporary:
+		if u.engagement and u.engagement.mode==u.Engagement.FIRE: return false
+		if b.weapons.occupied[1-u.team].is_empty() and b.time-u.last_hit>20: return false
+		if u.leg>=u.goals.size() or u.goals[u.leg].distance_squared_to(u.pos)<9.: return false
+	return true
 
 # Count arrivals, not low speed. A traffic jam, a firing pause or a column
 # waiting at a bend must never turn an unfinished march into a garrison.
@@ -135,39 +153,80 @@ static func observe_stop(b,g):
 	if stopped*2<=present: g.settled_since=-1
 	elif g.settled_since<0: g.settled_since=b.time
 
+static func same_sector(b,end:Vector2,post:Vector2) -> bool:
+	for i in b.points.size():
+		if not b.point_masks[i]: continue
+		var p:Vector2=b.points[i]
+		if b.sectors.contains(i,end-p) and not b.sectors.contains(i,post-p): return false
+	return true
+
 func reserve(b,g,u):
 	if b.map.structures.bins.is_empty() or u.house_after>b.time: return
 	var directed:bool=g.mode==b.MOVE and g.shelter_id>=0 and g.shelter_squad==u.id
-	if u.resume_order and not directed: return
-	if not directed and u.avoid_until>b.time: return
+	if not directed and (u.resume_order or u.avoid_until>b.time): return
 	var end:Vector2=u.pos
 	var radius:=SETTLE_RADIUS
 	var temporary:=false
+	var tactical:=false
+	var settling:=false
 	if directed:
 		end=g.line[-1]
 		if u.pos.distance_squared_to(u.goals[-1] if not u.goals.is_empty() else end)>625.: return
 		radius=13.
 	elif u.leg<u.goals.size():
-		if g.mode!=b.ADVANCE or u.contact_until<b.time: return
-		temporary=true
-		radius=18.
+		if not field_post(b,g,u,true): return
+		tactical=true
+		var dest:Vector2=u.goals[u.leg]
+		settling=u.leg==u.goals.size()-1 and u.pos.distance_squared_to(dest)<42.*42. and g.tempo!=b.Group.Tempo.PRESSURE
+		temporary=not settling
+		if settling:
+			end=dest
+			radius=22.
+		else:
+			radius=[48.,40.,22.][g.tempo]
+	elif not u.moving and not u.goals.is_empty() and field_post(b,g,u,false):
+		tactical=true
+		radius=26.
 	elif g.settled_since<0 or b.time-g.settled_since<SETTLE_TICKS or u.moving:
 		return
-	u.house_after=b.time+12
+	u.house_after=b.time+10+u.id%4
 	var best:=INF
 	var best_id:=-1
 	var gate:=Vector2.INF
-	for id:int in b.map.structures.nearby(end,radius):
+	var options:Array=b.map.structures.nearby(end,radius)
+	if options.is_empty(): return
+	var contacts:Array=[]
+	var mask:=-1
+	var under_fire:bool=b.time-maxi(u.last_hit,u.incoming)<20
+	for id:int in options:
 		if id==g.shelter_id and g.shelter_squad>=0 and not directed: continue
+		if temporary and u.house_order==g.order_id and id==u.passed_house: continue
 		if not suitable(b,id) or not unclaimed(id): continue
 		var props=b.environment.props
-		var distance:float=props.pos[id].distance_to(end)
+		var p:Vector2=props.pos[id]
+		var distance:=p.distance_to(end)
 		if distance>radius: continue
-		var score:float=distance+.35*props.pos[id].distance_to(u.pos)+props.stage[id]*3.
+		if settling:
+			if u.pos.distance_squared_to(p)>46.*46. or u.pos.distance_squared_to(p)>4.+u.pos.distance_squared_to(end)*1.5: continue
+			# A near house outside the assigned sector must not turn
+			# a contested arrival into a permanent stop short of the flag.
+			if not same_sector(b,end,p): continue
+		var score:float=distance+.35*p.distance_to(u.pos)+props.stage[id]*4.
 		if directed and id==g.shelter_id: score=-1.
-		if score>=best or (temporary and not supports(b,u,id)): continue
+		if tactical:
+			if temporary:
+				var goal:Vector2=u.goals[u.leg]
+				if p.distance_to(goal)>u.pos.distance_to(goal)+4. or (p-u.pos).dot(u.pos.direction_to(goal))< -2.: continue
+			if mask<0:
+				contacts=b.Assault.contacts(b,u)
+				mask=b.defilade.ready(u,b.data.units.size(),true).mask
+			var aim:=window(b,u,id,contacts,mask)
+			if is_finite(aim): score-=20.+aim
+			elif temporary and (not under_fire or distance>16.): continue
+		if score>=best: continue
 		var entrance:=door(b,u,id)
 		if not entrance.is_finite(): continue
+		if (temporary or settling) and not b.map.passable(u.pos,entrance,u.swim,u.clearance): continue
 		gate=entrance
 		best=score
 		best_id=id
@@ -175,11 +234,19 @@ func reserve(b,g,u):
 	claim(b,g,u,best_id,gate,temporary)
 
 func claim(b,g,u,best_id:int,gate:Vector2,temporary:bool):
+	u.disengage()
 	u.house_goal=best_id
 	u.house_cover_until=0 if temporary else -1
 	u.house_order=g.order_id
 	u.house_gate=gate
 	u.house_timeout=b.time+150
+	# A directed AT section can need more than 30 s just to walk the
+	# final 50 m. Allow time for the last soldier to reach the door.
+	# Keep incidental cover claims short and bound blocked approaches.
+	if temporary or g.mode==b.ADVANCE or (g.mode==b.MOVE and g.shelter_squad==u.id and g.shelter_id==best_id):
+		var step:float=b.Pace.foot_step(b,u,u.pos)
+		var travel:=ceili(u.pos.distance_to(gate)/maxf(.01,step))
+		u.house_timeout=b.time+clampi(travel+25,150,300)
 	claims[best_id]=weakref(u)
 	u.fire_site=null
 	u.fire_window.x=-1
@@ -204,7 +271,11 @@ func enter(b,u):
 	u.prev=u.pos
 	u.before=u.pos
 	u.route.clear()
-	if u.house_cover_until>=0: u.house_cover_until=b.time+COVER_TICKS
+	if u.house_cover_until>=0:
+		# A firing post has its own deadline. Time spent walking to the
+		# door does not come out of the time available to use it.
+		u.house_cover_until=b.time+COVER_TICKS
+		u.house_timeout=b.time+[180,125,65][b.groups[u.group].tempo]
 	else: u.leg=u.goals.size()
 	u.moving=false
 	u.avoid_until=-1
@@ -229,6 +300,7 @@ func leave(b,u,fallen:=false,attacker=null,team:=-1):
 	if u.garrison<0: return
 	var from:Vector2=u.pos
 	claims.erase(u.garrison)
+	if u.house_cover_until>=0: u.passed_house=u.garrison
 	u.garrison=-1
 	u.house_cover_until=-1
 	u.house_after=b.time+28
@@ -265,7 +337,7 @@ func prepare(b,g,u):
 	var eligible:bool=not g.retreat and u.state==0
 	var id:int=maxi(u.garrison,u.house_goal)
 	if id>=0:
-		if u.resume_order and u.house_cover_until>=0: eligible=false
+		if (u.resume_order or g.release_until>=b.time) and u.house_cover_until>=0: eligible=false
 		var changed:bool=g.order_id!=u.house_order
 		if changed and (g.mode==b.HOLD or (g.mode==b.MOVE and not g.line.is_empty() and b.map.structures.contains(id,g.line[-1]))):
 			u.house_order=g.order_id
@@ -275,7 +347,7 @@ func prepare(b,g,u):
 			# Only an actual exchange, not a shared or stale marker, can
 			# extend a temporary stay. Keep the unfinished leg on departure.
 			u.house_cover_until=maxi(u.house_cover_until,u.last_clash+COVER_TICKS)
-			if b.time>=u.house_cover_until: eligible=false
+			if b.time>=mini(u.house_cover_until,u.house_timeout): eligible=false
 		if not eligible or changed or not suitable(b,id) or (u.house_goal>=0 and b.time>u.house_timeout):
 			if u.garrison>=0: leave(b,u,b.environment.props.stage[id]==3)
 			else: cancel(b,u)

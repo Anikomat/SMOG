@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>SMOG · 混编战斗群早期试验</title>
+<style>
+:root{color-scheme:dark;--bg:#0b141c;--panel:#101f29;--deep:#09151d;--line:#2d414b;--fg:#e5eeed;--muted:#a4b6bb;--teal:#8ad9c6;--gold:#f1c378;--red:#ee9381;--mono:'Cascadia Mono',Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.75 "Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",sans-serif;color:var(--fg);background:var(--bg);text-rendering:optimizeLegibility}
+a{color:var(--teal);text-underline-offset:4px}
+a:hover{color:white}
+nav{position:sticky;top:0;z-index:3;background:#0b141cf7;border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+.wrap{max-width:1220px;margin:auto;padding:0 38px}
+nav .wrap,.row,.head,.maptitle,.key,.buttons,.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+nav .wrap{min-height:60px;gap:22px}
+.brand{display:flex;gap:11px;align-items:center;letter-spacing:3px;font:bold 22px var(--mono);margin-right:auto}
+.brand i{display:inline-block;border:2px solid var(--teal);width:20px;height:20px;transform:rotate(45deg);background:linear-gradient(45deg,transparent 42%,var(--teal) 42%,var(--teal) 57%,transparent 57%)}
+nav a{font-size:14px;color:var(--muted);text-decoration:none}
+nav a.current{color:var(--gold)}
+header{padding:52px 0 28px;position:relative}
+header p{max-width:770px;font-size:17px;margin-bottom:0}
+h1,h2,h3,p{margin:0 0 12px}
+h1{font-size:clamp(32px,4.1vw,52px);letter-spacing:.01em;line-height:1.32;font-weight:700}
+h2{font-size:clamp(24px,2.4vw,32px);line-height:1.37;margin:0}
+h3{font-size:17px;font-weight:600}
+small,.small,.note{font-size:13px;color:var(--muted)}
+p{color:#c1cfd1}
+em{font-style:normal;color:var(--gold)}
+strong{color:var(--fg)}
+.eyebrow{font:600 13px/1.8 var(--mono),"Microsoft YaHei";color:var(--teal);letter-spacing:1.75px;margin-bottom:8px}
+section{scroll-margin-top:70px;padding:34px 0 44px;border-top:1px solid var(--line)}
+.head{justify-content:space-between;align-items:flex-end;margin-bottom:18px}
+.head .eyebrow{margin-bottom:5px}
+.pill{font-size:12px;padding:3px 10px;display:inline-block;color:var(--gold);border:1px solid #795f38;border-radius:2px;letter-spacing:1px}
+.pill.shipped{color:var(--teal);border-color:#40796e}
+.buttons{gap:4px}
+button,select{border:1px solid #415761;border-radius:3px;background:#162935;color:#d3e1e2;padding:9px 14px;font:inherit;font-size:14px;line-height:1.4;cursor:pointer;min-height:39px}
+.buttons button[aria-pressed=true]{color:#0c211e;background:var(--teal);border-color:var(--teal);font-weight:600}
+button:hover,select:hover{border-color:var(--teal)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}
+.panel{border:1px solid var(--line);background:var(--panel);border-radius:4px;padding:22px;min-width:0}
+.panel .row{justify-content:space-between}
+.num{font:600 clamp(32px,4vw,48px)/1.1 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-2px;color:var(--teal)}
+.warm .num,.warm b,.warm .accent{color:var(--gold)}
+.accent{color:var(--teal)}
+.panel h3{margin:0}
+.bignum{display:flex;align-items:baseline;gap:9px;margin:21px 0 12px}
+.track{background:#243944;width:100%;height:10px;overflow:hidden;border-radius:1px}
+.track div{height:100%;background:var(--teal)}
+.warm .track div{background:var(--gold)}
+.figures{display:grid;grid-template-columns:repeat(3,1fr);margin-top:22px;gap:15px}
+.figures span{display:block;color:var(--muted);font-size:13px}
+.figures b{font:600 22px/1.5 var(--mono)}
+.finding{border-left:3px solid var(--teal);padding:11px 18px;background:#11252c;margin:17px 0;color:#d6e4e3}
+.finding strong{color:var(--teal)}
+details{border-top:1px solid var(--line);margin-top:20px;padding:11px 0 0}
+summary{cursor:pointer;color:var(--teal);width:fit-content}
+details p{margin:10px 0 0;font-size:14px}
+select{max-width:100%;background:#142833}
+.controls{justify-content:space-between;margin:15px 0}
+.controls label{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px;max-width:100%}
+.scroll{overflow:auto;margin-top:12px;border:1px solid var(--line);border-radius:3px}
+table{border-collapse:collapse;width:100%;font:14px/1.5 var(--mono),"Microsoft YaHei UI";font-variant-numeric:tabular-nums;white-space:nowrap}
+th,td{text-align:right;padding:12px 16px;border-bottom:1px solid #263b46}
+th{font:13px "Microsoft YaHei UI",sans-serif;color:#b3c5ca;background:#182c37}
+td:first-child,th:first-child{text-align:left}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#14252e}
+tr.base{color:var(--teal)}
+tr.highlight{color:var(--gold);background:#2b2b26}
+tr[data-mode]{cursor:pointer}
+td button{border:0;background:none;min-height:0;padding:0;text-align:left;color:inherit}
+td button:hover{text-decoration:underline;text-underline-offset:4px}
+.note{margin:12px 0 0}
+.chartrow{display:grid;grid-template-columns:170px 1fr 84px;align-items:center;gap:12px;margin:10px 0;font-size:14px}
+.chartrow span:last-child{font:15px var(--mono);text-align:right}
+.chartrow .track{height:7px;background:#253843}
+.chartrow .track div{background:#8ab0bf}
+.scale{height:1px;position:relative}
+.rangeplot{padding:14px 20px 18px;background:#0d1c26;border:1px solid var(--line);margin:16px 0}
+.distbar{position:relative}
+.distbar:after{content:"";display:block;position:absolute;left:var(--dist);background:var(--gold);width:2px;height:20px;top:-6px}
+.distbar.dim .track div{background:#687d88}
+.rangeplot .row{justify-content:space-between}
+.play{margin:29px 0 8px;scroll-margin-top:82px}
+.play>.row{justify-content:space-between}
+.map{background:#0b1b22;border:1px solid #38525d;min-width:0}
+.maptitle{background:#142833;justify-content:space-between;font-size:14px;padding:9px 13px}
+.maptitle b{color:var(--teal)}
+.map.warm .maptitle b{color:var(--gold)}
+.map svg{width:100%;display:block}
+.mapstats{display:flex;align-items:center;flex-wrap:wrap;gap:10px;justify-content:space-between;padding:8px 13px;border-top:1px solid #30424c;font-size:13px;color:#bdcbcc}
+.key{font-size:13px;color:var(--muted);gap:15px;justify-content:center;margin-bottom:17px}
+.key i{font:normal 16px var(--mono);vertical-align:middle;color:var(--teal)}
+.key .hostile{color:var(--red)}
+.key .shot{color:var(--gold)}
+.time{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:var(--panel);padding:14px}
+.time input{flex:1;min-width:100px;accent-color:var(--teal);cursor:pointer}
+.time output{font:600 21px var(--mono);color:var(--gold);min-width:68px}
+.time button{font:14px/1.3 var(--mono);padding:6px 11px}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0}
+.kpi .num{font-size:clamp(27px,3vw,40px);margin:9px 0}
+.kpi .panel{padding:16px 20px}
+.orderrow{display:grid;grid-template-columns:minmax(170px,1fr) minmax(100px,2.25fr) 74px;gap:14px;align-items:center;padding:10px 0}
+.orderrow .track{height:14px}
+.orderrow b{font:17px var(--mono);text-align:right}
+.orderrow.bad .track div{background:var(--gold)}
+.orderrow.good .track div{background:var(--teal)}
+.orderrow .track div{background:#779cac}
+.muted{color:var(--muted)}
+footer{padding:24px 0 48px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+footer a{display:inline-block;margin-right:19px}
+.kbd,kbd{font:600 13px var(--mono);padding:1px 5px;border:1px solid #57737e;border-radius:3px;color:var(--fg)}
+#rule{min-height:56px}
+@media print{body{background:white;color:#121c20}nav,.time,.buttons,footer a{display:none}.panel,.scroll,.rangeplot,.finding,.map,.maptitle{break-inside:avoid;background:#eaf1f3;color:#17262b}p,small,.note,.muted,strong,.eyebrow,td,tr.base,tr.highlight,h1,h2,h3,.num,.figures b{color:#16262b}th{color:black;background:#cee2e4}.wrap{padding:0}th,td{padding:6px}.scroll{overflow:visible}.grid{grid-template-columns:1fr 1fr}table{font-size:11px}.map svg{background:#132932}}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><div class="brand"><i></i>SMOG</div>
+<a href="#contact">交火</a><a href="#formation">混编</a><a href="#replay">复盘</a><a href="#grouping">拆群</a><a href="#pause">短停</a><a href="#finance">裁撤</a></div></nav>
+<main class="wrap">
+<header>
+<div class="eyebrow">历史试验　/　接敌改动前的对照</div>
+<h1>步兵下车后，能做什么？</h1>
+<p>本页保留早期地形、编制与指挥对照。下文的「现行规则」指试验当时的版本。新版 A 推进、视野和乘车判断见《混编指挥与战斗群裁撤》，另有新版混编接敌对照表。</p>
+<p class="small" id="sampleSize"></p>
+</header>
+<section id="contact">
+<div class="head"><div><div class="eyebrow">01　/　固定距离接敌</div><h2>首次中弹时，有多少班停在原地？</h2></div><span class="pill">实验对照</span></div>
+<p>4 辆 BMP‑2 各载一个班，迎面遇到 5 辆装甲和侦察车辆。各次对照使用相同的开局阵位，进攻方在第 2 秒选择继续推进或按 <kbd>S</kbd> 停止，观察 60 秒。</p>
+<div class="controls"><div class="buttons" id="dist"><button data-value="400">400 米</button><button data-value="700">700 米</button><button data-value="1000">1,000 米</button></div>
+<label>交火规则<select id="contactMode" aria-label="交火规则"></select></label></div>
+<div class="grid" id="hitview" aria-live="polite"></div>
+<p class="note">分母为曾经乘车、离车后在室外首次被直接命中的班，每班只计一次。停止移动可能包括卧倒。命中后 5 秒内既没移动满 2 米、也没开火、登车或进屋且仍存活，计入「未响应」。不包含单纯溅射和乘车伤亡。</p>
+<div class="rangeplot"><div class="row"><h3>同一批装备的标称射程</h3><small id="distLabel"></small></div>
+<div id="weapons"></div><div class="note">金线标出开局距离。命中时的实际距离随行军而变，弹种、乘员、装甲与遮挡还会进一步限制射击。</div></div>
+<div class="finding"><strong>先判断能不能打。</strong> 远距离的装甲目标交给导弹班和车辆。普通步兵下车前先找可达的遮蔽位置，短程武器够不到目标时，跟车、找掩体或观察，并给出当前原因。</div>
+<details><summary>交火规则和样本口径</summary>
+<p>开局为两个 AK‑74 班、一个 RPK‑74 班和一个 9K111M 导弹班。敌方为两辆 T‑72B、两辆 BMP‑2 和一辆 BRM‑1K。每个距离和命令组合跑 8 个种子及左右镜像，共 16 次。双方战斗 AI 正常工作，防守方保持原地。没有跨兵种等价或双方等价兵力假设。</p>
+<p id="contactRule"></p><p>「射程外」按班内最长标称直射距离和命中时双方中心距比较。「步兵存活」按 60 秒时幸存士兵计算。每组有 48 个普通步兵班和 16 个导弹班参试。无命中时不会把班记为静止。</p>
+</details>
+</section>
+<section id="formation">
+<div class="head"><div><div class="eyebrow">02　/　同一条推进线</div><h2>战斗群拿下据点，步兵跟上了吗？</h2></div><span class="pill">实验对照</span></div>
+<p>12 个单位从据点外 1,160 米处出发，只下达一次 <kbd>A</kbd> 推进，观察 180 秒。每种规则在同一场景下各跑 32 次。选择一行可查看具体规则，并同步下方复盘。</p>
+<div class="buttons" id="terrain"></div>
+<div class="scroll"><table><thead><tr><th>规则</th><th>终局控点</th><th>首占中位</th><th>步兵到点</th><th>人员存活</th><th>车辆剩余</th><th>普通班开火</th><th>紧急下车</th></tr></thead><tbody id="comparison"></tbody></table></div>
+<div class="note">步兵到点按 144 个参试步兵班中曾下车进入据点的比例统计。普通班开火按 112 个步枪、机枪班中至少开火一次的班数统计。车辆剩余按非后勤战车残余生命比例乘原价后汇总。紧急下车计载具被毁后触发的脱离次数。</div>
+<div class="finding" id="rule"></div>
+<p id="byPack" class="note"></p>
+<details><summary>两套编制、五种地形和实验边界</summary>
+<p>编制甲有 5 辆 BMP‑2、3 个步枪班、1 个机枪班、1 个导弹班、1 辆侦察车和 1 辆卡车。编制乙有 3 辆 BMP‑3、2 辆 BMP‑2、1 辆 T‑72B、1 个步枪班、2 个机枪班、1 个导弹班以及侦察和补给车辆各 1 辆。两套价格和装备不同，不宜把全部差异归给坦克。</p>
+<p>空地无守军。轻装甲组有两辆 BMP‑2 和一辆 T‑72B。林带有两支反坦克班、一辆 BMP‑2、一个步枪班。街区有两个步枪班、一辆 BMP‑2、一个反坦克班。重装甲组与上面的固定距离试验相同。交火地形均为可复现的人工场景。</p>
+<p>每种组合使用 6201 至 6208 八个种子，左右镜像各一次。无额外采购、补员、空中支援和自动补给。以群标判定占点，最早占点时间只统计成功占过点的对局。两张表内的「存活」均按步兵人数统计。每个战斗群在同一试验内的多个班相互影响，不能当作独立样本。</p>
+<p>为研究视野而单独实现的观察器，关闭全部实验修正后，160 次对照的全部记录指标与原逻辑一致。仍需在大规模对战中单独验证性能、迷雾表现和不同编制的平衡。</p>
+</details>
+<div class="play" id="replay">
+<div class="row"><div><div class="eyebrow">同步复盘　/　种子 6201</div><h2>同一秒，两种执行方式</h2></div>
+<label> <select id="pack" aria-label="复盘编制"><option value="2">编制甲 · BMP‑2</option><option value="3">编制乙 · BMP‑3 与坦克</option></select></label></div>
+<div class="controls"><div class="buttons" id="mapPick"><button data-value="blocks">街区</button><button data-value="grove">林带</button></div><label>对照<select id="alt" aria-label="复盘对照"></select></label></div>
+<div class="grid"><div class="map" id="leftMap"></div><div class="map warm" id="rightMap"></div></div>
+<div class="key"><span><i>●</i> 徒步班</span><span><i>○</i> 乘车班</span><span><i>▰</i> 车辆</span><span><i class="hostile">◆</i> 守军</span><span><i class="shot">✧</i> 近一秒开火</span><span><i>⚑</i> 群标</span><span><i>×</i> 损失</span></div>
+<div class="time"><output id="stamp" for="clock"></output><button id="back" aria-label="倒退五秒">− 5 s</button><input type="range" id="clock" min="1" max="180" value="80" aria-label="复盘秒数"><button id="next" aria-label="前进五秒">+ 5 s</button><button id="drop">首次下车</button></div>
+<p class="note" id="sceneNote"></p>
+<p class="note">地图取样自一场真实模拟的每秒快照。图形按单位中心和班内幸存人数绘制，悬停可看型号。暗红为进攻方当时未发现的守军，复盘采用全知视角。仅街区和林带保留轨迹，表格含全部五种场景。</p>
+</div>
+</section>
+<section id="grouping">
+<div class="head"><div><div class="eyebrow">03　/　同样的 12 个单位</div><h2>多画一条线，值得拆群吗？</h2></div><span class="pill">现行指令对照</span></div>
+<p>使用游戏现有的视野、射程和上下车规则。固定每个单位的初始位置、装备和随机种子，改变编组方式与下达的 <kbd>A</kbd> 命令。多选两个群画一条线仍计为一次，组建和选择部队的操作另计。</p>
+<div class="controls"><div class="buttons" id="splitTerrain"></div><label>样本<select id="splitSample" aria-label="拆群样本"><option value="both">全部样本</option><option value="initial">原组种子 · 6201 至 6208</option><option value="extra">复验种子 · 7101 至 7108</option></select></label></div>
+<div class="scroll"><table><thead><tr><th>编组与任务</th><th>画线</th><th>终局控点</th><th>首占中位</th><th>搭过装甲车</th><th>步兵到点</th><th>人员存活</th><th>车辆剩余</th><th>普通班命中</th></tr></thead><tbody id="plans"></tbody><tbody id="insidePlans"></tbody></table></div>
+<div class="finding" id="splitNote" aria-live="polite"></div>
+<p id="insideNote"></p>
+<p class="note"><span id="planCount"></span>各班乘过装甲车或徒步进过目标区各只计一次。普通班命中只统计至少直接命中过一次的步枪班与机枪班。首占时间仅统计成功占领过的场次。</p>
+<details><summary>拆群规则与配对方法</summary>
+<p>两支混编群按原编制前六格与后六格分开，各有步兵和运载车辆。步车分群将所有步兵集中，其他单位另组一群。一个命令时用现有多选自动分段，两条相同推进线时分别让两群覆盖全线。掩护方案让车辆在距目标 160 米处展开，步兵推进到目标。分批方案让第一支混编群立即前出，第二支于 12 秒后沿同一条线跟进。</p>
+<p>两个群各有群标，也各自决定行进节奏，可能同时改变占点、队形和选路。装甲车只接本群步兵，步车彻底拆开后，步兵还可以用自己的班车。比较反映的是一整套操作的结果，不能把差异全归给某一个原因。</p>
+<p>原组五类场景中，单群推进的 160 次重跑与上节现行规则逐项核对。另取八个未参与上节的种子，在林带、街区和重装甲组复验，切换样本可检查结论是否稳定。左右镜像共用同一种子。</p>
+<p>另加四种仅用于研究的单群办法，仍只用一条命令、一面群旗。步车各自落位会让步兵与车辆各自覆盖整条线。分批落位则让前后六格各自覆盖整条线，后六格晚 12 秒开始走。只延后出发时保持原来的队形终点。仅用随班车时保留步车各自落位并关闭装甲车接兵。等待中的单位仍然能观察、射击、规避和受损。前后六格的划分只适用于这两套编制，未解决任意自编群的分组。</p>
+</details>
+<div class="play" id="contactsOnly">
+<div class="eyebrow">交叉复验　/　种子 8101 至 8108</div>
+<h2>看不到坦克时，AI 会怎么选？</h2>
+<p style="margin-top:12px">双方先经历正常的三步观察，计入战斗时间和伤亡。在第 0.6 秒下达推进命令，按当时能看见的单位和地图建筑选择一次队形。把重装甲移进相同街区或林带，检验选择是否还能起作用。</p>
+<div class="buttons" id="testTerrain"></div>
+<div class="scroll"><table><thead><tr><th>单群执行方式</th><th>控点</th><th>首占中位</th><th>步兵到点</th><th>人员存活</th><th>车辆剩余</th><th>未开火覆灭</th><th>普通班命中</th></tr></thead><tbody id="limited"></tbody></table></div>
+<div class="finding" id="picked" aria-live="polite"></div>
+<p class="note">每行 32 次。当前发现两辆处于直射距离内的坦克且两批都有作战单位、后批没有接送任务时，分批落位并延后 12 秒。否则若目标中心 200 米内有至少三栋房屋，步车各自安排落位。其余按现行规则推进。最后一行另加双方步兵隐蔽试验。三行都在第 180 秒结算。</p>
+</div>
+</section>
+<section id="pause">
+<div class="head"><div><div class="eyebrow">04　/　指令连续性</div><h2>只停两秒，为什么会慢十几秒？</h2></div><span class="pill">实验对照</span></div>
+<p>第 30 秒按 <kbd>S</kbd>，第 32 秒按 <kbd>Z</kbd> 恢复，或重新下达原推进线。短停原型仅在未遭威胁时保留已经上车的班。下图长度为首次占点时间的中位数，越短越快。</p>
+<div class="buttons" id="pauseTerrain"><button data-value="clear">空地</button><button data-value="blocks">街区</button></div>
+<div class="panel" style="margin-top:14px" id="orderBars"></div>
+<div id="orderDetail" class="finding"></div>
+<p class="note">每行 16 次行军。两秒短停只是研究用的输入序列，复用游戏指令解码、上车和撤销路径。图中显示成功占过点的样本中位数，终局控点另计。第 42 秒的乘车班数统计所有仍存活的班，可能包含新上车的班。</p>
+</section>
+<section id="finance">
+<div class="head"><div><div class="eyebrow">05　/　战斗群编制</div><h2>补不满的群，何时应该撤回？</h2></div><span class="pill shipped">已接入游戏</span></div>
+<p>单选战斗群，按 <kbd>L</kbd> 打开指挥面板，点「裁撤战斗群」并确认。未进场的订单立即退还实付款，空缺不退款。场上的单位逐个回到本群入口后结算，已在后方待命的卡车直接结算。</p>
+<div class="grid">
+<div class="panel"><h3>按抵达时的战力退款</h3>
+<p style="margin-top:10px">每个单位按原价 × 50% × 剩余战力计算，向下取整。战力由现有模拟根据人员、生命、弹药和断补状态计算。</p>
+<p class="note">例　原价 $70、返场战力 60% 的车辆可返还 <em>$21</em>。途中阵亡不退。停止裁撤只保留尚未离场的余部，已取消的订单和空缺不会恢复。</p></div>
+<div class="panel"><h3>托管时先预警，再评估</h3>
+<p style="margin-top:10px">含在途满编率低于 50%，未来 30 秒预计可用资金仍补不齐，且账户缺口至少达到该群补员费用的四分之一。持续 20 秒后才进入裁撤选择。</p>
+<p class="note">保护争点部队、最后一支地面作战群和仍在接收增援的群。每位指挥官每 20 秒最多裁撤一群。按 <kbd>P</kbd> 接管能清除评估，已出发的群可按 <kbd>L</kbd> 保留余部。</p></div>
+</div>
+<div class="kpi" id="cashStats"></div>
+<div class="scroll"><table><thead><tr><th>正式地图</th><th>收入倍率</th><th>平均缺口 · 关闭</th><th>平均缺口 · 开启</th><th>发起</th><th>结清</th><th>已返场退款</th><th>后续采购</th></tr></thead><tbody id="money"></tbody></table></div>
+<p class="note">每图同种子、同开局资金 $2,160，开关自动裁撤各打一场 15 分钟 AI 对局。两边都使用相同的满编率权重。账户平均缺口按每秒采样的补员费用减预计可用资金计算，负值记零。后续采购只看同一账户之后有没有追加陆军整编采购。</p>
+<p class="note">裁撤本身会消除对应空缺，因此平均缺口下降不能直接解释为战力或胜率提升。货场有一群在对局结束时仍在途中，未离场的部分没有计入返款。不同地图使用不同收入倍率，别把各图差异当作倍率单独造成的结果。</p>
+</section>
+<footer>
+<div class="eyebrow">试验记录　/　可离线阅读</div>
+<p>射程、视野、武器和班车均使用当时游戏内的数值。实验只用于比较游戏机制。CSV 每行对应一次模拟。</p>
+<a href="advance.csv" download>推进原始数据</a><a href="contact.csv" download>交火原始数据</a><a href="grouping.csv" download>拆群原始数据</a><a href="adaptive.csv" download>交叉复验</a><a href="orders.csv" download>命令原始数据</a><a href="finance.csv" download>对局记录</a><a href="metrics.json" download>汇总 JSON</a>
+</footer></main>
+<script>
+'use strict'
+const db=/*METRICS*/
+const plays=/*PLAYBACK*/
+const $=id=>document.getElementById(id)
+const sizes=db.counts
+const total=sizes.advances+sizes.commands+sizes.ranges+sizes.grouping+sizes.holdout+sizes.internal+sizes.adaptive
+$('sampleSize').textContent=total.toLocaleString('zh-CN')+' 次受控模拟（含 '+sizes.repeated+' 次单群复跑及 '+sizes.neutral+' 次观察对照）　·　'+db.finance.length*2+' 场 AI 对局　·　'+sizes.verified+' 条轨迹逐项核对　·　Godot 4.5.1'
+const pct=(v,d=1)=>(100*v/d).toFixed(1)+'%'
+const half=v=>v==null?'—':Number(v.toFixed(1))+' 秒'
+const round=v=>v.toFixed(1)
+const join=(r,k)=>r.reduce((n,s)=>n+s[k],0)
+const modes={live:'现行规则',slow:'整群限速',ride:'推迟下车',pair:'推迟下车＋原车等候',risk:'考虑载车风险',sight:'按步兵状态发现',risk_sight:'载车风险＋步兵隐蔽',scouts:'保留侦察优势',support:'侦察＋同群支援'}
+const rules={
+live:'保留当前的视野、交火下车、车辆行军和攻击决策。',
+slow:'有下车步兵仍在赶路时，前排车辆限速到其中最慢一班的标称步行速度。原游戏对受威胁单位的例外仍生效。',
+ride:'载车生命至少 72%，两秒内未中弹，载车和乘客离各自终点都超过 56 米时，可延后远距离接触引发的下车。180 米内见敌或已有可用直射窗口仍下车。',
+pair:'在推迟下车的基础上，原载车最多照顾下车班 12 秒。两者相距不超过 140 米且车辆领先超过 20 米时，只限制这辆车的速度。',
+risk:'延后下车之前，额外检查已发现的敌人能否对载车形成有效直射威胁。存在威胁就按现行规则下车。',
+sight:'观察者发现徒步目标的距离按移动、静止、卧倒分别乘 0.50、0.35、0.25，开火后三秒恢复原值。双方同规则，班车乘员和装甲载车不享受这项修正。',
+risk_sight:'叠加考虑载车风险的下车规则与双方按步兵状态变化的发现距离。',
+scouts:'保留按状态发现的规则，但徒步观察员和侦察车辆仍以原本的距离发现步兵。',
+support:'在保留侦察优势的基础上，车辆未自卫、未遭遇近战时，每次索敌可优先考虑近三秒内击中过同群步兵的已发现目标。仍检查射界和武器条件。',
+range:'徒步班将射程不足也视作无法还手，允许现有 AI 选择卧倒、友车遮蔽或附近掩体。只改变进攻方步兵。',
+range_sight:'进攻方额外检查能否在实际距离还手，同时双方都按步兵状态调整发现距离。',
+react:'只对最近三秒受击的徒步班额外检查有效射程，距上一次规避至少十秒才加入新的掩护请求。'}
+const labels={...modes,range:'按实际射程找掩护',range_sight:'射程判断＋步兵隐蔽',react:'受击后才检查射程'}
+const orderNames={continue:'持续推进',refresh:'不停，重画原线',undo:'停止后撤销',resume:'停止后重画原线',hold_undo:'安全短停后撤销',hold_resume:'安全短停后重画'}
+const terrain={clear:'空地行军',field:'轻装甲',grove:'林带',blocks:'街区',armor:'重装甲'}
+const names={plains:'旷野平原',crossing:'风暴渡口',basin:'霜脊盆地',west:'西城街垒',lake:'东湖林线',freight:'河湾货场',four_lakes:'四湖平原',moscow:'莫斯科'}
+const opts=(keys,dict)=>keys.map(k=>'<option value="'+k+'">'+dict[k]+'</option>').join('')
+function activate(id,value){$(id).querySelectorAll('button').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.value===String(value))))}
+function bind(id,fn){$(id).addEventListener('click',e=>{const btn=e.target.closest('button[data-value]');if(btn)fn(btn.dataset.value)})}
+function track(p){return '<div class="track"><div style="width:'+Math.max(0,Math.min(p*100,100))+'%"></div></div>'}
+function stat(label,value){return '<div><span>'+label+'</span><b>'+value+'</b></div>'}
+let meters=700,layout='blocks',alt='sight',mapLayout='blocks',road='clear'
+$('contactMode').innerHTML=opts(['live','sight','scouts','range','range_sight','react'],labels)
+function showHits(){
+  activate('dist',meters)
+  const mode=$('contactMode').value
+  $('contactRule').textContent=labels[mode]+'。'+rules[mode]
+  $('hitview').innerHTML=['advance','stop'].map((command,index)=>{
+    const r=db.range[[meters,command,mode].join('-')]
+    const n=r.first_hit_count
+    return '<div class="panel '+(index?'warm':'')+'"><div class="row"><h3>'+(index?'S　停止':'A　推进')+'</h3><small>每组 '+r.n+' 次</small></div>'+
+    '<div class="bignum"><div class="num">'+(n?pct(r.not_moving,n):'—')+'</div><small>'+r.not_moving+' / '+n+' 个班首次中弹时停着</small></div>'+track(n?r.not_moving/n:0)+
+    '<div class="figures">'+stat('首次中弹在射程外',r.outside_range+' / '+n)+stat('中弹前从未开火',r.no_prior_shot+' / '+n)+stat('五秒内未响应',r.no_response+' / '+n)+stat('普通班开火',r.rifles+' / '+(3*r.n))+stat('导弹班开火',r.at_teams+' / '+r.n)+stat('步兵存活',pct(r.alive,r.allies))+'</div></div>'
+  }).join('')
+  $('distLabel').textContent='起始间距 '+meters.toLocaleString()+' 米'
+  $('weapons').innerHTML=[['班用反坦克火箭',350],['AK‑74 步枪',400],['班用机枪',500],['9K111M 导弹',2000],['BMP‑2 机炮',2000],['T‑72B 主炮',2500]].map(([name,d])=>'<div class="chartrow"><span>'+name+'</span><div class="distbar '+(meters>d?'dim':'')+'" style="--dist:'+meters/25+'%">'+track(d/2500)+'</div><span>'+d.toLocaleString()+' m</span></div>').join('')
+}
+bind('dist',v=>{meters=+v;showHits()})
+$('contactMode').onchange=showHits
+$('terrain').innerHTML=Object.keys(terrain).map(k=>'<button data-value="'+k+'">'+terrain[k]+'</button>').join('')
+$('alt').innerHTML=opts(Object.keys(modes).filter(k=>k!=='live'),modes)
+function compare(){
+  activate('terrain',layout)
+  $('comparison').innerHTML=Object.entries(modes).map(([mode,label])=>{
+    const r=db.study[layout+'-'+mode]
+    return '<tr data-mode="'+mode+'" class="'+(mode==='live'?'base':mode===alt?'highlight':'')+'"><td><button aria-pressed="'+(mode===alt)+'">'+label+'</button></td><td>'+r.held+' / '+r.n+'</td><td>'+half(r.cap)+'</td><td>'+pct(r.visited,r.inf)+'</td><td>'+pct(r.alive,r.allies)+'</td><td>'+pct(r.veh)+'</td><td>'+r.rifles+' / '+(r.inf-r.n)+'</td><td>'+r.rescues+'</td></tr>'
+  }).join('')
+  const r=db.study[layout+'-'+alt]
+  const d=r.drop==null?'未记录装甲载车下车。':'装甲载车首次下车时，距目标的中位距离为 '+r.drop+' 米。'
+  const fire='普通班中有 '+r.rifle_hits+' 个至少直接命中一次。'
+  $('rule').innerHTML='<strong>'+modes[alt]+'</strong>　'+rules[alt]+' '+d+' '+fire
+  const p=db.packs[layout+'-2'],q=db.packs[layout+'-3']
+  $('byPack').textContent='现行规则拆分　编制甲终局控点 '+p.own+'/'+p.n+'，有 '+p.silent_loss+' 个步兵班未开火就覆灭。编制乙终局控点 '+q.own+'/'+q.n+'，有 '+q.silent_loss+' 个步兵班未开火就覆灭。'
+  if(alt!=='live')$('alt').value=alt
+  displayMaps()
+}
+bind('terrain',k=>{layout=k;if(['grove','blocks'].includes(k))mapLayout=k;compare()})
+$('comparison').onclick=e=>{const tr=e.target.closest('tr[data-mode]');if(tr){alt=tr.dataset.mode;compare()}}
+$('alt').onchange=()=>{alt=$('alt').value;layout=mapLayout;compare()}
+bind('mapPick',k=>{layout=mapLayout=k;compare()})
+$('pack').onchange=displayMaps
+
+function mapImage(group,key,t){
+  const data=group[key]
+  const [,flag,owner,rows]=data.frames[t-1]
+  const prefix=key==='live'?'a':'b'
+  const place=(x,y)=>x+','+y
+  let svg='<svg viewBox="70 600 1480 720" role="img" aria-label="'+modes[key]+' '+t+' 秒战场快照"><defs><pattern id="grid'+prefix+'" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M100 0H0V100" fill="none" stroke="#213b45" stroke-width="2"/></pattern></defs>'
+  svg+='<rect x="70" y="600" width="1480" height="720" fill="#0b1c25"/><rect x="70" y="600" width="1480" height="720" fill="url(#grid'+prefix+')"/>'
+  svg+='<path d="M191 960H1360 M1360 792V1128" stroke="#597c83" stroke-width="3" stroke-dasharray="15 11"/><path d="M200 789V1131" stroke="#4d716d" stroke-width="3"/>'
+  if(mapLayout==='grove'){
+    for(const y of [704,976]){
+      svg+='<rect x="1008" y="'+y+'" width="96" height="240" fill="#173937" stroke="#35615b" stroke-width="2"/>'
+      for(let i=0;i<4;i++)for(let j=0;j<9;j++)svg+='<path d="M'+(1014+i*23)+' '+(y+18+j*26)+'l7 -11 7 11Z" fill="#3b6960"/>'
+    }
+  }else{
+    for(let x=0;x<4;x++)for(let y=0;y<7;y++){
+      if(y===3&&x%2===0)continue
+      const X=1012+x*88,Y=960+(y-3)*74+(x%2)*30
+      svg+='<rect x="'+(X-15)+'" y="'+(Y-21)+'" width="30" height="42" rx="3" fill="#334650" stroke="#52646a" stroke-width="2"/>'
+    }
+  }
+  const color=owner===0?'#8ad9c6':owner===1?'#ee9381':'#9aacb4'
+  svg+='<polygon points="'+group.zone.map(p=>place(1360+p[0],960+p[1])).join(' ')+'" fill="'+color+'" fill-opacity=".06" stroke="'+color+'" stroke-dasharray="12 8" stroke-width="3"/>'
+  svg+='<g font-size="29" font-family="Microsoft YaHei, sans-serif" fill="#a5bfc6"><text x="142" y="723">出发</text><text x="1302" y="723">目标区</text><text x="242" y="1267">200 m</text><path d="M137 1229v12h200v-12" stroke="#9ab2b5" stroke-width="4" fill="none"/></g>'
+  const icon=(p,i)=>{
+    const [x,y,alive,mounted,fired,visible]=p,[id,name,team,role]=group.units[i]
+    const enemy=team===1
+    const fill=enemy?'#ee9381':'#8ad9c6'
+    let item='<g transform="translate('+place(x,y)+')" opacity="'+(alive===0 ? .38 : enemy&&!visible ? .46 : 1)+'"><title>'+name+' · '+(enemy?'守军':'进攻')+' · '+(alive===0?'损失':(mounted?'乘车 · ':'')+alive+' 人')+(fired&&alive?' · 近期射击':'')+'</title>'
+    if(!alive)return item+'<path d="M-7 -7L7 7M-7 7L7 -7" stroke="'+fill+'" stroke-width="4"/></g>'
+    if(fired)item+='<path d="M0 -27V-18M0 18V27M18 0H27M-18 0H-27" stroke="#f1c378" stroke-width="5"/>'
+    if(mounted)item+='<circle r="17" fill="none" stroke="'+fill+'" stroke-width="3"/>'
+    else if(enemy)item+='<path d="M0 -14L14 0 0 14 -14 0Z" fill="'+fill+'" stroke="#1a2023" stroke-width="3"/>'
+    else if(role===0)item+='<circle r="10" fill="'+fill+'" stroke="#0c1c24" stroke-width="3"/>'
+    else item+='<rect x="-13" y="-8" width="26" height="16" rx="3" fill="'+(role===5?'#5d9c9c':fill)+'" stroke="#071117" stroke-width="3"/><path d="M7 0H19" stroke="'+fill+'" stroke-width="3"/>'
+    return item+'</g>'
+  }
+  const ids=rows.map((p,i)=>i).sort((i,j)=>Number(rows[i][2]>0)-Number(rows[j][2]>0)||rows[i][3]-rows[j][3])
+  svg+=ids.map(i=>icon(rows[i],i)).join('')
+  if(flag.length)svg+='<path d="M'+flag[0]+' '+(flag[1]-17)+'v-57l34 11 -34 13" stroke="#fff5d7" stroke-width="4" fill="#f1c378"/>'
+  svg+='</svg>'
+  const foot=rows.filter((p,i)=>group.units[i][2]===0&&group.units[i][3]===0&&p[2]>0)
+  const disembark=data.events.filter(e=>e[0]<=t*5&&e[2]==='drop').length
+  const shots=foot.filter(p=>p[4]).length
+  const note=owner===0?'我方占领':owner===1?'守军占领':'中立'
+  return '<div class="maptitle"><b>'+modes[key]+'</b><span>'+note+'</span></div>'+svg+'<div class="mapstats"><span>步兵 '+foot.reduce((n,p)=>n+p[2],0)+' 人</span><span>乘车 '+foot.filter(p=>p[3]).length+' 班</span><span>近一秒开火 '+shots+' 班</span><span>首次离开装甲车 '+disembark+' 班</span></div>'
+}
+function displayMaps(){
+  const t=Number($('clock').value),current=plays[mapLayout+'-'+$('pack').value],other=$('alt').value
+  activate('mapPick',mapLayout)
+  $('leftMap').innerHTML=mapImage(current,'live',t)
+  $('rightMap').innerHTML=mapImage(current,other,t)
+  $('stamp').value=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')
+  const report=key=>{const d=current[key],e=d.events.find(x=>x[2]==='drop')
+    return modes[key]+'　'+(e?'首个离开装甲车的班在第 '+(+((e[0]/5).toFixed(1)))+' 秒下车，距目标 '+e[3]+' 米':'没有装甲车下车记录')+'，'+(d.capture<0?'结束前未占点':'第 '+d.capture+' 秒首次占点')+'。'}
+  $('sceneNote').textContent=terrain[mapLayout]+' · '+$('pack').selectedOptions[0].text+'　'+report('live')+' '+report(other)
+}
+const jump=n=>{$('clock').value=Math.max(1,Math.min(180,n));displayMaps()}
+$('clock').oninput=displayMaps
+$('back').onclick=()=>jump(+$('clock').value-5)
+$('next').onclick=()=>jump(+$('clock').value+5)
+$('drop').onclick=()=>{const e=plays[mapLayout+'-'+$('pack').value].live.events.find(x=>x[2]==='drop');if(e)jump(Math.ceil(e[0]/5))}
+const planNames={single:'一支混编群',wings:'两支混编群分段',roles:'步车分群分段',parallel:'步车分群同线',screen:'车辆提前展开',wave:'两支混编群分批'}
+const internalNames={layers:'步车各自落位',stagger:'分批落位并延后',delay:'只延后第二批',shuttle:'各自落位用班车'}
+let splitMap='blocks'
+$('splitTerrain').innerHTML=$('terrain').innerHTML
+function showPlans(){
+  activate('splitTerrain',splitMap)
+  const sample=$('splitSample')
+  const available=!!db.grouping['extra-'+splitMap+'-single']
+  sample.options[2].disabled=!available
+  if(!available&&sample.value==='extra')sample.value='both'
+  const data=id=>db.grouping[[sample.value,splitMap,id].join('-')]
+  const renderRows=options=>Object.keys(options).map(k=>{
+    const r=data(k)
+    return '<tr class="'+(k==='single'?'base':'')+'"><td>'+options[k]+'</td><td>'+r.orders+' 次</td><td>'+r.own+' / '+r.n+'</td><td>'+half(r.cap)+'</td><td>'+r.rode+' / '+r.inf+'</td><td>'+pct(r.visited,r.inf)+'</td><td>'+pct(r.alive,r.allies)+'</td><td>'+pct(r.veh)+'</td><td>'+r.rifle_hits+' / '+(r.inf-r.n)+'</td></tr>'
+  }).join('')
+  $('plans').innerHTML=renderRows(planNames)
+  $('insidePlans').innerHTML=available?'<tr><th colspan="9" style="color:var(--gold)">单群原型　/　一次 A 命令，仍按一面旗占点</th></tr>'+renderRows(internalNames):''
+  const a=data('single'),b=data('parallel'),c=data('wave')
+  $('planCount').textContent='每行 '+a.n+' 局，共 '+a.inf+' 个步兵班，其中普通班 '+(a.inf-a.n)+' 个。'
+  $('splitNote').innerHTML='<strong>'+terrain[splitMap]+' · 步车分群同线</strong>　与单群推进相比，第 180 秒仍在点内的徒步班从 '+a.last+' 班变为 '+b.last+' 班，曾用过班车的从 '+a.cars+' 班变为 '+b.cars+' 班。两支混编群间隔 12 秒前出时，未开过火就覆灭的班有 '+c.silent_loss+' 个，整群推进时为 '+a.silent_loss+' 个。'+(available?'':'本场景仅测原组种子。')
+  $('insideNote').innerHTML=available?'<em>仍只指挥一群</em>　步车各自落位时，徒步到点从 '+a.visited+' 班变为 '+data('layers').visited+' 班。保持原队形、只把第二批出发时间延后 12 秒，未开过火就覆灭的班从 '+a.silent_loss+' 个变为 '+data('delay').silent_loss+' 个。下方可展开查看分批方法。':''
+}
+bind('splitTerrain',v=>{splitMap=v;showPlans()})
+$('splitSample').onchange=showPlans
+const mixed={armor:'开阔地重装甲',city_armor:'街区重装甲',wood_armor:'林带重装甲',blocks:'原街区守军',grove:'原林带守军',field_foot:'街区守军移至空地'}
+const decisions={single:'现行规则',adaptive:'按观察选队形',adaptive_sight:'选队形＋步兵隐蔽'}
+$('testTerrain').innerHTML=Object.keys(mixed).map(k=>'<button data-value="'+k+'">'+mixed[k]+'</button>').join('')
+function choosePlan(where){
+  activate('testTerrain',where)
+  const values=k=>db.adaptive[where+'-'+k]
+  $('limited').innerHTML=Object.keys(decisions).map(k=>{
+    const r=values(k)
+    return '<tr class="'+(k==='single'?'base':'')+'"><td>'+decisions[k]+'</td><td>'+r.own+' / '+r.n+'</td><td>'+half(r.cap)+'</td><td>'+pct(r.visited,r.inf)+'</td><td>'+pct(r.alive,r.allies)+'</td><td>'+pct(r.veh)+'</td><td>'+r.silent_loss+' / '+r.inf+'</td><td>'+r.rifle_hits+' / '+(r.inf-r.n)+'</td></tr>'
+  }).join('')
+  const choices=r=>'保留原队形 '+r.decisions[0]+' 次，步车各自落位 '+r.decisions[1]+' 次，分批 '+r.decisions[2]+' 次。'
+  const a=values('adaptive'),b=values('adaptive_sight')
+  const follow=a.decisions.join()===b.decisions.join()?'叠加隐蔽后选择次数相同。':'叠加隐蔽后，'+choices(b)
+  $('picked').innerHTML='<strong>'+mixed[where]+'</strong>　'+choices(a)+follow
+}
+bind('testTerrain',choosePlan)
+choosePlan('city_armor')
+function showOrder(){
+  activate('pauseTerrain',road)
+  const data=k=>db.orders[road+'-'+k]
+  $('orderBars').innerHTML=Object.entries(orderNames).map(([k,name])=>{
+    const r=data(k)
+    return '<div class="orderrow '+(k.startsWith('hold')?'good':k==='undo'||k==='resume'?'bad':'')+'"><span>'+name+'</span>'+track(r.cap/180)+'<b>'+half(r.cap)+'</b></div>'
+  }).join('')
+  const s=data('undo'),t=data('hold_undo')
+  $('orderDetail').innerHTML='<strong>停止后按 Z</strong>　现行规则下，原本在车上的 '+s.before+' 个班中有 '+s.dropped+' 个在下一个模拟步离车。恢复 10 秒后有 '+s.car10+' 个班乘车。安全短停原型有 '+t.car10+' 个，首次占点中位时间缩短 '+half(s.cap-t.cap)+'。终局控点从 '+s.own+'/'+s.n+' 变为 '+t.own+'/'+t.n+'。'
+}
+bind('pauseTerrain',v=>{road=v;showOrder()})
+const sum2=r=>r[0]+r[1]
+const mean=r=>sum2(r.mean_gap)/2
+const cuts=db.finance.flatMap(r=>r.auto.cuts)
+const gap=k=>db.finance.reduce((n,r)=>n+mean(r[k]),0)/db.finance.length
+const kpi=(name,value,caption)=>'<div class="panel"><small>'+name+'</small><div class="num">'+value+'</div><small>'+caption+'</small></div>'
+$('cashStats').innerHTML=kpi('AI 发起裁撤',cuts.length+' 次',cuts.filter(x=>x.done>=0).length+' 次在终局前结清')+kpi('返场退款合计','$'+join(cuts,'credit'),'只含活着抵达后方的单位')+kpi('平均缺口 · 关闭 → 开启',Math.round(gap('off'))+' → '+Math.round(gap('auto')),'按 16 个指挥账户等权平均')
+$('money').innerHTML=db.finance.map(({map,auto,off})=>'<tr><td>'+names[map]+'</td><td>'+auto.income+'×</td><td>$'+round(mean(off))+'</td><td>$'+round(mean(auto))+'</td><td>'+auto.cuts.length+'</td><td>'+sum2(auto.complete)+'</td><td>$'+sum2(auto.credited)+'</td><td>'+(auto.cuts.length?auto.cuts.filter(x=>x.next_buy>=0).length:'—')+'</td></tr>').join('')
+showHits()
+compare()
+showPlans()
+showOrder()
+const updateNav=()=>{
+  let id='contact'
+  for(const item of ['contact','formation','replay','grouping','pause','finance'])if($(item).getBoundingClientRect().top<=100)id=item
+  for(const a of document.querySelectorAll('nav a'))a.classList.toggle('current',a.hash==='#'+id)
+}
+addEventListener('scroll',updateNav,{passive:true})
+updateNav()
+</script>
+</body>
+</html>

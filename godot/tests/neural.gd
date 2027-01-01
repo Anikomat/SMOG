@@ -30,12 +30,19 @@ func check_live_groups():
 		u.ammo=8
 	b.time=5
 	b.rotation.step(b)
+	check(b.rotation.net.calls==0,"ground resupply uses the field supply system")
+	for g in b.groups:
+		check(g.units[0].state==Main.Battle.Rotation.FRONT,"ground unit stays with group %d"%g.id)
+		var rotor:=b.spawn(g,Main.Battle.Catalog.HIND,g.entry.lerp(Vector2.ONE*b.map.extent*.5,.05))
+		rotor.ammo=8
+	b.time=10
+	b.rotation.step(b)
 	check(b.rotation.net.calls==4,"both initial groups and both expansions run inference")
 	for g in b.groups:
-		# With this checkpoint the advancing squad stays in line. The old
-		# rule would dispatch all four because each has only 8% ammunition.
+		# The advancing helicopter stays in line. A simple ammunition
+		# threshold would dispatch all four.
 		var expected:=Main.Battle.Rotation.FRONT if g.mode==Main.Battle.ADVANCE else Main.Battle.Rotation.OUTBOUND
-		check(g.units[0].state==expected,"DNN decision for group %d"%g.id)
+		check(g.units[-1].state==expected,"DNN decision for group %d"%g.id)
 
 func test():
 	var net:=Main.Battle.Rotation.Neural.new()
@@ -63,6 +70,12 @@ func test():
 	check_live_groups()
 	ui=Main.new(Main.Layout.SERVICE)
 	root.add_child(ui)
+	var b:=ui.session._battle
+	var home=b.groups[0]
+	home.roster.append(Main.Battle.Catalog.HIND)
+	home.size=home.roster.size()
+	var rotor:=b.spawn(home,Main.Battle.Catalog.HIND,home.entry+Vector2(18,0))
+	rotor.ammo=8.
 	await process_frame
 	if not ui.show_service:
 		printerr("Missing maintenance data")
@@ -88,10 +101,11 @@ func test():
 	for i in 100:
 		await process_frame
 		if not ui.session.busy: break
-	var b:=ui.session._battle
 	print("tick ",prior," calls ",b.rotation.net.calls," requests ",b.rotation.decisions," returns ",b.rotation.completed)
 	check(prior>=105 and b.rotation.net.calls>0,"live inference")
 	check(b.rotation.net.samples.is_empty(),"inference does not log training samples")
-	check(b.rotation.completed>0,"refit while holding")
+	check(b.rotation.completed>0 and rotor.ammo>8. and rotor.state==Main.Battle.Rotation.FRONT,"refit while holding")
 	print("NEURAL checks ",checks," failures ",failures)
+	ui.queue_free()
+	await process_frame
 	quit(int(failures>0))

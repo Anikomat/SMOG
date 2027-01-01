@@ -5,6 +5,50 @@ const Terrain=preload("res://sim/terrain.gd")
 # Terminal concealment is separate from the ray through intervening trees.
 const WOOD_SIGHT_SQ:=.68*.68
 
+# Ground identification is separate from the area a sensor surveys. An
+# occupied car is a vehicle. A gun flash only restores normal detectability,
+# never an observation through a wall, smoke or the back of a hill.
+const SIGNATURES:=4
+const DETECTION:=[
+	[1.,.55,.38,.22], # ordinary vehicle
+	[1.,.72,.56,.36], # dismounted observer
+	[1.,.68,.46,.30], # reconnaissance
+	[1.,.42,.27,.15]] # aerial survey of a dismounted squad
+
+static func sensor(u:Squad) -> int:
+	if not u or u.aerial: return 3
+	if u.role==3: return 2
+	return int(u.people.foot and not u.riding_car())
+
+static func signature(map:Terrain,u:Squad,now:int) -> int:
+	var cell:=map.index(u.pos)
+	var woods:=SIGNATURES if u.altitude<=3. and wooded_cell(map,cell) else 0
+	if not u.people.foot or u.riding_car() or now-u.last_shot<=15: return woods
+	var cover:=map.cover_at(cell)>=.34 or u.garrison>=0
+	if u.prone or (u.engagement and u.engagement.low) or (cover and not u.moving): return woods+3
+	return woods+(2 if cover or not u.moving else 1)
+
+static func detection_sq(kind:int,profile:int) -> float:
+	var scale:float=DETECTION[kind][profile%SIGNATURES]
+	return scale*scale*(WOOD_SIGHT_SQ if profile>=SIGNATURES else 1.)
+
+# A shared contact can guide movement and supporting fire, but a crew
+# still needs to resolve an individual for direct fire. An occupied
+# vehicle, a marked firing window or a recent muzzle flash gives a larger
+# aiming reference. These are game distances, not weapon range changes.
+const RESOLUTION:=[INF,285.,216.,145.]
+
+static func identifies(b,u:Squad,v:Squad) -> bool:
+	if not v.people.foot or u.people.foot or v.garrison>=0: return true
+	var profile:=signature(b.map,v,b.time)
+	var kind:=sensor(u)
+	var d2:=u.pos.distance_squared_to(v.pos)
+	var optics:float=u.model.sight*b.map.visibility
+	if d2>optics*optics*detection_sq(kind,profile): return false
+	var limit:float=RESOLUTION[profile%SIGNATURES]
+	if kind==2: limit*=1.28
+	return d2<=limit*limit
+
 static func in_woods(map:Terrain,point:Vector2,altitude:float) -> bool:
 	return altitude<=3. and wooded_cell(map,map.index(point))
 
@@ -84,8 +128,11 @@ static func can_reach(b,u:Squad,v:Squad,w:Dictionary,a:Vector2,p:Vector2,seat:=-
 			return false
 	return true
 
+static func arc_rise(distance:float) -> float:
+	return clampf(Pace.metres(distance)*.71,26.,540.)
+
 static func arc_clear(b,u,dest:Vector2,target:=-1) -> bool:
 	var start:float=b.map.altitude(u.pos)+2.
 	var end:float=b.map.altitude(dest)+1.
-	var rise:float=clampf(u.pos.distance_to(dest)*1.42,26.,540.)
+	var rise:=arc_rise(u.pos.distance_to(dest))
 	return b.map.obstruction(u.pos,dest,start,end,-1,target,rise)>=1.

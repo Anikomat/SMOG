@@ -2,6 +2,14 @@ extends RefCounted
 # The moving entity shared by land command, fire control and air defence.
 const FireSite=preload("res://sim/fire_site.gd")
 const Personnel=preload("res://sim/personnel.gd")
+var car:RefCounted
+
+func riding_car() -> bool:
+	return car!=null and car.mode==car.MOUNTED
+
+func collecting_car() -> bool:
+	return car!=null and car.mode==car.COLLECT
+
 const DT:=.2
 const ISOLATED_HEALTH:=.92
 # The formation fills the first open position of this model, independent
@@ -13,6 +21,10 @@ var staging:=false
 # Only a new ticket starts unjoined. Separation never resets this record.
 var joined:=true
 var in_body:=true # Current spatial membership, independent of the permanent credit.
+var split_since:=-1
+var rejoin_point:=Vector2.INF
+var rejoin_after:=-1
+var rejoin_idle:=false
 var brush_until:=-1
 # No owning link to the threat or to a friendly screen.
 var concealment:=0
@@ -20,9 +32,63 @@ var cover_probe:=-1
 var covered_from:=-1
 var last_escape:=-100
 var prone:=false
+# Positive at the start of going down, negative on rising. Recorded after
+# the complete stance decision, never inside an individual render pass.
+var stance_tick:=0
+var duck_until:=-1
+var duck_after:=-1
+
+func record_stance(now:int):
+	if prone==(stance_tick>0): return
+	# On an early reversal start partway through the other movement.
+	# The stamp is in simulation ticks so recordings and peers agree.
+	var partial:=maxi(0,4-(now-absi(stance_tick))) if stance_tick else 0
+	stance_tick=maxi(1,now-partial)*(1 if prone else -1)
 var cover_axis:=Vector2.RIGHT
+
+# A local action never owns the command, destination or formation slot.
+# Only fixed, previously checked marks may survive a lost observation.
+class Engagement:
+	enum { RIDE, CLOSE, FIRE, SUPPORT }
+	var mode:int
+	var order:int
+	var leg:int
+	var until:int
+	var focus:Vector2
+	var target:WeakRef
+	var partner:WeakRef
+	var marks:=PackedVector2Array()
+	var covered:=false
+	var low:=false
+	var slot:=-1
+	var gunner:=-1
+	var last_seen:=-1
+	func _init(action:int,g,u,v,limit:int):
+		mode=action
+		order=g.order_id
+		leg=u.leg
+		until=limit
+		if v:
+			target=weakref(v)
+			focus=v.pos
+
+var engagement:Engagement
+var review_at:=0
+var bound_after:=-1
+var incoming:=-100
+
+func deploying() -> bool:
+	return engagement!=null and engagement.mode!=Engagement.RIDE
+
+func disengage(after:=0):
+	engagement=null
+	review_at=after
+
 var wait_since:=-1
 var regroup:=false
+# Requested world speeds. They never replace the terrain or emergency caps.
+var march_speed:=INF
+var follow_speed:=INF
 var panels:=0
 var last_face:=-1
 var last_pen:=0.
@@ -49,7 +115,7 @@ func has_launcher() -> bool:
 # Units waiting at the gate can defend it. Units moving to a door,
 # inside a vehicle or structure, or recovering from a retreat cannot.
 func can_watch_air(retreat:bool) -> bool:
-	return has_launcher() and not ride and garrison<0 and house_goal<0 and state==0 and not retreat
+	return has_launcher() and not riding_car() and not ride and garrison<0 and house_goal<0 and state==0 and not retreat
 
 var last_clash:=-100
 var posture:=PackedFloat32Array()
@@ -94,19 +160,23 @@ var house_gate:=Vector2.INF
 var house_timeout:=0
 var house_cover_until:=-1
 var house_after:=0
+var passed_house:=-1
 var ride:WeakRef
 var rider:WeakRef
 var boarding:=false
+var ride_review:=-1
 var rendezvous_until:=-1
 var remount_after:=0
 var failed_lift_order:=-1
 var ride_origin:=Vector2.INF
 var ride_check:=0
+var last_drop:=Vector2.INF
 var clearance:=.26
 var traffic_body:=-1
 var yield_until:=-1
 var cross_wait:=-100
 var back_out:=false
+var parking_back:=-100
 var lane_guide:=Vector2.INF
 var blocked_tick:=-1
 var crash_until:=-1
@@ -282,6 +352,9 @@ var ammo := 100.0
 var at_rounds:=0
 
 func can_fire(w:Dictionary) -> bool:
+	return not riding_car() and supplied(w)
+
+func supplied(w:Dictionary) -> bool:
 	return at_rounds>0 if w.anti_tank else ammo>=w.cost
 
 func ammo_level() -> float:
@@ -366,6 +439,7 @@ func reset_truck_pose(point:Vector2,now:int):
 	yield_until=-1
 	cross_wait=-100
 	back_out=false
+	parking_back=-100
 	lane_guide=Vector2.INF
 	blocked_tick=-1
 	crash_until=-1

@@ -36,7 +36,11 @@ def characters():
     for hi in range(0xB0, 0xF8):
         for lo in range(0xA1, 0xFF):
             chars.update(bytes([hi, lo]).decode("gb2312", "ignore"))
-    files = [*PROJECT.glob("view/**/*.gd"), *PROJECT.glob("sim/**/*.gd"),
+    # The 3D mesh builders draw their own lettering from strokes and quads.
+    # Only the HUD, scenes and simulation text need the field font.
+    view = PROJECT / "view"
+    ui = (p for p in view.rglob("*.gd") if not p.is_relative_to(view / "volume"))
+    files = [*ui, *PROJECT.glob("sim/**/*.gd"),
              *PROJECT.glob("*.tscn"), *ASSETS.glob("*.json")]
     for path in sorted(files):
         chars.update(c for c in path.read_text(encoding="utf-8-sig") if ord(c) > 127 and c.isprintable())

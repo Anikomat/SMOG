@@ -117,24 +117,34 @@ void fragment(){
 			if(marks.y==4.)c*=pants?vec3(.492,.581,.81):vec3(1.29,1.127,1.146);
 			c*=.928+brush*.122;
 		}else c*=.95+brush*.102;
-		if(marks.z==2. && local.y>=.059 && local.y<=.072 && up.y>.7){
+		if(marks.z==2. && local.y>=.059 && local.y<=.078 && up.y>.7){
 			float pixels=zoom*pixel_profile.w*world_scale;
 			float amount=ground_fade(pixels);
 			if(amount>.001){
-				// Road surface, markings and expansion joints stop at the actual
-				// mesh. Preserve the railings, damage and tyre decals on top.
-				vec3 grit=brush_sample(flat_xy/world_scale,1.,31.,pixels);
-				float ax=abs(local.z*9.);
-				float aa=.64/pixels;
-				float seam=cycle(local.x*48.+4.,8.);
-				float joint=paint_band(seam,.043,aa);
-				float wheel=paint_band(ax-1.29,.29+grit.b*.052,.125);
-				float stripe=step(.062,local.y);
-				vec3 tar=c*(.648+.205*stripe)+pigment(grit,.89);
-				tar-=wheel*(.049+.03*grit.b);
-				tar-=.158*joint;
-				tar+=.071*paint_band(seam-.09,.022,aa);
-				tar-=.107*paint_band(ax-2.94,.168,.096);
+				// X-oriented bridge. Measure from the actual instance transform
+				// so a long span does not stretch tyre tracks or paint.
+				vec2 deck=(flat_xy-base)*2.;
+				float half_width=length(MODEL_MATRIX[2].xz)*1.41421356*.39;
+				float lanes=clamp(round((half_width-.64)/3.48),1.,8.);
+				float lane=max(2.,(half_width-.64)/lanes);
+				float d=abs(deck.y);
+				float a=1.35/pixels;
+				vec2 pos=flat_xy/world_scale;
+				vec3 grit=brush_sample(pos,1.,31.,pixels);
+				// Solid faces receive an upward tint and skylight after this
+				// step. Counter that lift so the approach joins the asphalt.
+				vec3 tar=asphalt(pos,vec3(.209,.217,.227),grit,pixels);
+				tar-=rolling_wear(cycle(d-lane*.5,lane),lane,a,grit);
+				float run=street_band(cycle(deck.x,9.),1.5,a);
+				float center=lanes>1.?street_band(d-.139,.057,a):street_band(d,.063,a)*run;
+				float sep=street_band(cycle(d,lane),.065,a)*step(.5,d)*step(d,half_width-1.1);
+				float edge=street_band(d-half_width+.64,.068,a);
+				float wear=clamp(.83+grit.r*1.5,.36,1.);
+				tar=mix(tar,vec3(.868,.839,.747),max(edge,sep*run)*wear);
+				tar=mix(tar,vec3(.929,.762,.422),center*wear);
+				float joint=cycle(deck.x+9.,18.);
+				tar-=.165*street_band(joint,.051,a)+.072*street_band(d-half_width+.20,.131,a);
+				tar+=.078*street_band(joint-.082,.027,a);
 				c=mix(c,tar,amount);
 			}
 			vec2 print_at=vec2(stamp_at.x,(stamp_at.y+world.y*.8660254*stamp_view.z)*stamp_view.w);

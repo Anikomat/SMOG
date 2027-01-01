@@ -27,14 +27,17 @@ const MATCHUPS:={
 # Gameplay arming distances in metres. Keep close support launchers usable
 # in towns while denying artillery fire inside the battery safety radius.
 const MIN_METRES:={1:65.,7:50.,4:600.,14:600.,15:600.}
-const BLAST:={14:21.,4:26.,15:33.}
+# Gameplay radii, not diameters. A tank round splashes nearby infantry
+# only when it strikes an infantry target. Artillery also affects hulls.
+const BLAST_METRES:={14:42.,4:52.,15:66.}
+const CANNON_RADIUS:=20./Pace.METRES
 const AT_LOAD:={0:3,7:5,1:4}
 const AT_SUPPLY:=6.
 const COST:={"rifle":1.1,"mg":1.6,"hmg":1.8,"auto":3.,"light":3.,"cannon":4.,
 	"rocket":AT_SUPPLY,"missile":AT_SUPPLY,"shell":8.}
 
 static func scatter(distance:float,reach:float,spread:float,moving:bool) -> float:
-	return spread*(31.+8.*sqrt(distance/200.)+38.*distance/reach)*(1.5 if moving else 1.)
+	return Pace.units(spread*(62.+16.*sqrt(Pace.metres(distance)/400.)+76.*distance/reach)*(1.5 if moving else 1.))
 
 static func splash(distance:float,radius:float) -> float:
 	var t:=clampf(1.-distance/radius,0.,1.)
@@ -54,7 +57,7 @@ static func configure(data:Dictionary):
 			w.anti_tank=w.kind in ["rocket","missile"]
 			w.cost=COST[w.kind]
 			if w.kind=="shell":
-				w.blast=BLAST[m.id]
+				w.blast=Pace.units(BLAST_METRES[m.id])
 				w.cost=6.25 if m.id==14 else (10. if m.id==15 else 8.)
 			if not w.anti_tank: m.min_cost=minf(m.min_cost,w.cost)
 			w.range=Pace.units(slots[i])
@@ -72,16 +75,19 @@ static func power(w:Dictionary,d:float) -> float:
 static func accuracy(w:Dictionary,d:float) -> float:
 	return minf(.97,w.accuracy+.08)*(1.-PROFILE[w.kind][1]*falloff(w,d))
 
-# Sample one dispersion ellipse per volley. The effective target area is an
-# abstraction at map scale. Both combat and tracers consume the same impact.
-static func deviation(rng:RandomNumberGenerator,w:Dictionary,d:float,chance:float,moving:bool,retained:=-1.,spread:=-1.) -> Vector2:
+# Outer semi-minor radius in world units. Direct shots draw in the hit
+# ellipse or in the surrounding miss annulus, once per burst.
+static func deviation_limit(w:Dictionary,d:float,retained:float,moving:=false,spread:=-1.) -> float:
 	if spread<0.:
 		var q:=clampf(d/w.range,0.,1.)
 		var multiplier:=.7+.94*(1.-retained) if retained>=0. else (1. if moving else .7)
 		spread=PROFILE[w.kind][2]*(.4+q*q*1.4)*multiplier
+	return 1.+spread*(1.+minf(10.,Pace.metres(d)*.017))
+
+static func deviation(rng:RandomNumberGenerator,w:Dictionary,d:float,chance:float,moving:bool,retained:=-1.,spread:=-1.) -> Vector2:
 	var r:=rng.randf()
 	var angle:=rng.randf()*TAU
-	var distance:=sqrt(r/chance) if r<chance else 1.+spread*(1.+minf(10.,d*.034))*sqrt((r-chance)/(1.-chance))
+	var distance:=sqrt(r/chance) if r<chance else 1.+(deviation_limit(w,d,retained,moving,spread)-1.)*sqrt((r-chance)/(1.-chance))
 	return Vector2(cos(angle)*1.35,sin(angle))*distance
 
 static func inside(delta:Vector2) -> bool:

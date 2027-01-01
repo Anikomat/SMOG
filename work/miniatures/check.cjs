@@ -4,7 +4,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {read}=require('./io.cjs');
 const {specs,repeatLength}=require('./vehicles.cjs');
-const {soldier,bootPath,STRIDE}=require('./infantry.cjs');
+const {soldier,bootPath,STRIDE,PHASES}=require('./infantry.cjs');
 const asset=path.resolve(__dirname,'../../godot/assets');
 const view=path.join(asset,'../view');
 const shader=fs.readFileSync(path.join(view,'units.gdshader'),'utf8');
@@ -17,10 +17,16 @@ for(const v of specs){
  assert.equal(ids[v.id],v.index);
  assert(Math.abs(cycle[v.id]-repeatLength(v))<.00001);
 }
-for(let f=0;f<.30;f+=.02)assert(Math.abs(bootPath(f)[0]+f*STRIDE-bootPath(0)[0])<.00001,'foot slides');
+assert.equal(STRIDE,table('STRIDE'));
+for(let i=0;i<120;i++){
+ const left=bootPath(i/120),right=bootPath((i/120+.5)%1);
+ assert(Math.min(left[1],right[1])<.104,'airborne walking pose');
+ assert(Math.max(left[1],right[1])<.23,'running knee height')
+}
+for(let f=0;f<.57;f+=.02)assert(Math.abs(bootPath(f)[0]+f*STRIDE-bootPath(0)[0])<.00001,'foot slides');
 for(let kit=0;kit<5;kit++){
  let z=-1;
- for(let phase=0;phase<32;phase++)for(const v of soldier(kit,phase).v){
+ for(let phase=0;phase<PHASES;phase++)for(const v of soldier(kit,phase).v){
   assert(v.every(Number.isFinite));
   if(phase===0&&kit===0)z=Math.max(z,v[2])
  }
@@ -28,7 +34,7 @@ for(let kit=0;kit<5;kit++){
 }
 let total=0;
 for(const [name,w,h,n,m] of [
- ['army',100,72,40,48],['mounts',120,80,32,48],['marchers',56,48,64,80],
+ ['army',100,72,40,48],['mounts',120,80,32,48],['marchers',56,48,64,PHASES*5/2],
  ['portraits',144,82,6,12],['chips',60,34,6,12]
 ]){
  const sheet=read(path.join(asset,name+'.png'));
@@ -58,4 +64,4 @@ for(const [name,w,h,n,m] of [
  else assert.equal(hashes.size,72,name+" reused card");
  console.log(name,n*m,'tiles OK');
 }
-assert.equal(total,8576)
+assert.equal(total,3456+PHASES*5*32)

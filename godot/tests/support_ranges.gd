@@ -4,7 +4,6 @@ const Maps=Session.Battle.Maps
 const Ranges=preload("res://sim/support_ranges.gd")
 const Picture=preload("res://sim/support_target.gd")
 const Front=preload("res://sim/snow_front.gd")
-const Layout=preload("res://view/hud_layout.gd")
 const Hud=preload("res://view/strategic_support.gd")
 var failures:=0
 var checks:=0
@@ -25,25 +24,24 @@ func theatre(id:String):
 	check(r.snow==(230. if big else 140.) and r.limit==(450. if big else 275.),id+" snow bounds")
 	var display:Dictionary=game._snapshot(false).ranges
 	check(Hud.radius(display,0)==r.artillery and Hud.radius(display,2)==r.snow and Hud.radius(display,3)==r.edge and display.point==r.point and display.core==r.core and display.limit==r.limit,id+" same view and simulation")
-	var size:=Layout.flag_radius(display)
-	check(size==(22 if big else 19),id+" scaled markers")
-	var anchor:=Vector2(325.1,276.9)
-	var pin:=Layout.flag_center(anchor,size)
-	check(Layout.on_flag(pin+Vector2(size,0),anchor,size,3) and not Layout.on_flag(pin+Vector2(size,1),anchor,size,3),id+" objective tip and background")
-	check(Layout.on_flag(pin+Vector2(size-5,size-2),anchor,size,1) and not Layout.on_flag(pin+Vector2(size-4,size-1),anchor,size,1),id+" base corner")
+	check(b.sectors.preset==id and b.sectors.outlines.size()==b.points.size(),"authored regions")
+	check(b.sectors.gates.size()==6,"both sides have gate regions")
 	if not big: return
 	var center:Vector2=b.points[0]
-	var edge:=center+Vector2.RIGHT*r.point
+	var vertex:=Vector2.ZERO
+	for v in b.sectors.outlines[0]:
+		if v.x>vertex.x or (v.x==vertex.x and absf(v.y)<absf(vertex.y)): vertex=v
+	var edge:=center+vertex
 	b.pilot=[false,false]
 	b.escalation.level=1
 	b.time=500
 	var u:=b.spawn(b.groups[0],2,center)
 	u.pos=edge+Vector2.RIGHT
 	b.capture()
-	check(not (b.presence[0]&1),"past control ring")
+	check(not (b.presence[0]&1),"past sector edge")
 	u.pos=edge
 	b.capture()
-	check(b.presence[0]&1,"capture at 200 m")
+	check(b.presence[0]&1,"capture on polygon boundary")
 	var shot=b.support.nukes[1]
 	check(not shot.request(b,edge+Vector2.RIGHT) and shot.request(b,edge),"aim rim matches control rim")
 	var picture:=Picture.new(b,1)
@@ -64,7 +62,7 @@ func theatre(id:String):
 	u.pos=edge+Vector2.RIGHT*(r.core-1.)
 	b.time=shot.due
 	shot.step(b)
-	check(u.hp<=0. and safe.hp==safe.model.hp and not b.point_masks[0],"larger core, bounded damage, actual flag erased")
+	check(u.hp<=0. and safe.hp==safe.model.hp and edge.distance_to(center)>r.core and b.point_masks[0]==0,"impact in sector destroys it even when core misses centre")
 
 func _init():
 	check(Ranges.new(2000).point==57. and Ranges.new(3500).artillery==210. and Ranges.new(7000).edge==200.,"interpolates then caps")

@@ -11,14 +11,13 @@ const SightProbe=preload("res://view/sight_probe.gd")
 enum Gesture { SELECT, MOVE, ADVANCE, COLUMN, ZONE, PAN }
 
 static func captured(c) -> bool:
-	return c.drag>=0 or c.card_drag>=0 or c.radar_drag or c.slider!=""
+	return c.drag>=0 or c.radar_drag or c.slider!=""
 
 static func cancel(c):
 	c.support.cancel()
 	c.drag=-1
 	c.mode=Gesture.SELECT
 	c.line.clear()
-	c.card_drag=-1
 	c.slider=""
 	c.radar_drag=false
 
@@ -49,7 +48,11 @@ func handle(c,event:InputEvent):
 				if event.shift_pressed: c.act("zone")
 				else: c.act("mode",4)
 			KEY_F3: c.debug = not c.debug
-			KEY_ESCAPE: cancel(c)
+			KEY_ESCAPE:
+				if captured(c) or c.mode!=Gesture.SELECT or c.support.aiming:
+					cancel(c)
+				elif c.lan.active:c.lan.open(c)
+				else:c.act("leave")
 		c.queue_redraw()
 	if event is InputEventMouseMotion:
 		c.cursor = event.position
@@ -75,11 +78,12 @@ func press(c,event:InputEventMouseButton):
 				# Keys and pointer events can arrive before the next draw.
 				# An old in-world badge must not steal the start of an order.
 				if b[1]=="select" and c.mode!=Gesture.SELECT and b[0].position.y!=c.STRIP_Y: continue
-				if b[1] == "card":
-					c.card_drag = b[2]
-					c.card_start = c.cursor
-				else:
-					c.act(b[1],b[2])
+				c.act("buy" if b[1]=="card" else b[1],b[2])
+				return
+		if c.mode==Gesture.SELECT and c.cursor.x<Field.SIZE.x:
+			var gate:int=c.sector_overlay.gate_at(c)
+			if gate>=0:
+				c.act("gate",gate)
 				return
 	if c.cursor.x >= Field.SIZE.x:
 		return
@@ -175,24 +179,14 @@ func intercept(c,event:InputEvent) -> bool:
 	if c.show_service and not c.air_mode and not c.big_map and c.group_panel.rect.has_point(c.cursor) and event is InputEventMouseButton and event.pressed and c.drag<0:
 		if event.button_index==MOUSE_BUTTON_LEFT:
 			for action in c.reversed_buttons():
-				if action[1] in ["priority","tempo","density","release","replenish","feed","service"] and action[0].has_point(c.cursor):
+				if action[1] in ["priority","tempo","density","release","replenish","feed","car_lift","service","disband","keep_group"] and action[0].has_point(c.cursor):
 					c.act(action[1],action[2])
 					break
 		return true
-	if event is InputEventMouseButton and event.pressed and not c.frame.deathmatch and c.CARD_LIST.has_point(c.cursor) and c.card_drag<0 and not c.big_map:
+	if event is InputEventMouseButton and event.pressed and not c.frame.deathmatch and c.CARD_LIST.has_point(c.cursor) and not c.big_map:
 		if event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			c.act("cards_scroll",1 if event.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1)
 			return true
-	if c.card_drag >= 0:
-		if event is InputEventMouseButton and not event.pressed:
-			for id in c.group_boxes:
-				if c.group_boxes[id].has_point(c.cursor):
-					c.selected = [id]
-			if c.card_start.distance_to(c.cursor)<8 or (c.cursor.y>=800 and not c.group_roster.area.has_point(c.cursor)):
-				c.act("buy",c.card_drag)
-			c.card_drag = -1
-		c.queue_redraw()
-		return true
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if c.radar.has_point(c.cursor):
 			c.radar_drag = true

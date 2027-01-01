@@ -29,11 +29,12 @@ for tag,p,q in [('candidate5',a[1::2],read('main_large')),('combined',read('comb
     dest.mkdir(exist_ok=True)
     for k,v in cfg.items():
         (dest/(k+'.json')).write_text(json.dumps(v,indent=1))
+    (dest/'support_policy.json').write_text(json.dumps(dict(schema='support-1',weights=cfg['support']['weights']),indent=1))
     print(tag,stats[tag])
 train=sum([read(f'train{i}') for i in range(6)]+[read(f'force{i}') for i in range(3)],[])
 counts={k:sum(r['hits'].get(k,0) for r in train) for k in keys}
-# The main game counts mission decisions in its shared command counter.
-counts['command']-=sum(r['hits']['mission'] for r in train if r['variant']!=2)
+# Older short episodes included commander calls in the legacy command count.
+counts['command']-=sum(r['hits']['mission'] for r in train if r.get('count_version',1)==1 and r['variant']!=2)
 assert min(counts.values())>0 and len(train)==48
 stats['training']=dict(params=int(idx.size),calls=counts,games=len(train),maps={m:sum(r['map']==m for r in train) for m in ('moscow','four_lakes')})
 tr=json.loads((D/'train.json').read_text())

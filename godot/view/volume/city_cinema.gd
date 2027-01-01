@@ -134,7 +134,7 @@ static func _foyer(m, edge:Color, state:int, near:bool):
 	m.box(0, .355, 0, .91, .345, .027, BASE)
 	if near:
 		m.box(0, .367, .027, .87, .305, .012, edge)
-	var pane_count := 12 if near else 8
+	var pane_count := 22 if near else 11
 	var span := .82 / float(pane_count)
 	for col in pane_count:
 		var x := -.41 + (float(col)+.5)*span
@@ -146,6 +146,8 @@ static func _foyer(m, edge:Color, state:int, near:bool):
 			_face(m, p, Vector3.LEFT, span*.91, h, DARK if broken else GLASS.lightened(.015*(col%4)), 35 if broken else m.WINDOW)
 		if near and absf(x) < .13:
 			_face(m, Vector3(x,.052,.438), Vector3.LEFT, .004, .174, edge)
+	for side in [-1,0,1]:
+		m.entry(side*2.75/m.metres.x,.439,.04,2.12,state,near,edge,GLASS)
 	# Glazed returns keep the foyer readable from the side.
 	for n:Vector3 in [Vector3.LEFT, Vector3.RIGHT]:
 		var t := n.cross(Vector3.UP)

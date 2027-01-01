@@ -26,11 +26,19 @@ static func validated(model:Variant) -> Dictionary:
 	return model.parameters
 
 static func reset(u:Squad):
+	u.march_speed=INF
+	u.follow_speed=INF
 	u.lane_held=false
 	u.lane_until=-1
 	u.lane_cap=INF
 	u.settle_until=-1
 	u.throttle=1.
+
+# Gap error changes the requested speed, not the chassis ceiling. The
+# braking ramp stays active even if the lead has just stopped for a bend.
+static func file_speed(gap:float,front:Squad) -> float:
+	var rolling:=front.pos.distance_to(front.prev)/DT if front.moving else 0.
+	return maxf(0.,rolling+(gap-4.-.62*rolling)*.52)
 
 static func foot_pace(pace:int) -> float:
 	return 1. if pace==0 else float(policy.cautious if pace==1 else policy.bound)

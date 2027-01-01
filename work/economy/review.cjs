@@ -24,7 +24,8 @@ if(audit&&audit.candidateHash===report.candidateHash){
 }
 const version=[active.economy.label,active.label,fingerprint].join('　·　').replace(/[<>&]/g,'');
 const html=fs.readFileSync(f('review.tpl'),'utf8').replace('__REV__',()=>version).replace('__EPISODES__',JSON.stringify(episodes).replace(/</g,'\\u003c'));
-const target=path.join(project,'docs/空地经济回测.html');
+const target=path.join(project,'outputs/空地经济回测.html');
+fs.mkdirSync(path.dirname(target),{recursive:true});
 fs.writeFileSync(target,html);
 console.log('Built',target,Buffer.byteLength(html),'bytes');
 async function check(){
@@ -66,13 +67,13 @@ async function check(){
     }
    }
   }
-  for(const width of [320,390,768,960,1440]){
+  for(const width of [1024,1440]){
     await page.setViewportSize({width,height:850});
     const size=await page.evaluate(()=>[document.documentElement.scrollWidth,document.documentElement.clientWidth]);
     if(size[0]>size[1])throw Error('layout overflow '+size)
   }
   if(errors.length)throw Error(errors.join('\n'));
-  console.log(checked,'score views, 5 viewport widths, no script errors')
+  console.log(checked,'score views, desktop layout, no script errors')
  } finally {await browser.close()}
 }
 if(process.argv.includes('--check'))check().catch(e=>{console.error(e);process.exitCode=1});

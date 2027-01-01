@@ -19,7 +19,7 @@ func weapon(id:int,era:=1,slot:=0) -> Dictionary:
 
 func catalogue(path:String):
 	var records:=[]
-	check(b.data.units.size()==63,"catalogue")
+	check(b.data.units.size()==Battle.Eras.TOTAL,"catalogue")
 	for m in b.data.units:
 		check(m.step_speed>0.,"speed")
 		for w in m.weapons:

@@ -14,12 +14,16 @@ static func pick(ui) -> Vector2i:
 	if not FIELD.has_point(ui.cursor) or ui.group_roster.area.has_point(ui.cursor): return NONE
 	var j:int=ui.unit_at_cursor()
 	var f:Dictionary=ui.frame
-	if j<0 or j>=f.squads.size() or f.special.has(j) or f.states[j]!=0: return NONE
+	if j<0 or j>=f.squads.size() or not ground_row(f,j): return NONE
 	if not f.ammunition.has(f.squads[j]): return NONE
 	for group in f.groups:
 		if not group.team and group.id in ui.selected and j>=group.first and j<group.end:
 			return Vector2i(f.squads[j],f.members[j])
 	return NONE
+
+# The presentation also stores both ground AA vehicles in special.
+static func ground_row(f:Dictionary,j:int) -> bool:
+	return f.states[j]==0 and (not f.special.has(j) or f.special[j].z<=3.)
 
 static func find_row(f:Dictionary,key:Vector2i,selected:Array) -> int:
 	if key==NONE or not f.ammunition.has(key.x): return -1
@@ -27,7 +31,7 @@ static func find_row(f:Dictionary,key:Vector2i,selected:Array) -> int:
 		if g.team or g.id not in selected: continue
 		for j in range(g.first,g.end):
 			if f.squads[j]==key.x and f.members[j]==key.y:
-				return j if f.states[j]==0 and not f.special.has(j) else -1
+				return j if ground_row(f,j) else -1
 	return -1
 
 const SAMPLES:=24
@@ -67,11 +71,11 @@ static func context(map,f:Dictionary,j:int,model:Dictionary,end:Vector2) -> Dict
 static func line_state(map,origin:Vector2,end:Vector2,d:float,w:Dictionary,ctx:Dictionary) -> int:
 	var unit:Dictionary=ctx.unit
 	if w.indirect:
-		var arc:=clampf(d*1.42,26.,540.)
+		var arc:=Geometry.arc_rise(d)
 		return Lane.INDIRECT if map.obstruction(origin,end,map.altitude(origin)+2.,map.altitude(end)+1.,unit.garrison,-1,arc)>=1. else Lane.BLOCKED
-	var target:float=map.altitude(end)+1.48
+	var target:float=map.altitude(end)+Geometry.INFANTRY_HEIGHT
 	if not Geometry.within_arc(unit,w,d,target-ctx.floor): return Lane.ELEVATION
-	if not map.clear(origin,end,true,unit.garrison,-1,ctx.height,1.48): return Lane.BLOCKED
+	if not map.clear(origin,end,true,unit.garrison,-1,ctx.height,Geometry.INFANTRY_HEIGHT): return Lane.BLOCKED
 	var fan:=Geometry.safety_fan(w,d,ctx.moving)
 	for body in ctx.bodies:
 		if body[0]>=d: continue
@@ -213,6 +217,7 @@ static func draw(ui,key:Vector2i) -> bool:
 			var gap:=absf(angle_difference(f.actions[j].z,(end-origin).angle()))
 			if gap>gun.cone: status="需转 %d°"%roundi(rad_to_deg(gap))
 		ui.label(x+168,y+62,status,ui.GREEN if status=="就绪" else ui.GOLD)
-		ui.label(x+9,y+80,"射程  %d - %dm"%[roundi(gun.min*Pace.METRES),roundi(gun.range*Pace.METRES)],ui.DIM)
+		var label:="斜距" if gun.get("air_only",false) else "射程"
+		ui.label(x+9,y+80,"%s  %d - %dm"%[label,roundi(gun.min*Pace.METRES),roundi(gun.range*Pace.METRES)],ui.DIM)
 	ui.label(x+168,y+80,result.shot,color)
 	return true

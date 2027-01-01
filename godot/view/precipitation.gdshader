@@ -48,14 +48,16 @@ float rain_layer(vec2 p,float spacing,float rate,float depth,float density){
 
 void fragment(){
 	vec2 px=floor(UV*canvas)+.5;
-	vec2 drift=drift_at_display();
+	vec2 offset=drift_at_display();
+	// Near-camera droplets have independent pixel speeds and parallax.
+	vec2 drift=offset*.2;
 	vec2 ground=(px-origin)/max(.01,zoom);
 	float intensity=.72+.28*smoothstep(.47,3.,zoom);
 	vec3 c=vec3(.69,.767,.815);
 	float alpha=0.;
 	// Two different length scales break up the low banks without painting
 	// the entire screen white. The projected wind also drives the droplets.
-	vec2 mist_uv=(ground-drift*1.36)/vec2(231.,113.);
+	vec2 mist_uv=(ground-offset)/vec2(231.,113.);
 	float bank=textureLod(sky_noise,mist_uv,0.).r;
 	float gust=textureLod(sky_noise,mist_uv*vec2(.46,.75)-drift*.004,0.).g;
 	float squall=.71+.46*smoothstep(.20,.78,.62*bank+.38*gust);

@@ -119,22 +119,12 @@ func build(source:Dictionary):
 			h=field.volume.terrain.span(j,p,s)-.060*s.z
 			sz*=1.17
 		elif k==Props.HOUSE:
-			ry=float((data.style[j]+j)%2)*PI
 			if data.get("city_blocks",false):
 				sites[j]=Sites.profile(s,data.style[j],p,field.map.extent)
-			if sites[j]:
-				# Authored terraces and retail plots face their own pavement.
-				if data.style[j] in [11,12,15]: ry=0.
-				else: ry=Apartments.street_angle(field.map,p,s,ry,angle)
-				skyline=maxf(skyline,s.z+(s.x+s.y)*.25+3.)
-			elif data.get("city_blocks",false) and data.style[j] in [9,10]:
-				# Each 200 m court shares one of two sets of facade finishes.
-				# Partition once at load, leaving the real footprint untouched.
-				var court:=Vector2i((p/100.).floor())
-				apartments[j]=Apartments.profile(s,data.style[j],j,hash(court))+5*(hash(court)&1)
-				if Apartments.series(apartments[j])!=Apartments.Series.STANDARD:
-					ry=Apartments.street_angle(field.map,p,s,ry,angle)
-				skyline=maxf(skyline,s.z+(s.x+s.y)*.25+3.)
+				if not sites[j] and data.style[j] in [9,10]:
+					apartments[j]=Sites.residential(p,s,data.style[j],j)
+				if sites[j] or apartments[j]: skyline=maxf(skyline,s.z+(s.x+s.y)*.25+3.)
+			ry=Sites.facing(field.map,p,s,data.style[j],j,angle,sites[j],apartments[j])
 		var pos:=Vector3(p.x*SQ,h*UP,p.y*SQ)
 		var basis:=Basis(Vector3.UP,ry-angle)*Basis.from_scale(Vector3(sx,sy,sz))
 		# Turn the ridge along the long side without rotating the simulation footprint.
@@ -229,9 +219,9 @@ func insert(j:int,known:PackedByteArray):
 			pose.basis=Basis.from_scale(pose.basis.get_scale())
 		else: key=Skyline.house(data.style[j],sites[j],apartments[j],known[j])
 	elif sites[j]:
-		key=Sites.ensure(sites[j],known[j],level>=details[j])
+		key=Sites.ensure(sites[j],known[j],level>=details[j],pose.basis.get_scale()/field.METRE)
 	elif apartments[j]:
-		key=Apartments.ensure(apartments[j],known[j],level>=details[j],roof_kit(j))
+		key=Apartments.ensure(apartments[j],known[j],level>=details[j],roof_kit(j),pose.basis.get_scale()/field.METRE)
 	else:
 		key=key_for(k,data.style[j],known[j],level>=details[j])
 	if not members.has(key): members[key]=[]

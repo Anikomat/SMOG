@@ -11,6 +11,8 @@ var due:=-1
 var impact:=-1
 var available:=-1
 var launches:=0
+## Simulation diagnostics only. Never expose either team's losses in fog.
+var impact_losses:=[0,0]
 var target:=Vector2.ZERO
 var source:=Vector2.ZERO
 var allied_ai:=false
@@ -24,14 +26,8 @@ func ready(b) -> bool:
 	return team in [0,1] and b.winner<0 and not b.deathmatch and b.readiness(team,allied_ai).permits("nuclear") \
 		and b.time>=available and (due<0 or impact>=0) and b.point_masks.count(0)<b.point_masks.size()
 
-static func objective(points:PackedVector2Array,masks:PackedByteArray,p:Vector2,radius:float) -> int:
-	if not p.is_finite(): return -1
-	for i in points.size():
-		if masks[i] and p.distance_squared_to(points[i])<=radius*radius: return i
-	return -1
-
 func request(b,p:Vector2) -> bool:
-	if not ready(b) or not b.environment.inside(p) or objective(b.points,b.point_masks,p,b.ranges.point)<0: return false
+	if not ready(b) or not b.environment.inside(p) or b.sectors.objective(b.points,b.point_masks,p)<0: return false
 	target=p
 	disabled=""
 	impact=-1
@@ -54,6 +50,13 @@ static func strength(distance:float,core:float,edge:float) -> float:
 func resolve(b):
 	var core:float=b.ranges.core
 	var edge:float=b.ranges.edge
+	# Count only health transitions inside this event, including collapsing
+	# buildings. Arrivals, retirements and other shots on this tick are not
+	# blast casualties. This list lives for just the duration of one impact.
+	var alive:=[]
+	impact_losses.fill(0)
+	for u in b.living:
+		if u.hp>0.: alive.append(u)
 	# Resolve people before collapsing the building or releasing passengers.
 	# Use the same loss, TK, service, casualty and replacement paths as combat.
 	for u in b.living:
@@ -78,10 +81,12 @@ func resolve(b):
 		if d<edge: env.damage(i,env.props.full[i]*1.4*strength(d,core,edge))
 	b.quarters.flush(b,null,team)
 	for i in b.points.size():
-		if b.point_masks[i] and target.distance_to(b.points[i])<=core:
+		if b.point_masks[i] and b.sectors.contains(i,target-b.points[i]):
 			disabled+=b.point_ids[i]
 			b.disable_point(i)
 	b.environment.nuclear_crater(b,target,core,edge,team)
+	for u in alive:
+		if u.hp<=0.: impact_losses[u.team]+=1
 
 func snapshot(b) -> Dictionary:
 	return {"ready":ready(b),"due":due,"target":target,"impact":impact,"disabled":disabled,

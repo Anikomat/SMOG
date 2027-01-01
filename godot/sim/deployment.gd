@@ -3,10 +3,10 @@ extends RefCounted
 # only legal purchases reach the network. No hidden enemy or opponent funds.
 const Scorer=preload("res://sim/command_policy.gd")
 const PATH:="res://assets/deployment.json"
-const CORE:=[[0,0,0,0,0],[6,6,0,0,7],[0,7,7,8,6],[1,1,1,0,0],[8,8,8,3,0],
-	[9,9,6,6,10],[1,2,2,1,10],[11,11,9,2,1],[3,3,13,12,8],[10,10,8,0,0]]
-const SUPPORT:=[[0,0,0,3,5],[6,7,7,3,5],[1,0,8,12,16],[2,1,10,13,16],
-	[8,3,3,13,17],[0,12,14,14,17],[8,12,4,15,5],[1,0,3,4,5],[6,6,0,10,16]]
+const CORE:=[[0,0,0,0,0,0],[6,6,0,0,7,6],[0,7,7,8,6,8],[1,1,1,0,0,0],[8,8,8,3,0,0],
+	[9,9,6,6,10,9],[1,2,2,1,10,2],[11,11,9,2,1,11],[3,3,13,12,8,3],[10,10,8,0,0,8]]
+const SUPPORT:=[[0,0,0,0,3,5],[6,7,7,8,3,5],[1,0,8,0,12,16],[2,1,10,2,13,16],
+	[8,3,3,13,12,17],[0,12,14,14,8,17],[8,12,4,15,1,5],[1,0,3,4,8,5],[6,6,0,10,9,16]]
 const NAMES:=["步兵","突击","反装甲","机步","摩步","重机步","装甲","重装","侦察","轻装"]
 const WINGS:=["步兵","反坦克","机步","装甲","侦察","轻炮","重炮","炮援","突击"]
 var dispatch:=Scorer.new()
@@ -43,6 +43,7 @@ func decide(b,s:int,empty,ai:=false):
 	var load_by_gate:=[0,0,0]
 	var eligible:=[null,null,null]
 	var roles:=[0,0,0,0,0,0]
+	var groups:=0
 	var total:=0
 	var stock:=0
 	var trapped:=0
@@ -50,13 +51,15 @@ func decide(b,s:int,empty,ai:=false):
 	var lanes:=[]
 	for entry in b.data.entries[s]: lanes.append(Vector2(entry[0],entry[1]))
 	for g in b.groups:
-		if g.account!=account or not g.alive or g.size==0: continue
+		if g.account!=account or not g.alive or g.disbanding or g.size==0: continue
+		groups+=1
 		if g.replenish: due+=b.Reinforcements.debt(b,g)
 		var gate:int=lanes.find(g.entry)
 		if gate>=0:
 			load_by_gate[gate]+=g.units.size()+g.arrivals.size()
-			if g.size==10 and not g.cut and not g.retreat and g.arrivals.size()<=2 and not g.units.is_empty():
-				eligible[gate]=g
+			if g.size+Formation.SIZE<=Formation.Group.LIMIT and not g.cut and not g.retreat and g.arrivals.size()<=2 and not g.units.is_empty():
+				if eligible[gate]==null or g.size>eligible[gate].size:
+					eligible[gate]=g
 		for ticket in g.arrivals:
 			roles[b.data.units[ticket.sku].k]+=1
 			total+=1
@@ -85,7 +88,7 @@ func decide(b,s:int,empty,ai:=false):
 			if absf(u.pos.y-lanes[j].y)<b.map.extent*.22: pos[j].append(u.pos)
 	var balance:=float(b.owner.count(1-s)-b.owner.count(s))/maxi(1,b.points.size())
 	var ready:=minf(1.,budget/900.)
-	var urgency:=minf(1.,total/40.)
+	var urgency:=minf(1.,total/(4.*Formation.SIZE))
 	var risk:=float(trapped)/maxi(1,total)
 	var features:=[]
 	var choices:=[]
@@ -107,10 +110,13 @@ func decide(b,s:int,empty,ai:=false):
 		for i in range(1,9):
 			var q:Vector2=entry.lerp(Vector2(b.map.extent*.5,entry.y),i*.125)
 			if b.map.tiles[b.map.index(q)] in [2,3,4,5]: cover+=.125
+		# Keep two independent maneuver groups. On a return to a staffed
+		# gate, finish a ready half-group before opening another column.
 		for add in 2:
+			if not add and groups>=2 and eligible[j]!=null: continue
 			var g=eligible[j] if add else null
 			if add and g==null: continue
-			var crowd:=minf(1.,load_by_gate[j]/30.)
+			var crowd:=minf(1.,load_by_gate[j]/(3.*Formation.SIZE))
 			features.append(PackedFloat32Array([0,ready,urgency,minf(1.,reserve/120.),balance,risk,b.heat,b.income/3.,
 				closest,minf(1.,need),danger,cover,crowd,add,float(g.joined_ratio()) if g else 0.,
 				float(contact)/maxi(1,total),float(stock)/maxi(1,total),minf(1.,pos[j].size()/8.),0.,0.]))
@@ -151,11 +157,12 @@ func decide(b,s:int,empty,ai:=false):
 				var shape:=[0.,0.,0.,0.,0.,0.]
 				var at:=0.
 				var repeat:=0.
+				var share:=1./kit.size()
 				for id in kit:
 					var model:Dictionary=b.data.units[id]
-					shape[model.k]+=.2
-					if model.at_capacity: at+=.2
-					if ids.has(b.Eras.sku(id,b.Eras.EARLY) if learned else id): repeat+=.2
+					shape[model.k]+=share
+					if model.at_capacity: at+=share
+					if ids.has(b.Eras.sku(id,b.Eras.EARLY) if learned else id): repeat+=share
 				var armor:float=(foe_roles[1]+foe_roles[2]) / float(maxi(1,seen))
 				var foot:float=foe_roles[0]/float(maxi(1,seen))
 				var mobility:float=shape[1]+shape[3]
@@ -170,16 +177,19 @@ func decide(b,s:int,empty,ai:=false):
 			picks.append(pick)
 			ids.append_array(b.economy.cheapest(pool[pick]) if learned else pool[pick])
 		title=NAMES[picks[0]]+"·"+WINGS[picks[1]]
+	if b.air.auto_enabled: b.air.director.augment(b,s,ids,budget,modern,ai)
+	if learned: b.economy.equip(b,s,ids,budget,purchases[s])
+	elif modern: formation.equip(b,s,ids,budget,purchases[s])
+	else: b.Eras.fit(b,s,ids,budget,purchases[s])
+	if not ai and not b.loadouts[s].is_empty():
+		ids=b.Loadout.fit(b.data.units,b.loadouts[s],ids,budget)
+		if ids.is_empty():return
 	var adding:bool=group!=null
 	if not adding:
 		group=empty if empty!=null else b.create(s,"",gate,ai)
 		group.entry=lanes[gate]
 		group.center=group.entry
 		group.label=title
-	if b.air.auto_enabled: b.air.director.augment(b,s,ids,budget,modern,ai)
-	if learned: b.economy.equip(b,s,ids,budget,purchases[s])
-	elif modern: formation.equip(b,s,ids,budget,purchases[s])
-	else: b.Eras.fit(b,s,ids,budget,purchases[s])
 	if b.buy(group,ids):
 		gates[s][gate]+=1
 		purchases[s]+=1

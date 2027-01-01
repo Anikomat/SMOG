@@ -1,5 +1,7 @@
 extends RefCounted
 # A group owns the roster and its orders even with no live field units.
+# One roster slot per vehicle or infantry squad, including pending replacements.
+const LIMIT:=24
 const Air=preload("res://sim/air_catalog.gd")
 const Squad=preload("res://sim/squad.gd")
 enum Priority { LOW, NORMAL, HIGH }
@@ -25,6 +27,8 @@ var objective:=-1
 var plan_type:=-1
 var plan_order:=-1
 var plan_due:=0
+var plan_screen:=Vector2.INF
+var plan_via:=Vector2.INF
 var order_id:=0
 var issued_at:=-1
 var shelter_id:=-1
@@ -75,10 +79,18 @@ var next_truck_release:=0
 var entry: Vector2
 var center: Vector2
 var mode := 0
+# Explicit player stop, distinct from an idle rally after a withdrawal.
+var halted:=false
 var line := PackedVector2Array()
 var size := 0
 var path := Curve2D.new()
 var retreat := false
+# A return for demobilization has no tactical timeout or queued follow-up.
+var disbanding:=false
+var refund_total:=0
+var short_since:=-1
+var prior_feed:=false
+var prior_replenish:=false
 var last_loss:=-10000
 var fallback_at:=-1
 var fallback_from:=Vector2.ZERO
@@ -94,6 +106,36 @@ var cut := false
 var isolation:=0.
 var replenish := true
 var feed := true
+var car_lift:=true
+# A nearby transport came under fire. Store the friendly position only.
+var lift_risk:=Vector2.INF
+var lift_risk_until:=-1
+var car_risk:=Vector2.INF
+var car_risk_at:=-1000
+var car_risk_order:=-1
+
+func risky_pickup(p:Vector2,now:int) -> bool:
+	return now<=lift_risk_until and p.distance_squared_to(lift_risk)<95.*95.
+
+# Losing sight of a gun after the lead vehicle is hit cannot make the
+# same patch safe for an unarmoured car. Do not track the shooter.
+func exposed_car(p:Vector2,now:int) -> bool:
+	return risky_pickup(p,now) or (car_risk_order==order_id and now-car_risk_at<=750 and p.distance_squared_to(car_risk)<110.*110.)
+
+# If a friendly vehicle has since crossed the point and proceeded without
+# taking fire, soft lifts can resume behind it. Never wait for an absent
+# escort and never ask whether an unobserved opponent is still alive.
+func review_road(now:int):
+	if car_risk_order!=order_id or now-car_risk_at<35 or now-car_risk_at>750 or line.is_empty(): return
+	var axis:=car_risk.direction_to((line[0]+line[-1])*.5)
+	for u in units:
+		if u.role not in [1,2,3] or u.aerial or u.defence or u.hp<=0. or u.state or u.staging: continue
+		if now-maxi(u.incoming,u.last_hit)<35: continue
+		var step:=u.pos-car_risk
+		if step.dot(axis)>24. and absf(step.cross(axis))<85.:
+			car_risk_order=-1
+			return
+
 var stock:=0.
 var stock_limit:=0.
 var deliveries:=[]
@@ -105,8 +147,8 @@ var roster := []
 var history := []
 var alive := true
 
-# The roster index is stable for the lifetime of this group. An unoccupied
-# slot is either unpaid (vacancies) or paid (arrivals), never both.
+# Unoccupied slots are either unpaid (vacancies) or paid (arrivals).
+# Only an explicit reduction can compact their indices.
 class Slot:
 	var index:int
 	var sku:int
@@ -119,6 +161,31 @@ class Slot:
 
 var arrivals:Array[Slot]=[]
 var vacancies:Array[Slot]=[]
+# A reduction of fielded strength waits for the next loss of that exact SKU.
+var retiring:Dictionary={}
+
+func restore_slot(sku:int) -> bool:
+	if not retiring.has(sku): return false
+	retiring[sku]-=1
+	if retiring[sku]==0: retiring.erase(sku)
+	return true
+
+func drop_slot(index:int):
+	# Frontage and roster indices may differ after replacements entered
+	# out of order. Move the displaced frontage to the free matching slot.
+	for u in units+parked:
+		if u.slot==index:
+			u.slot=open_slot(roster[index])
+			break
+	roster.remove_at(index)
+	size=roster.size()
+	for ticket in arrivals+vacancies:
+		if ticket.index>index: ticket.index-=1
+	for u in units+parked:
+		if u.roster_slot>index: u.roster_slot-=1
+		if u.slot>index: u.slot-=1
+	body_changed=true
+	plan_due=0
 
 # Read-only SKU projections for drills and reporting. Runtime systems use
 # the tickets directly, so they never need to renumber an unrelated queue.
@@ -159,10 +226,16 @@ func lose(u:Squad):
 	body_changed=true
 	guards.erase(u.id)
 	units.erase(u)
-	vacancies.append(Slot.new(u.roster_slot,u.model.sku,true))
+	if disbanding:
+		if u.roster_slot>=0: drop_slot(u.roster_slot)
+		else: size=units.size()+parked.size()
+	elif u.roster_slot>=0 and restore_slot(u.model.sku):
+		drop_slot(u.roster_slot)
+	else:
+		vacancies.append(Slot.new(u.roster_slot,u.model.sku,true))
 
 enum Strength { EMPTY, INBOUND, FIELD }
-# Each ticket and its successor occupy the same permanent roster slot.
+# Each ticket and its successor occupy the same roster slot.
 # Never index by the temporary position in the firing line.
 func strength_slots() -> PackedByteArray:
 	var slots:=PackedByteArray()
@@ -176,6 +249,15 @@ func strength_slots() -> PackedByteArray:
 		if u.hp<=0 or u.roster_slot<0 or u.roster_slot>=size: continue
 		slots[u.roster_slot]=Strength.FIELD if u.joined else Strength.INBOUND
 	return slots
+
+# Funded slots include en-route replacements and parked trucks. In contrast
+# joined_ratio measures the currently assembled force for tactical decisions.
+func funded_ratio() -> float:
+	if size<=0: return 0.
+	return clampf(1.-float(vacancies.size())/size,0.,1.)
+
+func readiness_factor() -> float:
+	return .5+minf(.5,funded_ratio())
 
 func joined_ratio() -> float:
 	var count:=0
@@ -225,7 +307,7 @@ func position_in_rank(models:Array,u:Squad,index:int) -> Vector2i:
 
 func remember(mode_id:int,route:PackedVector2Array):
 	if history.size()>=16: history.pop_front()
-	history.append([mode_id,route.duplicate(),spear])
+	history.append([mode_id,route.duplicate(),spear,halted])
 
 static func badge_row(points:PackedVector2Array,rows:PackedInt32Array,course:=Vector2.ZERO) -> int:
 	if rows.is_empty(): return -1

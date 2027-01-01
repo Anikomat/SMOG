@@ -129,7 +129,7 @@ func run():
 				var key:String=f.volume.districts.current.get(tower,"")
 				var code:int=f.volume.districts.sites[tower]
 				if code:
-					check(key==f.volume.districts.Sites.ensure(code,stage,true),"instanced civic tower")
+					check(key==f.volume.districts.Sites.ensure(code,stage,true,f.volume.districts.transforms[tower].basis.get_scale()/f.METRE),"instanced civic tower")
 				else:
 					check(key.begins_with("court_"),"instanced city apartment")
 				if stage==0:

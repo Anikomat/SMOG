@@ -159,6 +159,15 @@ static func target(data:Dictionary) -> int:
 	var base:=600 if data.points.size()<=3 and data.get("battlefield",false) else DEFAULT_TARGET
 	return clampi(int(data.get("target_score",base)),1,9999)
 
+const Sectors=preload("res://sim/sectors.gd")
+const Radii=preload("res://sim/support_ranges.gd")
+
+static func chart_geometry(raw:Dictionary) -> Sectors:
+	var points:=PackedVector2Array()
+	for p in raw.points: points.append(Vector2(p[0],p[1]))
+	var ranges:=Radii.new(float(raw.get("extent",1600))*Terrain.FIELD_SCALE)
+	return Sectors.new(raw,1.,points,ranges.point/Terrain.FIELD_SCALE)
+
 static func preview(path:String,spatial:bool) -> Dictionary:
 	var config:=load_map(path,spatial)
 	if config.has("error"): return config
@@ -180,4 +189,4 @@ static func preview(path:String,spatial:bool) -> Dictionary:
 	return {"folder":path,"id":config.map_id,"title":config.title,"seed":config.seed,
 		"brief":meta.get("brief","自定义地图，保存在本机。"),"cold":climate=="continental",
 		"km":Pace.map_km(config.extent*Terrain.FIELD_SCALE),"extent":config.extent,"points":config.points,
-		"rules":keys,"roofs":roofs,"decks":decks,"tanks":tanks,"entries":config.entries,"target":config.target_score,"image":directory(path)+"/lod/top.png"}
+		"sectors":chart_geometry(config),"rules":keys,"roofs":roofs,"decks":decks,"tanks":tanks,"entries":config.entries,"target":config.target_score,"image":directory(path)+"/lod/top.png"}

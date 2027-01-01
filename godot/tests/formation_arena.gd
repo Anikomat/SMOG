@@ -31,7 +31,7 @@ func game(job:Dictionary) -> Dictionary:
 	b.income=job.rate
 	if job.has("trial_bundle") or job.has("trial_kit"):
 		# The training harness uses historical half-packs. Compare finalists
-		# again with the live ten-slot packs and the full economy enabled.
+		# again with the live formation packs and the full economy enabled.
 		var side:=int(job.side)
 		var original=b.deployment[1-side]
 		var commander=b.tactics.commanders[1-side]

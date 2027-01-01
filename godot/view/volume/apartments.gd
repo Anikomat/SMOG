@@ -33,6 +33,59 @@ var vertices:=PackedVector3Array()
 var paint:=PackedColorArray()
 var indices:=PackedInt32Array()
 var glazing:=PackedVector2Array()
+# The reusable mesh occupies a unit box. Resolve human-scale parts in
+# metres, independently of how wide the authored parcel happens to be.
+var metres:=Vector3(48.,12.,20.)
+
+# Refit a self-contained prop around the point at which it touches the slab.
+func fit_prop(first:int,pivot:Vector3,source:Vector3,target:Vector3):
+	var scale:=target/(source*metres)
+	for i in range(first,vertices.size()): vertices[i]=pivot+(vertices[i]-pivot)*scale
+
+func bays(n:Vector3,span:float,pitch:float) -> int:
+	return maxi(1,roundi(span*(metres.x if n.z else metres.z)/pitch))
+
+# Local +Z entrance, centred on the original landing. Keep the jambs and
+# transoms separate from the moving leaves, even on double-height lobbies.
+func entry(x:float,z:float,bottom:float,width:float,state:int,near:bool,trim:Color,glass:Color,height:=2.35) -> float:
+	var top:=bottom+height/metres.y
+	var half:=width*.5/metres.x
+	var u:=-x
+	var n:=Vector3.BACK
+	var rail:=.085/metres.x
+	var frame:=Color("262e30")
+	panel(n,z,u-half-rail,u+half+rail,bottom,top+.10/metres.y,trim)
+	panel(n,z+.0008,u-half,u+half,bottom,top,frame)
+	if state<2:
+		for side:float in [-1.,1.]:
+			var center:=u+side*half*.5
+			var w:=half*.5-rail*.72
+			panel(n,z+.0015,center-w,center+w,bottom+.16/metres.y,top-.09/metres.y,glass,WINDOW)
+			if near:
+				var y:=bottom+.94/metres.y
+				panel(n,z+.002,center-w,center+w,y,y+.09/metres.y,trim)
+				var handle:=u+side*.155/metres.x
+				panel(n,z+.0026,handle-rail*.4,handle+rail*.4,y-.12/metres.y,y+.36/metres.y,Color("d0c7aa"))
+	return top
+
+# Front (+Z) and rear (-Z) roller doors use the same truck clearance.
+func loading(x:float,z:float,bottom:float,width:float,height:float,state:int,near:bool,trim:Color):
+	var n:=Vector3.BACK if z>0. else Vector3.FORWARD
+	var u:=-x*n.z
+	var half:=width*.5/metres.x
+	var top:=bottom+height/metres.y
+	var jamb:=.16/metres.x
+	var dark:=Color("303636")
+	panel(n,absf(z),u-half-jamb,u+half+jamb,bottom,top+.16/metres.y,dark)
+	if state>=2: return
+	panel(n,absf(z)+.001,u-half,u+half,bottom,top,trim)
+	if near:
+		for i in range(1,8):
+			var y:=lerpf(bottom,top,i*.125)
+			panel(n,absf(z)+.002,u-half,u+half,y,y+.045/metres.y,dark)
+		for side:float in [-1.,1.]:
+			var at:=u+side*(half+jamb*.5)
+			panel(n,absf(z)+.002,at-jamb*.5,at+jamb*.5,bottom,bottom+.85/metres.y,Color("c5a256"))
 
 static func profile(size:Vector3,style:int,id:int,precinct:int=0) -> int:
 	var ratio:=maxf(size.x,size.y)/minf(size.x,size.y)
@@ -101,12 +154,17 @@ static func door_offset(type:int) -> float:
 		Series.PANEL: return .1125
 	return .0
 
-static func ensure(type:int,state:int,near:bool,kit:=0) -> String:
+static func ensure(type:int,state:int,near:bool,kit:=0,size:=Vector3.ZERO) -> String:
 	if not near or state>=2: kit=0
 	var key:="court_%d_%d_%d"%[type,state,int(near)]
 	if kit: key+="_r"+str(kit)
+	# Nearby residential blocks share the same components within a small
+	# size band. Far roofs and ruins do not need another mesh per lot.
+	var span:=Vector3i((size/Vector3(5.,2.,5.)).round())
+	if state!=3 and size!=Vector3.ZERO: key+="_%dx%dx%d"%[span.x,span.y,span.z]
 	if Geometry.models.has(key): return key
 	var maker:=new()
+	if size!=Vector3.ZERO: maker.metres=Vector3(span)*Vector3(5.,2.,5.)
 	var design:=type/1000
 	var floors:=(type%1000)/10
 	if design:
@@ -230,11 +288,12 @@ func facade(n:Vector3,h:float,cols:int,rows:int,finish:int,stage:int,near:bool):
 			var p:Vector3=base+axis*.224*i+n*.005
 			quad(p-strip,p+strip,p+strip+cap,p-strip+cap,TRIM[finish])
 	var door:=base+n*.004
-	var w:=axis*.065
-	quad(door-w,door+w,door+w+Vector3.UP*step*.84,door-w+Vector3.UP*step*.84,SOOT)
+	var w:=axis*(.92/(metres.x if n.z else metres.z))
+	var top:=minf(step*.93,2.24/metres.y)
+	quad(door-w,door+w,door+w+Vector3.UP*top,door-w+Vector3.UP*top,SOOT)
 	if near:
-		var p:=door+Vector3.UP*step*.87
-		quad(p-w,p+w,p+w+n*.065,p-w+n*.065,BAND)
+		var p:=door+Vector3.UP*(top+.15/metres.y)
+		quad(p-w*1.5,p+w*1.5,p+w*1.5+n*.065,p-w*1.5+n*.065,BAND)
 
 func roof(h:float,finish:int,stage:int,near:bool):
 	var style:=finish%5

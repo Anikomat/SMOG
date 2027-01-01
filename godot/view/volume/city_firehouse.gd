@@ -28,19 +28,26 @@ static func build(m, _floors:int, finish:int, state:int, near:bool):
 	m.box(-.315,0,.055,.344,.93,h-.055,wall)
 	m.box(.315,0,.055,.344,.93,h-.055,wall)
 	m.box(0,-.42,.055,.29,.09,h-.055,wall)
-	m.box(0,.425,h*.75,.29,.085,h*.25,wall)
-	m.box(0,.465,h*.72,.35,.035,.022,TRIM)
-	# Door jambs, shutter tracks, and the two flanking office windows.
-	for x:float in [-.145,.145]:
-		m.box(x,.463,.055,.022,.028,h*.67,TRIM)
+	# One open appliance bay and two closed shutters. Do not stretch the
+	# truck or the garage doors when the station occupies an industrial lot.
+	var w:float=m.metres.x
+	var y:float=.055+minf(4.25,m.metres.y*(h*.79-.055))/m.metres.y
+	m.box(0,.425,y,.29,.085,h-y,wall)
+	m.box(0,.465,y,.30,.035,.022,TRIM)
+	var half:=2.33/w
+	for side:float in [-1.,1.]:
+		m.box(side*(.143+half)*.5,.425,.055,.143-half,.075,y-.055,wall)
+		m.box(side*half,.463,.055,.24/w,.028,y-.055,TRIM)
+		if w>55.:
+			m.loading(side*5.55/w,.464,.055,4.15,(y-.055)*m.metres.y-.19,state,near,RED)
 	for n:Vector3 in [Vector3.BACK,Vector3.FORWARD,Vector3.LEFT,Vector3.RIGHT]:
 		var frontback:=absf(n.z)>.5
 		var dist:=.466 if frontback else .488
-		var count:=5 if frontback else 4
+		var count:int=clampi(m.bays(n,.9,6.4 if near else 10.),4,14)
 		var span:float=(.90 if frontback else .87)/count
 		for i in count:
 			var u:=(-.5*count+i+.5)*span
-			if n.z>.5 and i==2: continue
+			if n.z>.5 and absf(u)<.143+span*.35: continue
 			var broken:=state>0 and (i+int(n.x>0))%4==1
 			m.panel(n,dist+.001,u-span*.35,u+span*.35,h*.38,h*.79,DARK)
 			m.panel(n,dist+.002,u-span*.30,u+span*.30,h*.40,h*.76,DARK if broken else GLASS,35 if broken else m.WINDOW)
@@ -70,7 +77,9 @@ static func build(m, _floors:int, finish:int, state:int, near:bool):
 			for x:float in [-.475,.475]:
 				m.box(x,0,h+.04,.014,.91,.023,wall)
 		_tower(m,.32,-.27,h+.04,wall,roof,false,near)
+	var first:int=m.vertices.size()
 	_engine(m,state,near)
+	m.fit_prop(first,Vector3(0.,.068,.32),Vector3(.12,.345,.52),Vector3(2.48,3.04,7.92))
 	if near:
 		# Recessed enamel sign above the main entrance.
 		m.box(0,.471,h*.87,.22,.014,h*.085,RED if state==0 else DARK)

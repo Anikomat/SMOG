@@ -63,10 +63,11 @@ func hover(v:Vector2):
 
 func read_reticle(at:Vector2,tint:Color) -> int:
 	var image:=root.get_texture().get_image()
+	var pixels:=Vector2(image.get_size())/Main.Hud.WINDOW
 	var found:=0
 	for x in [-8,8]:
 		for y in [-8,8]:
-			var color:=image.get_pixelv(Vector2i(at)+Vector2i(x,y))
+			var color:=image.get_pixelv(Vector2i((at+Vector2(x,y))*pixels))
 			if absf(color.r-tint.r)+absf(color.g-tint.g)+absf(color.b-tint.b)<.16:
 				found+=1
 	return found

@@ -106,8 +106,6 @@ func motion_test(unit,sim):
 func run():
 	graphical=true
 	capture="--capture" in OS.get_cmdline_user_args()
-	out=ProjectSettings.globalize_path("res://../work/relief/models/")
-	DirAccess.make_dir_recursive_absolute(out)
 	ui=Main.new()
 	root.add_child(ui)
 	ui.set_process(false)

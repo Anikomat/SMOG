@@ -8,6 +8,9 @@ const MID:=1
 const LATE:=2
 const LABELS:=["70s","80s","90s"]
 const COUNT:=21
+const SIDE_SIZE:=COUNT*3
+const TOTAL:=SIDE_SIZE*2
+const NATO=preload("res://sim/nato.gd")
 const START:=[COUNT,0,COUNT*2]
 const PRICES:=[.70,1.,1.54]
 const NAMES:=[
@@ -48,8 +51,9 @@ const WEAPON_NAMES:={
 	18:[["Yak-B 12.7","9M17P"],[],["GSh-23L","9M120"]],
 	20:[["9M33"],["9M33M3"],["9M330"]]}
 
-static func sku(id:int,era:int) -> int:
-	return START[clampi(era,0,2)]+id%COUNT
+# Accept an existing SKU for era comparisons without losing its side.
+static func sku(id:int,era:int,nato:=false) -> int:
+	return (SIDE_SIZE if nato or id>=SIDE_SIZE else 0)+START[clampi(era,0,2)]+id%COUNT
 
 static func setup(data:Dictionary,ballistics):
 	var base:Array=data.units.duplicate(true)
@@ -59,6 +63,7 @@ static func setup(data:Dictionary,ballistics):
 			var m:Dictionary=original.duplicate(true)
 			var id:int=m.id
 			m.sku=sku(id,era)
+			m.nato=false
 			m.era=era
 			m.name=NAMES[id][era].strip_edges()
 			if id==18 and era==EARLY: m.note="低空伴随，重机枪与反装甲导弹"
@@ -87,11 +92,13 @@ static func setup(data:Dictionary,ballistics):
 				var w:Dictionary=m.weapons[j]
 				if WEAPON_NAMES.has(id) and j<WEAPON_NAMES[id][era].size(): w.name=WEAPON_NAMES[id][era][j]
 				if j==0:
-					if id in [1,9] and era==EARLY: swap_weapon(w,"light",14.,2.9,155.,ballistics)
-					if id==8 and era==LATE: swap_weapon(w,"auto",12.,1.82,200.,ballistics)
-					if id==12 and era==LATE: swap_weapon(w,"auto",13.,1.65,200.,ballistics)
-					if id==18 and era==EARLY: swap_weapon(w,"hmg",10.,1.55,131.,ballistics)
-				if j==1 and id==9 and era==EARLY: swap_weapon(w,"mg",5.,1.42,100.,ballistics)
+					# Swaps use the same metre table as the original mount.
+					# Apply the era coefficient once, below, to both versions.
+					if id in [1,9] and era==EARLY: swap_weapon(w,"light",14.,2.9,ballistics.METRES[12][0],ballistics)
+					if id==8 and era==LATE: swap_weapon(w,"auto",12.,1.82,ballistics.METRES[9][1],ballistics)
+					if id==12 and era==LATE: swap_weapon(w,"auto",13.,1.65,ballistics.METRES[9][1],ballistics)
+					if id==18 and era==EARLY: swap_weapon(w,"hmg",10.,1.55,1310.,ballistics)
+				if j==1 and id==9 and era==EARLY: swap_weapon(w,"mg",5.,1.42,ballistics.METRES[9][2],ballistics)
 				w.pen=float(PEN[w.kind][era])
 				if j==0 and GUNS.has(id): w.pen=float(GUNS[id][era])
 				if w.anti_tank and WARHEADS.has(id): w.pen=float(WARHEADS[id][era])
@@ -106,13 +113,14 @@ static func setup(data:Dictionary,ballistics):
 				m.range=maxf(m.range,w.range)
 				if not w.indirect and not w.get("air_only",false): m.directRange=maxf(m.directRange,w.range)
 			data.units.append(m)
+	NATO.append(data)
 
-static func swap_weapon(w:Dictionary,kind:String,dmg:float,cycle:float,distance:float,b):
+static func swap_weapon(w:Dictionary,kind:String,dmg:float,cycle:float,metres:float,b):
 	w.kind=kind
 	w.vs=b.MATCHUPS[kind]
 	w.damage=dmg
 	w.cycle=cycle
-	w.range=Pace.units(distance*10.)
+	w.range=Pace.units(metres)
 	w.cost=b.COST[kind]
 	w.trace=[1,0,.17] if kind=="light" else [4,.065,.12]
 
@@ -129,13 +137,13 @@ static func fit(b,t:int,ids:Array,budget:int,sequence:int):
 		var m:Dictionary=b.data.units[ids[j]]
 		var economy:bool=available<360 and (j+sequence)%2==1
 		if economy or (j+sequence*3)%7==3:
-			ids[j]=sku(m.id,EARLY)
+			ids[j]=sku(m.sku,EARLY)
 		available-=int(b.data.units[ids[j]].price)
 	for j in ids.size():
 		var m:Dictionary=b.data.units[ids[j]]
 		if m.k==5: continue
 		if (j+sequence)%4!=0 and not (armour_seen and m.id in [1,2,7,11]): continue
-		var elite:=sku(m.id,LATE)
+		var elite:=sku(m.sku,LATE)
 		var extra:int=b.data.units[elite].price-m.price
 		if extra<=available:
 			available-=extra

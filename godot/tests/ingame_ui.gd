@@ -132,14 +132,14 @@ func run():
 	var price:=ui.group_panel.cost(ui.session.data,B.Deployment.Formation.pack(ui.session.data,3,ui.era))
 	button("kit_add")
 	await sync()
-	check(ui.popup.is_empty() and ui.player().size==10 and ui.frame.money==B.OPENING_DEFAULT-price,"purchase full first group")
+	check(ui.popup.is_empty() and ui.player().size==Main.Battle.Deployment.Formation.SIZE and ui.frame.money==B.OPENING_DEFAULT-price,"purchase full first group")
 	await orders()
 	var trial:Dictionary=ui.player().duplicate()
 	var flags=ui.signals
 	check(flags.state(trial)==flags.DEPLOY,"a fresh group is deploying, never marked as a loss")
 	trial.queued=0
 	trial.fresh=0
-	trial.losses=10
+	trial.losses=trial.size
 	check(flags.state(trial)==flags.BUILD,"empty automatic roster requests paid refills")
 	trial.replenish=false
 	check(flags.state(trial)==flags.MISSING,"empty roster with purchases paused")
@@ -150,7 +150,7 @@ func run():
 	await frame()
 	button("kit_new")
 	await sync()
-	check(ui.player().id==2 and ui.player().size==10 and ui.group(0).size==10,"new group post-select")
+	check(ui.player().id==2 and ui.player().size==Main.Battle.Deployment.Formation.SIZE and ui.group(0).size==Main.Battle.Deployment.Formation.SIZE,"new group post-select")
 	check(ui.player().number==2 and ui.group(0).number==1,"friendly numbers independent of enemy IDs")
 	ui.selected=[0,2]
 	key(KEY_L)
@@ -169,6 +169,10 @@ func run():
 	check(ui.group_panel.common(ui,"feed")==false and ui.group_panel.common(ui,"replenish")==false,"multi disable")
 	button("feed")
 	button("replenish")
+	button("car_lift")
+	await sync()
+	check(ui.group_panel.common(ui,"car_lift")==false,"pause organic rides")
+	button("car_lift")
 	button("priority",2)
 	button("tempo",0)
 	button("density",2)

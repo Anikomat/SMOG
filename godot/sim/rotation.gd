@@ -108,6 +108,7 @@ func station(b,g,u) -> int:
 	return choice if is_finite(best) else -2
 
 static func dispatch(b,u,dest:Vector2):
+	u.disengage()
 	# Time each leg independently. A moving truck can update its rendezvous
 	# without extending a stalled request indefinitely.
 	if u.service_deadline<0:
@@ -115,6 +116,7 @@ static func dispatch(b,u,dest:Vector2):
 		var direct_ticks:float=u.pos.distance_to(dest)/maxf(.01,u.model.speed*b.DT)
 		u.service_deadline=b.time+maxi(minimum,ceili(direct_ticks*1.8)+150)
 	var end:=dest.clampf(1,b.map.extent-1)
+	preload("res://sim/cohesion.gd").forget(u)
 	u.goals=PackedVector2Array([end if u.aerial else b.map.dry(end)])
 	u.leg=0
 	u.route.clear()
@@ -217,7 +219,7 @@ func step(b):
 		if u.state in [OUTBOUND,WAITING,WORKING] and not expired.is_empty(): expired.erase(u.id)
 	for id in expired: tried.erase(id)
 	for g in b.groups:
-		if not g.alive: continue
+		if not g.alive or g.disbanding: continue
 		g.prune(b.time-int(b.rules.window_ticks))
 		if g.units.is_empty(): continue
 		FieldSupply.step(b,g)

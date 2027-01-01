@@ -4,6 +4,7 @@ uniform vec4 weather = vec4(.09,.01,0.,0.); // cloud, mist, rain, snow
 uniform vec4 surface_state = vec4(0.); // water, snow depth, lightning, winter ground
 uniform vec4 sun = vec4(.5,.82,1.,0.); // azimuth, elevation, daylight, dusk
 uniform vec2 cloud_offset;
+uniform vec2 cloud_velocity;
 uniform float climate_seconds;
 uniform vec2 breeze;
 uniform float seconds;
@@ -12,8 +13,7 @@ uniform bool fine = true;
 // Integrate wind on the simulation clock, then interpolate just the
 // current step. A gust after several minutes must not teleport the rain.
 vec2 drift_at_display(){
-	vec2 wind=vec2(breeze.x-breeze.y,(breeze.x+breeze.y)*.5);
-	return cloud_offset+wind*.1*(seconds-climate_seconds);
+	return cloud_offset+cloud_velocity*(seconds-climate_seconds);
 }
 
 // World-anchored impacts on open water and the wet portions of roads.

@@ -15,7 +15,7 @@ static func draw_ammo(c,frame:Dictionary,j:int,m:Dictionary,x:int,y:int):
 		c.label(x+206,y,"AA "+("伤亡" if not aa.y else ("%d/1"%aa.x)),c.GREEN if aa.x and aa.y else c.RED)
 	if ammo.z: c.label(x+(256 if m.k==0 else 209),y,"断补",c.RED)
 	if m.at_capacity>0:
-		var tag:="RPG" if m.id==0 else ("SAM" if m.id==20 else "ATGM")
+		var tag:String=(m.weapons[1].name.get_slice(" ",0) if m.nato else "RPG") if m.id==0 else ("SAM" if m.id==20 else "ATGM")
 		c.label(x+113,y,"%s  %d/%d"%[tag,ammo.y,m.at_capacity],c.RED if ammo.y==0 else c.CYAN)
 
 static func draw_person(c,frame:Dictionary):
@@ -94,7 +94,13 @@ static func draw_person(c,frame:Dictionary):
 	if state[1]>=0 and frame.tick-state[4]<40:
 		c.label(x+8,y+141,"%s受击    穿深 %.1f / 防护 %.1f"%[Armor.FACES[state[1]],state[2],state[3]],c.RED if state[2]>=state[3] else c.GREEN)
 	elif m.weapons.size():
-		c.label(x+8,y+141,"初始穿深 %.1f"%m.weapons[slot].pen if not m.weapons[slot].get("air_only",false) else "对空探测 %dm    射高 %dm"%[m.aa.sensor*Battle.Pace.METRES,m.aa.ceiling],c.CYAN)
+		var w:Dictionary=m.weapons[slot]
+		var summary:="初始穿深 %.1f"%w.pen
+		if w.get("air_only",false):
+			summary="平距探测 %dm  斜距 %dm  射高 %dm"%[roundi(Battle.Pace.metres(m.aa.sensor)),roundi(Battle.Pace.metres(m.aa.range)),roundi(m.aa.ceiling)]
+		elif w.indirect:
+			summary="近界 %dm  溅射半径 %dm"%[Battle.Pace.metres(w.min),Battle.Pace.metres(w.blast)]
+		c.label(x+8,y+141,summary,c.CYAN,12,258)
 
 static func draw_squad_roster(c,frame:Dictionary,j:int,m:Dictionary,x:int,y:int):
 	# The snapshot is contiguous per squad. Empty seats retain their loadout.
@@ -103,7 +109,18 @@ static func draw_squad_roster(c,frame:Dictionary,j:int,m:Dictionary,x:int,y:int)
 	c.box(Rect2(x,y,292,92+18*m.seats),c.INK,c.CYAN)
 	draw_ammo(c,frame,j,m,x,y+62+18*m.seats)
 	FireReadout.live(c,j,m,x+9,y+80+18*m.seats)
-	c.label(x+9,y+18,"#%03d  %s班    %d/%d   %s"%[frame.squads[j]+1,m.name,frame.headcounts[j],m.seats,"驻楼" if frame.indoor.has(frame.squads[j]) else c.SERVICE_TEXT[frame.states[j]]],c.CYAN)
+	var id:int=frame.squads[j]
+	var task:String="驻楼" if frame.indoor.has(id) else c.SERVICE_TEXT[frame.states[j]]
+	if frame.get("approach",{}).has(id):
+		var plan:Vector2i=frame.approach[id]
+		if plan.x==Battle.Squad.Engagement.FIRE: task="短停瞄准"
+		elif plan.x==Battle.Squad.Engagement.CLOSE: task="射程还差约 %d 米"%plan.y if plan.y else "调整射位"
+	if frame.get("cars",{}).has(id):
+		var car:Array=frame.cars[id]
+		var mode:int=car[Battle.SquadCar.Row.MODE]
+		if mode!=Battle.SquadCar.ESCORT or not frame.get("approach",{}).has(id):
+			task+=" · "+["随行","登车","乘车","接兵","送兵%d"%car[Battle.SquadCar.Row.CARGO]][mode]
+	c.label(x+9,y+18,"#%03d  %s班  %d/%d  %s"%[frame.squads[j]+1,m.name,frame.headcounts[j],m.seats,task],c.CYAN,12,275)
 	for seat in m.seats:
 		var row:int=y+37+18*seat
 		var alive:bool=at<frame.pos.size() and frame.squads[at]==frame.squads[j] and frame.members[at]==seat

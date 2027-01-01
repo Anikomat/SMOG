@@ -168,6 +168,7 @@ class ExitSurvey:
 	var pad:float
 	var epoch:int
 	var revision:int
+	var layout:Terrain.Structures
 	var origin:int
 	var stops:=PackedVector2Array()
 	var cells:=PackedInt32Array()
@@ -179,11 +180,31 @@ class ExitSurvey:
 		swim=t.swim
 		pad=t.clearance
 		epoch=map.routing_epoch
+		layout=map.structures
 		revision=map.structures.revision
 		origin=map.anchor(start,swim)
 
 	func current(map:Terrain,t:Squad,end:Vector2) -> bool:
-		return start==t.pos and bank==end and swim==t.swim and pad==t.clearance and epoch==map.routing_epoch and revision==map.structures.revision
+		return start==t.pos and bank==end and swim==t.swim and pad==t.clearance and epoch==map.routing_epoch and layout==map.structures and revision==map.structures.revision
+
+	# No new path can launch when both queues are full. A truck farther
+	# than one hex from the gate cannot use the direct segment either.
+	# Allow only a cached origin with an endpoint near the correct bank.
+	# This check is conservative: landing offsets use a cell or one of
+	# its neighbours. Do not restrict custom sparse swim graphs.
+	func may_exit(map:Terrain,ends:PackedInt32Array) -> bool:
+		if absf(start.x-bank.x)<=Hex.DX+EDGE: return true
+		if ends.is_empty(): return false
+		var w:=map.hex.width
+		if swim and map.amphibious.get_point_count()!=w*map.hex.rows: return true
+		var left:=bank.x<map.extent*.5
+		# Width is ceil(extent / DX) + 1. The staggered hex centre may
+		# round by a column and a land anchor by one additional column.
+		var margin:=ceili(EDGE/Hex.DX)+1
+		for finish in ends:
+			var x:=finish%w
+			if (x<=margin if left else x>=w-margin-2): return true
+		return false
 
 	func extend(map:Terrain,point:Vector2):
 		var p:=map.safe_point(point,swim,pad)
@@ -224,10 +245,14 @@ static func plan(b,g,t,back:bool,target:Vector2):
 	var connected:PackedByteArray=b.front.linked[t.team]
 	var attempts:=2*ceili(map.extent/width)+3 if back else 5
 	var filtered:=PackedInt32Array()
-	if survey and packed_exits and survey.cells.size()==attempts and map.budget<=0 and (
+	if survey and packed_exits and map.budget<=0 and (
 			not map.dry_graph or map.deferred_corridors.size()>=Terrain.ROUTES_PER_STEP):
 		var ends:PackedInt32Array=map.corridor_ends.get(survey.origin*2+int(t.swim),PackedInt32Array())
-		filtered=ClassDB.class_call_static(&"SmogKernel",&"retry_exits",survey.cells,survey.anchors,connected,ends)
+		if not survey.may_exit(map,ends):
+			t.next_route_check=b.time+(1 if t.goals.is_empty() else 5)
+			return
+		if survey.cells.size()==attempts:
+			filtered=ClassDB.class_call_static(&"SmogKernel",&"retry_exits",survey.cells,survey.anchors,connected,ends)
 	for attempt in (attempts if filtered.is_empty() else filtered[0]):
 		var i:=attempt if filtered.is_empty() else filtered[attempt+1]
 		if i>=5 and not chosen.is_empty(): break
@@ -498,7 +523,7 @@ static func step(b,g):
 		if u.role==5:
 			trucks.append(u)
 			limit+=u.model.cargo
-		elif not u.state and not u.ride and not u.isolated and linked(b,g.team,u.pos):
+		elif not u.state and not u.ride and not u.riding_car() and not u.isolated and linked(b,g.team,u.pos):
 			clients.append(u)
 			center+=u.pos
 			if u.in_body:

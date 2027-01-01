@@ -31,6 +31,7 @@ class Volley:
 	var target: Vector2
 	var geometry:=Vector4(-1,0,0,0)
 	var shooter:=-1
+	var sku:=-1
 	var origins:=PackedVector2Array()
 	var kind: String
 	var team: int
@@ -109,6 +110,7 @@ func add(q: Array,delay:=0.):
 	var e := Volley.new()
 	e.age=-delay
 	if q.size()>9: e.geometry=q[9]
+	if q.size()>11: e.sku=q[11]
 	e.source=q[0]
 	e.target=q[1]
 	e.kind=q[2]
@@ -292,7 +294,7 @@ func draw(c,field):
 		var heavy: bool=shape[2]>=4.
 		var offset:=Vector2.ZERO
 		if e.geometry.x>=0.:
-			offset=field.shot_offset(e.geometry,e.kind)
+			offset=field.shot_offset(e.geometry,e.kind,e.sku)
 			a+=offset
 		else:
 			a+=dir*minf(z*(4. if heavy else 1.4),a.distance_to(b)*.35)-Vector2(0,1.7*z)
@@ -316,7 +318,7 @@ func draw(c,field):
 			if prev>e.flight+.21 and not heavy: continue
 			if field.volume and need_source:
 				var origin:Vector2=e.origins[i] if e.shooter>=0 and need_source else e.source
-				c.weapon(origin,e.geometry,e.kind,offset,a)
+				c.weapon(origin,e.geometry,e.kind,offset,a,e.sku)
 			# At low FPS include brief cues whose start was crossed this frame.
 			if t<flash_time or prev<0.:
 				var fade := 1.-.6*minf(t/flash_time,1.) if prev>=0. else 1.

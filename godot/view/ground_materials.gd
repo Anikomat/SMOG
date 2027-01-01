@@ -205,7 +205,7 @@ func apply(mat:ShaderMaterial,source_extent:int,data:Dictionary):
 	build(data,source_extent)
 	mat.set_shader_parameter("brushes",grain)
 	mat.set_shader_parameter("grain_ready",true)
-	mat.set_shader_parameter("lot_scale",Vector2(5.,4.) if data.get("industrial",false)==true else Vector2(3.,2.2))
+	mat.set_shader_parameter("industrial",data.get("industrial",false)==true)
 	mat.set_shader_parameter("chart_side",side)
 	mat.set_shader_parameter("urban",data.has("streets") and data.has("widths"))
 	if lookup: mat.set_shader_parameter("chart",lookup)

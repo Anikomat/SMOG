@@ -4,8 +4,11 @@ const os = require('node:os')
 const path = require('node:path')
 const { spawn } = require('node:child_process')
 const exe = process.env.GODOT || 'work/engine/Godot_v4.5.1-stable_win64_console.exe'
-const workers = Math.max(1, Math.min(6, os.availableParallelism() - 2))
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'smog-groups-'))
+const workers = Math.max(1, Math.min(6, Math.trunc(Number(process.env.SMOG_WORKERS)) || os.availableParallelism() - 2))
+const project = path.resolve(process.env.SMOG_PROJECT || 'godot')
+const dir = process.env.SMOG_RESULTS ? path.resolve(process.env.SMOG_RESULTS) : fs.mkdtempSync(path.join(os.tmpdir(), 'smog-groups-'))
+fs.mkdirSync(dir,{recursive:true})
+const shipped=JSON.parse(fs.readFileSync(path.join(project,'assets','group_policy.json'),'utf8').replace(/^\uFEFF/,''))
 const initial = [[.62,84,12],[1,54,18],[1.55,19,33],[.66,27,88],[1,62,65],[1.5,96,25]]
 // Constrained search keeps all tiers distinct even with noisy small samples.
 const pools = [
@@ -34,7 +37,7 @@ async function run(jobs) {
     const file = path.join(dir, i+'.json')
     const batch=jobs.filter((_,j)=>j%workers===i)
     fs.writeFileSync(file,JSON.stringify(batch))
-    const child=spawn(exe,['--headless','--path','godot','-s','res://tests/group_training.gd','--quit-after','2','--',file,'--sim-serial'],{windowsHide:true})
+    const child=spawn(exe,['--headless','--path',project,'--log-file',path.join(dir,i+'.log'),'-s','res://tests/group_training.gd','--quit-after','2','--',file,'--sim-serial'],{windowsHide:true})
     let buffer='', errors='', n=0
     child.on('error',reject)
     child.stderr.on('data',x=>{errors+=x})
@@ -63,8 +66,11 @@ async function fit() {
   for(let i=0;i<6;i++){
     const axis=+(i>=3), level=i%3
     const cases=[]
-    for(const row of [initial[i],...pools[i]]){
-      const rows=structuredClone(initial)
+    const seen=new Set()
+    for(const row of [shipped.rows[i],initial[i],...pools[i]]){
+      if(seen.has(row.join())) continue
+      seen.add(row.join())
+      const rows=structuredClone(shipped.rows)
       rows[i]=row
       const ids=[]
       for(let k=0;k<36;k++){
@@ -84,11 +90,11 @@ async function fit() {
   const rows=fit.map(cases=>cases.reduce((a,b)=>a.score>=b.score?a:b).row)
   console.log('Selected',rows,fit.map(c=>c.map(v=>v.score)))
   const model={schema:'group-1',rows}
-  fs.writeFileSync(path.join(__dirname,'candidate.json'),JSON.stringify(model,null,2)+'\n')
+  fs.writeFileSync(path.join(process.env.SMOG_RESULTS ? dir : __dirname,'candidate.json'),JSON.stringify(model,null,2)+'\n')
   fs.writeFileSync(path.join(dir,'scores.json'),JSON.stringify(fit))
   return model
 }
-async function evaluate(model) {
+async function evaluate(model,label='validation') {
   const jobs=[]
   for (let t=0;t<3;t++) for(let d=0;d<3;d++) for (let k=90;k<114;k++) {
     jobs.push([jobs.length,k,t,d,model.rows])
@@ -101,11 +107,18 @@ async function evaluate(model) {
     result.push({level:i,metrics:metrics.map(round),score:round(score(metrics,axis,level))})
   }
   console.log('Held out',JSON.stringify(result))
-  fs.writeFileSync(path.join(dir,'validation.json'),JSON.stringify({jobs,output,result}))
+  fs.writeFileSync(path.join(dir,label+'.json'),JSON.stringify({jobs,output,result}))
+  return result
 }
 async function main(){
   console.log('Logs',dir)
   const model = process.argv[2] ? JSON.parse(fs.readFileSync(process.argv[2])) : await fit()
-  await evaluate(model)
+  const scores=await evaluate(model)
+  if(!process.argv[2]){
+    const reference=await evaluate(shipped,'baseline')
+    const delta=scores.map(({score},i)=>round(score-reference[i].score))
+    fs.writeFileSync(path.join(dir,'report.json'),JSON.stringify({shipped,model,scores,reference,delta},null,2))
+    console.log('Paired delta',delta)
+  }
 }
 main().catch(e=>{console.error(e);process.exitCode=1})

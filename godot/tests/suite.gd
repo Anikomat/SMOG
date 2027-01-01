@@ -63,7 +63,7 @@ func _init():
 	ammo_effects()
 	navigation()
 	var b := Battle.new()
-	check(b.living.is_empty() and b.data.units.size() == 63 and b.data.formations.size() == 9, "catalog")
+	check(b.living.is_empty() and b.data.units.size() == Battle.Eras.TOTAL and b.data.formations.size() == 9, "catalog")
 	b.pilot[1] = false
 	var grid := b.front
 	for row in [4,5]:

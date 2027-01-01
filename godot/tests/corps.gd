@@ -3,6 +3,7 @@ extends SceneTree
 ## arena, forced spotting or artificial contact. Each job has a fresh battle.
 const Battle=preload("res://sim/battle.gd")
 const Score=preload("res://tests/corps_score.gd")
+const Risk=preload("res://tests/frontage_score.gd")
 const Intent=preload("res://sim/intent_policy.gd")
 const KITS:=[
 	[2,1,0,7,1,0,6,3,4,5],[11,9,2,10,1,8,2,3,19,16],
@@ -13,6 +14,7 @@ var map_id:=""
 var occupied:={}
 var placed:=PackedVector2Array()
 var mixed:=false
+var support_stage:=0
 
 # Reassign a balanced inventory independently on each side. Use a private
 # RNG so changing the lineup does not change the terrain, lanes or depths.
@@ -171,13 +173,38 @@ func trial(job:Array,model:Dictionary,baseline:Dictionary) -> Array:
 	var scorers:=[]
 	var goals:=[]
 	if not deploy(b,key,n,sites,rows,scorers,goals): return []
+	var risk:=Risk.new()
+	# Use real support permissions, warning time, effects and damage.
+	# Scenario progression is independent of the policy sampling seed.
+	if support_stage>0:
+		for side in 2:
+			b.support.batteries[side].available=0
+			if support_stage>=2: b.readiness(side).level=1
 	var init_ms:=Time.get_ticks_msec()-start
 	var group_by_id:={}
 	for u in b.living: group_by_id[u.id]=u.group
 	var initial:=b.living.size()
+	var denial:="not_scheduled"
+	var impacts:=[0,0]
+	var blast_loss:=[0,0]
 	for tick in steps:
+		if support_stage>0 and tick%25==5:
+			for side in 2: b.support.decide(b,side)
+		# One of the advanced exercises starts with a scripted denial
+		# order. It uses a public flag, never reads hidden unit positions.
+		if support_stage==3 and tick==30:
+			var side:=key%2
+			if b.support.nukes[side].launches:
+				denial="already_launched"
+			else:
+				denial="accepted" if b.support.request(b,side,"nuclear",b.points[sites[key%sites.size()]]) else "rejected"
 		b.step()
+		for strike in b.support.nukes:
+			if strike.impact!=b.time: continue
+			impacts[strike.team]+=1
+			for t in 2: blast_loss[t]+=strike.impact_losses[t]
 		if b.time%5==0:
+			risk.sample(b)
 			for g in b.groups: scorers[g.id].sample(b,g)
 		if b.winner>=0: break
 	for row in intent.samples:
@@ -186,10 +213,15 @@ func trial(job:Array,model:Dictionary,baseline:Dictionary) -> Array:
 	var losses:=[0,0]
 	for g in b.groups:
 		rows[g.id][4]=scorers[g.id].result(b,g)
+		rows[g.id][4].append(risk.group_penalty(g.id))
 		kills+=g.damage_dealt
 		losses[g.team]+=g.size-g.units.size()
 	var meta:={"map_id":map_id,"key":key,"mode":mode,"seed":seed_id,"points":sites,
 		"initial":initial,"living":b.living.size(),"groups":n,"steps":b.time,"spawned":hash(placed),
+		"risk":risk.results(),"support_stage":support_stage,
+		"denial":denial,"impacts":impacts,"blast_loss":blast_loss,
+		"nuclear":[b.support.nukes[0].launches,b.support.nukes[1].launches],
+		"shells":[b.support.batteries[0].landed,b.support.batteries[1].landed],
 		"extent":b.map.extent,"props":source.landscape.objects.size(),"scores":b.scores,"losses":losses,
 		"damage":kills,"calls":intent.calls if mode==2 else [intent.calls[mode],intent.opponent.calls[1-mode]],
 		"init_ms":init_ms,"time_ms":Time.get_ticks_msec()-start}
@@ -203,6 +235,7 @@ func _init():
 		return
 	var packet=JSON.parse_string(FileAccess.get_file_as_string(args[0]))
 	mixed=packet.get("mixed",false)
+	support_stage=int(packet.get("support_stage",0))
 	for job in packet.jobs:
 		var result:=trial(job,packet.model,packet.baseline)
 		if result.is_empty():

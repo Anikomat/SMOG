@@ -1,11 +1,11 @@
 extends RefCounted
-# A decision is one real ten-slot package. Two complementary packages also
-# form each twenty-slot roster used by the manual kit browser and fixtures.
+# The two variants of a formation fill one group together.
+const Group=preload("res://sim/battlegroup.gd")
 const Era=preload("res://sim/eras.gd")
 const Transport=preload("res://sim/transport.gd")
 const PATH:="res://assets/formation_policy.json"
 const SCHEMA:="formation-2"
-const SIZE:=10
+const SIZE:=Group.LIMIT/2
 const COUNT:=18
 const CONTEXT:=["bias","cash","mass","cover","gap","armour","infantry","air","guns","tanks","foot","engaged","score","bridge","rate","heat","trip","rough_trip"]
 const N:=18

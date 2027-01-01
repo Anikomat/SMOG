@@ -282,7 +282,26 @@ func handoff():
 	check(b.support.holding(0,b.time) and b.support.batteries[0].target==WEST,"manual orders survive AI takeover")
 	check(not now.has("contacts") and not now.has("allies"),"no target candidates published")
 
+func support_policy():
+	for cfg in [null,{},{"weights":[1.3,.42]},{"schema":"support-2","weights":[1.3,.42]},
+			{"schema":"support-1","weights":[1.2]},{"schema":"support-1","weights":[1.2,NAN]},
+			{"schema":"support-1","weights":[1.2,true]},{"schema":"support-1","weights":[3.51,.99]},
+			{"schema":"support-1","weights":[1.2,.399]}]:
+		check(Picture.validated(cfg)==Picture.DEFAULT,"invalid support parameters fall back")
+	check(Picture.load_policy("res://missing-support-test.json")==Picture.DEFAULT,"missing parameters fall back")
+	var picture:=Picture.new(scene()._battle,0)
+	check(picture.weights==Picture.load_policy(),"new contact picture uses loaded support policy")
+	var p:=Vector2.ONE*100.
+	picture.contacts=PackedVector2Array([p+Vector2(10.,0.),p,p,p,p])
+	for pair in [[1.2,.4],[3.5,.99]]:
+		picture.weights=Picture.validated({"schema":"support-1","weights":pair})
+		picture.allies=PackedVector2Array([p])
+		check(is_equal_approx(picture.rate(p,100.,5,0.),5.-pair[0]-pair[1]*100./50000.),"both parameters affect score")
+		picture.allies.append(p)
+		check(picture.rate(p,100.,5,0.)==-INF,"parameters cannot waive friendly-fire limits")
+
 func _init():
+	support_policy()
 	unlocks()
 	targets()
 	loose_targets()

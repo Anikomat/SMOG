@@ -1,27 +1,53 @@
 extends RefCounted
 ## A short-lived contact picture, built only at an AI decision and never
 ## published to the other side. A passenger is not a second target.
+const PATH:="res://assets/support_policy.json"
+const DEFAULT:=[2.,.9]
+static var policy:=load_policy()
+var weights:Array=policy
+
+static func validated(cfg:Variant) -> Array:
+	if not cfg is Dictionary or cfg.get("schema")!="support-1": return DEFAULT
+	var values=cfg.get("weights")
+	if not values is Array or values.size()!=2: return DEFAULT
+	for x in values:
+		if not (x is int or x is float) or not is_finite(x): return DEFAULT
+	if values[0]<1.2 or values[0]>3.5 or values[1]<.4 or values[1]>.99: return DEFAULT
+	return values
+
+static func load_policy(path:=PATH) -> Array:
+	if not FileAccess.file_exists(path): return DEFAULT
+	var json:=JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path))!=OK: return DEFAULT
+	return validated(json.data)
+
 var contacts:=PackedVector2Array()
 var allies:=PackedVector2Array()
-var aim_radius:float
+const Sectors=preload("res://sim/sectors.gd")
+var sectors:Sectors
+var sector_indices:=PackedInt32Array()
 var eligible:=PackedVector2Array()
 var hostile:=PackedVector2Array()
 var friendly:=PackedVector2Array()
+var friendly_indices:=PackedInt32Array()
 var extent:float
 var hazards:=PackedVector3Array()
 
 func _init(b,team:int):
 	extent=b.map.extent
-	aim_radius=b.ranges.point
+	sectors=b.sectors
 	for u in b.living:
 		if u.hp<=0. or u.aerial or u.embarked(): continue
 		if u.team==team: allies.append(u.pos)
 		elif u.seen>=b.time and not u.staging: contacts.append(u.pos)
 	for i in b.points.size():
 		if not b.point_masks[i]: continue
-		if b.owner[i]==team: friendly.append(b.points[i])
+		if b.owner[i]==team:
+			friendly.append(b.points[i])
+			friendly_indices.append(i)
 		else:
 			eligible.append(b.points[i])
+			sector_indices.append(i)
 			if b.owner[i]==1-team: hostile.append(b.points[i])
 
 func avoid(skill,radius:float,tick:int):
@@ -42,8 +68,8 @@ func threatened(b,team:int,ai:=false) -> bool:
 	return false
 
 # Score actual occupants, not the strength or secrecy of the owning group.
-# The first criterion for a nuclear hit is a capturable enemy flag in the
-# core. Within a class choose coverage, then a tight, stable centre.
+# The first criterion for a nuclear hit is a hit inside an enemy sector.
+# Within a class choose coverage, then a tight, stable centre.
 func rate(p:Vector2,r:float,minimum:int,core:float,buckets:Dictionary={}) -> float:
 	if p.x<0 or p.y<0 or p.x>=extent or p.y>=extent: return -INF
 	# The nearest grid centre is at most r away on either axis. Its
@@ -57,18 +83,15 @@ func rate(p:Vector2,r:float,minimum:int,core:float,buckets:Dictionary={}) -> flo
 		if p.distance_squared_to(Vector2(zone.x,zone.y))<pow(.7*(r+zone.z),2): return -INF
 	var flag:=false
 	if core>0.:
-		var in_circle:=false
-		for a in eligible:
-			if p.distance_squared_to(a)<=aim_radius*aim_radius:
-				in_circle=true
+		var in_sector:=false
+		for j in eligible.size():
+			if sectors.contains(sector_indices[j],p-eligible[j]):
+				in_sector=true
+				flag=hostile.has(eligible[j])
 				break
-		if not in_circle: return -INF
-		for a in friendly:
-			if p.distance_squared_to(a)<=core*core: return -INF
-		for a in hostile:
-			if p.distance_squared_to(a)<=core*core:
-				flag=true
-				break
+		if not in_sector: return -INF
+		for j in friendly.size():
+			if sectors.contains(friendly_indices[j],p-friendly[j]): return -INF
 	var count:=0
 	var cost:=0.
 	var r2:=r*r
@@ -85,7 +108,7 @@ func rate(p:Vector2,r:float,minimum:int,core:float,buckets:Dictionary={}) -> flo
 		if core>0. and d<=core*core: return -INF
 		risk+=1
 		if risk*5>count: return -INF
-	return (contacts.size()+1. if flag else 0.)+count-risk*2.-.9*cost/(count*r2)
+	return (contacts.size()+1. if flag else 0.)+count-risk*weights[0]-weights[1]*cost/(count*r2)
 
 func choose(r:float,minimum:int,core:=0.) -> Vector2:
 	if contacts.size()<minimum: return Vector2.INF
@@ -118,9 +141,13 @@ func choose(r:float,minimum:int,core:=0.) -> Vector2:
 	if core>0.:
 		# A cluster outside the flag may still fit inside a legal blast.
 		# Include rim samples even if every enemy centroid is out of bounds.
-		for a in eligible:
+		for j in eligible.size():
+			var a:=eligible[j]
 			candidates.append(a)
-			for i in 12: candidates.append(a+Vector2.from_angle(TAU*i/12.)*(aim_radius-.02))
+			var vertices:=sectors.outlines[sector_indices[j]]
+			for k in vertices.size():
+				candidates.append(a+vertices[k])
+				candidates.append(a+vertices[k].lerp(vertices[k-1],.5))
 	for cell:Vector3 in cells.values(): candidates.append(Vector2(cell.x,cell.y)/cell.z)
 	for key:Vector2i in corners: candidates.append(Vector2(key)*step)
 	var best:=Vector2.INF

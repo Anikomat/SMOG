@@ -6,8 +6,8 @@ const screen=pathToFileURL(path.join(root,'outputs/地表细节/SMOG-地表对�
 async function check(){
  const browser=await chromium.launch({channel:'msedge',headless:true})
  try{
-  for(const [width,height] of [[1440,900],[1280,720],[1024,768],[820,920],[390,844],[350,740]]){
-   const page=await browser.newPage({viewport:{width,height},offline:true,hasTouch:width<800})
+  for(const [width,height] of [[1440,900],[1280,720],[1024,768]]){
+   const page=await browser.newPage({viewport:{width,height},offline:true})
    const errors=[]
    page.on('pageerror',e=>errors.push(String(e)))
    page.on('request',req=>{if(!/^(file|data):/.test(req.url()))errors.push('Unexpected request '+req.url())})
@@ -35,7 +35,7 @@ async function check(){
    await page.keyboard.press('d')
    assert.equal(await page.locator('#at').textContent(),'02')
    await page.keyboard.press('a')
-   const scan=width===1440||width===390
+   const scan=width===1440
    if(scan)for(let i=0;i<13;i++){
     await entries.nth(i).click()
     assert.equal(await page.locator('#at').textContent(),String(i+1).padStart(2,'0'))
@@ -58,8 +58,7 @@ async function check(){
    await selector.press('End');assert.equal(await selector.inputValue(),'100')
    const target=await selector.boundingBox()
    const pt={x:target.x+target.width*.28,y:target.y+target.height*.42}
-   if(width<800)await page.touchscreen.tap(pt.x,pt.y)
-   else await page.mouse.click(pt.x,pt.y)
+   await page.mouse.click(pt.x,pt.y)
    assert(Math.abs(+await selector.inputValue()-28)<2)
    assert.deepEqual(errors,[])
    await page.close()

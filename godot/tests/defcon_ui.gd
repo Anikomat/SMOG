@@ -8,6 +8,15 @@ func click(p:Vector2,which:=MOUSE_BUTTON_LEFT):
 	mouse(p,true,which)
 	mouse(p,false,which)
 
+func second_click(p:Vector2):
+	var e:=InputEventMouseButton.new()
+	e.position=p
+	e.button_index=MOUSE_BUTTON_LEFT
+	e.pressed=true
+	e.double_click=true
+	ui._input(e)
+	mouse(p,false)
+
 func capture_view(tag:String):
 	ui.queue_redraw()
 	await frame()
@@ -110,7 +119,7 @@ func run():
 		ui.frame=ui.session._snapshot(false)
 		ui.interp=1.
 		ui.refresh()
-		ui.notify("死斗演练   核打击 C 点，确认后按空格" if "--last-point" in args else "测试场   左侧选择核打击，确认后按空格")
+		ui.notify("死斗演练   选核打击，双击 C 点圈内后按空格" if "--last-point" in args else "测试场   选核打击，双击据点圈内后按空格")
 		print("DEFCON EXERCISE ready ",ui.frame.defcon.ready," units ",b.living.size()," paused ",ui.paused," flags ",b.point_masks.size()-b.point_masks.count(0))
 		return
 	show_field(b)
@@ -135,21 +144,27 @@ func run():
 	check(ui.frame.defcon.ready,"D1 permission")
 	click(trigger)
 	click(f.screen(p))
-	check(ui.support.lock==p and ui.pending.is_empty(),"acquire only")
+	check(ui.support.lock==f.world(f.screen(p)) and ui.pending.is_empty(),"acquire only")
+	var outside:Vector2=f.screen(p+Vector2(ui.frame.ranges.point*1.5,0))
+	click(outside)
+	second_click(outside)
+	check(not ui.support.lock.is_finite() and ui.pending.is_empty() and b.strike.due<0,"invalid double click never fires the previous target")
 	key(KEY_ESCAPE)
 	check(not ui.support.aiming and ui.pending.is_empty(),"escape")
 	click(trigger)
 	click(f.screen(p),MOUSE_BUTTON_RIGHT)
 	check(not ui.support.aiming and ui.pending.is_empty(),"right cancel")
 	click(trigger)
-	click(f.screen(p)-Vector2(0,30))
+	var flag:Vector2=f.screen(p)-Vector2(0,30)
+	var ground:Vector2=f.world(flag)
+	click(flag)
 	ui.cursor=Vector2(890,665)
 	await capture_view("target")
-	check(ui.support.lock==p,"raised flag")
+	check(ui.support.lock==ground and ground.distance_to(p)>1.,"raised flag preserves terrain coordinate")
 	click(trigger)
-	check(ui.pending.size()==1 and ui.pending[0][0]=="nuclear","manual command")
+	check(ui.pending.size()==1 and ui.pending[0]==["nuclear",ground],"panel confirms the selected ground")
 	await sync()
-	check(b.strike.due==b.time+40 and not ui.support.aiming,"accepted")
+	check(b.strike.due==b.time+40 and b.strike.target==ground and not ui.support.aiming,"accepted")
 	for i in 6: await frame()
 	check(ui.frame.tick==3345 and b.strike.impact<0,"paused warning")
 	ui.cursor=Vector2(1135,620)

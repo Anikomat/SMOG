@@ -48,6 +48,7 @@ var crews:={}
 var turns:={}
 var observers:={}
 var screening:={}
+var approach:={}
 var ammunition:={}
 var protection:={}
 var sights:={}
@@ -59,6 +60,7 @@ var site_slots:={}
 var indoor:={}
 var lingering:={}
 var passengers:={}
+var cars:={}
 var intent:={}
 var tracks:={}
 var hiding:={}
@@ -87,8 +89,8 @@ func build(battle:Battle,advanced:bool,last_seen:Dictionary,viewer:=0) -> Dictio
 	var frame:={"defcon":defcon,"ranges":b.ranges.snapshot(),"deathmatch":b.deathmatch,"deathmatch_at":b.deathmatch_at,"staging":staging,
 		"survivors":Battle.Deathmatch.survivors(b,side) if b.deathmatch else {},
 		"intent":intent,"tracks":tracks,"hiding":hiding,"launchers":launchers,
-		"lingering":lingering,"indoor":indoor,"passengers":passengers,"environment":b.environment.snapshot(),"turns":turns,
-		"observers":observers,"screening":screening,"ledger":ledger(),
+		"lingering":lingering,"indoor":indoor,"passengers":passengers,"cars":cars,"environment":b.environment.snapshot(),"turns":turns,
+		"observers":observers,"screening":screening,"approach":approach,"ledger":ledger(),
 		"protection":protection,"sights":sights,"drive":drive,"braking":braking,
 		"site_marks":site_marks,"site_slots":site_slots,"air":b.air.snapshot(b,side),"special":special,
 		"ammunition":ammunition,"crews":crews,"members":members,"squads":squads,
@@ -106,6 +108,14 @@ func build(battle:Battle,advanced:bool,last_seen:Dictionary,viewer:=0) -> Dictio
 		"winner":b.winner,"shots":shots,"ms":0.0}
 	if side: reverse_ownership(frame)
 	if b.versus:
+		# A private enemy readiness clock and a hidden garrison on its
+		# own flag are not public warnings. Keep the announced effects,
+		# control progress, friendly presence and contested markers.
+		for i in frame.presence.size():
+			if frame.presence[i]==2: frame.presence[i]=0
+		for key in ["nukes","batteries","stands","blizzards"]:
+			for skill in defcon[key]:
+				if skill.team==1: skill.ready=false
 		var remains:Dictionary=frame.environment.remains.duplicate()
 		remains.rows=[]
 		for row in frame.environment.remains.rows:
@@ -209,6 +219,7 @@ func _merge(part):
 	turns.merge(part.turns)
 	observers.merge(part.observers)
 	screening.merge(part.screening)
+	approach.merge(part.approach)
 	ammunition.merge(part.ammunition)
 	protection.merge(part.protection)
 	sights.merge(part.sights)
@@ -216,6 +227,7 @@ func _merge(part):
 	indoor.merge(part.indoor)
 	lingering.merge(part.lingering)
 	passengers.merge(part.passengers)
+	cars.merge(part.cars)
 	intent.merge(part.intent)
 	hiding.merge(part.hiding)
 	launchers.merge(part.launchers)
@@ -230,6 +242,7 @@ func _merge(part):
 func ledger() -> Dictionary:
 	var plan:=b.economy.current(b,side)
 	return {"discipline":b.discipline.report(side),"land":b.land_paid[side],"air":b.air.stats[side].spent,"rebuild":b.replacements_paid[side],
+		"returned":b.demobilization.returned[side],"disbanded":b.demobilization.completed[side],
 		"service":maxf(0.,service_paid-b.replacements_paid[side]),"policy":not plan.is_empty(),
 		"share":plan.get("air",0.),"reserve":plan.get("service",0),"floor":plan.get("floor",0),
 		"save":plan.get("save",0),"waiting":b.economy.consecutive[side]>0,"quality":plan.get("quality",0.)}
@@ -246,6 +259,8 @@ func append_group(g:Battle.Group):
 	var front_count:=0
 	var carried:={}
 	var mounted:=0
+	var shuttles:=0
+	var assigned_cars:=0
 	var housed:=0
 	var trapped:=0
 	var present:=0
@@ -322,6 +337,8 @@ func append_group(g:Battle.Group):
 			if u.concealment:
 				hiding[u.id]=u.concealment
 				evading+=1
+			elif u.engagement and u.engagement.low and u.moving:
+				hiding[u.id]=Battle.Defilade.LOW
 			var dest:=intention(b,g,u)
 			if dest.is_finite() and dest.distance_squared_to(u.pos)>.1: intent[u.id]=dest
 			if people.foot:
@@ -330,8 +347,15 @@ func append_group(g:Battle.Group):
 			if people.foot and not u.embarked(): observers[u.id]=u.pos
 			ammunition[u.id]=Vector3i(floori(u.ammo),u.at_rounds,int(u.isolated))
 			if u.state==0 and (not g.retreat or g.covering(u)):
+				if people.foot and u.engagement and not u.ride and not u.riding_car() and not u.concealment:
+					approach_status(u)
 				if u.covering_ally>=0: screening[u.id]=u.covering_ally
-				if u.waypoint<u.route.size():
+				if u.engagement and u.engagement.partner:
+					var buddy=u.engagement.partner.get_ref()
+					if buddy and buddy.hp>0.: screening[u.id]=buddy.id
+				if u.engagement and not u.engagement.marks.is_empty():
+					turns[u.id]=u.engagement.marks[0]
+				elif u.waypoint<u.route.size():
 					var next:Vector2=u.route[u.waypoint]
 					if u.bend==next or (u.parking_route and u.waypoint+1<u.route.size()): turns[u.id]=next
 		if g.team==side and not people.foot:
@@ -346,6 +370,13 @@ func append_group(g:Battle.Group):
 				sights[u.id]=sight_state(u,b.time)
 		var id:=int(u.model.id)
 		var sku:=int(u.model.sku)
+		if u.car and (g.team==side or (u.riding_car() and u.seen>=b.time)):
+			var car=u.car
+			assigned_cars+=1
+			cars[u.id]=car.snapshot(u.model.nato,g.team^side,people.alive)
+			# Unlike APC passengers, exposed riders still have their own rows.
+			if u.riding_car(): mounted+=1
+			if car.mode in [car.TO_GATE,car.RETURN]: shuttles+=1
 		if g.team==side and not people.foot: protection[u.id]=[u.panels,u.last_face,u.last_pen,u.last_plate,u.last_hit]
 		var cost:=0. if g.team!=side or b.deathmatch else Battle.Rotation.quote(b,u)
 		if g.team!=side or (u.in_body and u.state==0 and not u.staging and not u.embarked()):
@@ -414,6 +445,13 @@ func append_group(g:Battle.Group):
 		return
 	var strength:=g.strength_slots()
 	info.strength=strength
+	info.disbanding=g.disbanding
+	info.refund=g.refund_total
+	info.estimate=b.demobilization.estimate(g)
+	info.cancel_paid=b.demobilization.pending(g)
+	info.funded=g.funded_ratio()
+	info.readiness=g.readiness_factor()
+	info.disband_review=b.demobilization.warning(b,g)
 	info.front=strength.count(Battle.Group.Strength.FIELD)
 	info.incoming=strength.count(Battle.Group.Strength.INBOUND)
 	if g.spear:
@@ -431,7 +469,7 @@ func append_group(g:Battle.Group):
 		"stock":g.stock,"stock_limit":g.stock_limit,"freight":freight,"parked":g.parked.size(),
 		"quote":quote,"casualties":g.casualties,"spent":g.spent,"regen":g.restored/g.lost if g.lost>.0001 else -1.0,
 		"columns":g.columns,"trapped":trapped,"cut":g.cut,"feed":g.feed,
-		"replenish":g.replenish,"roster":g.roster.duplicate(),"support":g.supporting,
+		"car_lift":g.car_lift,"assigned_cars":assigned_cars,"shuttles":shuttles,"replenish":g.replenish,"roster":g.roster.duplicate(),"retiring":g.retiring.duplicate(),"support":g.supporting,
 		"queued":g.arrivals.size(),"retreat":g.retreat,"guards":g.guards.size(),"ready":ready,"total":total})
 	var lift:=Battle.Deployment.Formation.capacity(b.data,g.roster)
 	info.merge({"number":number,"assembling":g.staged,"rotating":count-backlog[0],
@@ -489,7 +527,7 @@ func append_rows(g:Battle.Group,u:Battle.Squad,sku:int,id:int,cost:float) -> Vec
 			positions.append(people.pos[j])
 			previous.append(people.prev[j])
 			motion.append(Vector3(people.old_face[j],people.facing[j],people.walked[j]+(u.id+j)*.73))
-			actions.append(Vector4(float(people.planted(j,tick)),float(u.contact_until>=tick),0.,people.last_shot[j]))
+			actions.append(Vector4(float(people.planted(j,tick)),float(u.contact_until>=tick),u.stance_tick,people.last_shot[j]))
 			health.append(people.health[j]*scale/people.max_hp)
 			if not team:
 				var channel:int=u.model.kits[j].find(float(slot))
@@ -536,7 +574,9 @@ func append_echo(unit_id:int,echo:Dictionary):
 		previous.append(at)
 		history.append(Vector3(at.x,at.y,row[1]))
 		motion.append(Vector3(row[1],row[1],0.))
-		actions.append(Vector4(row[2],row[2],row[2],-100.))
+		# Freeze the last confirmed ground posture as well as the position.
+		if row[4]>=0: actions.append(Vector4(0.,0.,1. if row[2]>0 else 0.,-100.))
+		else: actions.append(Vector4(row[2],row[2],row[2],-100.))
 		sprites.append(row[3])
 		members.append(row[4])
 		equipment.append(row[5])
@@ -563,12 +603,26 @@ static func sight_state(u:Battle.Squad,tick:int) -> Vector3i:
 			acquire=maxi(0,ceili((u.model.aa.acquire*u.crew_delay()-u.air_lock)/Battle.DT))
 	return Vector3i(gap,settle,acquire)
 
+# Approximate shortfall for the planned weapon. Range is measured from
+# squad centre for display only. Never publish the target ID, location
+# or even an updated distance after the observation expires.
+func approach_status(u:Battle.Squad):
+	var task:=u.engagement
+	if task.slot<0 or not task.target or u.garrison>=0 or u.house_goal>=0: return
+	var v:Battle.Squad=task.target.get_ref()
+	if not Battle.Assault.observed(v,b.time): return
+	var w:Dictionary=u.model.weapons[task.slot]
+	if not u.can_fire(w): return
+	var gap:=maxf(0.,u.pos.distance_to(v.pos)-float(w.range))
+	approach[u.id]=Vector2i(task.mode,ceili(gap*Battle.Pace.METRES/5.)*5)
+
 # Pick from the rows we actually publish, so hidden enemies and embarked
 # passengers cannot move a marker. Prefer the line over the service queue.
 static func intention(b:Battle,g:Battle.Group,u:Battle.Squad) -> Vector2:
-	if u.staging or u.ride or u.garrison>=0 or u.regroup or u.state in [Battle.Rotation.WAITING,Battle.Rotation.WORKING]: return Vector2.INF
+	if u.staging or u.ride or u.garrison>=0 or u.state in [Battle.Rotation.WAITING,Battle.Rotation.WORKING]: return Vector2.INF
 	if u.house_goal>=0: return u.house_gate
 	if u.state==0 and u.avoid_until>b.time and not g.retreat: return u.avoid
+	if u.engagement and not u.engagement.marks.is_empty(): return u.engagement.marks[0]
 	if u.fire_site: return u.fire_site.point
 	if u.waypoint<u.route.size(): return u.route[u.waypoint]
 	if u.leg<u.goals.size(): return u.goals[u.leg]

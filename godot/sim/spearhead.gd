@@ -128,17 +128,22 @@ func limit(b,g,u:Squad) -> float:
 	var front=b.groups[leader]
 	if front.spear!=self or front.units.is_empty(): front=g
 	var closest:=INF
+	var rolling:=0.
 	for v in front.units:
 		if v.state!=0 or v.staging or v.ride or v.hp<=0 or v.aerial or v.garrison>=0: continue
 		if v.spear_depth>=u.spear_depth: continue
 		if v.leg>=v.goals.size(): return INF
 		if v.leg>u.leg: return INF
-		if v.leg==u.leg: closest=minf(closest,v.pos.distance_to(v.goals[v.leg]))
+		if v.leg==u.leg:
+			var remaining:float=v.pos.distance_to(v.goals[v.leg])
+			if remaining<closest:
+				closest=remaining
+				rolling=v.pos.distance_to(v.prev)/Squad.DT if v.moving else 0.
 	if closest==INF: return INF
 	var clearance:=u.pos.distance_to(u.goals[u.leg])-closest
 	if clearance>0.:
 		u.column_wait=-1
-		return maxf(2.5,clearance*1.3)
+		return maxf(2.5,rolling+.55*(clearance-1.))
 	if u.column_wait<0: u.column_wait=b.time
-	if b.time-u.column_wait<[38,18,6][g.tempo]: return 0.
+	if b.time-u.column_wait<[38,18,6][g.tempo]: return maxf(0.,rolling+.55*(clearance-1.))
 	return INF

@@ -66,24 +66,21 @@ static func build(m, floors:int, finish:int, state:int, near:bool):
 		m.panel(Vector3.FORWARD,.441,u-.060,u+.060,.29,roof_y-.10,DARK if broken else GLASS,35 if broken else m.WINDOW)
 	if near:
 		m.panel(Vector3.FORWARD,.443,-.047,.047,.054,.24,DARK)
-	# Three shallow entrance steps.
-	m.box(0,.36,-.012,.79,.35,.034,BASE)
-	m.box(0,.35,.022,.72,.30,.025,stone)
-	m.box(0,.33,.047,.67,.27,.021,stone)
+	var rise:float=.15/m.metres.y
+	m.box(0,.36,-.012,.79,.35,rise+.012,BASE)
+	m.box(0,.35,rise,.72,.30,rise,stone)
+	m.box(0,.33,rise*2.,.67,.27,rise,stone)
 	var n:=Vector3.BACK
-	m.panel(n,.291,-.105,.105,.067,.37,DARK)
-	if state<2:
-		for u:float in [-.05,.05]:
-			m.panel(n,.293,u-.042,u+.042,.10,.345,GLASS,m.WINDOW)
-			if near: m.panel(n,.295,u-.028,u+.028,.19,.20,BRONZE)
+	for side in [-1,0,1]:
+		m.entry(side*2.85/m.metres.x,.291,3.*rise,2.1,state,near,BRONZE,GLASS)
 	for side:float in [-1.,1.]:
 		m.panel(n,.291,side*.267-.06,side*.267+.06,.21,.60,DARK if state==2 else GLASS,35 if state==2 else m.WINDOW)
 	# Square columns and capitals define the portico from all angles.
 	for x:float in [-.303,-.143,.143,.303]:
 		if state==2 and x==.143: continue
 		var top:=.632 if state<2 or x<0 else .39
-		m.box(x,.425,.068,.068,.065,.035,stone)
-		m.box(x,.425,.103,.047,.048,top-.103,stone)
+		m.box(x,.425,3.*rise,.041,.065,.103-3.*rise,stone)
+		m.box(x,.425,.103,.026,.048,top-.103,stone)
 		if top>.5:
 			m.box(x,.425,top-.024,.070,.067,.025,stone)
 		if near and top>.5:

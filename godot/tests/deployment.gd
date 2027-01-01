@@ -1,6 +1,7 @@
 extends SceneTree
 const Main=preload("res://view/main.gd")
 const Battle=Main.Battle
+const F=Battle.Deployment.Formation
 const Arenas=preload("res://tests/arenas.gd")
 var checks:=0
 var failures:=0
@@ -33,7 +34,7 @@ func test_limits():
 	var p:=Vector2(0,320)
 	b.front.linked[0][b.front.cell(p)]=1
 	b.strategy(0)
-	check(b.money[0]==0. and g.size==10 and g.entry==p and g.queue.size()==10,"exact affordable route")
+	check(b.money[0]==0. and g.size==F.SIZE and g.entry==p and g.queue.size()==F.SIZE,"exact affordable route")
 	check(g.queue==a.formation.base[a.formation.prices.find(minimum)],"cheapest legal composition")
 	b.money[0]=260.
 	for i in 2: g.vacancies.append(g.Slot.new(i,11,true))
@@ -87,7 +88,7 @@ func test_map(index:int):
 		for g in b.groups:
 			if g.team!=side: continue
 			cost+=b.cost(g.roster)
-			check(g.size in [10,20] and g.size==g.roster.size(),"roster")
+			check(g.size in [F.SIZE,Battle.Group.LIMIT] and g.size==g.roster.size(),"roster")
 			check(g.roster.any(func(id): return b.data.units[id].k==5),"logistics")
 			var lift:=Battle.Deployment.Formation.capacity(b.data,g.roster)
 			check(lift.x>0 and lift.y>=lift.x,"mechanized infantry has enough actual carriers")

@@ -67,6 +67,9 @@ static func pair_origin(b,g,m:int,default_pos:Vector2) -> Vector2:
 
 static func threatened(b,u:Squad) -> bool:
 	if u.engaged_until>=b.time or u.contact_until>=b.time or b.time-u.last_clash<14 or u.avoid_until>=b.time: return true
+	return nearby_contact(b,u)
+
+static func nearby_contact(b,u:Squad) -> bool:
 	var grid:Weapons=b.weapons
 	var team:=1-u.team
 	if grid.occupied[team].is_empty(): return false
@@ -88,7 +91,34 @@ static func en_route(g:Group,u:Squad) -> bool:
 	return not u.staging and (u.state==Rotation.FRONT or (u.state==Rotation.RETURNING and u.saved_order==g.order_id)) and u.leg<u.goals.size()
 
 static func available(b,g:Group,u:Squad) -> bool:
-	return u.hp>0. and en_route(g,u) and u.house_goal<0 and u.garrison<0 and not u.ride and not u.rider and u.remount_after<=b.time and u.pos.distance_squared_to(u.goals[-1])>START_DISTANCE*START_DISTANCE
+	if g.mode==b.ADVANCE and (u.deploying() or g.risky_pickup(u.pos,b.time)): return false
+	return u.hp>0. and not u.deploying() and not u.riding_car() and not u.collecting_car() and en_route(g,u) and u.house_goal<0 and u.garrison<0 and not u.ride and not u.rider and u.remount_after<=b.time and u.pos.distance_squared_to(u.goals[-1])>START_DISTANCE*START_DISTANCE
+
+static func exit_on_contact(b,u:Squad,car:Squad) -> bool:
+	var g:Group=b.groups[u.group]
+	if g.mode==b.ADVANCE and g.risky_pickup(car.pos,b.time): return true
+	if u.boarding or g.mode!=b.ADVANCE or g.retreat or g.spear or u.state or car.state \
+			or not b.tactics or not b.tactics.enabled[g.team]:
+		return threatened(b,car)
+	# A flank contact can be useful to the turret but outside the order
+	# corridor for the passengers. No approach decision in that case is
+	# intentional. Never mistake the turret's own shot for incoming fire.
+	if u.deploying() or b.time-car.incoming<=12 or b.time-car.last_hit<=12: return true
+	if car.avoid_until>=b.time or car.hp<.70*car.model.hp: return true
+	if not u.engagement:
+		# Only a fresh, harmless contact qualifies for this exception.
+		# The turret can see further than the passengers' approach search.
+		var track:Squad=car.locked.get_ref() if car.locked else null
+		if not track or track.seen<b.time or track.hp<=0. or track.embarked() or car.sight_tick<b.time-2:
+			# When the last exchange was our own shot, do not confuse
+			# the recoil timer with an incoming round. Continue only the
+			# already approved ride, with no inference about the lost target.
+			if u.ride_review>=b.time and car.last_clash>car.incoming \
+					and b.time-car.last_clash<=16 and car.sight_tick<=car.last_clash:
+				return nearby_contact(b,car)
+			return threatened(b,car)
+		if b.Defilade.danger(track,car,track.pos.distance_to(car.pos))>0.: return true
+	return nearby_contact(b,car)
 
 func plan(b,g:Group):
 	var pair_now:bool=not g.retreat and (b.time==1 or b.time%5==0)
@@ -107,16 +137,22 @@ func plan(b,g:Group):
 			var stop:bool=g.retreat or not en_route(g,u) or not en_route(g,car) or car.hp<.42*car.model.hp
 			if not stop:
 				stop=car.pos.distance_squared_to(car.goals[-1])<DROP_DISTANCE*DROP_DISTANCE or (not u.goals.is_empty() and car.pos.distance_squared_to(u.goals[-1])<DROP_DISTANCE*DROP_DISTANCE)
-			if not stop and not u.boarding and (g.mode==b.MOVE or g.mode==b.HOLD or u.state or car.state):
-				# A valid route can still strand a long vehicle between walls.
-				# Count net movement so repeated shunting cannot trap the riders.
-				if u.ride_origin.distance_squared_to(car.pos)>25.:
+			if not stop and not u.boarding:
+				# Count net travel on every order, even when an advance or
+				# column has no contacts. Shunting in place is not progress.
+				var quiet_ride:bool=g.mode in [b.ADVANCE,b.COLUMN] and not (u.engagement or u.state or car.state)
+				var queued:bool=car.regroup or car.cross_wait>=b.time-5
+				if u.ride_origin.distance_squared_to(car.pos)>25. or (quiet_ride and queued):
 					u.ride_origin=car.pos
 					u.ride_check=b.time+85
 				elif b.time>=u.ride_check and b.map.tiles[b.map.index(car.pos)]!=5:
-					car.failed_lift_order=g.order_id
-					stop=true
-			if stop or (u.boarding and (b.time>u.rendezvous_until or threatened(b,u))) or threatened(b,car):
+					# Give an ordinary queue time to clear. Repeated attempts
+					# to route round a blockage warrant an earlier dismount.
+					if not quiet_ride or car.route_attempt>=2 or b.time>=u.ride_check+65:
+						car.failed_lift_order=g.order_id
+						stop=true
+			if u.boarding and (b.time>u.rendezvous_until or threatened(b,u) or b.time-u.last_hit<=12): stop=true
+			if stop or exit_on_contact(b,u,car):
 				release(b,u,car,false)
 		elif pair_now and available(b,g,u):
 			if u.people.foot: walkers.append(u)
@@ -257,8 +293,10 @@ static func sync(u:Squad,car:Squad):
 func release(b,u,car,emergency:bool):
 	var aboard:bool=u.embarked()
 	if aboard and car and not emergency and b.map.tiles[b.map.index(car.pos)]==5: return
+	u.disengage()
 	u.ride=null
 	u.boarding=false
+	u.ride_review=-1
 	u.remount_after=b.time+45
 	u.retry=0
 	u.route.clear()
@@ -270,6 +308,11 @@ func release(b,u,car,emergency:bool):
 			car.remount_after=b.time+26
 			car.retry=0
 	if not aboard or u.hp<=0.: return
+	if not emergency and car and not car.freight:
+		# Two consecutive drops on the same patch should give this
+		# section enough time to walk clear before calling another lift.
+		if car.pos.distance_squared_to(u.last_drop)<14.*14.: u.remount_after=b.time+150
+		u.last_drop=car.pos
 	drops[u.team]+=1
 	if emergency: rescues[u.team]+=1
 	var center:Vector2=car.pos if car else u.pos

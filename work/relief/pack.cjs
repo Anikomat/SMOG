@@ -67,9 +67,18 @@ function lowTop(s){
  return [m,id=>id>=start?8:0]
 }
 function lowMan(kit,pose){
- const m=new Mesh(),low=pose===2,step=pose===1;
+ const m=new Mesh(),low=pose===2,step=pose===1||pose===4;
  const z=low?.87:1.28,c=paint(0x777c4f);
- for(const d of [-1,1])m.tube([d*(step?.35:.13),.115*d,.01],[0,.08*d,z-.26],.117,M.tyre,4);
+ if(pose===3){
+  for(const d of [-1,1])m.tube([-1.04,.302*d,.146],[-.061,.126*d,.249],.104,M.tyre,5);
+  m.box(.025,0,.299,.752,.53,.409,c);
+  m.box(-.056,0,.513,.469,.4,.161,M.unit);
+  m.disk(.504,0,.34,.163,.236,0xb48762,6);
+  m.disk(.495,0,.537,.192,.136,c,6,.143);
+  m.tube([.133,.165,.362],[kit===1?1.397:1.215,.134,.36],kit>1?.105:.059,M.iron,5);
+  return m
+ }
+ for(const d of [-1,1])m.tube([d*(step?(pose===1?.34:-.34):.06),.115*d,.066],[0,.08*d,z-.26],.117,M.tyre,4);
  m.box(0,0,z-.22,.407,.56,.75,c);
  m.box(-.19,0,z-.15,.23,.51,.51,M.unit);
  m.disk(.078,0,z+.21,.182,.31,0xb48762,5);
@@ -94,13 +103,13 @@ function actors(){
   }
  }
  for(let k=0;k<5;k++){
-  for(let pose=0;pose<32;pose++){
+  for(let pose=0;pose<I.PHASES;pose++){
    const live=I.soldier(k,pose),rig=live.tags.rig;
    if(rig.length!==17||rig.some(p=>p.some(x=>!Number.isFinite(x))))throw Error('rig '+pose);
    for(const [x,y,z] of rig)rigs.push(x,z,y);
    store('man'+k+'_'+pose,live)
   }
-  for(let n=0;n<3;n++)store('small_man'+k+'_'+n,lowMan(k,n))
+  for(let n=0;n<5;n++)store('small_man'+k+'_'+n,lowMan(k,n))
  }
  for(let j=0;j<7;j++){
   if(j<3) for(let k=1;k<4;k++)store('aa'+j+'_'+k,Air.AA[j](k,false));

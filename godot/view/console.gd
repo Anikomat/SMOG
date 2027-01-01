@@ -3,11 +3,14 @@ const Bomber=preload("res://view/bomber.gd")
 const Layout=preload("res://view/hud_layout.gd")
 
 # Console chrome uses the field palette. Unit art retains its own colours.
-const DARK := Color("02080f")
-const EDGE := Color("285368")
-const AMBER := Color("ecaf5a")
-const PLATE := Color("071823")
-const LIGHT := Color("b1ebf2")
+const Style=preload("res://view/interface_style.gd")
+const DARK := Color("050d14")
+const EDGE := Style.EDGE
+const AMBER := Style.AMBER
+const PLATE := Style.SCREEN
+const LIGHT := Style.WHITE
+var scans:=true
+var pulp:Texture2D
 # 13x10 hand-drawn branch insignia. Two-bit pixels give each a bevel.
 const ICONS := [
 	["0000222220000","0002111112000","0021111111200","0211111111120","0222222222220",
@@ -23,7 +26,6 @@ const SYMBOLS := {
 	"run":[128,224,248,254,248,224,128],
 	"pause":[102,102,102,102,102,102,102],
 	"again":[60,66,129,141,135,66,60],
-	"newMap":[24,60,126,231,126,60,24],
 	"control":[24,60,126,255,102,60,24],
 	"move":[128,224,248,254,240,152,12],
 	"advance":[24,60,102,195,24,60,102],
@@ -47,9 +49,9 @@ const SIGNS := [
 var signs := []
 var symbols := {}
 var grain: Texture2D
-var back: Texture2D
 # Six columns, four rows per era. The first 21 roles use their ground
 # catalogue ID, followed by fighter, interceptor and ground attack.
+const NATO=preload("res://assets/nato_cards.png")
 const PORTRAITS=preload("res://assets/unit_focus.png")
 const CHIPS=preload("res://assets/unit_cards.png")
 const LARGE:=Vector2(144,82)
@@ -75,17 +77,10 @@ func _init():
 			for x in 8:
 				if SYMBOLS[key][y]&(128>>x): icon_image.set_pixel(x,y,Color.WHITE)
 		symbols[key]=ImageTexture.create_from_image(icon_image)
-	var img := Image.create(Layout.BAR,900,false,Image.FORMAT_RGB8)
-	img.fill(PLATE)
-	for y in range(0,900,3):
-		img.fill_rect(Rect2i(0,y,Layout.BAR,1),Color("05141e"))
-	for x in [0,2]:
-		img.fill_rect(Rect2i(x,0,1,900),Color("32657a"))
-	back=ImageTexture.create_from_image(img)
-	var lines := Image.create(3,3,false,Image.FORMAT_RGBA8)
-	lines.fill_rect(Rect2i(0,0,3,1),Color(0,0,0,.14))
+	var lines:=Image.create(4,4,false,Image.FORMAT_RGBA8)
+	lines.fill_rect(Rect2i(0,0,4,1),Color(0,0,0,.14))
 	grain=ImageTexture.create_from_image(lines)
-	img=Image.create(52,10,false,Image.FORMAT_RGBA8)
+	var img:=Image.create(52,10,false,Image.FORMAT_RGBA8)
 	for k in 4:
 		for y in 10:
 			for x in 13:
@@ -93,46 +88,130 @@ func _init():
 				if pixel: img.set_pixel(k*13+x,y,Color.WHITE if pixel==2 else Color("b4c6cc"))
 	keys=ImageTexture.create_from_image(img)
 
-func bevel(c: CanvasItem,r: Rect2,lit: bool=false,hover: bool=false):
-	var key := Vector4i(int(r.size.x),int(r.size.y),int(lit),int(hover))
+func set_scans(on:bool):
+	if scans!=on:
+		scans=on
+		styles.clear()
+
+func bevel(c:CanvasItem,r:Rect2,lit:=false,hover:=false):
+	# Cache the face of each key, with hard stops at its edges.
+	var key:=Vector4i(int(r.size.x),int(r.size.y),int(lit),int(hover))
 	if not styles.has(key):
-		var im := Image.create(key.x,key.y,false,Image.FORMAT_RGB8)
-		var base := Color("30251a") if lit else PLATE
-		var edge := AMBER if lit else EDGE
-		im.fill(edge)
-		im.fill_rect(Rect2i(1,1,key.x-2,key.y-2),base)
-		for y in range(2,key.y-1,3):
-			im.fill_rect(Rect2i(1,y,key.x-2,1),base.darkened(.16))
-		if hover:
-			im.fill_rect(Rect2i(1,1,key.x-2,key.y-2),Color("83deef"))
-			im.fill_rect(Rect2i(2,2,key.x-4,key.y-4),base.lightened(.045))
+		var im:=Image.create(key.x,key.y,false,Image.FORMAT_RGBA8)
+		var base:=Color("453420") if lit else (Color("26485f") if hover else Style.PANEL)
+		var edge:=AMBER if lit else (Style.WHITE if hover else EDGE)
+		im.fill(DARK)
+		im.fill_rect(Rect2i(0,0,key.x,key.y-1),base)
+		if scans:
+			for y in range(3,key.y-1,4):
+				im.fill_rect(Rect2i(1,y,key.x-2,1),base.darkened(.16))
+		im.fill_rect(Rect2i(0,0,key.x,1),edge)
+		im.fill_rect(Rect2i(0,1,1,key.y-2),edge)
+		im.fill_rect(Rect2i(key.x-1,1,1,key.y-2),DARK)
+		if lit or hover:
+			for x in [0,key.x-2]:
+				im.fill_rect(Rect2i(x,1,2,key.y-2),edge)
+				im.fill_rect(Rect2i(x if x==0 else x-3,key.y-2,5,2),edge)
 		styles[key]=ImageTexture.create_from_image(im)
 	c.draw_texture(styles[key],r.position.round())
 
-func inset(c: CanvasItem,rect: Rect2):
-	var r := Rect2(rect.position.round(),rect.size.round())
-	c.draw_texture_rect(grain,r.grow(-1),true)
+func inset(c:CanvasItem,rect:Rect2):
+	if scans:c.draw_texture_rect(grain,rect.grow(-1),true)
+
+func housing(c,r:Rect2):
+	c.pixel_block(r,DARK)
+	c.pixel_block(r.grow(-1),Color("273339"))
+	c.pixel_block(Rect2(r.position+Vector2(2,1),Vector2(r.size.x-4,1)),Color("607073"))
+	c.pixel_block(r.grow(-3),PLATE)
+
+func rail(c):
+	var x:=int(Layout.FIELD.x)
+	housing(c,Rect2(0,4,x,38))
+	housing(c,Rect2(x,0,Layout.BAR,Layout.WINDOW.y))
+	inset(c,Rect2(x+3,4,Layout.BAR-6,Layout.WINDOW.y-8))
+
+func sheet(c,r:Rect2):
+	if not pulp:
+		var rng:=RandomNumberGenerator.new()
+		rng.seed=1991
+		var im:=Image.create(128,128,false,Image.FORMAT_RGBA8)
+		for j in 128:
+			for i in 128:
+				var k:=rng.randi_range(0,4)
+				im.set_pixel(i,j,Style.PAPER.darkened(k*.014))
+		pulp=ImageTexture.create_from_image(im)
+	c.pixel_block(Rect2(r.position+Vector2(4,5),r.size),Color("362e1e"))
+	c.pixel_block(Rect2(r.position+Vector2(2,3),r.size),Color("ac976b"))
+	c.draw_texture_rect(pulp,r,true)
+	c.pixel_block(Rect2(r.position,Vector2(r.size.x,1)),Color("f5e8c8"))
+
+func folio(c,formations:bool):
+	var spine:=651 if formations else 716
+	c.pixel_block(Rect2(283,142,882,630),Color("070a0cbc"))
+	c.pixel_block(Rect2(279,133,882,632),Color("342e22"))
+	c.pixel_block(Rect2(281,135,878,626),Color("434e48") if formations else Style.CLOTH)
+	for x in range(289,1150,10):
+		for y in [140,756]:c.pixel_block(Rect2(x,y,6,1),Color("aa9f74"))
+	sheet(c,Rect2(295,150,845,48))
+	sheet(c,Rect2(295,204,spine-307,538))
+	sheet(c,Rect2(spine+10,204,1129-spine,538))
+	c.pixel_block(Rect2(spine-3,206,7,534),Color("292a21"))
+	c.pixel_block(Rect2(spine-2,206,2,534),Color("958e74"))
+	for y in [252,287,605,640]:
+		for x in [spine-16,spine+15]:
+			c.pixel_block(Rect2(x-3,y-3,7,8),Color("514839"))
+			c.pixel_block(Rect2(x-2,y-2,5,6),Color("202320"))
+		c.pixel_block(Rect2(spine-16,y-1,32,5),Color("56564c"))
+		c.pixel_block(Rect2(spine-16,y,32,2),Color("d8d2ba"))
+	for x in [350,995]:
+		c.pixel_block(Rect2(x,132,64,22),Color("252820"))
+		c.pixel_block(Rect2(x+1,146,62,6),Color("7d8176"))
+		c.pixel_block(Rect2(x+1,146,62,1),Color("e8e1c0"))
+
+func stamp(c,r:Rect2,title:String,action:String,value:=0,selected:=false):
+	var hot:bool=r.has_point(c.cursor)
+	var tone:=Style.RED if selected or hot else Style.BLUE
+	c.buttons.append([r,action,value])
+	if hot:c.pixel_block(r,Style.HOVER)
+	if selected or hot or action in ["map_start","kit_add","kit_new"]:
+		c.pixel_block(r,tone,false,2)
+		if selected:c.pixel_block(r.grow(-4),tone,false)
+	var at:=Vector2(r.position.x,r.get_center().y+4).round()
+	c.draw_string(Style.FACE,at,title,HORIZONTAL_ALIGNMENT_CENTER,r.size.x,12,tone)
+
+func circle(c,at:Vector2,radius:Vector2,tint:Color):
+	var prev:=at+Vector2(radius.x,-1)
+	for i in range(1,16):
+		var t:=TAU*i/14.
+		var pt:=at+Vector2(cos(t),sin(t))*radius
+		pt.y-=.09*(pt.x-at.x)
+		c.pixel_trace(prev,pt,tint,2)
+		prev=pt
 
 static func card_source(era:int,role:int) -> Rect2:
 	var idx:=era*PER_ERA+role
 	return Rect2(Vector2(idx%COLUMNS,idx/COLUMNS)*CARD,CARD)
 
-static func portrait_source(era:int,role:int,large:bool) -> Rect2:
+static func portrait_source(era:int,role:int,large:bool,nato:=false) -> Rect2:
+	if nato:
+		var cell:=Vector2(role%5,5*era+role/5)
+		if large:return Rect2(cell*LARGE,LARGE)
+		return Rect2(cell*CARD+Vector2(0,15*LARGE.y)+(CARD-SMALL)*.5,SMALL)
 	if not large:
 		var card:=card_source(era,role)
 		return Rect2(card.position+(CARD-SMALL)*.5,SMALL)
 	var idx:=era*PER_ERA+role
 	return Rect2(Vector2(idx%COLUMNS,idx/COLUMNS)*LARGE,LARGE)
 
-func portrait(c:CanvasItem,r:Rect2,era:int,role:int):
-	if role==PER_ERA:
+func portrait(c:CanvasItem,r:Rect2,era:int,role:int,nato:=false):
+	if role==PER_ERA and not nato:
 		Bomber.portrait(c,r,era)
 		return
 	var large:=r.size.x>=LARGE.x and r.size.y>=LARGE.y
-	var src:=portrait_source(era,role,large)
+	var src:=portrait_source(era,role,large,nato)
 	# Each image was pixelated on its own native grid, so don't rescale it.
 	var dest:=Rect2((r.get_center()-src.size*.5).floor(),src.size)
-	c.draw_texture_rect_region(PORTRAITS if large else CHIPS,dest,src)
+	c.draw_texture_rect_region(NATO if nato else (PORTRAITS if large else CHIPS),dest,src)
 
 func icon(c: CanvasItem,at: Vector2,idx: int,active: bool):
 	var rect:=Rect2(at,Vector2(26,20))
@@ -144,7 +223,11 @@ func icon(c: CanvasItem,at: Vector2,idx: int,active: bool):
 
 # Cards are baked together. Switching tabs and eras never reads back an
 # atlas, resizes an Image or uploads a texture from the draw callback.
-func plate(c:CanvasItem,at:Vector2,era:int,role:int):
+func plate(c:CanvasItem,at:Vector2,era:int,role:int,nato:=false):
+	if nato:
+		var src:=portrait_source(era,role,false,true).grow_individual(0,6,0,6)
+		c.draw_texture_rect_region(NATO,Rect2(at,CARD),src)
+		return
 	if role==PER_ERA:
 		Bomber.portrait(c,Rect2(at,CARD),era)
 		return

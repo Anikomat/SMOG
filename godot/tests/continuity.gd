@@ -34,7 +34,7 @@ func inspect(b:B):
 		total+=g.units.size()
 		if not labels.has(g.id): labels[g.id]=g.label
 		check(g.alive and g.label==labels[g.id],"group identity "+key)
-		check(g.roster.size()==g.size and g.size==g.queue.size()+g.units.size()+g.losses.size(),"headcount "+key)
+		check(g.roster.size()==g.size and g.size==g.arrivals.size()+g.units.size()+g.parked.size()+g.vacancies.size(),"headcount "+key)
 		var lift:=F.capacity(b.data,g.roster)
 		check(lift.x>0 and lift.x<=lift.y,"nominal lift "+key)
 		var roster:=g.roster.duplicate()
@@ -44,7 +44,10 @@ func inspect(b:B):
 		var staged:=0
 		var occupied:={}
 		var frontage:={}
-		for u in g.units:
+		# A paid truck parked at the gate keeps its slot off the battlefield.
+		for truck in g.parked:
+			check(truck.role==5 and not b.living.has(truck) and not g.units.has(truck),"depot only "+key)
+		for u in g.units+g.parked:
 			if u.staging: staged+=1
 			check(u.slot>=0 and u.slot<g.size and g.roster[u.slot]==u.model.sku and not frontage.has(u.slot),"unique frontage "+key)
 			frontage[u.slot]=true
@@ -57,7 +60,7 @@ func inspect(b:B):
 			if not original.has(slot): original[slot]=u.id
 			elif original[slot]!=u.id: seen_again[slot]=true
 		check(g.staged==staged,"staging count "+key)
-		if g.units.is_empty() and not g.losses.is_empty(): emptied[g.id]=true
+		if g.units.is_empty() and g.parked.is_empty() and not g.losses.is_empty(): emptied[g.id]=true
 		if emptied.has(g.id) and not g.units.is_empty(): restored[g.id]=true
 		if g.last_wave==b.time:
 			var w:Dictionary=waves[g.team]

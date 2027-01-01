@@ -28,15 +28,14 @@ static func build(m, _floors:int, finish:int, state:int, near:bool):
 	m.box(0,0,.065,.958,.928,h-.065,wall)
 	for n:Vector3 in [Vector3.BACK,Vector3.FORWARD,Vector3.LEFT,Vector3.RIGHT]:
 		var dist:=.465 if absf(n.z)>.5 else .48
-		var count:=5 if absf(n.z)>.5 else 4
+		var count:int=clampi(m.bays(n,.9,7.75 if near else 10.),3,11)|1
 		var span:float=(.91 if absf(n.z)>.5 else .87)/count
 		for i in count:
 			var u:=(-.5*count+i+.5)*span
-			if n.z>.5 and i==2:
-				m.panel(n,dist+.002,-.079,.079,.068,h*.69,DARK)
-				m.panel(n,dist+.003,-.063,.063,.073,h*.65,IRON)
-				if near:
-					m.block(n,0,dist+.011,h*.69,.20,.038,.024,TRIM)
+			if n.z>.5 and i==count/2:
+				var door_h:float=minf(4.32,m.metres.y*(h-.08)-.33)
+				m.loading(0.,dist+.002,.068,4.15,door_h,state,near,IRON)
+				if near: m.block(n,0,dist+.011,.068+(door_h+.18)/m.metres.y,5.6/m.metres.x,.038,.024,TRIM)
 				continue
 			var broken:=state>0 and (i+int(n.x>0))%3==1
 			m.panel(n,dist+.002,u-span*.36,u+span*.36,h*.35,h*.81,DARK)

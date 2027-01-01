@@ -165,7 +165,7 @@ func animate(item:Dictionary) -> Doll:
 	var elapsed:float=(d.tick-d.last_shot)*field.DT+Rhythm.lead(d.pose_key,d.last_shot)
 	var progress:float=Rhythm.stride(d.stride*Art.SQUARE/field.METRE,d.pose_key,Geo.STRIDE)
 	var reverse:bool=d.travel.dot(Vector2.from_angle(d.yaw))<0.
-	var phase:=Rhythm.foot_pose(d.travel.length_squared()>.0001,reverse,elapsed,progress,d.planted,d.alert,d.kit,d.tick*field.DT,Geo.STRIDE)
+	var phase:=Rhythm.foot_pose(d.travel.length_squared()>.0001,reverse,elapsed,progress,d.planted,d.alert,d.kit,d.tick*field.DT,Geo.STRIDE,d.get("stance",0)*field.DT)
 	var doll:=Doll.new()
 	var normal:=Art.slope(field,d.p)
 	if active.size()>=SOLVER_BUDGET:

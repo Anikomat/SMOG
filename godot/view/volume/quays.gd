@@ -60,6 +60,9 @@ func record(kind:int,p:Vector2,dir:Vector2,length:float,grounded:=false):
 	if grounded:
 		h=view.map.lift(q)*UP-.04
 	var basis:=Basis(Vector3.UP,-dir.angle())*Basis.from_scale(Vector3(length,1.,1.))
+	# Keep the continuous embankment and stairs aligned to the survey.
+	if kind==5: basis*=float(view.METRE)*.80
+	elif kind==4: basis*=float(view.METRE)
 	var t:=Transform3D(basis,Vector3(q.x*SQ,h,q.y*SQ))
 	var projected:Vector2=view.flat(q)-Vector2(0.,h/UP)
 	var key:=Vector2i((projected/BUCKET).floor())

@@ -189,17 +189,25 @@ func deploy(b,u,g):
 			index+=1
 
 func spot(map,u,j:int) -> Vector2:
-	var compact:bool=u.boarding or u.house_goal>=0
+	var compact:bool=u.collecting_car() or u.boarding or u.house_goal>=0
 	var p: Vector2=(u.pos+offset[j]*(.13 if compact else 1.)).clampf(1,map.extent-1)
 	return p if map.passable(u.pos,p,u.swim) else u.pos
 
 func follow(b,u):
+	if u.riding_car():
+		before.fill(u.before)
+		prev.fill(u.prev)
+		pos.fill(u.pos)
+		last_face.fill(u.face)
+		old_face.fill(u.face)
+		facing.fill(u.face)
+		return
 	# Only the member's guard, aim and fire window can change inside
 	# this pass. Resolve the common orders once for the whole squad.
 	var now:int=b.time
 	var group=b.groups[u.group]
 	var retreating:bool=group.retreat
-	var open:bool=not u.boarding and u.house_goal<0
+	var open:bool=not u.collecting_car() and not u.boarding and u.house_goal<0
 	var forward:bool=open and u.state==0 and not retreating
 	var hiding:bool=u.concealment>0 and u.state==0 and open
 	var prone:bool=hiding and u.prone and u.avoid==u.pos and u.concealment==1
@@ -217,6 +225,9 @@ func follow(b,u):
 		old_face[j]=facing[j]
 		if j==health.size()-1 and u.man_hold>=now and u.has_launcher() and not u.boarding and u.state==0 and not retreating: continue
 		if prone:
+			guard[j]=now+1
+			continue
+		if guard_ready and u.engagement and u.engagement.gunner==j:
 			guard[j]=now+1
 			continue
 		if guard_ready and guard[j]>now and (relay or pos[j].distance_squared_to(u.pos)<196):

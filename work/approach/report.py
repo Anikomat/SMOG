@@ -59,7 +59,8 @@ def build(partial=False):
                 assert round(mean(r[metric] for r in records),4)==compare_runs[key]['stats'][metric]
         rpt['components']={tag:value['stats'] for tag,value in compare_runs.items()}
     fmt=(HERE/'review.tpl').read_text(encoding='utf-8')
-    output=ROOT/'docs/行军与掩护回测.html'
+    output=ROOT/'outputs/行军与掩护回测.html'
+    output.parent.mkdir(parents=True,exist_ok=True)
     output.write_text(fmt.replace('[[RESULTS]]',json.dumps(rpt,ensure_ascii=False,separators=(',',':'))),encoding='utf-8')
     write(HERE/'comparison.json',rpt)
     print('matched',len(a),'games',2*len(matches),'wins',sum(p['wins'] for p in matches),'paired vp',mean(p['delta'] for p in matches))

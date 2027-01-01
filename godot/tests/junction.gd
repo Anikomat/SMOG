@@ -142,7 +142,7 @@ func _init():
 		if arg.begins_with("--track="): trace=int(arg.get_slice("=",1))
 	for mode in [Battle.MOVE,Battle.ADVANCE]:
 		for individual in [false,true]:
-			if trace>=0 and (mode!=Battle.MOVE or not individual): continue
+			if trace>=0 and (mode!=Battle.MOVE or individual==("--together" in OS.get_cmdline_user_args())): continue
 			test(mode,individual)
 	print("JUNCTION failures ",failures)
 	quit(int(failures>0))

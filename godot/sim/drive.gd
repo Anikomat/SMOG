@@ -41,6 +41,27 @@ static func advance(u:Squad,map:Terrain,dest:Vector2,speed:float,seconds:float,e
 			return step[3]
 	return advance_script(u,map,dest,speed,seconds,evasion,ratio,to_stop,traffic)
 
+# After touching an intermediate mark, spend the rest of this tick on
+# the same arc. A second, unrelated turn would slide the hull sideways.
+# Only a shallow forward correction may wait until next tick.
+static func coast(u:Squad,map:Terrain,dest:Vector2,speed:float,seconds:float,ratio:float,to_stop:float,yaw:float):
+	var chord_length:=u.prev.distance_to(u.pos)
+	if chord_length<EPS or (u.pos-u.prev).dot(Vector2.from_angle(yaw))<=0.: return
+	var arc:=Pace.accelerate(u,speed*ratio,speed,to_stop)*seconds
+	if arc<=EPS or u.pos.distance_to(dest)<=arc+speed*Squad.DT: return
+	# A very short first chord can amplify coordinate rounding.
+	var curvature:=2.*sin(.5*angle_difference(u.heading,yaw))/chord_length
+	var radius:float=u.model.wheel_radius if u.model.wheel_radius>0. else TRACK_RADIUS
+	if absf(curvature)>1./radius+.00001: return
+	var turn:=curvature*arc
+	if absf(turn)>minf(u.turn_left,u.turn_step*seconds/Squad.DT): return
+	var point:=u.pos+chord(yaw,turn,arc)
+	if absf(angle_difference(yaw+turn,(dest-point).angle()))>u.turn_step: return
+	if not clear_path(u,map,point) or not map.passable(u.prev,point,u.swim,u.clearance): return
+	if not map.passable(point,dest,u.swim,u.clearance): return
+	u.steer(yaw+turn,seconds)
+	u.pos=point
+
 static func advance_script(u:Squad,map:Terrain,dest:Vector2,speed:float,seconds:float,evasion:=false,ratio:=1.,to_stop:=INF,traffic=null) -> float:
 	var offset:=dest-u.pos
 	var distance:=offset.length()
@@ -57,9 +78,14 @@ static func advance_script(u:Squad,map:Terrain,dest:Vector2,speed:float,seconds:
 	# a cross-track error under 0.4 mm, never a real side step.
 	if distance<.04 and absf(error)<.12 and absf(sin(error)*distance)<.0002:
 		error=0.
-	# Do not mix two unrelated curves in one frame. Collinear waypoints
-	# still consume the remaining time, including dense hand-drawn lines.
-	if u.moving and (absf(error)>.0001 or reverse or absf(angle_difference(u.heading,yaw))>.0001): return 0.
+	if u.moving and (absf(error)>.0001 or reverse or absf(angle_difference(u.heading,yaw))>.0001):
+		# A freight detour can place the next guide inside one turning
+		# diameter. Keep the room required for a low-speed gear change.
+		if u.freight and distance<2.*radius: return 0.
+		if not reverse and not evasion and absf(error)<=u.turn_step and u.steering_force==Vector2.ZERO \
+				and not u.lane_guide.is_finite() and not u.bypass_mark.is_finite() and not u.parking_route and u.route_attempt==0:
+			coast(u,map,dest,speed,seconds,ratio,to_stop,yaw)
+		return 0.
 	# Before switching to reverse, spend a short emergency braking stroke
 	# along the old axis. Never enter blocked ground or roll through cover.
 	if evasion and reverse and u.shunt_left==0.:

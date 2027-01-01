@@ -53,24 +53,31 @@ static void insert(double *list,int cap,bool foot,int index,double score) {
     if (n<cap) list[0]++;
 }
 
+static inline double bearing_error(double yaw,float dx,float dy) {
+    const double tau=6.283185307179586;
+    double error=fabs(yaw-atan2f(dy,dx));
+    return error<=tau*.5?error:(error<=tau?tau-error:fabs(remainder(error,tau)));
+}
+
 static bool valid_index(double x,size_t size) {
-    return x>=0. && x<(double)size && x==(double)(size_t)x;
+    // All model and slot indices are nonnegative signed game IDs.
+    return x>=0. && x<(double)size && x<=INT32_MAX && x==(double)(int32_t)x;
 }
 
 enum { MAX_RANK=1+SLOTS*(1+2*12) };
 
 // Caller owns the zeroed shortlist. Acquisition keeps it on the stack
 // until both the ranking and ray passes have consumed it.
-static bool rank_rows(const Arg *a,double *out,size_t *length) {
-    if (a[0].len%MODEL || a[1].len%TARGET || a[2].len!=QUERY) return false;
+static inline __attribute__((always_inline)) bool rank_loop(
+        const Arg *a,double *restrict out,size_t *length,bool foot) {
+    if (a[0].len%MODEL || a[1].len%TARGET) return false;
     size_t models=a[0].len/MODEL,count=a[1].len/TARGET;
     const double *catalog=a[0].real,*contacts=a[1].real,*q=a[2].real;
     if (count>1000000 || !valid_index(q[TYPE],models) || !valid_index(q[ARMOR],TYPES)
         || !valid_index(q[MASK],16) || !valid_index(q[CAP],13) || q[CAP]<2.) return false;
     const double *model=catalog+MODEL*(size_t)q[TYPE];
-    int cap=(int)q[CAP],mask=(int)q[MASK],width=1+2*cap;
+    int cap=(int)q[CAP],mask=(int)q[MASK],width=1+2*cap,armor=(int)q[ARMOR];
     *length=1+SLOTS*width;
-    bool foot=q[PAD]>0.;
     double radius2=q[RADIUS]*q[RADIUS],turn=fmax(.01,q[TURN])*9.;
     int slots[SLOTS],active=0;
     for (int j=0;j<SLOTS;j++) if (mask&(1<<j)) slots[active++]=j;
@@ -82,41 +89,54 @@ static bool rank_rows(const Arg *a,double *out,size_t *length) {
         if (d2>radius2) continue;
         out[0]++;
         if (!valid_index(v[SKU],models) || !valid_index(v[PROTECTION],TYPES)) return false;
-        const double *other=catalog+MODEL*(size_t)v[SKU];
+        const double *other=catalog+MODEL*(size_t)(int32_t)v[SKU];
         double d=sqrt(d2),bias=1.,threat=0.;
         bool source=v[ID]==q[SOURCE];
         if (q[AIM]==1.) bias=2.-v[LIFE]/other[HP];
         if (q[AIM]==2.) bias=(v[ROLE]==1. || v[ROLE]==2. || v[ROLE]==4.)?1.8:.85;
         if (source) bias*=q[AIM]==2.?3.:1.25;
-        double access=0.;
-        if (!foot) {
-            const double tau=6.283185307179586;
-            double error=fabs(q[YAW]-atan2f(dy,dx));
-            // For normalized bearings the nearest multiple is 0 or 1.
-            if (error>tau*.5) error=error<=tau?tau-error:fabs(remainder(error,tau));
-            access=clamp01(error/turn);
-            if (q[URGENT] && d<q[CLOSE]) {
-                double align=1.-smooth(.08,1.75,error);
-                bias*=1.+(1.-smooth(10.,q[CLOSE],d))*(2.+3.5*align);
-            }
-        }
+        bool urgent=!foot && q[URGENT] && d<q[CLOSE];
         for (int j=0;j<SLOTS && j<other[GUN_COUNT];j++) {
             const double *w=other+7+GUN*j;
-            if (d>=w[MIN_D] && d<=w[RANGE])
-                threat=fmax(threat,w[DAMAGE]*w[VS+(int)q[ARMOR]]);
+            if (d>=w[MIN_D] && d<=w[RANGE]) {
+                double damage=w[DAMAGE]*w[VS+armor];
+                if (damage>threat) threat=damage;
+            }
         }
         double score=(1.+q[THREAT]*fmin(1.,threat/45.))*(1.+q[WOUND]*clamp01(1.-v[LIFE]/other[HP]));
         if (v[ID]==q[LOCK]) score*=1.+q[STICK];
         double pressure=v[COMMITTED]/fmax(1.,v[LIFE]);
-        bias*=score/((1.+q[SLEW]*access)*(1.+q[ASSIST]*fmin(1.5,pressure)));
+        double load=1.+q[ASSIST]*fmin(1.5,pressure);
+        // A nonnegative traverse cost can only lower this score. Check
+        // the slot cutoff first; share the exact bearing across survivors.
+        bool pending=!foot && !urgent && q[SLEW]>=0.;
+        double upper=bias*(score/load);
+        if (foot) bias=upper;
+        else if (!pending) {
+            double error=bearing_error(q[YAW],dx,dy);
+            if (urgent) {
+                double align=1.-smooth(.08,1.75,error);
+                bias*=1.+(1.-smooth(10.,q[CLOSE],d))*(2.+3.5*align);
+            }
+            double access=clamp01(error/turn);
+            bias*=score/((1.+q[SLEW]*access)*load);
+        }
         for (int k=0;k<active;k++) {
             int j=slots[k];
             const double *w=model+7+GUN*j;
-            if (d>w[RANGE]+q[PAD] || d<w[MIN_D] || (v[ALT]>3. && !w[AIR])) continue;
+            // Pad both sides of the squad envelope. The seat pass checks
+            // the actual muzzle against the unpadded arming distance.
+            if (d>w[RANGE]+q[PAD] || d<w[MIN_D]-q[PAD] || (v[ALT]>3. && !w[AIR])) continue;
             if (w[AT] && (v[PROTECTION]==5. || (v[ROLE]==3. && q[ROUNDS]<=1. && !source))) continue;
             double value=w[VS+(int)v[PROTECTION]]*(1.-.55*d/w[RANGE]);
             if (value<=0.) continue;
             double *list=out+1+j*width;
+            if (pending) {
+                if (list[0]==cap && value*(v[ROLE]!=0.?1.2801:1.)*upper<=(float)list[2*cap]) continue;
+                double access=clamp01(bearing_error(q[YAW],dx,dy)/turn);
+                bias*=score/((1.+q[SLEW]*access)*load);
+                pending=false;
+            }
             if (v[ROLE]!=0.) {
                 if (list[0]==cap && value*1.2801*bias<=(float)list[2*cap]) continue;
                 value*=armor_factor(other,w,v,dx,dy,d);
@@ -126,6 +146,13 @@ static bool rank_rows(const Arg *a,double *out,size_t *length) {
         }
     }
     return true;
+}
+
+static bool rank_rows(const Arg *a,double *out,size_t *length) {
+    if (a[2].len!=QUERY) return false;
+    // Foot fire never pays a traverse cost. Specialize outside the contact
+    // loop so the infantry path has no branches for traverse or urgency.
+    return a[2].real[PAD]>0.?rank_loop(a,out,length,true):rank_loop(a,out,length,false);
 }
 
 bool rank_contacts(const Arg *a,Result *r) {

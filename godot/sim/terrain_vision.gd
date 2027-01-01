@@ -66,11 +66,13 @@ func share_rooms(other):
 	layout=other.layout
 	rooms=other.rooms
 	previous.clear()
+	cached=PackedByteArray()
 
 func prepare_rooms(map:Terrain,size:Vector2i):
 	if layout==map.structures: return
 	layout=map.structures
 	previous.clear()
+	cached=PackedByteArray()
 	rooms=PackedInt32Array()
 	if layout.boxes.is_empty(): return
 	rooms.resize(size.x*size.y)
@@ -93,13 +95,35 @@ func raster(i:int,map:Terrain,size:Vector2i,n:int,track:bool):
 			map.width,map.pitch,map.has_relief,map.planes,map.relief_area,map.tiles,map.obscurity,map.smoke,
 			layout.stride,layout.BIN,layout.rows,layout.bounds_data,layout.standing,size.x,first,end,Hex.DX,Hex.DY,rooms)
 	else:
-		var pixels:=PackedByteArray()
-		pixels.resize((end-first)*size.x*4)
-		for j in range(0,sensors.size(),5): reveal(map,pixels,j,first,end,size.x)
-		strips[i]=pixels
+		strips[i]=script_rows(map,first,end,size.x)
+
+func script_rows(map:Terrain,first:int,end:int,width:int) -> PackedByteArray:
+	var pixels:=PackedByteArray()
+	if pixels.resize((end-first)*width*4)!=OK: return pixels
+	for j in range(0,sensors.size(),5): reveal(map,pixels,j,first,end,width)
+	return pixels
+
+func assemble(size:Vector2i,n:int,track:bool) -> PackedByteArray:
+	var pixels:=PackedByteArray()
+	owners=PackedInt32Array()
+	for i in n:
+		var cells:=(size.y*(i+1)/n-size.y*i/n)*size.x
+		if track:
+			if owner_strips[i].size()!=cells: break
+			owners.append_array(owner_strips[i])
+		else:
+			if strips[i].size()!=cells*4: break
+			pixels.append_array(strips[i])
+	if track:
+		owner_strips.clear()
+		if owners.size()==size.x*size.y:
+			pixels=ClassDB.class_call_static(&"SmogKernel",&"fog_image",owners)
+	else: strips.clear()
+	return pixels
 
 func project(frame:Dictionary,map:Terrain) -> PackedByteArray:
 	var size:=Vector2i(map.hex.width,map.hex.rows)
+	var bytes:=size.x*size.y*4
 	collect(frame)
 	prepare_rooms(map,size)
 	var env:Dictionary=frame.get("environment",{})
@@ -111,14 +135,15 @@ func project(frame:Dictionary,map:Terrain) -> PackedByteArray:
 	var cover_changed:=old_obscurity!=map.obscurity
 	var smoke_changed:=old_smoke!=map.smoke
 	changes=PackedInt32Array()
-	if not env.is_empty() and previous==state:
+	if not env.is_empty() and previous==state and cached.size()==bytes:
 		if old_sensors==sensors and not terrain_changed and not cover_changed and not smoke_changed: return cached
 		if track and not owners.is_empty():
 			changes=ClassDB.class_call_static(&"SmogKernel",&"fog_sources",sensors,old_sensors,map.width,map.pitch,
 				map.tiles,old_tiles if terrain_changed else map.tiles,
 				map.obscurity,old_obscurity if cover_changed else map.obscurity,
 				map.smoke,old_smoke if smoke_changed else map.smoke)
-	previous=state if not env.is_empty() else []
+	# Publish the new key only once every strip and the final image are valid.
+	previous.clear()
 	old_sensors=sensors
 	if terrain_changed: old_tiles=map.tiles.duplicate()
 	if cover_changed: old_obscurity=map.obscurity.duplicate()
@@ -129,27 +154,32 @@ func project(frame:Dictionary,map:Terrain) -> PackedByteArray:
 		# Observers tend to cluster near a few objectives. Small strips let
 		# idle workers take over the expensive rows around those objectives.
 		var n:=mini(8*workers,size.y) if parallel and (sensors.size()>=15 or not native) else 1
-		if track: owner_strips.resize(n)
-		else: strips.resize(n)
-		if n>1:
-			var task:=WorkerThreadPool.add_group_task(raster.bind(map,size,n,track),n,mini(n,workers),true,"Terrain visibility")
-			WorkerThreadPool.wait_for_group_task_completion(task)
-		else: raster(0,map,size,n,track)
-		if track:
-			owners=PackedInt32Array()
-			for strip in owner_strips: owners.append_array(strip)
-			owner_strips.clear()
-			pixels=ClassDB.class_call_static(&"SmogKernel",&"fog_image",owners)
-		else:
-			for strip in strips: pixels.append_array(strip)
+		var status:=owner_strips.resize(n) if track else strips.resize(n)
+		if status==OK:
+			if n>1:
+				var task:=WorkerThreadPool.add_group_task(raster.bind(map,size,n,track),n,mini(n,workers),true,"Terrain visibility")
+				WorkerThreadPool.wait_for_group_task_completion(task)
+			else: raster(0,map,size,n,track)
+			pixels=assemble(size,n,track)
 	else:
 		owners=PackedInt32Array()
-		pixels.resize(size.x*size.y*4)
+		pixels.resize(bytes)
+	if pixels.size()!=bytes:
+		# Discard partial owners and redraw from current sensors. Retry the
+		# normal path on the very next frame, even if nobody has moved.
+		owners=PackedInt32Array()
+		changes=PackedInt32Array()
+		pixels=PackedByteArray()
+		pixels=script_rows(map,0,size.y,size.x)
+		if pixels.size()!=bytes: return cached if cached.size()==bytes else PackedByteArray()
+	elif not env.is_empty():
+		previous=state
 	cached=pixels
 	return pixels
 
 func snapshot(frame:Dictionary,map:Terrain) -> PackedByteArray:
 	var pixels:=project(frame,map).duplicate()
+	if pixels.is_empty(): return pixels
 	var size:=Vector2i(map.hex.width,map.hex.rows)
 	var bounds:=Rect2i(Vector2i.ZERO,size)
 	# Contacts are point reports, never additional observers. Last-known
@@ -163,7 +193,9 @@ func snapshot(frame:Dictionary,map:Terrain) -> PackedByteArray:
 	return pixels
 
 func paint(frame:Dictionary,eyes:Image,map:Terrain):
-	eyes.set_data(eyes.get_width(),eyes.get_height(),false,Image.FORMAT_RGBA8,snapshot(frame,map))
+	var pixels:=snapshot(frame,map)
+	if pixels.size()==eyes.get_width()*eyes.get_height()*4:
+		eyes.set_data(eyes.get_width(),eyes.get_height(),false,Image.FORMAT_RGBA8,pixels)
 
 func reveal(map:Terrain,pixels:PackedByteArray,i:int,first:int,end:int,width:int):
 	var p:=Vector2(sensors[i],sensors[i+1])

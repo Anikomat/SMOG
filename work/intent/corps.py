@@ -19,7 +19,7 @@ spec.loader.exec_module(trainer)
 Actor, np, save = trainer.Actor, trainer.np, trainer.save
 ASSETS = ROOT / "godot/assets"
 MAPS = [r["id"] for r in json.loads((ASSETS/"battlefields.json").read_text(encoding="utf8"))]
-FIELDS = trainer.METRICS + ["cross"]
+FIELDS = trainer.METRICS + ["cross", "concentration"]
 
 
 def read(path):
@@ -36,8 +36,9 @@ def worker(args, name, jobs, model, baseline):
     folder = args.out / "workers" / name
     folder.mkdir(parents=True, exist_ok=True)
     src = folder / "jobs.json"
-    src.write_text(json.dumps(dict(jobs=jobs,model=model,baseline=baseline,mixed=args.mixed), allow_nan=False), encoding="utf8")
-    cmd = [os.environ.get("GODOT",str(trainer.ENGINE)), "--headless", "--path", str(ROOT/"godot"),
+    stage = (jobs[0][2]+MAPS.index(name))%4 if args.hazards else 0
+    src.write_text(json.dumps(dict(jobs=jobs,model=model,baseline=baseline,mixed=args.mixed,support_stage=stage), allow_nan=False), encoding="utf8")
+    cmd = [os.environ.get("GODOT",str(trainer.ENGINE)), "--headless", "--path", str(args.project),
            "--log-file", str(folder/"engine.log"), "-s", "res://tests/corps.gd",
            "--quit-after", "2", "--", src.as_posix(), "--sim-serial"]
     proc = subprocess.run(cmd, env=dict(os.environ,APPDATA=str(folder)), stdout=subprocess.PIPE,
@@ -58,12 +59,15 @@ def worker(args, name, jobs, model, baseline):
             raise ValueError(f"{mid} job {j} returned inconsistent metadata")
         if sorted((r[0],r[1]) for r in groups) != [(s,i) for s in range(2) for i in range(count)]:
             raise ValueError(f"{mid} job {j} incomplete groups")
+        if stage == 3 and steps >= 70 and "impacts" in meta and (
+                meta["denial"] == "rejected" or not meta["impacts"][key % 2]):
+            raise ValueError(f"{mid} job {j} missing scheduled impact")
         rows = []
         for side, ordinal, t, d, m, samples in sorted(groups):
             t, d = int(t), int(d)
             if t not in range(3) or d not in range(3) or len(m)!=len(FIELDS) or not np.isfinite(m).all():
                 raise ValueError(f"{mid} job {j} invalid metrics")
-            score = .93*trainer.reward(m,t,d) + .07*m[11]
+            score = .93*trainer.reward(m,t,d) + .07*m[11] - .24*m[12]
             rows.append(dict(side=int(side),ordinal=int(ordinal),t=t,d=d,m=m,score=score,samples=samples))
         results[j] = dict(meta=meta, rows=rows)
     if results.keys()!=expected.keys():
@@ -117,7 +121,9 @@ def trajectories(games, args):
             if not all(r["samples"] for r in group):
                 continue
             for r,margin in zip(group,margins):
-                credit = .85*r["score"] + (1-2*r["side"])*margin
+                # Optional curriculum pressure affects PPO only. Compare all
+                # checkpoints with the same .24 coefficient in worker().
+                credit = .85*r["score"] + (1-2*r["side"])*margin - args.overlap_extra*r["m"][12]
                 matched.append(dict(score=credit,samples=r["samples"]))
     if not matched:
         raise ValueError("No matched group decisions")
@@ -171,6 +177,9 @@ def main(args):
     settings = {k:vars(args)[k] for k in ("seed","groups","steps","maps","repeats","lr","dev","interval","start")}
     if args.mixed:
         settings["mixed"] = True
+    settings.update(hazards=args.hazards, concentration_cost=.24, project=str(args.project))
+    if args.overlap_extra:
+        settings["overlap_extra"] = args.overlap_extra
     if args.resume == "checkpoint":
         state = read(path)
         report = state["report"]
@@ -245,6 +254,9 @@ def main(args):
 if __name__=="__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out",type=Path,default=HERE/"corps")
+    parser.add_argument("--project",type=Path,default=ROOT/"godot",help="Isolated, version-matched simulation and assets")
+    parser.add_argument("--hazards",action="store_true",help="Cycle through ground, artillery, unlocked support and point-denial exercises")
+    parser.add_argument("--overlap-extra",type=float,default=0.,help="Additional per-group overlap cost on training trajectories only")
     parser.add_argument("--maps",nargs="+",choices=MAPS,default=MAPS)
     parser.add_argument("--groups",type=int,default=10,help="Groups per side")
     parser.add_argument("--steps",type=int,default=200)
@@ -266,9 +278,12 @@ if __name__=="__main__":
                        help="Continue weights, or restore --out checkpoint when no path is given")
     group.add_argument("--verify",type=Path,help="Only test this model against the fixed baseline")
     args = parser.parse_args()
+    args.project = args.project.resolve()
     args.out = args.out.resolve()
     if len(set(args.maps))!=len(args.maps) or not 9<=args.groups<=20:
         parser.error("Specify distinct maps and 9..20 groups per side")
+    if not 0. <= args.overlap_extra <= 1.:
+        parser.error("Additional training overlap cost must be in [0, 1]")
     if not 2<=args.repeats<=99 or min(args.steps,args.workers,args.epochs,args.interval,args.timeout,args.lr)<=0:
         parser.error("Invalid rollout configuration")
     if min(args.start,args.dev,args.test)<0 or args.dev>1000 or args.start+args.epochs>1000 or args.test_start<2000:

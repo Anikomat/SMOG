@@ -1,6 +1,7 @@
 extends SceneTree
 # Run two copies with -- --host and -- --guest. Exercises the real scene reload,
 # TCP handshake, purchases, ownership, orders, time and disconnect handling.
+# Add --briefing on both sides to enter via the 3D communications terminal.
 const Main=preload("res://view/main.gd")
 const PORT:=47629
 var host:bool
@@ -18,8 +19,8 @@ func _init():
 func wait_for(predicate:Callable) -> bool:
 	while Time.get_ticks_msec()<deadline:
 		await process_frame
-		var ui:Main=current_scene
-		if not ui: continue
+		var ui=current_scene
+		if not ui is Main:continue
 		if predicate.call(ui): return true
 		if not ui.lan.status.is_empty() and (not ui.lan.link or not ui.lan.link.error.is_empty()):
 			printerr("LAN ERROR ",ui.lan.status)
@@ -36,29 +37,26 @@ func click(ui:Main,at:Vector2):
 	ui._input(mouse)
 
 func run():
-	change_scene_to_file("res://main.tscn")
-	if not await wait_for(func(c):return c.frame.has("tick")): return
-	var first:Main=current_scene
-	var key:=InputEventKey.new()
-	key.keycode=KEY_F2
-	key.pressed=true
-	first._input(key)
-	await process_frame
+	var briefing:="--briefing" in OS.get_cmdline_user_args()
 	var allies:="--allies" in OS.get_cmdline_user_args()
-	if host and allies: click(first,Vector2(485,598))
-	if not host:
-		for digit in "127.0.0.1":
-			key.keycode=KEY_NONE
-			key.unicode=digit.unicode_at(0)
-			first._input(key)
-		await create_timer(1.).timeout
-	if "--capture" in OS.get_cmdline_user_args():
-		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png("res://../work/lan-%d-room.png"%int(host))
-	if "--buttons" in OS.get_cmdline_user_args():
-		click(first,Vector2(480 if host else 980,450))
+	if briefing:
+		change_scene_to_file("res://view/briefing/menu.tscn")
+		await scene_changed
+		current_scene.map_id=0 if host else 1
+		current_scene.deck.cards.fill(-1)
+		current_scene.deck.cards[23]=0 if host else 63
+		current_scene.route("main1")
+		if host and allies:current_scene.route("allies")
+		if not host:
+			for digit in "127.0.0.1":
+				var digit_key:=InputEventKey.new()
+				digit_key.unicode=digit.unicode_at(0)
+				digit_key.pressed=true
+				current_scene._input(digit_key)
+			await create_timer(1.5).timeout
+		current_scene.lan.begin(host,PORT)
 	else:
-		first.lan.connect_room(first,host,PORT)
+		if not await open_from_battle(allies):return
 	if not await wait_for(func(c):return c.lan.synced): return
 	var ui:Main=current_scene
 	var side:=0 if host else 1
@@ -76,12 +74,18 @@ func run():
 			return
 	print("SYNC ",side," ",ui.map_folder," ",ui.frame.money)
 	ui.act("5")
-	ui.pending.append(["buy",side,[0,0] if host else [0]])
+	if briefing:
+		ui.pending.append(["buy",side,[63] if host else [0]])
+	ui.pending.append(["buy",side,[0,0] if host else ([63] if briefing else [0])])
 	ui.pending.append(["buy",1-side,[0]])
 	ui.pending.append(["tempo",[0,1],side*2])
 	ui.pending.append(["density",[0,1],2-side*2])
 	ui.pending.append(["order",[0,1],Main.Battle.MOVE,PackedVector2Array([Vector2(400+100*side,400)])])
 	if not await wait_for(func(c):return c.player().get("size",0)>0 and c.player().mode==Main.Battle.MOVE): return
+	if briefing and ui.player().roster[0]!=(0 if host else 63):
+		printerr("LAN LOADOUT FAILURE")
+		quit(1)
+		return
 	if ui.player().tempo!=side*2 or ui.player().density!=2-side*2 or ui.player().id!=side or ui.player().size!=2-side or ui.speed!=1 or ui.frame.groups.size()!=(2 if allies else 1) or ui.lan.allies!=allies or ui.player().line[-1].x!=400+100*side:
 		printerr("LAN OWNERSHIP FAILURE ",ui.player())
 		quit(1)
@@ -104,6 +108,36 @@ func run():
 		if not await wait_for(func(c):return c.lan.opened and c.paused and not c.lan.link.error.is_empty()): return
 	else:
 		ui.lan.leave(ui)
-		if not await wait_for(func(c):return not c.lan.active and c.paused): return
+		if briefing:
+			await scene_changed
+			if current_scene.name!="Briefing":
+				quit(1)
+				return
+		elif not await wait_for(func(c):return not c.lan.active and c.paused):return
 	print("LAN PASS ",side)
 	quit()
+
+func open_from_battle(allies:bool)->bool:
+	change_scene_to_file("res://main.tscn")
+	if not await wait_for(func(c):return c.frame.has("tick")):return false
+	var first:Main=current_scene
+	var key:=InputEventKey.new()
+	key.keycode=KEY_F2
+	key.pressed=true
+	first._input(key)
+	await process_frame
+	if host and allies: click(first,Vector2(485,598))
+	if not host:
+		for digit in "127.0.0.1":
+			key.keycode=KEY_NONE
+			key.unicode=digit.unicode_at(0)
+			first._input(key)
+		await create_timer(1.).timeout
+	if "--capture" in OS.get_cmdline_user_args():
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://../work/lan-%d-room.png"%int(host))
+	if "--buttons" in OS.get_cmdline_user_args():
+		click(first,Vector2(480 if host else 980,450))
+	else:
+		first.lan.connect_room(first,host,PORT)
+	return true

@@ -229,17 +229,20 @@ func blocked_stop():
 	Supply.plan(b,g,t,false,target)
 	check(not t.goals.is_empty() and Supply.linked(b,0,t.goals[0]) and t.goals[0].distance_to(target)<=Supply.UNLOAD,"use alternate linked unloading stop")
 
-func rear_queue():
+func rear_queue(arrivals:int,defending:=false):
 	var b:=field()
 	var g=b.groups[0]
+	var tanks:=[]
 	for i in 3:
 		var tank=add(b,g,2,Vector2(300,190+i*10))
 		tank.in_body=true
 		tank.joined=true
 		tank.ammo=0.
+		tanks.append(tank)
+	if defending: b.issue(g,b.HOLD,PackedVector2Array([Vector2(300,200)]))
 	var truck=add(b,g,5,Vector2(4,200))
 	truck.cargo=0.
-	for i in 12:
+	for i in arrivals:
 		var fresh=add(b,g,0,Vector2(8,100+i*5))
 		fresh.joined=false
 		fresh.in_body=false
@@ -252,12 +255,49 @@ func rear_queue():
 	for i in 440:
 		b.step()
 		if truck.delivered>0.: break
-	check(truck.pos.x>200 and truck.delivered>0.,"truck reaches active body despite queued infantry")
+	# The released infantry can take over the badge. Idle tanks will then
+	# rejoin it, while tanks explicitly ordered to hold keep their posts.
+	check(tanks[0].in_body==(arrivals<3),"badge follows the larger component")
+	if arrivals<3 or defending:
+		check(truck.pos.x>200 and truck.delivered>0.,"truck reaches active body despite queued infantry")
+	else:
+		check(tanks[0].pos.x<290. and truck.delivered>0.,"truck meets rejoining tanks within the same deadline")
+	var used:=0.
+	for i in tanks.size():
+		var tank=tanks[i]
+		if defending: check(tank.pos.distance_to(Vector2(300,190+i*10))<1.,"held tank stays at the rally point")
+		check(tank.ammo>0. and truck.pos.distance_to(tank.pos)<=Supply.UNLOAD+Supply.REAR_OFFSET,"actual client in service range")
+		used+=tank.ammo
+	check(is_equal_approx(used,truck.delivered) and is_equal_approx(used+g.stock+truck.cargo,truck.model.cargo),"only useful ammunition credited")
+
+func carrier_selection():
+	var model:=Battle.Rotation.FreightPolicy
+	var cfg:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(model.FILE))
+	var joint:=Battle.Rotation.FreightPolicy.new()
+	var wheels:=Battle.Rotation.FreightPolicy.new()
+	var tracks:=Battle.Rotation.FreightPolicy.new()
+	check(joint.load_config(cfg),"combined freight model")
+	if not cfg.has("tracked"): return
+	check(tracks.load_config(cfg.tracked),"tracked route checkpoint")
+	cfg.erase("tracked")
+	check(wheels.load_config(cfg),"single model backward compatibility")
+	cfg.tracked=cfg.duplicate()
+	cfg.tracked.tracked={}
+	check(not joint.load_config(cfg),"reject recursive selectors without replacing live weights")
+	var x:=PackedFloat32Array([.78,.12,.6,.13,.22,.09,.94,.63,.3,0.,.33,.15])
+	check(joint.value(x)==wheels.value(x),"wheeled carrier scoring")
+	x[9]=1.
+	check(joint.value(x)==tracks.value(x) and joint.tracked.calls==1,"tracked carrier scoring")
+	cfg.erase("tracked")
+	check(joint.load_config(cfg) and joint.tracked==null,"clear selector on legacy reload")
 
 func _init():
+	carrier_selection()
 	new_truck()
 	blocked_stop()
-	rear_queue()
+	rear_queue(2)
+	rear_queue(12)
+	rear_queue(12,true)
 	accounting()
 	convoy()
 	routing()

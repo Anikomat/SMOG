@@ -39,7 +39,11 @@ static func build(m, floors:int, finish:int, state:int, near:bool):
 	var f := clampi(finish,0,9)
 	var stone:Color = STONE[f]
 	var glass:Color = GLASS[f]
-	var rows := 18 if floors >= 16 else 14
+	var h:float=m.metres.y if m.metres.y>28. else (62. if floors>=16 else 51.)
+	var width:float=m.metres.x if m.metres.y>28. else 31.
+	var full_top:=.91 if floors>=16 else .88
+	var bottom:=4.65/h
+	var rows:=roundi((full_top-bottom)*h/3.42)
 	if state == 3:
 		Damage.ruins(m,stone,f,near,7)
 		return
@@ -49,33 +53,34 @@ static func build(m, floors:int, finish:int, state:int, near:bool):
 	var podium := _ring(1.00,.98,0,.10)
 	var tower := _ring(.88,.82,-.035,.105)
 	var plinth := _ring(1.045,1.025,0,.105)
-	_solid(m,plinth,0,.018,BASE)
-	_solid(m,podium,.018,.105,stone)
-	_solid(m,podium,.105,.118,BASE if state else stone.lightened(.10))
+	var threshold:=.21/h
+	_solid(m,plinth,0,threshold,BASE)
+	_solid(m,podium,threshold,bottom-.44/h,stone)
+	_solid(m,podium,bottom-.44/h,bottom,BASE if state else stone.lightened(.10))
 	# Lobby glazing and piers wrap the angled corners.
 	for e in podium.size():
 		var a:Vector3 = podium[e]
 		var b:Vector3 = podium[(e+1)%podium.size()]
 		var tangent := (b-a).normalized()
 		var normal := Vector3(tangent.z,0,-tangent.x)
-		var count := 5 if e%2 == 0 else 1
+		var count:=maxi(1,roundi((b-a).length()*width/2.14))
 		for j in count:
-			var t0 := (float(j)+.13)/count
-			var t1 := (float(j)+.87)/count
+			if e==4 and absf((float(j)+.5)/count-.5)*.8*width<2.35: continue
+			var t0 := (float(j)+.09)/count
+			var t1 := (float(j)+.91)/count
 			var p := a.lerp(b,t0)+normal*.0015
 			var q := a.lerp(b,t1)+normal*.0015
 			var broken := state > 0 and (e*5+j*3)%7 < state
-			_face(m,p,q,.033,.092,DARK if broken else glass,35 if broken else m.WINDOW)
-	# Centered entrance and canopy on the front (+Z).
-	m.box(0,.491,.023,.19,.014,.074,BASE)
-	m.box(0,.501,.029,.145,.012,.063,DARK)
-	if state < 2:
-		m.box(0,.501,.096,.24,.058,.011,stone)
+			_face(m,p,q,.68/h,3.78/h,DARK if broken else glass,35 if broken else m.WINDOW)
+			if near:
+				_face(m,p+normal*.001,q+normal*.001,2.62/h,2.73/h,METAL)
+	# Centre the pedestrian door on the original lobby axis.
+	m.entry(0.,.493,threshold,2.25,state,near,METAL,glass,2.4)
+	if state<2:
+		m.box(0,.501,2.93/h,5.1/width,.058,.20/h,stone)
+		m.panel(Vector3.BACK,.495,-1.2/width,1.2/width,3.15/h,3.78/h,glass,m.WINDOW)
 	if near:
-		m.box(0,.510,.029,.004,.008,.063,METAL)
-		m.box(0,.50,.018,.21,.061,.009,BASE)
-	var bottom := .118
-	var full_top := .91 if rows == 18 else .88
+		m.box(0,.50,.0,4.6/width,.061,threshold,BASE)
 	var top := full_top
 	var visible := rows
 	if state == 2:
@@ -89,7 +94,7 @@ static func build(m, floors:int, finish:int, state:int, near:bool):
 		var b:Vector3 = tower[(e+1)%tower.size()]
 		var tangent := (b-a).normalized()
 		var normal := Vector3(tangent.z,0,-tangent.x)
-		var count := 5 if e%2 == 0 else 1
+		var count:=clampi(roundi((b-a).length()*width/1.96),1,10)
 		for row in visible:
 			var y := bottom+step*row
 			if near:
@@ -111,9 +116,9 @@ static func build(m, floors:int, finish:int, state:int, near:bool):
 		for j in (count+1 if near and count > 1 else 2):
 			var t := float(j)/float(count) if near and count > 1 else float(j)
 			var pos := a.lerp(b,t)
-			var width := .006 if j > 0 and j < count else .012
-			var p := pos-tangent*width*.5+normal*.003
-			var q := pos+tangent*width*.5+normal*.003
+			var fin := .003 if j > 0 and j < count else .008
+			var p := pos-tangent*fin*.5+normal*.003
+			var q := pos+tangent*fin*.5+normal*.003
 			_face(m,p,q,bottom,top,stone)
 	# A shallow coping makes the crown legible at both distances.
 	if state == 2:

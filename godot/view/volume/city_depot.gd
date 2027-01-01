@@ -35,27 +35,23 @@ static func build(m, _floors:int, finish:int, state:int, near:bool):
 	m.box(-.473, 0, .035, .047, .946, eave - .035, wall)
 	m.box(.473, 0, .035, .047, .946, eave - .035, wall)
 	m.box(0, -.462, .035, .91, .045, eave - .035, wall)
-	# Front piers and the continuous lintel.
-	for x:float in [-.45, -.15, .15, .45]:
-		m.box(x, .456, .035, .048, .068, eave - .035, wall)
-	m.box(0, .456, .665, .947, .068, eave - .665, wall)
-	m.box(0, .493, .65, .944, .016, .024, CONCRETE)
-	# Roller shutters in the other two bays, one partly raised.
-	for bay in [1, 2]:
-		var x:float = -.30 + .30 * bay
-		var bottom := .05 if bay == 1 else .23
-		var shutter:Color = EDGE if state == 0 else EDGE.darkened(.20)
-		m.box(x, .456, bottom, .25, .022, .655 - bottom, shutter)
-		if near:
-			for slat in range(1, 8):
-				var y := bottom + (.655 - bottom) * float(slat) / 8.
-				_front(m, x, .469, y, .244, .006, DARK)
-	# Garage bay rails and a visible beam above the bus.
+	# A full-size bus clears the lintel without a six-metre-high opening.
+	var h:float=.035+4.57/m.metres.y
+	for x:float in [-.45,-.15,.15,.45]:
+		m.box(x,.456,.035,.108,.068,eave-.035,wall)
+	m.box(0,.456,h,.947,.068,eave-h,wall)
+	m.box(0,.493,h-.015,.944,.016,.024,CONCRETE)
+	for bay in [1,2]:
+		var x:float=-.30+.30*bay
+		var bottom:=.04 if bay==1 else .19
+		m.loading(x,.459,bottom,4.36,(h-bottom)*m.metres.y-.18,state,near,EDGE)
 	if near:
-		for x:float in [-.425, -.175]:
-			m.box(x, .468, .05, .012, .018, .60, DARK)
-		m.box(ENTRY_X, .457, .603, .25, .029, .047, EDGE)
-	_bus(m, state, near)
+		for x:float in [-.395,-.205]:
+			m.box(x,.468,.05,.012,.018,h-.05,DARK)
+		m.box(ENTRY_X,.457,h-.043,.19,.029,.043,EDGE)
+	var first:int=m.vertices.size()
+	_bus(m,state,near)
+	m.fit_prop(first,Vector3(ENTRY_X,.047,.405),Vector3(.104,.37,.607),Vector3(2.50,3.15,11.6))
 
 	# Three pitched maintenance roofs, each with a longitudinal ridge.
 	for bay in 3:

@@ -33,6 +33,10 @@ static func point_order(b,groups:Array,mode:int,target:Vector2) -> PackedVector2
 	return PackedVector2Array([centre-side,centre+side])
 
 static func restart(b,g:Group,u:Squad):
+	u.disengage()
+	u.duck_until=-1
+	u.ride_review=-1
+	u.bound_after=-1
 	u.march_leg=-1
 	u.march_since=-1
 	u.march_best=INF
@@ -72,6 +76,13 @@ static func track(b,g:Group,u:Squad):
 	if u.staging or u.ride or u.leg>=u.goals.size() or u.state==Rotation.WAITING or u.state==Rotation.WORKING:
 		u.march_since=-1
 		return
+	# A lateral walk to a door has its own travel deadline. Measuring it
+	# against the distant order point would cancel the claim mid-street.
+	# A temporary post has a bounded firing period after arrival.
+	var using_house:=u.house_goal>=0 or (u.garrison>=0 and u.house_cover_until>=0)
+	if using_house and u.house_order==g.order_id and b.time<=u.house_timeout and b.time>=u.force_move_until:
+		u.march_since=-1
+		return
 	if u.march_leg!=u.leg or u.march_since<0:
 		u.march_leg=u.leg
 		u.march_since=b.time
@@ -95,14 +106,14 @@ static func track(b,g:Group,u:Squad):
 			if u.intent_pace==2: pause=mini(pause,15)
 			if g.mode==b.MOVE: pause=mini(pause,50)
 			if g.mode==b.COLUMN: pause=mini(pause,34)
-			if tactical and waited>=pause and not g.retreat and u.state==Rotation.FRONT and not u.regroup and b.time>=u.force_move_until:
+			if tactical and waited>=pause and not g.retreat and u.state==Rotation.FRONT and b.time>=u.force_move_until:
 				var duration:int=int(Policy.rows[g.tempo][2])
 				if u.hp<u.model.hp*.48 and g.tempo!=Group.Tempo.PRESSURE: duration=mini(12,duration)
 				u.force_move_until=b.time+duration
 				u.march_since=u.force_move_until
 				u.march_best=gap
 				checkpoint(u)
-			elif not u.aerial and not tactical and waited>=(13 if u.yield_until>=b.time and not u.people.foot else 30) and not u.regroup and not b.transport.collecting(u):
+			elif not u.aerial and not tactical and waited>=(13 if u.yield_until>=b.time and not u.people.foot else 30) and not b.transport.collecting(u):
 				# A queue with a reserved crossing should restart in order.
 				# An ordinary stall still requests a local detour.
 				if u.cross_wait<b.time-5 and u.pos.distance_squared_to(u.march_origin)<10.*10. and not progressing(b,u):
@@ -114,6 +125,7 @@ static func track(b,g:Group,u:Squad):
 				u.march_since=b.time
 	if u.force_move_until>b.time and not g.retreat and u.state==Rotation.FRONT:
 		u.resume_order=true
+		if u.engagement: u.disengage(u.force_move_until)
 		u.covering_ally=-1
 		u.cover_until=-1
 		u.fire_site=null
@@ -189,5 +201,7 @@ static func route(b,u:Squad) -> PackedVector2Array:
 	# original route for water, cliffs, walls and all recovery attempts.
 	if attempt==0 and u.leg>0 and u.tracked and path.size()>1 and b.groups[u.group].mode==b.COLUMN and b.map.passable(u.pos,goal,false,u.clearance):
 		return PackedVector2Array([goal])
+	if path.is_empty() and u.people.foot and attempt>=2:
+		path=b.map.foot_bends(u.pos,goal,u.swim,u.clearance)
 	if path.is_empty() and b.map.budget>0: u.route_attempt+=1
 	return path

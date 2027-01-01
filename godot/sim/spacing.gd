@@ -26,7 +26,7 @@ func _packed(units:Array,map) -> bool:
 	flags.resize(n)
 	for i in n:
 		var u:Squad=units[i]
-		if u.garrison>=0 or u.embarked() or u.house_goal>=0 or u.boarding:
+		if u.garrison>=0 or u.embarked() or u.riding_car() or u.house_goal>=0 or u.boarding:
 			flags[i]=0
 			continue
 		var f:=ACTIVE
@@ -77,7 +77,7 @@ func apply(units: Array, map):
 	sides[1].clear()
 	for u:Squad in units:
 		u.steering_force=Vector2.ZERO
-		if u.garrison>=0 or u.embarked() or u.house_goal>=0 or u.boarding: continue
+		if u.garrison>=0 or u.embarked() or u.riding_car() or u.house_goal>=0 or u.boarding: continue
 		if u.people.foot: u.people.nearby.clear()
 		var key: int = floori(u.pos.x/PITCH)+floori(u.pos.y/PITCH)*512+u.team*524288
 		if not buckets.has(key):

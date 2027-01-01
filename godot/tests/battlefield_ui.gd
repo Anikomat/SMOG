@@ -7,7 +7,12 @@ var checks:=0
 var errors:=0
 var save:=false
 
-func _init(): call_deferred("run")
+func _init():
+	# This test changes persistent display settings and assumes a fresh
+	# profile, including disabled interpolation at the first assertion.
+	var base:=ProjectSettings.globalize_path("res://../work/ingame/local/test-preferences").simplify_path()
+	Main.profile_dir=base.path_join("%d-%d"%[OS.get_process_id(),Time.get_ticks_usec()])
+	call_deferred("run")
 
 func check(ok:bool,description:String):
 	checks+=1

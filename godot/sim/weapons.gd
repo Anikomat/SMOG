@@ -37,7 +37,8 @@ var occupied:=[PackedInt32Array(),PackedInt32Array()]
 var parallel:=Compute.parallel
 var _watchers:=[[],[]]
 var _sensors:=[PackedFloat64Array(),PackedFloat64Array()]
-var _wood_sensors:=[PackedFloat64Array(),PackedFloat64Array()]
+var _kinds:=[PackedByteArray(),PackedByteArray()]
+var _by_profile:=[[],[]]
 var _radii:=[PackedFloat64Array(),PackedFloat64Array()]
 var _samples:Array[int]=[]
 var _reports:Array[Array]=[]
@@ -51,9 +52,9 @@ func _spot(index:int,b):
 	for target:Squad in noticed[index]:
 		if target.hp<=0. or target.embarked() or target.seen>=b.time+2: continue
 		var team:=1-target.team
-		var concealed:=Geometry.in_woods(b.map,target.pos,target.altitude)
+		var profile:=Geometry.signature(b.map,target,b.time)
 		if native:
-			var result:int=b.map.observe(target.pos,Geometry.height(target),target.garrison,_wood_sensors[team] if concealed else _sensors[team])
+			var result:int=b.map.observe(target.pos,Geometry.height(target),target.garrison,_by_profile[team][profile])
 			checks+=absi(result)
 			if result>0: found.append(target)
 			continue
@@ -61,7 +62,7 @@ func _spot(index:int,b):
 		var observers:Array=_watchers[team]
 		for j in observers.size():
 			var observer:Squad=observers[j]
-			if observer.pos.distance_squared_to(target.pos)>radii[j]*(Geometry.WOOD_SIGHT_SQ if concealed else 1.): continue
+			if observer.pos.distance_squared_to(target.pos)>radii[j]*Geometry.detection_sq(_kinds[team][j],profile): continue
 			checks+=1
 			if Geometry.visible(b,observer.pos,observer,target):
 				found.append(target)
@@ -78,12 +79,15 @@ func observe_ground(b):
 			_watchers[team].clear()
 			_radii[team].clear()
 			_sensors[team].clear()
+			_kinds[team].clear()
 	for u:Squad in b.living:
 		if (u.id+b.time)%3!=0 or u.embarked() or u.hp<=0.: continue
 		var radius:float=u.model.sight*b.map.visibility
 		if not split:
 			observe(b,u.team,u.pos,u.altitude,radius,u)
-		elif native:
+			continue
+		_kinds[u.team].append(Geometry.sensor(u))
+		if native:
 			var sensors:PackedFloat64Array=_sensors[u.team]
 			sensors.append(u.pos.x)
 			sensors.append(u.pos.y)
@@ -96,9 +100,14 @@ func observe_ground(b):
 	if not split: return
 	if native:
 		for team in 2:
-			var woods:PackedFloat64Array=_sensors[team].duplicate()
-			for j in range(4,woods.size(),5): woods[j]*=Geometry.WOOD_SIGHT_SQ
-			_wood_sensors[team]=woods
+			# All jobs read the same immutable radius tables. Scale once per
+			# observer instead of unpacking the native ray loop for each target.
+			_by_profile[team]=[_sensors[team]]
+			for profile in range(1,Geometry.SIGNATURES*2):
+				var scaled:PackedFloat64Array=_sensors[team].duplicate()
+				for j in _kinds[team].size():
+					scaled[5*j+4]*=Geometry.detection_sq(_kinds[team][j],profile)
+				_by_profile[team].append(scaled)
 	_samples.resize(noticed.size())
 	_reports.resize(noticed.size())
 	if parallel:
@@ -263,8 +272,9 @@ func resolve_ready(b):
 	for u:Squad in b.living:
 		var was_prone:=u.prone
 		b.defilade.update(b,u)
+		if u.people.foot: u.record_stance(b.time)
 		if was_prone!=u.prone and table.active: table.posture(u)
-		if u.embarked() or u.hp<=0 or (u.ammo<u.model.min_cost and u.at_rounds==0) or u.cooldown.is_empty(): continue
+		if u.embarked() or u.riding_car() or u.hp<=0 or (u.ammo<u.model.min_cost and u.at_rounds==0) or u.cooldown.is_empty(): continue
 		if not u.aerial and b.map.tiles[b.map.index(u.pos)]==5: continue
 		if u.state in [Rotation.WAITING,Rotation.WORKING]: continue
 		var withdrawing:bool=u.state!=Rotation.FRONT or (b.groups[u.group].retreat and not b.groups[u.group].covering(u))
@@ -344,6 +354,7 @@ func local_contact(b,u:Squad) -> bool:
 
 func can_engage(b,u:Squad,v:Squad,w:Dictionary,d:float) -> bool:
 	if v.embarked() or (v.altitude>3. and not Geometry.air_capable(w)): return false
+	if v.people.foot and not Geometry.identifies(b,u,v): return false
 	if w.indirect or w.get("air_only",false) or d>w.range or d<w.min or not u.can_fire(w): return false
 	if w.vs[v.protection]<=0: return false
 	if w.anti_tank and (v.protection==5 or (v.role==3 and u.at_rounds<=1 and not (u.response>=b.time and v.id==u.source))): return false
@@ -352,6 +363,7 @@ func can_engage(b,u:Squad,v:Squad,w:Dictionary,d:float) -> bool:
 func sight_point(b,u:Squad,v:Squad,w:Dictionary,probe:=false) -> Vector2:
 	var point:=v.pos
 	if v.people.foot:
+		if not Geometry.identifies(b,u,v): return Vector2.INF
 		# Keep the same visible soldier in the sight across consecutive
 		# simulation steps, advancing only if that member is no longer valid.
 		var limited:bool=probe and u.pos.distance_squared_to(v.pos)>CLOSE*CLOSE and b.living.size()>160
@@ -441,7 +453,7 @@ func direct_fire(b,u:Squad,limit:=INF):
 		shoot(b,u,v,i,-1,point)
 
 func safe_impact(b,u:Squad,v:Squad,w:Dictionary,point:Vector2) -> bool:
-	return not (point.is_finite() and w.kind=="cannon" and v.people.foot and b.traffic.friendly_at(b,u.team,point,10.,u))
+	return not (point.is_finite() and w.kind=="cannon" and v.people.foot and b.traffic.friendly_at(b,u.team,point,Ballistics.CANNON_RADIUS,u))
 
 # Validate vetoes only as their candidate is reached. A previous shot may
 # have killed a blocker, requiring a fresh search before counting anything.
@@ -491,6 +503,7 @@ func member_target(b,start:Vector2,v:Squad,w:Dictionary,seed_id:int,alt:=0.,bear
 # Ground squads and overflying aircraft use the same spatial bins and contact
 # memory. Only a squad observer owns a row in the ground reward ledger.
 func observe(b,team:int,p:Vector2,altitude:float,radius:float,observer:Squad=null):
+	var kind:=Geometry.sensor(observer)
 	var buckets:Array=pending[1-team]
 	var left_edge:PackedInt32Array=fog_left[1-team]
 	var right_edge:PackedInt32Array=fog_right[1-team]
@@ -512,7 +525,7 @@ func observe(b,team:int,p:Vector2,altitude:float,radius:float,observer:Squad=nul
 			for target:Squad in list:
 				if target.hp<=0 or target.embarked() or target.seen>=tick+2: continue
 				var dist_sq:=p.distance_squared_to(target.pos)
-				if dist_sq<=radius_sq and (observer!=null or target.altitude<=3.) and (dist_sq<=radius_sq*Geometry.WOOD_SIGHT_SQ or not Geometry.in_woods(b.map,target.pos,target.altitude)):
+				if dist_sq<=radius_sq and (observer!=null or target.altitude<=3.) and dist_sq<=radius_sq*Geometry.detection_sq(kind,Geometry.signature(b.map,target,tick)):
 					tested+=1
 					if (Geometry.visible(b,p,observer,target) if observer else b.map.air_clear(p,maxf(2.,altitude),target.pos,Geometry.height(target),-1,target.garrison)):
 						if observer and b.monitor and target.seen<tick: b.monitor.contact(observer,target,tick)
@@ -555,6 +568,7 @@ func scan(b, u:Squad, radius:float) -> bool:
 		if pad>0. and not u.people.ready(u,tick): return false
 		found=scan_slots(b,u,radius,pad,source,urgent,tick,cap,ranked)
 	if tactical and found and pad>0.:
+		if u.engagement and u.engagement.gunner>=0: reserve_lane(b,u)
 		for i in direct_slots:
 			if targets[i]:
 				if u.contact_until<tick: u.next_plan=mini(u.next_plan,tick+1)
@@ -562,6 +576,29 @@ func scan(b, u:Squad, radius:float) -> bool:
 				u.contact_until=tick+8
 				break
 	return found
+
+# A squad ranks two candidates per weapon before trying actual muzzles.
+# Keep one lane for a reported third contact when the chosen operator
+# would otherwise stare at two obstructions. Never reuse a native aim
+# tape after replacing one of the contacts that it was computed against.
+func reserve_lane(b,u:Squad):
+	var task:=u.engagement
+	var slot:=task.slot
+	if not slot in direct_slots or not targets[slot]: return
+	var v:Squad=task.target.get_ref()
+	if not v or v.seen<b.time or v.hp<=0 or v==targets[slot] or v==alternate[slot]: return
+	var start:=u.people.pos[task.gunner]
+	var w:Dictionary=u.model.weapons[slot]
+	var d:=start.distance_to(v.pos)
+	if not can_engage(b,u,v,w,d) or not Geometry.visible(b,start,u,v): return
+	if alternate[slot] and Geometry.visible(b,start,u,alternate[slot]): return
+	var score:float=w.vs[v.protection]*(1.-.55*d/w.range)
+	if not v.people.foot: score*=Armour.factor(v,w,start,d)
+	if score<=0.: return
+	alternate[slot]=v
+	alt_scores[slot]=score
+	orders_ready=false
+	volley.clear()
 
 # Reference path and compatibility with a pre-acquisition extension. The
 # personnel pass has already checked costs for individual loadouts.
@@ -583,7 +620,9 @@ func scan_slots(b,u:Squad,radius:float,pad:float,source:int,urgent:bool,tick:int
 			reach=maxf(reach,w.range+pad)
 			continue
 		max_dist[i]=w.range+pad
-		min_dist[i]=w.min
+		# A rear launcher can be outside the blind zone even when the
+		# squad anchor is inside it. The muzzle check remains exact.
+		min_dist[i]=w.min-pad
 		base_range[i]=w.range
 		bonuses[i]=w.vs
 		at_slot[i]=int(w.anti_tank)
@@ -624,6 +663,7 @@ func ranked_scan(b,u:Squad,result:PackedFloat64Array,urgent:bool,cap:int,pad:flo
 		var w:Dictionary=u.model.weapons[i]
 		for j in n:
 			var v:Squad=list[int(result[base+1+2*j])]
+			if v.people.foot and not Geometry.identifies(b,u,v): continue
 			var seat:=int(seats[i*cap+j]) if not seats.is_empty() else table.LIVE
 			if seat<table.CLEAR_HULL: seat=checked_seat(b,u,v,seats,seat)
 			if seat==table.OCCLUDED: continue
@@ -771,6 +811,10 @@ func damage(b, v, w: Dictionary, attacker=null, point:=Vector2.INF, factor:=1.0,
 		var cover_point:Vector2=point if v.people.foot and point.is_finite() else v.pos
 		var cover:float=1.-.22*b.map.cover_at(b.map.index(cover_point)) if v.altitude<=3. else 1.
 		if v.garrison>=0: cover*=b.Garrison.reduction(b.environment.props.stage[v.garrison],w.get("kind",""))
+		elif v.prone and v.people.foot and not v.moving and not v.riding_car() and w.get("kind","")=="shell":
+			# A low silhouette helps against fragments from a later blast.
+			# A direct or very close hit still carries its full damage.
+			cover*=lerpf(.48,1.,smoothstep(.22,.58,factor))
 		base=w.damage*factor*w.vs[v.model.protection]*cover
 	var loss:float=base*b.rng.randf_range(.95,1.05)
 	if attacker!=null and attacker.isolated: loss*=b.ISOLATED_FIRE
@@ -870,6 +914,7 @@ static func viable(b,u,v,w:Dictionary,start:Vector2,end:Vector2,person:=-1,d:=-1
 func shoot(b,u,v,i:int,person:=-1,aim_point:=Vector2.INF) -> bool:
 	var w:Dictionary=u.model.weapons[i]
 	if v.hp<=0. or u.hp<=0. or not u.can_fire(w) or w.vs[v.model.protection]<=0: return false
+	if v.people.foot and not Geometry.identifies(b,u,v): return false
 	var start:Vector2=u.pos if person<0 else u.people.pos[person]
 	var aim:Vector2=aim_point if aim_point.is_finite() else v.pos
 	if v.model.k==0 and not aim_point.is_finite():
@@ -897,6 +942,15 @@ func shoot(b,u,v,i:int,person:=-1,aim_point:=Vector2.INF) -> bool:
 	if not u.aerial and not v.aerial:
 		u.last_clash=b.time
 		v.last_clash=b.time
+		v.incoming=b.time
+		if v.riding_car() or (not v.people.foot and (w.anti_tank or w.kind=="cannon")):
+			var group=b.groups[v.group]
+			if v.riding_car() or v.rider:
+				group.lift_risk=v.pos
+				group.lift_risk_until=b.time+80
+			group.car_risk=v.pos
+			group.car_risk_at=b.time
+			group.car_risk_order=group.order_id
 	var delta:=Ballistics.deviation(b.rng,w,d,chance,moving,retained,result[4] if not result.is_empty() else -1.)
 	var hit:=Ballistics.inside(delta)
 	if w.kind=="auto" and v.people.foot and v.garrison<0:
@@ -927,11 +981,13 @@ func shoot(b,u,v,i:int,person:=-1,aim_point:=Vector2.INF) -> bool:
 			scale=.20 if u.model.id==0 else (.48 if u.model.id==6 else .4)
 		scale*=result[3] if not result.is_empty() and point==aim else Ballistics.power(w,start.distance_to(point))
 		if w.kind=="cannon" and struck.people.foot:
-			blast_squad(b,struck,w,u,point,10.,scale*.5,true)
-			if not blast_field(b,point,10.,scale*.5,w,u,-1,struck):
+			blast_squad(b,struck,w,u,point,Ballistics.CANNON_RADIUS,scale*.5,true)
+			if not blast_field(b,point,Ballistics.CANNON_RADIUS,scale*.5,w,u,-1,struck):
+				# During a relay a living member can lag far behind the
+				# squad anchor. Test the same bodies as the safety check.
 				for nearby:Squad in b.living:
 					if nearby==struck or nearby.hp<=0. or nearby.embarked() or not nearby.people.foot: continue
-					if nearby.pos.distance_squared_to(point)<=900.: blast_squad(b,nearby,w,u,point,10.,scale*.5)
+					blast_squad(b,nearby,w,u,point,Ballistics.CANNON_RADIUS,scale*.5)
 		else:
 			damage(b,struck,w,u,point,scale,seat,start)
 	if struck.altitude<=3. and w.kind not in ["rifle","mg","hmg"]:
@@ -945,6 +1001,7 @@ func shoot(b,u,v,i:int,person:=-1,aim_point:=Vector2.INF) -> bool:
 		if i==0: u.last_shot=b.time
 		u.round_index[i]+=int(w.trace[0])
 	else:
+		u.last_shot=b.time
 		u.people.last_shot[person]=b.time
 		round_id=u.people.belt[person]
 		u.people.belt[person]+=int(w.trace[0])
@@ -954,6 +1011,7 @@ func shoot(b,u,v,i:int,person:=-1,aim_point:=Vector2.INF) -> bool:
 		source.z=float(not moving and (u.people.planted(person,b.time) or w.kind=="missile"))
 	b.report_contact(u)
 	shots.append([start,end,w.kind,u.team,u.seen>=b.time,w.trace,round_id,hit and struck.model.k!=0,0.,source,8*u.id+person+1])
+	if person<0 and u.model.nato: shots[-1].append(u.model.sku)
 	fired += 1
 	return true
 
@@ -1013,6 +1071,8 @@ func barrage(b,u:Squad,w:Dictionary) -> bool:
 	var zone:Vector3=b.fire_zone(b.groups[u.group].account)
 	if zone!=u.mission_zone or u.sight_tick<b.time-1 or u.sight_slot!=0:
 		u.mission=Vector2.INF
+	# An ordered zone keeps its chosen point during traverse. A moving
+	# carriage can still cross either range boundary before release.
 	if u.mission.is_finite() and zone==Vector3.ZERO:
 		var v:Squad=u.spot.get_ref() if u.spot else null
 		if not v or v.hp<=0 or v.seen<b.time or v.altitude>3. or v.embarked(): u.mission=Vector2.INF
@@ -1047,17 +1107,29 @@ func barrage(b,u:Squad,w:Dictionary) -> bool:
 	var retained:=Stability.retention(w,Stability.load_at(u),distance)
 	var radius:=Ballistics.scatter(distance,w.range,u.model.spread,false)*Stability.spread_factor(retained)
 	dest += Vector2.RIGHT.rotated(b.rng.randf() * TAU) * radius * sqrt(b.rng.randf())
-	var flight := ceili((0.88 + distance * 0.0031) / b.DT)
+	var flight := ceili((0.88 + Pace.metres(distance) * 0.00155) / b.DT)
 	shells.append([b.time+flight,dest,1-u.team,w,u])
 	u.last_shot=b.time
 	var source:=Vector4(u.model.id,0,u.heading,u.gun_yaw)
 	if zone==Vector3.ZERO: b.report_contact(u)
 	shots.append([u.pos,dest,w.kind,u.team,u.seen>=b.time,[1,0,flight*b.DT],0,false,w.blast,source,8*u.id])
+	if u.model.nato: shots[-1].append(u.model.sku)
 	u.cooldown[0] = w.cycle * u.crew_delay() * 100.0 / b.fire_budget(b.groups[u.group].account)
 	consume(b,u,w)
 	b.groups[u.group].next_gun = b.time + 3
 	fired += 1
 	return true
+
+# Shrapnel only. Use the standing walls and terrain at impact, before
+# this round can demolish the obstacle. Ignore the occupied building
+# itself because its stage already sets the occupant's protection.
+static func fragment(b,v,origin:Vector2,point:Vector2,factor:float) -> float:
+	if origin.distance_squared_to(point)<3.*3.: return factor
+	var za:float=b.map.altitude(origin)+1.
+	var zb:float=b.map.altitude(point)+(.44 if v.prone else 1.25)
+	if v.garrison>=0: zb=b.map.altitude(point)+3.25
+	if b.map.obstruction(origin,point,za,zb,-1,v.garrison)<1.: return factor*.30
+	return factor
 
 func blast_squad(b,v,w:Dictionary,gunner,p:Vector2,radius:float,scale:float,direct:=false,responsible:=-1):
 	var people=v.people
@@ -1071,6 +1143,7 @@ func blast_squad(b,v,w:Dictionary,gunner,p:Vector2,radius:float,scale:float,dire
 		if primary and d2<.0001:
 			factor=scale*2.
 			primary=false
+		if w.get("kind","")=="shell": factor=fragment(b,v,p,point,factor)
 		damage(b,v,w,gunner,point,factor,j,Vector2.INF,responsible)
 
 func impact(b,p:Vector2,team:int,w:Dictionary,gunner=null):
@@ -1089,6 +1162,7 @@ func impact(b,p:Vector2,team:int,w:Dictionary,gunner=null):
 	# Resolve the footprint once, even if there is nobody in the blast radius.
 	b.environment.impact(p,w,b,1-team,gunner)
 	b.quarters.flush(b,gunner,1-team)
+	b.Defilade.concussion(b,p,radius)
 
 # A collapse can eject residents after the body rebuild. Ignore this
 # snapshot for the rest of the step, then reuse the next fresh one.
@@ -1109,6 +1183,8 @@ func blast_field(b,p:Vector2,radius:float,scale:float,w:Dictionary,gunner,respon
 		var v:Squad=t.owners[idx]
 		var seat:int=t.seats[idx]
 		if v.hp<=0 or v.embarked() or (seat>=0 and v.people.health[seat]<=0.): continue
-		if primary!=null and (v==primary or seat<0 or v.pos.distance_squared_to(p)>900.): continue
-		damage(b,v,w,gunner,t.points[idx],hits[j+1],seat,Vector2.INF,responsible)
+		if primary!=null and (v==primary or seat<0): continue
+		var factor:=hits[j+1]
+		if seat>=0 and w.get("kind","")=="shell": factor=fragment(b,v,p,t.points[idx],factor)
+		damage(b,v,w,gunner,t.points[idx],factor,seat,Vector2.INF,responsible)
 	return true

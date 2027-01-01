@@ -24,6 +24,7 @@ static func valid(c) -> bool:
 	if not c is Array or c.size()<2 or not c[0] is String: return false
 	var n:int=c.size()
 	match c[0]:
+		"disband","keep_group": return n==2 and c[1] is int and c[1]>=0
 		"weather": return c[1] is String
 		"duration": return c[1] is int and c[1] in Battle.Maps.MINUTES
 		"hour","rate","opening": return (c[1] is float or c[1] is int) and is_finite(c[1])
@@ -32,26 +33,44 @@ static func valid(c) -> bool:
 		"nuclear","blizzard","artillery": return n==2 and c[1] is Vector2 and c[1].is_finite()
 		"zone": return c[1] is Vector3 and c[1].is_finite()
 		"air_auto","air_replace","new","support","budget": return c[1] is int
-		"air_buy": return c[1] is int and (n==2 or c[2] is int)
+		"air_buy": return c[1] is int and (n==2 or (c[2] is int and (n==3 or (n==4 and c[3] is bool))))
 		"gate","air_priority": return n>=3 and c[1] is int and c[2] is int
 		"air_bomb": return n==3 and c[1] is int and c[2] is Vector2 and c[2].is_finite()
 		# Older exercises include a fourth integer. It no longer limits targeting.
 		"air_assign": return (n==3 or (n==4 and c[3] is int)) and c[1] is int and c[2] is int
-		"feed","replenish": return c[1] is int and (n==2 or c[2] is bool)
+		"feed","replenish","car_lift": return c[1] is int and (n==2 or c[2] is bool)
 		"release","halt","back","undo": return selection(c[1])
 		"priority","tempo","density","columns": return n>=3 and selection(c[1]) and c[2] is int
 		"order": return n>=4 and selection(c[1]) and c[2] is int and c[3] is PackedVector2Array
-		"fresh": return n>=4 and c[1] is Array and c[2] is int and c[3] is String
-		"buy": return n>=3 and c[1] is int and c[2] is Array and (n==3 or c[3] is String)
+		"fresh": return n>=4 and c[1] is Array and c[1].size()<=Battle.Group.LIMIT and c[2] is int and c[3] is String
+		"buy": return n>=3 and c[1] is int and c[2] is Array and c[2].size()<=Battle.Group.LIMIT and (n==3 or c[3] is String)
+		"roster": return n==4 and c[1] is int and c[2] is int and c[3] is int and c[3] in [-1,1]
 	return false
+
+static func control(b:Battle,side:int,enabled:bool):
+	if b.pilot[side]==enabled: return
+	b.pilot[side]=enabled
+	# Even a short manual intervention cancels pending AI assessments.
+	# Already-issued returns are explicit orders; keep_group can stop one.
+	for g in b.groups:
+		if g.account==side: g.short_since=-1
 
 static func apply(b:Battle,c,side:=0):
 	if not valid(c): return
-	if b.deathmatch and c[0] in ["new","fresh","buy","gate","priority","replenish","release",
+	if b.deathmatch and c[0] in ["new","fresh","buy","roster","gate","priority","replenish","release","disband","keep_group",
 			"budget","air_buy","air_replace","air_auto","air_priority","nuclear","opening","rate","duration"]: return
 	# All group actions are player-side and tolerate stale selections.
-	if c[0] in ["feed","support","replenish","gate","buy"] and not b.own_group(c[1],side): return
+	if c[0] in ["feed","car_lift","support","replenish","gate","buy","roster"] and not b.own_group(c[1],side): return
 	match c[0]:
+		"disband":
+			var group:=b.own_group(c[1],side)
+			if group and b.demobilization.start(b,group): control(b,side,false)
+		"keep_group":
+			if c[1]>=b.groups.size(): return
+			var group:=b.groups[c[1]]
+			if group.account==side and group.alive and group.disbanding and b.winner<0:
+				control(b,side,false)
+				b.demobilization.keep(b,group)
 		"weather":
 			if b.time==0:
 				b.start_weather=str(c[1])
@@ -66,14 +85,14 @@ static func apply(b:Battle,c,side:=0):
 		"stand":
 			b.support.request(b,side,"stand")
 		"air_buy":
-			if b.air.buy(b,side,int(c[1]),true,int(c[2]) if c.size()>2 else 1)<0: b.air.event(b,side,"资金不足，未购入机组")
+			if b.air.buy(b,side,int(c[1]),true,int(c[2]) if c.size()>2 else 1,c.size()==4 and c[3])<0: b.air.event(b,side,"资金不足，未购入机组")
 		"air_bomb":
 			if b.air.assign(b,side,c[1],Battle.Catalog.CARPET,true,c[2]):
-				b.pilot[side]=false
+				control(b,side,false)
 			else: b.air.event(b,side,"轰炸机尚未就绪或目标越界")
 		"air_assign":
 			if b.air.assign(b,side,c[1],c[2]):
-				b.pilot[side]=false
+				control(b,side,false)
 			else: b.air.event(b,side,"无法分派，请检查任务与机组")
 		"air_auto","air_priority":
 			var flight=b.air.find_flight(side,int(c[1]))
@@ -82,7 +101,7 @@ static func apply(b:Battle,c,side:=0):
 				else: flight.priority=clampi(int(c[2]),0,2)
 		"air_replace":
 			if not b.air.replace(b,side,int(c[1])): b.air.event(b,side,"无法补机，请检查余额与空位")
-		"feed","replenish":
+		"feed","replenish","car_lift":
 			var own:=b.own_group(c[1],side)
 			var enabled:bool=bool(c[2]) if c.size()>2 else not own.get(c[0])
 			own.set(c[0],enabled)
@@ -98,13 +117,13 @@ static func apply(b:Battle,c,side:=0):
 			for id in c[1]:
 				var g := b.own_group(id,side)
 				if not g: continue
-				b.pilot[side]=false
+				control(b,side,false)
 				if c[0] == "halt":
-					b.issue(g,Battle.HOLD,PackedVector2Array([g.center]))
+					b.issue_many([g.id],Battle.HOLD,PackedVector2Array([g.center]),side)
 				elif c[0] == "back":
 					b.issue(g,Battle.MOVE,PackedVector2Array([g.center.move_toward(g.entry,200)]))
 				else: b.undo(g)
-		"pilot": b.pilot[side] = c[1]
+		"pilot": control(b,side,c[1])
 		"rate":
 			if b.time==0: b.income=clampf(c[1],0.,5.)
 		"duration":
@@ -124,9 +143,11 @@ static func apply(b:Battle,c,side:=0):
 				g.center = g.entry
 		"order": issue(b,c[1],c[2],c[3],side)
 		"fresh":
-			if b.valid_pack(c[1]) and c[2]>=0 and c[2]<b.data.entries[side].size() and b.cost(c[1])<=b.money[side]:
+			if b.valid_pack(c[1]) and Battle.Loadout.permits(b.loadouts[side],c[1]) and c[2]>=0 and c[2]<b.data.entries[side].size() and b.cost(c[1])<=b.money[side]:
 				var fresh := b.create(side,c[3],c[2])
 				b.buy(fresh,c[1])
+		"roster":
+			b.adjust_roster(b.groups[c[1]],c[2],c[3])
 		"buy":
 			var g := b.groups[c[1]]
 			if b.buy(g, c[2]) and c.size() > 3:
@@ -139,7 +160,7 @@ static func issue(b:Battle,ids:Array,mode:int,route:PackedVector2Array,side:=0):
 		if not point.is_finite(): return
 	for id in ids:
 		if b.own_group(id,side):
-			b.pilot[side]=false
+			control(b,side,false)
 			b.issue_many(ids,mode,route,side)
 			return
 
@@ -148,7 +169,11 @@ static func configure(b:Battle,g:Battle.Group,action:String,value:int):
 	match action:
 		"priority": g.priority=clampi(value,0,2)
 		"tempo":
-			if g.tempo!=clampi(value,0,2): Battle.Tactics.Intent.refresh(g,b.time)
+			if g.tempo!=clampi(value,0,2):
+				Battle.Tactics.Intent.refresh(g,b.time)
+				for u in g.units:
+					u.disengage()
+					u.bound_after=-1
 			g.tempo=clampi(value,0,2)
 			g.release_until=-1
 			if g.tempo==Battle.Group.Tempo.PRESSURE: b.Reinforcements.release(b,g)

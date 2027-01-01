@@ -60,12 +60,7 @@ static func build(m, floors:int, finish:int, state:int, near:bool):
 		m.panel(n,.449,-.41,.41,h-.055,h-.038,tile)
 	# Rear mail loading doors and high windows.
 	var back:=Vector3.FORWARD
-	m.panel(back,.431,-.16,.16,.047,.48,DARK)
-	if near:
-		for u:float in [-.15,0.,.15]:
-			m.panel(back,.434,u-.003,u+.003,.052,.475,tile)
-		for j in 4:
-			m.panel(back,.434,-.145,.145,.10+j*.09,.106+j*.09,tile)
+	m.loading(0,-.431,.047,3.52,3.4,state,near,tile)
 	for u:float in [-.33,.33]:
 		var broken:=state>0
 		m.panel(back,.431,u-.07,u+.07,.30,h-.085,DARK if broken else GLASS,35 if broken else m.WINDOW)
@@ -95,15 +90,11 @@ static func _front(m,tile:Color,state:int,near:bool):
 				m.block(n,u,.437,.175,span*.92,.026,.022,tile)
 				if not broken:
 					m.panel(n,.434,u-span*.42,u+span*.42,.405,.414,tile)
-	# Twin glazed doors in a deep colored surround.
-	m.panel(n,.434,-.109,.109,.047,.548,tile)
-	m.panel(n,.436,-.091,.091,.049,.520,DARK)
-	if state<2:
-		for u:float in [-.045,.045]:
-			m.panel(n,.439,u-.037,u+.037,.081,.505,GLASS,m.WINDOW)
-			if near:
-				m.panel(n,.441,u-.026,u+.026,.22,.231,GOLD)
-	m.box(0,.467,-.012,.25,.138,.06,BASE)
+	var base:float=.24/m.metres.y
+	var head:float=m.entry(0.,.434,base,2.12,state,near,tile,GLASS)
+	m.box(0,.467,-.012,4.35/m.metres.x,.138,base+.012,BASE)
+	if state<2 and head<.47:
+		m.panel(n,.434,-1.1/m.metres.x,1.1/m.metres.x,head+.025,.515,GLASS,m.WINDOW)
 	# Cantilevered canopy protects the public entrance.
 	if state<2:
 		m.box(0,.472,.55,.52,.13,.024,tile)

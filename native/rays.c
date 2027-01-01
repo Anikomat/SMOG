@@ -78,10 +78,21 @@ bool foliage_clear(const Arg *a,Result *r) {
     size_t area=(size_t)w*w;
     if (a[6].len!=area || a[7].len!=area || (a[8].len && a[8].len!=area)) return false;
     const uint8_t *tiles=a[6].bytes,*opacity=a[7].bytes,*smoke=a[8].bytes;
+    // All samples of an interior segment are interior too. Keep a
+    // one-cell margin for Vector2 rounding at the outer edge.
+    double edge=(w-1)*a[4].f;
+    double margin=a[4].f;
+    bool interior=start.x>margin && start.y>margin && a[1].p.x>margin && a[1].p.y>margin &&
+                  start.x<edge && start.y<edge && a[1].p.x<edge && a[1].p.y<edge;
     int cover=0;
     for (int i=1;i<n;i++) {
         Point p=sample(start,d,(float)i/n);
-        int k=(int)high(0,low(w-1,p.x/a[4].f))+w*(int)high(0,low(w-1,p.y/a[4].f));
+        int x=(int)(p.x/a[4].f),y=(int)(p.y/a[4].f);
+        if (!interior) {
+            x=x<0?0:(x>=w?w-1:x);
+            y=y<0?0:(y>=w?w-1:y);
+        }
+        int k=x+w*y;
         int tile=tiles[k];
         if (tile==4 && !a[5].b && i>1 && i<n-1) return true;
         // Authored streets are open between actual footprints.
@@ -141,6 +152,35 @@ static bool slab(double a,double d,double lo,double hi,double *enter,double *lea
     return true;
 }
 
+// Transform into the local frame for both bin traversal and testing
+// a cached occluder. Preserve Vector2 rounding and roof intersections.
+static inline double footprint(const double *box,Point start,Point d,double za,
+                               double zb,double arc,float pad,double limit) {
+    Point p=start, ray=d;
+    if (box[6]!=0.) {
+        float c=(float)box[5], s=(float)box[6];
+        float cx=(float)box[0]+.5f*(float)box[2], cy=(float)box[1]+.5f*(float)box[3];
+        float x=start.x-cx, y=start.y-cy;
+        p=(Point){cx+(c*x+s*y),cy+(c*y-s*x)};
+        ray=(Point){c*d.x+s*d.y,c*d.y-s*d.x};
+    }
+    float left=(float)box[0]-pad, top=(float)box[1]-pad;
+    float right=left+((float)box[2]+2.f*pad),bottom=top+((float)box[3]+2.f*pad);
+    double enter=0.,leave=1.;
+    if (!slab(p.x,ray.x,left,right,&enter,&leave) || enter>leave ||
+        !slab(p.y,ray.y,top,bottom,&enter,&leave)) return INFINITY;
+    enter=(float)enter;
+    leave=(float)leave;
+    if (enter>leave || enter>limit) return INFINITY;
+    if (za!=-INFINITY && z_at(za,zb,enter,arc)>box[4]) {
+        if (z_at(za,zb,leave,arc)>box[4]) return INFINITY;
+        double rise=zb-za+4.*arc;
+        enter=(float)(arc>0.?(rise+sqrt(high(0.,rise*rise+16.*arc*(za-box[4]))))/(8.*arc):(box[4]-za)/(zb-za));
+        if (enter>=limit) return INFINITY;
+    }
+    return enter;
+}
+
 bool structure_hit(const Arg *a,Result *r) {
     Point start=a[0].p,end=a[1].p,d=sub(end,start);
     if (!valid(start,end,a[8].i,a[9].f)) return false;
@@ -162,32 +202,9 @@ bool structure_hit(const Arg *a,Result *r) {
             int id=links[j];
             if ((size_t)id>=a[12].len) return false;
             if (id==a[5].i || id==a[6].i || !a[12].bytes[id]) continue;
-            const double *box=a[11].real+7*id;
-            // Bin membership uses the enclosing AABB. Transform only the
-            // candidate ray into the local frame; distance fractions, roof
-            // height and the grid traversal remain in the world frame.
-            Point p=start, ray=d;
-            if (box[6]!=0.) {
-                float c=(float)box[5], s=(float)box[6];
-                float cx=(float)box[0]+.5f*(float)box[2], cy=(float)box[1]+.5f*(float)box[3];
-                float x=start.x-cx, y=start.y-cy;
-                p=(Point){cx+(c*x+s*y),cy+(c*y-s*x)};
-                ray=(Point){c*d.x+s*d.y,c*d.y-s*d.x};
-            }
-            float left=(float)box[0]-pad, top=(float)box[1]-pad;
-            float right=left+((float)box[2]+2.f*pad),bottom=top+((float)box[3]+2.f*pad);
-            double enter=0.,leave=1.;
-            if (!slab(p.x,ray.x,left,right,&enter,&leave) || enter>leave ||
-                !slab(p.y,ray.y,top,bottom,&enter,&leave)) continue;
-            enter=(float)enter;
-            leave=(float)leave;
-            if (enter>leave || enter>best.x) continue;
-            if (za!=-INFINITY && z_at(za,zb,enter,arc)>box[4]) {
-                if (z_at(za,zb,leave,arc)>box[4]) continue;
-                double rise=zb-za+4.*arc;
-                enter=(float)(arc>0.?(rise+sqrt(high(0.,rise*rise+16.*arc*(za-box[4]))))/(8.*arc):(box[4]-za)/(zb-za));
-                if (enter>=best.x) continue;
-            }
+            const double *box=a[11].real+7*(size_t)id;
+            double enter=footprint(box,start,d,za,zb,arc,pad,best.x);
+            if (enter>best.x) continue;
             best=(Point){(float)enter,(float)id};
         }
         if ((x==ex && y==ey) || (best.y>=0.f && best.x<=low(tx,ty))) break;
@@ -220,7 +237,7 @@ static bool rough(const Arg *map,Point a,Point b) {
 }
 
 static bool ground_sight(const Arg *map,Point a,Point b,double start,double end,
-                         int64_t origin,int64_t target,bool absolute,Result *out) {
+                         int64_t origin,int64_t target,bool absolute,Result *out,int *last_wall) {
     if (!valid(a,b,map[WIDTH].i,map[PITCH].f)) return false;
     int w=(int)map[WIDTH].i;
     float pitch=(float)map[PITCH].f;
@@ -228,13 +245,9 @@ static bool ground_sight(const Arg *map,Point a,Point b,double start,double end,
     out->value.b=0;
     Point delta=sub(b,a);
     int count=(int)ceil(sqrtf(delta.x*delta.x+delta.y*delta.y)/5.);
-    if (count>3) {
-        Arg foliage[]={{.p=a},{.p=b},{.i=count},map[WIDTH],map[PITCH],map[RELIEF],map[TILES],map[OBSCURITY],map[SMOKE],{.b=map[ROWS].len!=0}};
-        Result pass={0};
-        if (!foliage_clear(foliage,&pass)) return false;
-        if (!pass.value.b) return true;
-    }
-    bool ridge=rough(map,a,b);
+    // In dense streets the building test rejects many long rays
+    // before we need to walk their foliage or terrain samples.
+    bool ridge=!absolute && rough(map,a,b);
     if (!absolute && (ridge || map[ROWS].len)) {
         start+=elevation(a,pitch,w,map[PLANES].planes);
         end+=elevation(b,pitch,w,map[PLANES].planes);
@@ -244,9 +257,18 @@ static bool ground_sight(const Arg *map,Point a,Point b,double start,double end,
                     map[STRIDE],map[BIN],map[ROWS],map[BOUNDS],map[STANDING]};
         Result hit={0};
         if (!structure_hit(wall,&hit)) return false;
-        if (hit.value.p.x<1.f) return true;
+        if (hit.value.p.x<1.f) {
+            if (last_wall && map[STANDING].len<=16777216) *last_wall=(int)hit.value.p.y;
+            return true;
+        }
     }
-    if (ridge) {
+    if (count>3) {
+        Arg foliage[]={{.p=a},{.p=b},{.i=count},map[WIDTH],map[PITCH],map[RELIEF],map[TILES],map[OBSCURITY],map[SMOKE],{.b=map[ROWS].len!=0}};
+        Result pass={0};
+        if (!foliage_clear(foliage,&pass)) return false;
+        if (!pass.value.b) return true;
+    }
+    if (absolute?rough(map,a,b):ridge) {
         Arg crest[]={{.p=a},{.p=b},{.f=start},{.f=end},{.f=0.},{.f=1.},map[WIDTH],map[PITCH],map[PLANES]};
         Result hit={0};
         if (!terrain_hit(crest,&hit)) return false;
@@ -257,7 +279,7 @@ static bool ground_sight(const Arg *map,Point a,Point b,double start,double end,
 }
 
 bool sight(const Arg *a,Result *r) {
-    return ground_sight(a+7,a[0].p,a[1].p,a[2].f,a[3].f,a[4].i,a[5].i,a[6].b,r);
+    return ground_sight(a+7,a[0].p,a[1].p,a[2].f,a[3].f,a[4].i,a[5].i,a[6].b,r,NULL);
 }
 
 // Match Terrain.ground_segment, including the two edge checks at an exact
@@ -408,7 +430,7 @@ bool formation(const Arg *a,Result *r) {
                 double bonus=squared(p,focus)<=row[4]?.65:0.;
                 if (score+row[5]+bonus<=rating) continue;
                 Result clear={0};
-                if (!ground_sight(map,p,focus,1.85,1.85,-1,-1,false,&clear)) return false;
+                if (!ground_sight(map,p,focus,1.85,1.85,-1,-1,false,&clear,NULL)) return false;
                 if (clear.value.b) score+=row[5];
                 score+=bonus;
             }
@@ -464,7 +486,7 @@ static bool observe_below(const Arg *a,Result *r,double ceiling) {
             Arg air[]={{.p=eye},{.p=target},{.f=start},{.f=end},{.i=(int)ceil(sqrtf(d2)/5.)},
                        map[WIDTH],map[PITCH],{.i=flags},a[4],map[TILES],map[OBSCURITY],map[SMOKE]};
             if (!air_clear_below(air,&pass,ceiling)) return false;
-        } else if (!ground_sight(map,eye,target,sensor[2],a[1].f,origin,a[2].i,false,&pass)) return false;
+        } else if (!ground_sight(map,eye,target,sensor[2],a[1].f,origin,a[2].i,false,&pass,NULL)) return false;
         if (pass.value.b) {
             r->value.i=tested;
             return true;
@@ -608,7 +630,14 @@ static bool fog_raster(const Arg *a,Result *r,bool owners) {
     size_t size=(size_t)width*(end-first),count=a[0].len/5;
     bool reuse=owners && a[23].len;
     if (count>1000000 || (reuse && (a[23].len<=count || a[24].len<(size_t)end*width))) return false;
-    uint32_t *image=calloc(size,sizeof(*image));
+    // Cache target elevations and tree cover only within this strip. The
+    // lifetime never crosses a worker, a frame or a terrain revision.
+    // Align the scratch area beyond the returned packed data.
+    size_t at=(size+1)&~(size_t)1;
+    bool dense=count>=12 && size<=524288;
+    uint32_t *image=calloc(dense?at+2*size+(size+3)/4:size,sizeof(*image));
+    double *ground=(dense && image)?(double *)(image+at):NULL;
+    uint8_t *trees=ground?(uint8_t *)(ground+size):NULL;
     if (!image) return false;
     r->owned=image;
     r->value.len=owners?size:size*sizeof(*image);
@@ -650,6 +679,7 @@ static bool fog_raster(const Arg *a,Result *r,bool owners) {
         int y1=(int)low(end-1,ceil((eye.y+radius)/dy));
         if (y0>y1) continue;
         uint32_t marker=owners?(uint32_t)(i/5+2):UINT32_MAX;
+        int last_wall=-1;
         double ceiling=INFINITY;
         if (s[2]>64. && radius>300.) {
             // Sample Y is monotonic in t. Use its float endpoints (including
@@ -680,13 +710,31 @@ static bool fog_raster(const Arg *a,Result *r,bool owners) {
                 Point p={(float)((x+shift)*dx),py};
                 double d2=squared(p,eye);
                 if (d2>s[4]) continue;
-                int tile=index_at(p,(float)map[PITCH].f,w);
-                if (map[TILES].bytes[tile]==2 && map[OBSCURITY].bytes[tile]<3 && d2>s[4]*woods) continue;
+                if (d2>s[4]*woods) {
+                    size_t k=(size_t)(y-first)*width+x;
+                    uint8_t mask=trees?trees[k]:0;
+                    if (!mask) {
+                        int tile=index_at(p,pitch,w);
+                        mask=1+(map[TILES].bytes[tile]==2 && map[OBSCURITY].bytes[tile]<3);
+                        if (trees) trees[k]=mask;
+                    }
+                    if (mask==2) continue;
+                }
                 // See the facade at the endpoint, never a second cell behind it.
                 if (a[22].len) query[2].i=a[22].ids[y*width+x];
                 Result pass={0};
                 if (s[2]<=4. && a[1].f<=4.) {
-                    double z=elevation(p,pitch,w,planes)+a[1].f;
+                    size_t k=(size_t)(y-first)*width+x;
+                    double z=ground?ground[k]:0.;
+                    if (z==0.) {
+                        z=elevation(p,pitch,w,planes)+a[1].f;
+                        if (ground) ground[k]=z;
+                    }
+                    // The observer and standing buildings are fixed within
+                    // this strip. Retest the last wall against the new ray
+                    // and exclude its endpoint. A miss takes the full path.
+                    if (last_wall>=0 && last_wall!=query[2].i &&
+                        footprint(map[BOUNDS].real+7*(size_t)last_wall,eye,sub(p,eye),start,z,0.,0.f,1.)<1.) continue;
                     // Probe existing terrain_hit samples before the foliage
                     // walk. Near ridges can hide entire groups of long rays.
                     if (map[RELIEF].b && d2>1600.) {
@@ -704,7 +752,7 @@ static bool fog_raster(const Arg *a,Result *r,bool owners) {
                         }
                         if (blocked) continue;
                     }
-                    if (!ground_sight(map,eye,p,start,z,(int64_t)s[3],query[2].i,true,&pass)) return false;
+                    if (!ground_sight(map,eye,p,start,z,(int64_t)s[3],query[2].i,true,&pass,&last_wall)) return false;
                     if (!pass.value.b) continue;
                 } else {
                     query[0].p=p;
@@ -805,7 +853,7 @@ static bool sample_aim(const Arg *a,Result *r,int32_t *scratch,bool hull) {
         double slope=(zb-za)/high(.5,dist*p[METRES]);
         if (fabs(zb-za)>=.01 && (slope<p[LOWER] || slope>p[UPPER])) continue;
         Result clear={0};
-        if (!ground_sight(map,start,end,za,zb,(int64_t)p[ORIGIN],(int64_t)p[TARGET],true,&clear)) return false;
+        if (!ground_sight(map,start,end,za,zb,(int64_t)p[ORIGIN],(int64_t)p[TARGET],true,&clear,NULL)) return false;
         if (!clear.value.b) continue;
         double factor=low(1.,dist/high(.1,p[MAX_D]));
         double fan=low(p[FAN],(.35+1.75*factor*factor+(p[MOVING]?.32:0.))*(p[HEAVY]?1.:.47));

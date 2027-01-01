@@ -70,7 +70,7 @@ func trial(layout:int,side:int,tempo:int) -> Dictionary:
 	var first_pack:=0
 	for enter in crossed.values():
 		if enter<=first+49: first_pack+=1
-	check(g.roster==ids and g.size==10 and g.alive,"identity")
+	check(g.roster==ids and g.size==F.SIZE and g.alive,"identity")
 	check(g.spent>=b.replacements_paid[side] and b.money[side]>=0,"ledger")
 	return {"seed":key,"tempo":tempo,"side":side,"kit":kit,"owned":holding,"disputed":contested,
 		"contact":first_shot,"arrival":first,"first_pack":first_pack,"near":inside,"peak":peak,

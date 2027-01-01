@@ -700,6 +700,32 @@ func route(a:Vector2,b:Vector2,swim:bool,pad:=Structures.FOOT) -> PackedVector2A
 	var base:=hex_route(a,safe_point(b,swim,pad),swim)
 	return refine_route(a,base,swim,pad)
 
+# A long, dry shortcut can cross a block of houses with no short local
+# detour. On a failed foot approach, recover the turns of the same hex
+# path. The graph takes care of disconnected banks. Re-check each step
+# against the current walls and terrain before dropping redundant bends.
+func foot_bends(a:Vector2,b:Vector2,swim:bool,pad:float) -> PackedVector2Array:
+	var result:=PackedVector2Array()
+	if structures.bins.is_empty(): return result
+	var goal:=safe_point(b,swim,pad)
+	var key:=Vector3i(anchor(a,swim),anchor(goal,swim),int(swim))
+	if not corridors.has(key): return result
+	var chain:PackedVector2Array=corridors[key]
+	if chain.is_empty(): return result
+	var steps:=chain.duplicate()
+	steps.append(goal)
+	var path:=refine_route(a,steps,swim,pad)
+	var start:=a
+	var i:=0
+	while i<path.size():
+		var stop:=mini(path.size()-1,i+8)
+		while stop>i and not passable(start,path[stop],swim,pad):
+			stop=i+(stop-i)/2
+		result.append(path[stop])
+		start=path[stop]
+		i=stop+1
+	return result
+
 func refine_route(a:Vector2,base:PackedVector2Array,swim:bool,pad:float) -> PackedVector2Array:
 	if base.is_empty() or structures.bins.is_empty(): return base
 	var result:=PackedVector2Array()

@@ -334,6 +334,11 @@ func detect_junction(u:Squad,axis:Vector2,distance:float,bodies:PackedInt32Array
 		if minf(mine,theirs)<=0. or maxf(mine,theirs)>14. or mine>distance: continue
 		var boxed:=maxf(mine,theirs)<7. and stationary
 		if not boxed and minf(mine,theirs)<5.: continue
+		# A tracked unit pivoting in place does not yet commit to its
+		# transient heading. Retain the ordinary bumper checks and the
+		# special clearing manoeuvre if both vehicles are stationary.
+		if not stationary and ((stopped and u.tracked) or (v.tracked and motions[j].length_squared()<.01)):
+			continue
 		var p:=u.pos+axis*mine
 		var zone:=junction(u.team,p)
 		return zone if zone else reserve(u.team,p,axis if mine<=theirs else lane,boxed)
@@ -344,6 +349,7 @@ func detect_junction(u:Squad,axis:Vector2,distance:float,bodies:PackedInt32Array
 # A stopped vehicle may still pivot to clear a blocked route.
 func safe_speed(u:Squad,dest:Vector2,speed:float,dt:float,map=null) -> float:
 	u.bypass_mark=Vector2.INF
+	u.follow_speed=INF
 	if count==0 or speed<=0.: return speed
 	var a:Vector2=u.pos
 	var distance:=a.distance_to(dest)
@@ -374,7 +380,14 @@ func safe_speed(u:Squad,dest:Vector2,speed:float,dt:float,map=null) -> float:
 		# At a crowded corner a wheeled vehicle cannot pivot before
 		# steering. Test the tangent of its next short arc, not the
 		# infinite line along its old heading.
-		axis=axis.rotated(clampf(axis.angle_to(aim),-.26,.26))
+		var turn:=axis.angle_to(aim)
+		# Inside the wheel's minimum turning circle Drive sets up the
+		# next arc in the opposite gear, including on a reverse approach.
+		var radius:float=u.model.wheel_radius
+		if u.parking_route and radius>0. and distance<2.*radius and absf(turn)<PI*.5 \
+				and 2.*absf(sin(turn))>distance*(1./radius+.00001):
+			axis=-axis
+		axis=axis.rotated(clampf(turn,-.26,.26))
 	var obstacle:=-1
 	var blocked_waypoint:=-1
 	var nearest:=minf(distance-2.,reach)
@@ -416,6 +429,7 @@ func safe_speed(u:Squad,dest:Vector2,speed:float,dt:float,map=null) -> float:
 				if via==via.clampf(1.,map.extent-1.) and map.passable(a,via,u.swim,u.clearance) and map.passable(via,dest,u.swim,u.clearance):
 					lane_mark=via
 	var loading=u.rider.get_ref() if u.rider else null
+	var cruising:=through and not zone and not maneuver and aim.dot(axis)>.91 and distance>6.
 	for j:int in bodies:
 		var rel:=points[j]-a
 		var v:Squad=owners[j]
@@ -430,6 +444,13 @@ func safe_speed(u:Squad,dest:Vector2,speed:float,dt:float,map=null) -> float:
 			blocked_waypoint=j
 		if seats[j]<0 and v.leg<v.goals.size():
 			var lane:=Vector2.from_angle(v.heading)
+			# Start matching a moving bumper before collision prediction
+			# has to intervene. Sample the same completed step for all cars,
+			# including those whose orders belong to a different group.
+			if cruising and lane.dot(axis)>.94 and absf(rel.cross(axis))<gap and other.dot(axis)>.1:
+				var rolling:=other.dot(axis)/dt
+				var margin:=ahead-gap-.9-.56*rolling
+				u.follow_speed=minf(u.follow_speed,maxf(0.,rolling+margin*.52))
 			if passing and lane.dot(aim)<-.85 and ahead<nearest and absf(rel.cross(aim))<gap and rel.dot(aim)>4.:
 				obstacle=j
 				nearest=ahead
@@ -478,11 +499,44 @@ func safe_speed(u:Squad,dest:Vector2,speed:float,dt:float,map=null) -> float:
 				free=ahead-sqrt(maxf(0.,gap*gap-side*side))-.42
 			cap=maxf(0.,lead+free*1.65)
 			if cap<.18: cap=0.
+			# A tracked vehicle pivoting beside the turning circle can yield in place.
+			# Both the current heading and the turn tangent must clear its
+			# bumper by at least half a metre. All other speed caps still apply.
+			if cap==0. and maneuver and not u.tracked and seats[j]<0 and v.leg<v.goals.size() \
+					and v.tracked and v.slewing and other.length_squared()<.0001 \
+					and absf(rel.cross(axis))>=own+radii[j]+.25 \
+					and absf(rel.cross(Vector2.from_angle(u.heading)))>=own+radii[j]+.25:
+				cap=1.36
+			# A wheeled vehicle may be waiting for an adjacent tracked vehicle
+			# to pass before it can turn. After both have retried, let the
+			# aligned tracks crawl along a clear tangent without turning in.
+			elif cap==0. and maneuver and u.tracked and u.route_attempt>=2 and v.route_attempt>=2 \
+					and not v.tracked and v.leg<v.goals.size() and other==Vector2.ZERO and ahead<1. \
+					and axis.dot(aim)>.999 and not lane_mark.is_finite() and u.steering_force.dot(rel)<=0. \
+					and absf(rel.cross(axis))>=own+radii[j]+.25 and absf(rel.cross(aim))>=own+radii[j]+.25:
+				cap=1.36
+		elif seats[j]<0 and ahead<gap+1. and other.dot(axis)<0.:
+			# The crawl floor still lets two slow, oncoming hulls pass
+			# through each other below impact speed. Share the remaining
+			# distance equally. Allow 70 cm for the next bend or 12 cm
+			# on the final approach, which may already be tightly packed.
+			var bend:=u.waypoint+1<u.route.size() or v.waypoint+1<v.route.size()
+			var room:=rel.length()-own-radii[j]-(.35 if bend else .06)
+			cap=minf(cap,maxf(0.,room*.5/dt))
 		if cap<result:
 			if v.cross_wait>=stamp-2: u.cross_wait=v.cross_wait
 			result=cap
-			u.yield_until=stamp+2
+			# Matching a moving lead is not a junction yield. The latter
+			# enforces a low ceiling for two more ticks, even on a free lane.
+			if not following or cap<=2.75 or lead<.5: u.yield_until=stamp+2
 			if cap==0.:
+				# A valid tangent between parked vehicles may start inside
+				# a wheel's turning circle. Make room for the turn once,
+				# checking behind through the same grid and wall tests.
+				if maneuver and not u.tracked and u.parking_route and u.route_attempt>=2 and seats[j]<0 and v.leg>=v.goals.size() and stamp>u.parking_back+25 and u.prev==u.before:
+					u.parking_back=stamp+6
+					u.back_out=true
+					return cap
 				if map!=null and stamp>=u.bypass_after and u.route_attempt>0 and u.tracked and seats[j]<0 and v.leg>=v.goals.size():
 					# The preceding truck may have parked after our
 					# last approach. Leave the lane tangentially.
@@ -562,7 +616,8 @@ func touch(b,i:int,j:int,path:Vector2):
 	var radius:=radii[i]+radii[j]
 	# Slow down before entering a friendly crossing. Persistent walking overlap
 	# and coincident spawns are not ram impacts.
-	if u.team==v.team and diff.dot(path)>0. and absf(diff.cross(path))<path.length()*(radius+.65):
+	var in_line:=seat<0 and motion.dot(path)>0. and absf(motion.cross(path))<.25*path.length() and close.length_squared()>(radius+.6)*(radius+.6)
+	if not in_line and u.team==v.team and diff.dot(path)>0. and absf(diff.cross(path))<path.length()*(radius+.65):
 		u.yield_until=b.time+3
 	if close.length_squared()>radius*radius or span<radius*.90 or speed<3.4: return
 	if not b.map.passable(u.prev,prev,true,.05): return

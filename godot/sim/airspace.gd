@@ -34,12 +34,12 @@ class Flight:
 	var refill_cost:=0
 
 
-	func _init(no:int,side:int,type:int,period:int):
+	func _init(no:int,side:int,type:int,period:int,nato:=false):
 		era=period
 		id=no
 		team=side
 		kind=type
-		for i in Catalog.FORMATION: aircraft.append(Jet.new(id,team,kind,i,era))
+		for i in Catalog.FORMATION: aircraft.append(Jet.new(id,team,kind,i,era,nato))
 
 	func alive() -> int:
 		var n:=0
@@ -88,6 +88,7 @@ var falls:Array[Dictionary]=[]
 var stats:=[]
 var assigned:={}
 var observed_at:=-1
+var radar_scale:=1.
 var air_units:=0
 var auto_enabled:=true
 var route_phase:=0.
@@ -133,14 +134,15 @@ func enter_deathmatch(b):
 				p.state=Jet.LOST
 		if refund: event(b,team,"死斗   取消补机  +$%d"%refund)
 
-func buy(b,team:int,kind:int,manual:=true,period:=1) -> int:
+func buy(b,team:int,kind:int,manual:=true,period:=1,nato:=false) -> int:
 	if b.deathmatch: return -1
 	if period<0 or period>2: return -1
 	if team<0 or team>1 or kind<0 or kind>=Catalog.JETS.size(): return -1
-	var price:int=Catalog.jet(kind,period).price
+	if not b.loadouts[team].is_empty() and not b.loadouts[team].has(b.Loadout.aircraft(kind,period,nato)):return -1
+	var price:int=Catalog.jet(kind,period,nato).price
 	if b.money[team]<price: return -1
 	b.money[team]-=price
-	var f:=Flight.new(flights.size(),team,kind,period)
+	var f:=Flight.new(flights.size(),team,kind,period,nato)
 	f.manual=manual
 	f.number=crews[team].size()+1
 	f.since=b.time
@@ -326,6 +328,7 @@ static func flight_time(c:float,radial:float,velocity2:float,speed:float,limit:f
 
 func collect(b):
 	var now:int=b.time
+	radar_scale=b.map.atomic_visibility
 	var final_duel:bool=b.deathmatch
 	observed_at=now
 	assigned.clear()
@@ -359,7 +362,10 @@ func collect(b):
 		# With no capturable objectives, a final visible ground unit might
 		# never initiate a clash. It still needs to be spotted.
 		if u.seen<now or u.aerial or u.staging: continue
-		var engaged:bool=u.defence or u.last_aa_fire>=now-30 or (u.last_clash>=now-30 and u.state==0)
+		# Taking a shot does not establish an enemy firing position for
+		# a sortie. Dispersed infantry must have returned fire themselves.
+		var firing:bool=not u.people.foot or u.riding_car() or u.last_shot>=now-30
+		var engaged:bool=u.defence or u.last_aa_fire>=now-30 or (firing and u.last_clash>=now-30 and u.state==0)
 		if final_duel or engaged:
 			clashes[1-u.team].append(u)
 	for team in 2:
@@ -452,13 +458,13 @@ func ground_target(team:int,origin:Vector2,p:Jet,b=null):
 			var facing:=Vector2.from_angle(p.heading).dot(origin.direction_to(u.pos))
 			# Do not throw away a whole pass trying to double back onto
 			# an already missed point. Another aircraft may still have a shot.
-			if distance<29. or (distance<75. and facing<.35): continue
+			if distance<Combat.RELEASE_MIN or (distance<75. and facing<.35): continue
 			if p.next_store>=0 and (distance>p.model.reach or facing<.80): continue
 			if facing<.25 and distance<p.radius()*1.2: score-=7.
 			if p.target==u.id: score+=.48
 			if p.last_target==u.id and p.next_store<0: score-=1.2
 			score+=.41*facing
-			var safe:float=(Combat.BOMB.blast+12.) if p.use_bombs(u) else (Combat.STRIKE.blast+5.)
+			var safe:float=(Combat.BOMB.blast+Combat.PAIR_OFFSET+5.) if p.use_bombs(u) else (Combat.STRIKE.blast+5.)
 			if b and distance<p.model.reach*1.5 and b.traffic.friendly_at(b,team,u.pos,safe): score-=9.
 		score-=.94*int(assigned.get(u.id,0))
 		# A weapon already in flight lowers the value of another pass on
@@ -518,7 +524,7 @@ func return_leg(b,p:Jet,forecast:=false):
 # Reuse the real turn limits and egress without touching the world clock,
 # fuel, statistics, sightings or the combat random stream of a live unit.
 func patrol_track(b,f:Flight,leg:Ingress.Leg) -> PackedVector2Array:
-	var shadow:=Jet.new(f.id,f.team,f.kind,leg.plane.index,f.era)
+	var shadow:=Jet.new(f.id,f.team,f.kind,leg.plane.index,f.era,leg.plane.model.nato)
 	var clock:={"time":0,"DT":b.DT}
 	Ingress.begin(shadow,leg,0,extent,b.DT)
 	var path:=PackedVector2Array([shadow.pos])
@@ -627,13 +633,13 @@ func fall(b,v,model:int,era:int):
 	var twist:=1. if (bank>=0. if absf(bank)>.12 else (v.id&1)==0) else -1.
 	falls.append({"start":b.time,"end":b.time+duration,"pos":at,"prev":v.prev,"before":v.before,
 		"dest":at+drift,"alt":v.altitude,"yaw":heading,"bank":bank,"roll":twist,
-		"fixed":v.fixed,"model":model,"era":era,"team":v.team,"spotted":v.seen>=b.time,"shown":v.team==0 or v.seen>=b.time})
+		"fixed":v.fixed,"model":model,"nato":v.model.nato,"era":era,"team":v.team,"spotted":v.seen>=b.time,"shown":v.team==0 or v.seen>=b.time})
 
 func advance_falls(b):
 	for i in range(falls.size()-1,-1,-1):
 		var d:=falls[i]
 		if b.time==d.end:
-			b.environment.wreck(d.dest,d.model,d.team,d.yaw,d.yaw,1.56 if d.fixed else 1.24,d.era)
+			b.environment.wreck(d.dest,d.model,d.team,d.yaw,d.yaw,1.56 if d.fixed else 1.24,d.era,d.nato)
 			if Catalog.is_inside(d.dest,extent):
 				combat.flash(b,Vector3(d.dest.x,d.dest.y,0.),2.35,true,-1 if d.spotted else d.team)
 		elif b.time>d.end+1: falls.remove_at(i)
@@ -725,7 +731,9 @@ func on_watch(v) -> bool:
 
 func covered(team:int,point:Vector2) -> bool:
 	for v in active[team]:
-		if on_watch(v) and v.pos.distance_squared_to(point)<=v.model.sensor*v.model.sensor: return true
+		if not on_watch(v): continue
+		var reach:float=v.model.sensor*radar_scale
+		if v.pos.distance_squared_to(point)<=reach*reach: return true
 	return false
 
 func control(b):
@@ -808,7 +816,7 @@ func snapshot(b,viewer:=0) -> Dictionary:
 					echoes.append(old)
 				continue
 			if not Catalog.is_inside(p.pos,extent): continue
-			planes.append({"id":p.id,"team":p.team^viewer,"flight":f.id,"kind":f.kind,"era":f.era,"state":p.state,
+			planes.append({"id":p.id,"team":p.team^viewer,"flight":f.id,"kind":f.kind,"nato":f.aircraft[0].model.nato,"era":f.era,"state":p.state,
 				"pos":p.pos,"prev":p.prev,"before":p.before,"heading":p.heading,"from":p.turn_from,"old":p.turn_before,
 				"sight":ground_sight(b,p) if f.team==viewer else 0.,"bank":p.bank,"old_bank":p.old_bank,"last_bank":p.last_bank,"last_alt":p.last_alt,"alt":p.altitude,"old_alt":p.old_alt,"hp":p.hp/p.model.hp})
 			if p.team==viewer and p.state==Jet.ATTACK and f.task==Catalog.CAS:
@@ -824,7 +832,7 @@ func snapshot(b,viewer:=0) -> Dictionary:
 				p.last_report.tick=b.time
 		if f.team!=viewer: continue
 		var pos:int=queue[viewer].find(f.id)
-		roster.append({"id":f.id,"number":f.number,"kind":f.kind,"era":f.era,"task":f.task,"aim":f.aim,"ready":f.prepared(),
+		roster.append({"id":f.id,"number":f.number,"kind":f.kind,"nato":f.aircraft[0].model.nato,"era":f.era,"task":f.task,"aim":f.aim,"ready":f.prepared(),
 			"auto":f.replenish,"priority":f.priority,"spare":Catalog.spare(f.aircraft[0].model),"due":maxi(0,f.replace_at-b.time),"filled":f.replaced,"cost":f.refill_cost,
 			"waiting":f.departures.size(),"state":f.status(),"queue":pos+1,"manual":f.manual,"alive":f.alive(),"aircraft":elements,"sorties":f.sorties,"losses":f.losses})
 	var paths:=[]

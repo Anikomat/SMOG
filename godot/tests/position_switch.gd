@@ -18,13 +18,14 @@ func _init():
 	call_deferred("run")
 
 func run():
-	for i in Positions.CASES.size():
-		var row:Dictionary=Positions.CASES[i]
+	for i in Positions.VIEW_CASES.size():
+		var row:Dictionary=Positions.VIEW_CASES[i]
 		var marks:Dictionary
 		var center:Vector2
 		for variant in 3:
 			var compare:=variant==1
 			var ui:=Main.new(Main.Layout.POSITION,i,compare)
+			ui.position_case=row
 			ui.world_3d=true
 			root.add_child(ui)
 			for j in 4: await process_frame
@@ -34,6 +35,9 @@ func run():
 			check(ui.session._battle.tactics.positions.enabled==[not compare,true],"only blue policy switched")
 			check(ui.session._battle.tactics.fire_pace.enabled==[true,true],"fire policy kept")
 			check(ui.frame.site_marks.is_empty()==compare,"active position marks")
+			if not compare:
+				var u=Positions.actor(ui.session._battle,row.unit)
+				check(u and u.fire_site and (u.fire_site.member>=0)==(i==1) and u.fire_site.stop==(i!=2),"featured shooter and firing posture")
 			if not variant:
 				marks=ui.frame.site_marks.duplicate()
 				center=ui.field.center

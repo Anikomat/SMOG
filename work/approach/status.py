@@ -31,7 +31,9 @@ def show():
                     match=match and not item['differences'] and item['archive']==record['sets'][tag] and result.is_file() and sha(result)==item['live']
                 if match: print(f"已复跑到终局    {full['stats']['complete']} 局，共 {full['ticks']:,} 个模拟步，结果一致。")
         else: print('模拟规则、模型或记录已变化，以上是历史回测。')
-    print('同步播放和逐图结果',ROOT/'docs/行军与掩护回测.html')
+    report = ROOT/'outputs/行军与掩护回测.html'
+    if report.is_file():
+        print('同步播放和逐图结果', report)
 
 if __name__=='__main__':
     try: show()

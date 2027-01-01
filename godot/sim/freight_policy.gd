@@ -10,6 +10,7 @@ var out:=PackedFloat32Array()
 var blend:=0.
 var calls:=0
 var wide:=false
+var tracked
 
 func load_config(cfg) -> bool:
 	if not cfg is Dictionary or cfg.get("schema")!="freight1": return false
@@ -20,6 +21,14 @@ func load_config(cfg) -> bool:
 			if not (v is float or v is int) or not is_finite(v) or absf(v)>100.: return false
 	var weight=cfg.get("blend")
 	if not (weight is float or weight is int) or not is_finite(weight) or weight<0. or weight>5.: return false
+	var fallback
+	if cfg.has("tracked"):
+		# A single optional, complete checkpoint for tracked carriers.
+		# Nested selectors would be ambiguous and are not supported.
+		if not cfg.tracked is Dictionary or cfg.tracked.has("tracked"): return false
+		fallback=get_script().new()
+		if not fallback.load_config(cfg.tracked): return false
+	tracked=fallback
 	w=PackedFloat32Array(cfg.w)
 	bias=PackedFloat32Array(cfg.bias)
 	out=PackedFloat32Array(cfg.out)
@@ -28,6 +37,7 @@ func load_config(cfg) -> bool:
 
 func value(x:PackedFloat32Array) -> float:
 	calls+=1
+	if tracked and x[9]>.5: return tracked.value(x)
 	var y:=0.
 	for j in HIDDEN:
 		var h:=bias[j]

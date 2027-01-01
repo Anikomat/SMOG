@@ -50,15 +50,26 @@ func _init():
 	b.pilot=[false,false]
 	b.versus=true
 	b.configure_versus(true)
+	var first:=[-1,-1]
+	var movement:=[0,0]
 	for i in 310:
 		b.step()
 		if i%20==0: frame=s._snapshot(true)
+		# Orders and motion must occur together on the field. This tiny
+		# contact map can wipe an entire wave before the final snapshot.
+		var active:=[false,false]
+		for g in b.groups:
+			if not g.allied_ai or g.order_id==0 or g.mode==b.HOLD or g.retreat: continue
+			for u in g.units:
+				if not u.moving or u.role>=4 or u.staging or u.hp<=0.: continue
+				active[g.team]=true
+				if first[g.team]<0: first[g.team]=b.time
+				break
+		for side in 2: movement[side]+=int(active[side])
 	for side in 2:
 		check(b.land_paid[side]==0 and b.land_paid[side+2]>0 and b.money[side]>b.starting_cash,"AI buys independently")
 		check(b.groups[side].size==0 and b.groups[side].mode==0,"player group untouched")
-		var moving:=false
-		for g in b.groups:
-			if g.account==side+2 and not g.units.is_empty() and g.order_id>0: moving=true
-		check(moving,"AI deployed and commanded")
+		check(first[side]>0 and first[side]<=100,"AI deployed and commanded in the opening")
+		check(movement[side]>=20,"ally actually advanced fighting units")
 	print("LAN ALLIES checks ",checks," failures ",failures)
 	quit(int(failures>0))

@@ -30,7 +30,8 @@ static func house(style:int,site:int,flat:int,stage:int) -> String:
 	if not floors: floors=2 if style<8 else 4
 	var finish:=(flat if flat else (site if site else style))%5
 	var shape:=0
-	if use==Sites.Kind.COTTAGE or use==Sites.Kind.HISTORIC: shape=1
+	if use==Sites.Kind.MARKET: shape=4
+	elif use==Sites.Kind.COTTAGE or use==Sites.Kind.HISTORIC: shape=1
 	elif style>=18 or use==Sites.Kind.SUPERSTORE: shape=2
 	elif flat>=1000 and flat<3000: shape=3
 	if stage==3: return ruin()
@@ -57,6 +58,22 @@ static func house(style:int,site:int,flat:int,stage:int) -> String:
 		3:
 			block(m,0.,.48,.86,h,wall,roof,mat)
 			for s:float in [-1.,1.]: block(m,s*.36,.24,.79,h*.90,wall,roof,mat)
+		4:
+			# Four strips keep the barrel vault legible when the detailed
+			# market is exchanged for its overview mesh.
+			var scale:=.73 if stage==2 else 1.
+			var eave:=.51*scale
+			var glass:=Color("3b5860").darkened(.19*stage)
+			block(m,0.,.88,.82,eave,wall,glass,mat)
+			for i in 4:
+				var a:=PI*.25*i
+				var b:=a+PI*.25
+				var p:=Vector3(-.47*cos(a),eave+.43*scale*sin(a),-.46)
+				var q:=Vector3(-.47*cos(b),eave+.43*scale*sin(b),-.46)
+				var span:=Vector3.BACK*.92
+				m.quad(p,q,q+span,p+span,roof,38)
+				m.triangle(Vector3(0.,eave,-.46),p,q,glass)
+				m.triangle(Vector3(0.,eave,.46),q+span,p+span,glass)
 		_: block(m,0.,.96,.90,h,wall,roof,mat)
 	return m.publish(key)
 

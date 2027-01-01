@@ -66,7 +66,7 @@ void vertex(){
 	aft=-forward_axis(col);
 	head=vec4(-1.);
 	if(soldier){
-		float tile=(extra*32.+phase)*32.+col;
+		float tile=(extra*40.+phase)*32.+col;
 		base.xy=vec2(mod(tile,64.),floor(tile/64.))*vec2(56.,48.);
 		base.z=(MODEL_MATRIX[3].y+delta.y-origin.y+MODEL_MATRIX[1].y*(.88/4.8))/zoom;
 	}else{
@@ -129,7 +129,7 @@ void fragment(){
 	if(soldier){
 		vec2 texel=floor(p*16.)+vec2(28.,34.);
 		if(inside(texel,vec2(56.,48.)))
-			color=textureLod(marchers,(base.xy+texel+.5)/vec2(3584.,3840.),lod);
+			color=textureLod(marchers,(base.xy+texel+.5)/vec2(3584.,4800.),lod);
 	}else if(info.x>=1024.){
 		vec2 texel=floor(p*8.)+vec2(56.,51.);
 		if(inside(texel,vec2(112.,80.))){

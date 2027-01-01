@@ -54,6 +54,8 @@ func _init():
 		for unit in victims[team]:
 			check(unit.hp<=0. and unit.last_hit_team==team,"hit owned by firing team")
 		check(b.discipline.destroyed[team]==1,"one friendly kill charged to its own side")
+		check(support.nukes[team].impact_losses==[1,1],"per-impact losses exclude earlier deaths")
+		check(not support.nukes[team].snapshot(b).has("impact_losses"),"no hidden losses in player snapshots")
 		check(b.map.craters.size()==team+1,"one terrain impact per shot")
 		check(not support.request(b,team,"nuclear",targets[team]),"no immediate repeat")
 	print("NUCLEAR SIDES checks ",checks," failures ",failures)

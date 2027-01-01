@@ -137,12 +137,12 @@ static func _entrances(m, n:Vector3, axis:Vector3, step:float, state:int, near:b
 		# Place the door in front of the plinth and leave the first-floor
 		# windows clear of the entrance bay.
 		var at := n * .448 + axis * center + Vector3.UP * .020
-		var w := axis * .023
-		var v := Vector3.UP * (.023 + .76 * step)
-		m.quad(at - w, at + w, at + w + v, at - w + v, DARK)
+		var w:Vector3=axis*(.92/m.metres.x)
+		var v:Vector3=Vector3.UP*(2.22/m.metres.y)
+		m.quad(at-w,at+w,at+w+v,at-w+v,DARK)
 		var x := (axis * center).x
 		var side := n.z
-		var canopy_y := .043 + .81 * step
+		var canopy_y:float=.02+2.44/m.metres.y
 		m.box(x, side * .470, canopy_y, .070, .060, .010, wall if not state else BASE)
 		if near:
 			var seam := at + n * .001

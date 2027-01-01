@@ -21,6 +21,8 @@ def copy(f):
     write(S/f.relative_to(G),f.read_bytes())
 def read(f):return f.read_text(encoding='utf-8-sig')
 copy(G/'main.tscn')
+copy(G/'view/briefing/menu.tscn')
+copy(A/'briefing.bin')
 # Native outputs are local build products. CI cross-compiles fresh binaries
 # into the staged project after this step. Never ship the host library.
 native=G/'native'
@@ -91,7 +93,7 @@ for tree in ['sim','view']:
             write(S/f.relative_to(G),text)
         elif f.suffix in {'.gdshader','.gdshaderinc','.uid'}:
             copy(f)
-for name in ('unit_focus.png','unit_cards.png','field.fnt','glyphs.png','air_wings.png'):
+for name in ('unit_focus.png','unit_cards.png','nato_cards.png','field.fnt','glyphs.png','air_wings.png','briefing.fnt','briefing_type.png'):
     copy(A/name)
     copy(A/(name+'.import'))
 # Ship only samples and top-level data referenced by the game. Map-specific

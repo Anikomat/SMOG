@@ -16,13 +16,16 @@ enum { NONE, CAP, INTERCEPT, CAS, CARPET }
 const RACK:=8
 const PATTERN:=Vector2(RACK,4)*32.
 # Reserve the original nine card IDs for existing exercises and UI bindings.
-static func card(kind:int,era:int) -> int:
-	return 9+era if kind==BOMBER else era*3+kind
+const SIDE_CARDS:=12
+const CARD_COUNT:=SIDE_CARDS*2
+static func card(kind:int,era:int,nato:=false) -> int:
+	return (SIDE_CARDS if nato else 0)+(9+era if kind==BOMBER else era*3+kind)
 
 static func card_kind(id:int) -> int:
-	return BOMBER if id>=9 else id%3
+	return BOMBER if id%SIDE_CARDS>=9 else id%3
 
 static func card_era(id:int) -> int:
+	id%=SIDE_CARDS
 	return id-9 if id>=9 else id/3
 
 static func footprint(point:Vector2,extent:float) -> Rect2:
@@ -40,10 +43,11 @@ const JETS:=[
 	{"name":"Su-25","role":"攻击机","price":420,"tasks":[CAS],"hp":105.,"fuel":166.,"ordnance":2,"turn":58.,"speed":195.,"dash":245.,"alt":2240.,"sensor":270.,"reach":214.,"service":31.,"note":"防空优先，导弹连射与炸弹连投"},
 	{"name":"Tu-22M2","role":"轰炸机","price":960,"tasks":[CARPET],"hp":150.,"fuel":210.,"ordnance":RACK,"turn":45.,"speed":230.,"dash":290.,"alt":3100.,"sensor":220.,"reach":0.,"service":56.,"note":"四机平行投弹，覆盖指定区域，可能误伤友军"}
 ]
-# Tunable tactical envelopes. Legacy horizontal tables are in tens of metres.
+# Sensor radius is horizontal, weapon limits use slant range. All three
+# distances are authored in tens of metres. Ceiling is already in metres.
 const DEFENCE:={
-	GUN:{"sensor":296.,"range":202.,"min":3.,"ceiling":1620.,"acquire":.65,"damage":19.,"cycle":1.20},
-	SAM:{"sensor":545.,"range":416.,"min":46.,"ceiling":4400.,"acquire":2.25,"damage":81.,"cycle":5.4}
+	GUN:{"sensor":296.,"range":202.,"min":3.,"ceiling":1620.,"slope":5.7,"mps":867.,"acquire":.65,"damage":19.,"cycle":1.20},
+	SAM:{"sensor":545.,"range":416.,"min":46.,"ceiling":4400.,"slope":11.5,"mps":633.,"acquire":2.25,"damage":81.,"cycle":5.4}
 }
 # Table speeds are true airspeed in m/s. Heading, timers and travel share battle seconds.
 const AIR_TIME:=Pace.TRAVEL_SECONDS
@@ -64,8 +68,8 @@ static func spare(model:Dictionary) -> int:
 static func shoulder(era:int) -> Dictionary:
 	return {"name":["Strela-2","Igla-1","Igla"][era],
 		"sensor":[149.,187.,216.][era]*TABLE_UNIT,"range":[132.,167.,196.][era]*TABLE_UNIT,
-		"min":12.*TABLE_UNIT,"ceiling":[930.,1320.,1570.][era],
-		"acquire":[.90,.66,.47][era],"chance":[.46,.56,.64][era],"rounds":1}
+		"min":12.*TABLE_UNIT,"ceiling":[930.,1320.,1570.][era],"mps":483.,
+		"acquire":[.90,.66,.47][era],"chance":[.46,.56,.64][era],"rounds":1,"damage":48.,"reload_ticks":30}
 # Air-to-ground identification range, distinct from the air-search radar.
 # Fighters fly higher, while the strike crew uses a wider ground scan.
 const GROUND_SIGHT:=[226.,182.,290.,128.]
@@ -108,13 +112,15 @@ static func air_to_air(task:int) -> bool:
 static func is_inside(p:Vector2,extent:float) -> bool:
 	return p.x>=0. and p.x<=extent and p.y>=0. and p.y<=extent
 
+const NATO_JETS:=[["F-4E","F-14A","A-7D","B-52G"],["F-16C","F-15C","A-10A","B-1B"],["F-16CJ","F-14D","F-15E","B-2A"]]
 const JET_NAMES:=[["MiG-23M","MiG-25P","Su-17M2","Tu-16"],["MiG-29","MiG-31","Su-25","Tu-22M2"],["MiG-29S","MiG-31B","Su-25T","Tu-22M3"]]
 # Interceptors count individual shots. Attackers count release groups;
 # both the bomb rack and the missile rail have their own finite stores.
 const LOADS:=[[2,3,2,RACK],[4,4,2,RACK],[6,6,2,RACK]]
-static func jet(kind:int,era:int) -> Dictionary:
+static func jet(kind:int,era:int,nato:=false) -> Dictionary:
 	var model:Dictionary=JETS[kind].duplicate(true)
-	model.name=JET_NAMES[era][kind]
+	model.nato=nato
+	model.name=(NATO_JETS if nato else JET_NAMES)[era][kind]
 	model.era=era
 	model.ordnance=LOADS[era][kind]
 	model.missiles=0 if kind==BOMBER else (2 if kind==STRIKER else model.ordnance)
@@ -132,11 +138,18 @@ static func jet(kind:int,era:int) -> Dictionary:
 	model.countermeasures= [0.,.075,.16][era]
 	model.scatter= [1.72,1.,.68][era]
 	model.service*= [.91,1.,1.13][era]
+	if nato:
+		model.sensor*=1.06
+		model.service*=1.07
+		model.fuel*=.97
 	return model
 
 static func update_defence(data:Dictionary):
 	for m in data.units:
-		if m.k==0: m.manpads=shoulder(m.era)
+		if m.k==0:
+			m.manpads=shoulder(m.era)
+			if m.nato: m.manpads.name=["Redeye","Stinger","FIM-92C"][m.era]
+			m.note+="，配多地形车接送与补员"
 		if m.id not in [GUN,SAM]: continue
 		var cfg:Dictionary=DEFENCE[m.id].duplicate()
 		var e:int=m.era
@@ -144,6 +157,11 @@ static func update_defence(data:Dictionary):
 		cfg.range*= TABLE_UNIT*[.77,1.,1.23][e]
 		cfg.min*= TABLE_UNIT*[1.18,1.,.72][e]
 		cfg.ceiling*= [.9,1.,1.16][e]
+		# A flat-terrain ceiling must fit inside both the slant sphere and
+		# the elevation limit. Round down to a whole metre. Terrain and
+		# line of sight can still make lower targets unreachable.
+		var slope:float=cfg.slope
+		cfg.ceiling=floorf(minf(cfg.ceiling,Pace.metres(cfg.range)*slope/sqrt(1.+slope*slope)))
 		cfg.acquire*= [1.45,1.,.62][e]
 		cfg.cycle*= [1.19,1.,.84][e]
 		cfg.damage*= [.9,1.,1.12][e]

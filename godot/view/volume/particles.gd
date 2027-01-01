@@ -5,6 +5,7 @@ extends RefCounted
 # each sample along its camera ray to its actual position in the scene.
 const Geometry=preload("res://view/volume/geometry.gd")
 const Geo=preload("res://view/model_geo.gd")
+const Era=preload("res://sim/eras.gd")
 const SQ:=1.41421356237
 const UP:=1.15470053838
 var stage
@@ -70,12 +71,13 @@ func finish():
 		stage.redraw()
 	previous=streaks.count
 
-func weapon(pos:Vector2,shot:Vector4,kind:String,offset:Vector2,screen:Vector2):
+func weapon(pos:Vector2,shot:Vector4,kind:String,offset:Vector2,screen:Vector2,sku:=-1):
 	var h:=maxf(field.METRE,field.HULL_MIN*inv)
 	var i:=int(shot.x)
 	if i<0:
 		h*=1.7
 	elif i==18: h=maxf(h*1.37,-offset.y*inv*UP)
+	elif sku>=Era.SIDE_SIZE and i<19 and shot.y==0.: h*=field.west_height(sku)
 	elif i>=19: h*=2.82
 	elif Geo.BODY[i]<0: h=maxf(h,field.PERSON_MIN*inv)*(1.43-.42*shot.z)
 	elif shot.y>0.: h*=Geo.MOUNTS[i].y+(.95 if kind in ["hmg","missile"] else .47)

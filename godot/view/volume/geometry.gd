@@ -21,12 +21,18 @@ static func model(key:String) -> ArrayMesh:
 	var off:=int(data[0])
 	var p:=int(data[2])
 	var c:=p+int(data[3])
-	var decoded:=raw.slice(off,off+int(data[1])).decompress(c+int(data[4]),FileAccess.COMPRESSION_DEFLATE)
+	var end:=c+int(data[4])
+	var extra:=int(data[6]) if data.size()>6 else 0
+	var decoded:=raw.slice(off,off+int(data[1])).decompress(end+extra,FileAccess.COMPRESSION_DEFLATE)
 	var streams:=[]
 	streams.resize(Mesh.ARRAY_MAX)
 	streams[Mesh.ARRAY_VERTEX]=bytes_to_var(decoded.slice(0,p))
 	streams[Mesh.ARRAY_COLOR]=bytes_to_var(decoded.slice(p,c))
-	streams[Mesh.ARRAY_INDEX]=bytes_to_var(decoded.slice(c))
+	streams[Mesh.ARRAY_INDEX]=bytes_to_var(decoded.slice(c,end))
+	if extra:
+		var axles:Array=bytes_to_var(decoded.slice(end))
+		streams[Mesh.ARRAY_TEX_UV]=axles[0]
+		streams[Mesh.ARRAY_TEX_UV2]=axles[1]
 	var mesh:=ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,streams)
 	mesh.resource_name=key

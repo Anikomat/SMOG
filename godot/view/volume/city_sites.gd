@@ -1,5 +1,5 @@
 extends RefCounted
-## Interpret Moscow's existing ground lots for the 3D renderer. The
+## Interpret Moscow's existing ground lots for both renderers. The
 ## simulation remains authoritative for cover, footprints and damage.
 const MeshBuilder=preload("res://view/volume/apartments.gd")
 const Geometry=preload("res://view/volume/geometry.gd")
@@ -97,9 +97,26 @@ static func title(code:int) -> String:
 static func door_offset(code:int) -> float:
 	return DOORS[code/1000]
 
-static func ensure(code:int,state:int,near:bool) -> String:
+static func residential(p:Vector2,s:Vector3,style:int,j:int) -> int:
+	# Share the construction period and finish within a 200 m court.
+	var court:=hash(Vector2i((p/100.).floor()))
+	return MeshBuilder.profile(s,style,j,court)+5*(court&1)
+
+static func facing(map,p:Vector2,s:Vector3,style:int,j:int,yaw:float,site:int,flat:int) -> float:
+	var fallback:=float((style+j)%2)*PI
+	if site and style in [11,12,15]: return 0.
+	if site or (flat and MeshBuilder.series(flat)!=MeshBuilder.Series.STANDARD):
+		return MeshBuilder.street_angle(map,p,s,fallback,yaw)
+	return fallback
+
+static func ensure(code:int,state:int,near:bool,metres:=Vector3.ZERO) -> String:
+	# Quantise after measuring the renderer transform. Identical parcels
+	# share vertex buffers regardless of street rotation or map position.
+	var size:=Vector3i((metres*4.).round())
 	var key:="site_%d_%d_%d"%[code,state,int(near)]
+	if state!=3 and size!=Vector3i.ZERO: key+="_%dx%dx%d"%[size.x,size.y,size.z]
 	if Geometry.models.has(key): return key
 	var maker:=MeshBuilder.new()
+	if size!=Vector3i.ZERO: maker.metres=Vector3(size)*.25
 	MODELS[code/1000].build(maker,code/10%100,code%10,state,near)
 	return maker.publish(key)

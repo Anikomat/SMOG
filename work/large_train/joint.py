@@ -1,5 +1,5 @@
 """Paired evolution on native large Battle maps, with per-head evaluation guards."""
-from worker import D,G,prepare,play
+from worker import D,G,prepare,play,SUPPORT
 import json,os,time,sys
 from copy import deepcopy
 from concurrent.futures import ThreadPoolExecutor
@@ -7,7 +7,7 @@ os.environ['OPENBLAS_NUM_THREADS']='1'
 import numpy as np
 names='validated_ai air_policy formation_policy approach doctrine intent_policy firing_positions mobile_fire fire_selection rotation_net group_policy ground_pace'.split()
 base={n:json.loads((G/'assets'/f'{n}.json').read_text(encoding='utf-8-sig')) for n in names}
-base['support']={'weights':[2.,.9]}
+base['support']=SUPPORT
 parts=[]
 def add(key,path,scale=.023,low=-90.,high=90.,integer=False):
     o=base

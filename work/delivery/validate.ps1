@@ -64,4 +64,4 @@ if($Mode -eq 'play' -and !($lines -match 'FIELD ORDERS checks [0-9]+ failures 0'
 if($Mode -in @('losses','losses-gl') -and !($lines -match 'FIELD LOSSES checks [1-9][0-9]+ failures 0')){throw 'Losses validation not completed'}
 if($Mode -in @('ground','ground-gl','previous') -and !($lines -match 'GROUND checks [1-9][0-9]+ scenes 24 failures 0')){throw 'Ground validation not completed'}
 if($Mode -notin @('smoke','play','losses','losses-gl','ground','ground-gl','previous') -and !($lines -match 'QA_DONE issues=0')){throw 'Validation not started'}
-if($Mode -eq 'smoke' -and !($lines -match 'FIELD3D active')){throw 'Missing 3D renderer'}
+if($Mode -eq 'smoke' -and !($lines -match 'BRIEFING active')){throw 'Missing briefing room'}

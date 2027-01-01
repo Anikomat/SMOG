@@ -79,6 +79,7 @@ func plan(brain,b,g,unit,contact:bool,focus:Vector2):
 	u.posture=values
 	calls[k]+=1
 	u.approach_speed=1.
+	if u.deploying(): return
 	# A local firing route must hand control back to this same segment.
 	if u.fire_site and not u.people.foot: return
 	if not travelling:

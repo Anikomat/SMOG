@@ -393,8 +393,8 @@ func edge(brain,b,g,u:Squad,neighbors:Array):
 	if first[12]+first[13]==0. and u.response<b.time: return
 	var center:Vector2=b.map.hex.point(cell)
 	var capture:=[]
-	for flag in b.points:
-		if u.pos.distance_squared_to(flag)<=b.ranges.point*b.ranges.point: capture.append(flag)
+	for index in b.points.size():
+		if b.point_masks[index] and b.sectors.contains(index,u.pos-b.points[index]): capture.append(index)
 	var best:Vector2=u.pos
 	var score:=0.
 	for j in 7:
@@ -404,8 +404,8 @@ func edge(brain,b,g,u:Squad,neighbors:Array):
 		var dist:float=p.distance_to(u.pos)
 		if dist>10. or dist<1. or not b.map.traversable(u.pos,p): continue
 		var valid:=true
-		for flag in capture:
-			if p.distance_to(flag)>b.ranges.point:
+		for index in capture:
+			if not b.sectors.contains(index,p-b.points[index]):
 				valid=false
 				break
 		if not valid: continue

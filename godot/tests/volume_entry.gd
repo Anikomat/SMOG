@@ -21,6 +21,10 @@ func run():
 		push_error("Cannot start "+main_path)
 		quit(1)
 		return
+	await scene_changed
+	if current_scene.name=="Briefing":
+		if not current_scene.launching:current_scene.launch()
+		await scene_changed
 	var previous:=0
 	var expected:=Main.Maps.folder("moscow")
 	for a in args:

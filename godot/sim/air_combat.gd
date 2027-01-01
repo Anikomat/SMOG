@@ -12,9 +12,20 @@ const LETHAL_ON_HIT:=[.90/Pace.UNIT_HP,.92/Pace.UNIT_HP,.80/Pace.UNIT_HP]
 const PORTABLE_LETHAL:=.56/Pace.UNIT_HP
 # Display and movement use a common air-to-ground trajectory slot. At
 # impact both payloads go through the normal armour, cover and splash path.
-const STRIKE:={"kind":"shell","vs":[.72,1.06,1.12,1.,1.12,1.15,1.04],"indirect":true,"damage":96.,"blast":18.,"pen":32.,"chemical":false,"era":1}
-const BOMB:={"kind":"shell","vs":[1.16,1.,.60,1.06,1.08,1.18,.95],"indirect":true,"damage":90.,"blast":34.,"pen":16.,"chemical":false,"era":1}
+const STRIKE:={"kind":"shell","air_payload":true,"vs":[.72,1.06,1.12,1.,1.12,1.15,1.04],"indirect":true,"damage":96.,"blast":18.,"pen":32.,"chemical":false,"era":1}
+const BOMB:={"kind":"shell","air_payload":true,"vs":[1.16,1.,.60,1.06,1.08,1.18,.95],"indirect":true,"damage":90.,"blast":34.,"pen":16.,"chemical":false,"era":1}
 const PAIR_GAP:=2
+const AIR_MPS:=[733.,817.]
+const STRIKE_MPS:=610.
+const BOMB_MPS:=352.
+const CARPET_SECONDS:=2.4
+const CARPET_JITTER:=5.
+const PAIR_OFFSET:=7.
+const RELEASE_MIN:=29.
+const AIR_MIN:=16.
+const HIT_RADIUS:=6.
+const BURST_RADIUS:=8.
+const BURST_GRACE:=.45/Catalog.FLIGHT_RATE
 const FLARE_TICKS:=10
 const ANTI_AIR:={"vs":[1.,1.,1.,1.,1.,1.,1.],"indirect":true,"damage":1.}
 
@@ -125,20 +136,24 @@ func attack_air(b,air,p:Jet,target):
 	# A tail chase has less usable reach than a closing engagement.
 	var opening:float=target.velocity.dot(p.pos.direction_to(target.pos))/(60.*Catalog.FLIGHT_RATE)
 	var envelope:=max_range*clampf(1.-.28*opening,.65,1.)
-	if range3>envelope*1.22 or ahead<.61 or range3<16. or absf(p.bank)>1.13:
+	if range3>envelope*1.22 or ahead<.61 or range3<AIR_MIN or absf(p.bank)>1.13:
 		p.lock=maxf(0.,p.lock-2.*b.DT*Catalog.FLIGHT_RATE)
 		return
 	p.lock+=b.DT*Catalog.FLIGHT_RATE
 	if p.lock<( .85 if p.kind==Catalog.INTERCEPTOR else 1.10)+p.model.acquire or ahead<.78 or range3>envelope: return
 	if focus.get(target.id,0)>0: return
 	if not target.fixed and not b.map.air_clear(p.pos,p.altitude,target.pos,target.altitude): return
-	var speed:=(817. if p.kind==Catalog.INTERCEPTOR else 733.)*Pace.MAP_PER_MPS
+	var speed:float=AIR_MPS[p.kind]*Pace.MAP_PER_MPS
 	var aim:Vector2=air.lead(p.pos,target.pos,target.velocity,speed,4./Catalog.FLIGHT_RATE)
 	add(b,air,p,target,AIR,Vector3(aim.x,aim.y,target.altitude/Pace.METRES),speed,86.,clampf(.89-.21*range3/envelope+p.model.guidance,.15,.98),(max_range*1.43)/speed+.48/Catalog.FLIGHT_RATE)
 	p.released(b.time,b.DT,target.id,air.extent,3.8*Pace.RELOAD/Catalog.FLIGHT_RATE)
 	p.seen=maxi(p.seen,b.time+5)
 	air.stats[p.team].air_shots+=1
 	if air.flights[p.flight].task==Catalog.INTERCEPT: air.stats[p.team].interceptions+=1
+
+static func dispersion(bomb:bool,d:float,scatter:float,visibility:float,woods:bool) -> float:
+	var radius:float=(3.+.008*d if bomb else 1.+.004*d)*scatter/visibility
+	return radius*1.25 if woods else radius
 
 func attack_ground(b,air,p:Jet,target):
 	if not p.can_attack(b.time) or not Catalog.is_inside(p.pos,air.extent): return
@@ -148,9 +163,17 @@ func attack_ground(b,air,p:Jet,target):
 	var d:=p.pos.distance_to(target.pos)
 	var forward:=Vector2.from_angle(p.heading)
 	var alignment:=forward.dot(p.pos.direction_to(target.pos))
-	if d<29. or (d<75. and alignment<.35):
+	if d<RELEASE_MIN or (d<75. and alignment<.35):
 		p.break_off(air.extent)
 		return
+	if target.people.foot and not target.riding_car():
+		# A ground report guides the pass. Starting and sustaining the
+		# optical lock both require the pilot to resolve the squad.
+		var profile:=Geometry.signature(b.map,target,b.time)
+		var sight:float=air.ground_sight(b,p)
+		if d*d>sight*sight*Geometry.detection_sq(3,profile) or not b.map.air_clear(p.pos,p.altitude,target.pos,2.,-1,target.garrison):
+			p.lock=0.
+			return
 	if d>p.model.reach*1.4 or alignment<.80:
 		p.lock=0.
 		return
@@ -162,14 +185,13 @@ func attack_ground(b,air,p:Jet,target):
 		p.bombing=p.use_bombs(target)
 	if (p.bombs if p.bombing else p.missiles)<=0: return
 	var payload:=BOMB if p.bombing else STRIKE
-	var speed:=(352. if p.bombing else 610.)*Pace.MAP_PER_MPS
+	var speed:=(BOMB_MPS if p.bombing else STRIKE_MPS)*Pace.MAP_PER_MPS
 	var duration:=locate(p).distance_to(locate(target))/speed
 	var drift:Vector2=(target.pos-target.prev)*(duration/b.DT)
 	var aim:Vector2=target.pos+drift.limit_length(duration*Pace.MAP_PER_MPS*36.)*(.78 if p.bombing else .94)
-	var spread:float=(3.+.008*d if p.bombing else 1.+.004*d)*p.model.scatter/b.map.atomic_visibility
-	if Geometry.in_woods(b.map,target.pos,target.altitude): spread*=1.25
+	var spread:=dispersion(p.bombing,d,p.model.scatter,b.map.atomic_visibility,Geometry.in_woods(b.map,target.pos,target.altitude))
 	aim+=Vector2.from_angle(air.rng.randf()*TAU)*air.rng.randf_range(0.,spread)
-	if p.bombing: aim+=forward*(7. if second else -7.)
+	if p.bombing: aim+=forward*(PAIR_OFFSET if second else -PAIR_OFFSET)
 	# Check every individual release, even after a retarget or a friendly
 	# advances between the two stores. Never steer an airborne bomb.
 	if not Catalog.is_inside(aim,air.extent) or b.traffic.friendly_at(b,p.team,aim,payload.blast+5.):
@@ -191,9 +213,12 @@ func attack_ground(b,air,p:Jet,target):
 	p.seen=maxi(p.seen,b.time+6)
 	air.stats[p.team].strikes+=1
 
-static func gun_lead(air,origin:Vector3,at:Vector3,velocity:Vector3,speed:float) -> Vector3:
+static func gun_lead(air,origin:Vector3,at:Vector3,velocity:Vector3,speed:float,burst:=false) -> Vector3:
 	var d:=at-origin
-	var t:float=air.flight_time(d.length_squared(),d.dot(velocity),velocity.length_squared(),speed,1.4)
+	# Guided rounds steer again next tick. A straight burst has only its
+	# initial solution, so let it use the full simulated time of flight.
+	var limit:=d.length()/speed+BURST_GRACE if burst else 1.4
+	var t:float=air.flight_time(d.length_squared(),d.dot(velocity),velocity.length_squared(),speed,limit)
 	return at+velocity*t
 
 # One probability/damage roll per burst. Render its individual shots from
@@ -209,7 +234,7 @@ func record_flak(b,air,u,w:Dictionary,v,speed:float,velocity:Vector3):
 	for i in count:
 		var delay:=i*gap
 		var start:=muzzle+Vector3(motion.x,motion.y,0.)*delay
-		var end:=gun_lead(air,start,aim_at+velocity*delay,velocity,speed)
+		var end:=gun_lead(air,start,aim_at+velocity*delay,velocity,speed,true)
 		var phase:float=(u.id*13+b.time*5+i*31)*.713
 		var scale:=minf(2.4,.013*start.distance_to(end))
 		if i>0: end+=Vector3(sin(phase),cos(phase*.63),sin(phase*1.73))*scale
@@ -235,7 +260,7 @@ func ground_fire(b,air,u):
 		var d:=origin.distance_to(locate(v))
 		if d>spec.range or d<spec.min: continue
 		var rise:float=v.altitude+b.map.altitude(v.pos)-b.map.altitude(u.pos)-3.
-		if rise>u.pos.distance_to(v.pos)*Pace.METRES*(11.5 if sam else 5.7): continue
+		if rise>Pace.metres(u.pos.distance_to(v.pos))*spec.slope: continue
 		if not b.map.air_clear(u.pos,3.,v.pos,v.altitude): continue
 		var score:float=1.-d/spec.range
 		if v.id==u.air_target: score+=.37
@@ -258,9 +283,9 @@ func ground_fire(b,air,u):
 	# a stationary chassis, even after an in-place turn.
 	var transit:bool=sam and (u.moving or u.slewing)
 	u.air_lock=0. if transit else u.air_lock+b.DT
-	var speed:=(633. if sam else 867.)*Pace.MAP_PER_MPS
+	var speed:float=spec.mps*Pace.MAP_PER_MPS
 	var velocity:=Vector3(candidate.velocity.x,candidate.velocity.y,(candidate.altitude-candidate.old_alt)/Pace.METRES/b.DT)
-	var intercept:=gun_lead(air,origin,locate(candidate),velocity,speed)
+	var intercept:=gun_lead(air,origin,locate(candidate),velocity,speed,not sam)
 	var aim:=ground(intercept)
 	if not u.track(b.time,candidate.id,0,aim,w) or transit: return
 	if u.air_lock<spec.acquire*u.crew_delay() or u.cooldown[0]>.0001: return
@@ -268,7 +293,7 @@ func ground_fire(b,air,u):
 	var chance:float=(.88 if sam else .85)-.26*distance/spec.range+spec.guidance
 	if not sam: chance*=Stability.retention(w,Stability.load_at(u),distance)
 	if candidate.fixed and not sam: chance*=.81
-	var duration:float=spec.range*1.38/speed+.32/Catalog.FLIGHT_RATE if sam else distance/speed+.45/Catalog.FLIGHT_RATE
+	var duration:float=spec.range*1.38/speed+.32/Catalog.FLIGHT_RATE if sam else distance/speed+BURST_GRACE
 	add(b,air,u,candidate,SAM if sam else BURST,intercept,speed,spec.damage,chance,duration)
 	if not sam and (b.versus or u.team==0 or u.seen>=b.time):
 		record_flak(b,air,u,w,candidate,speed,velocity)
@@ -284,6 +309,20 @@ func ground_fire(b,air,u):
 # The last rifleman in each infantry section carries a short-range tube.
 # Target acquisition competes with firing his rifle and uses his actual
 # position. No additional unit, radar picture, capture body or AT round.
+# A dismounted squad approaching the line should not mark its position
+# for a passing fighter. Only the visible class and bearing are used;
+# enemy weapons, mission assignments and attack orders remain private.
+static func approaching(b,u) -> bool:
+	var group=b.groups[u.group]
+	return (u.staging or (group.mode in [b.ADVANCE,b.COLUMN] and u.leg<u.goals.size())) and not group.retreat
+
+static func ground_threat(v,point:Vector2) -> bool:
+	if not v.fixed: return true
+	if v.kind not in [Catalog.STRIKER,Catalog.BOMBER]: return false
+	var track:=Vector2.from_angle(v.heading)
+	var delta:=point-Vector2(v.pos)
+	return track.dot(delta)>0. and absf(track.cross(delta))<68. and delta.length_squared()<395.*395.
+
 func shoulder_fire(b,air,u):
 	if u.hp<=0. or not u.has_launcher() or u.man_ready>b.time:
 		u.air_lock=0.
@@ -295,8 +334,12 @@ func shoulder_fire(b,air,u):
 	var chosen=null
 	var best:=-INF
 	var distance:=0.
+	var screening:=approaching(b,u)
 	for v in air.enemies[u.team]:
 		if v.hp<=0. or (v.fixed and not v.active) or v.seen<b.time or v.altitude>spec.ceiling or v.altitude<4.: continue
+		if v.fixed and screening:
+			if u.prone or not ground_threat(v,p): continue
+			if u.staging or (u.pos.distance_squared_to(b.groups[u.group].entry)<95.*95. and b.time-u.last_hit>20): continue
 		if focus.get(v.id,0)>0: continue
 		var d:=origin.distance_to(locate(v))
 		if d<spec.min or d>spec.range or not b.map.air_clear(p,1.5,v.pos,v.altitude): continue
@@ -320,16 +363,17 @@ func shoulder_fire(b,air,u):
 		return
 	u.air_lock+=b.DT
 	if u.air_lock<spec.acquire: return
-	var speed:=483.*Pace.MAP_PER_MPS
+	var speed:float=spec.mps*Pace.MAP_PER_MPS
 	var velocity:=Vector3(chosen.velocity.x,chosen.velocity.y,(chosen.altitude-chosen.old_alt)/Pace.METRES/b.DT)
 	var aim:=gun_lead(air,origin,locate(chosen),velocity,speed)
 	var chance:float=spec.chance-.19*distance/spec.range+(.12 if not chosen.fixed else 0.)
-	add(b,air,u,chosen,SAM,aim,speed,48.,chance,spec.range*1.48/speed+.25,origin)
+	add(b,air,u,chosen,SAM,aim,speed,spec.damage,chance,spec.range*1.48/speed+.25,origin)
 	u.last_aa_fire=b.time
 	u.man_rounds-=1
-	u.man_ready=b.time+30
+	u.man_ready=b.time+spec.reload_ticks
 	u.air_lock=0.
 	u.people.last_shot[man]=b.time
+	u.last_shot=b.time
 	u.engaged_until=b.time+5
 	u.seen=maxi(u.seen,b.time+5)
 	air.stats[u.team].manpads+=1
@@ -344,7 +388,7 @@ func carpet(b,air,p:Jet,center:Vector2,forecast:bool):
 	var area:=Catalog.footprint(center,air.extent)
 	var advance:float=p.model.speed*Pace.MAP_PER_MPS
 	var direction:=1. if p.team==0 else -1.
-	var lead_time:=minf(2.4,maxf(.15,(absf(center.x-p.home.x)-area.size.x*.5)/advance))
+	var lead_time:=minf(CARPET_SECONDS,maxf(.15,(absf(center.x-p.home.x)-area.size.x*.5)/advance))
 	while p.bombs>0:
 		var column:=Catalog.RACK-p.bombs if p.team==0 else p.bombs-1
 		var mark:=Catalog.drop_point(area,p.index,column)
@@ -352,9 +396,9 @@ func carpet(b,air,p:Jet,center:Vector2,forecast:bool):
 		p.bombs-=1
 		p.rounds-=1
 		if forecast: continue
-		var drift:Vector2=Vector2.from_angle(air.rng.randf()*TAU)*air.rng.randf()*5.*float(p.model.scatter)
+		var drift:Vector2=Vector2.from_angle(air.rng.randf()*TAU)*air.rng.randf()*CARPET_JITTER*float(p.model.scatter)
 		var point:Vector2=(mark+drift).clampf(1.,air.extent-1.)
-		add(b,air,p,null,ROCKET,Vector3(point.x,point.y,0.),advance,BOMB.damage,1.,2.4)
+		add(b,air,p,null,ROCKET,Vector3(point.x,point.y,0.),advance,BOMB.damage,1.,CARPET_SECONDS)
 		rounds[-1].bomb=true
 		air.stats[p.team].bombs+=1
 		air.stats[p.team].strikes+=1
@@ -440,7 +484,7 @@ func travel(b,air,r:Round) -> bool:
 		var change:=(r.pos-at)-start
 		var t:=clampf(-start.dot(change)/maxf(.00001,change.length_squared()),0.,1.)
 		var closest:=(start+t*change).length_squared()
-		if closest< (8. if r.kind==BURST else 6.)**2:
+		if closest< (BURST_RADIUS if r.kind==BURST else HIT_RADIUS)**2:
 			r.pos=r.prev.lerp(r.pos,t)
 			hit_air(b,air,r)
 			return false

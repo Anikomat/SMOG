@@ -30,7 +30,7 @@ static func build(m, floors:int, finish:int, state:int, near:bool):
 		base=base.darkened(soot)
 		enamel=enamel.darkened(soot)
 	var levels:=clampi(floors,5,8)
-	var ground:=.205
+	var ground:float=clampf(3.92/m.metres.y,.154,.274)
 	var roof:=.862
 	var rise:=(roof-ground)/float(levels-1)
 	# A local collapse takes out the top corner of two floors.
@@ -51,7 +51,7 @@ static func build(m, floors:int, finish:int, state:int, near:bool):
 	# Tile or cut stone at the commercial level.
 	m.box(0,0,.054,.999,.832,ground-.054,base)
 	m.box(0,0,ground-.012,1.,.846,.018,trim)
-	_shops(m,f,state,near,base,enamel,trim)
+	_shops(m,f,state,near,base,enamel,trim,ground)
 	for j in range(levels-1):
 		var y:=ground+j*rise
 		var absent:=state==2 and y>=cut-.001
@@ -141,8 +141,9 @@ static func _window(m,x:float,y:float,rise:float,i:int,j:int,f:int,state:int,nea
 				var bx:=x-.030+k*.020
 				_face(m,bx-.001,bx+.001,deck+.006,deck+rise*.25,.472,METAL)
 
-static func _shops(m,f:int,state:int,near:bool,base:Color,enamel:Color,trim:Color):
+static func _shops(m,f:int,state:int,near:bool,base:Color,enamel:Color,trim:Color,ground:float):
 	for s in 3:
+		var first:int=m.vertices.size()
 		var left:float=-.5+s/3.
 		var right:=left+1./3.
 		var mid:=(left+right)*.5
@@ -156,7 +157,11 @@ static func _shops(m,f:int,state:int,near:bool,base:Color,enamel:Color,trim:Colo
 		var bounds:=[Vector2(left+.018,left+.097),Vector2(left+.105,left+.216),Vector2(left+.229,right-.019)]
 		for b in 3:
 			var span:Vector2=bounds[b]
-			var bottom:=.055 if b==2 else .073
+			var bottom:=.025 if b==2 else .055
+			if b==2:
+				var w:float=minf(1.78/m.metres.x,span.y-span.x)
+				span=Vector2(span.y-w,span.y)
+				bottom=.154-2.17/m.metres.y*.205/ground
 			var broken:=state>0 and (s*3+b+f)%4<state
 			_face(m,span.x,span.y,bottom,.154,.419,DARK if broken else GLASS,35 if broken else m.WINDOW)
 			if near:
@@ -181,6 +186,8 @@ static func _shops(m,f:int,state:int,near:bool,base:Color,enamel:Color,trim:Colo
 				for k in range(1,7):
 					var x:=x0+(x1-x0)*k/7.
 					m.quad(Vector3(x,.1583,.421),Vector3(x+.003,.1583,.421),Vector3(x+.003,.1453,.489),Vector3(x,.1453,.489),trim)
+		for j in range(first,m.vertices.size()):
+			m.vertices[j].y*=ground/.205
 	if near:
 		# Stone joints across the visible base course.
 		for i in 20:

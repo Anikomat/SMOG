@@ -34,7 +34,7 @@ func record(b,u,j:int,impact:Vector2,blast:bool):
 	active[serial]={"id":serial,"p":p,"tick":b.time,"team":team,"spotted":u.seen>=b.time-1,"witnessed":team==0 or u.seen>=b.time-1,"kit":kit,"seed":seed,
 		"yaw":people.facing[j],"travel":p-people.prev[j],"direction":direction,"blast":blast,
 		"pose_key":u.id*8+j+1,"stride":people.walked[j]+(u.id+j)*.73,
-		"planted":people.planted(j,b.time),"last_shot":people.last_shot[j],"alert":u.contact_until>=b.time}
+		"stance":u.stance_tick,"planted":people.planted(j,b.time),"last_shot":people.last_shot[j],"alert":u.contact_until>=b.time}
 
 func snapshot() -> Dictionary:
 	if _snapshot.serial!=serial or _snapshot.generation!=generation:

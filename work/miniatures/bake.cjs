@@ -6,11 +6,11 @@ const {Mesh,PI,TAU,cos,sin}=require('./mesh.cjs');
 const {render}=require('./raster.cjs');
 const {image,put,save,read,dep,bounds}=require('./io.cjs');
 const {specs,hull,head,complete,find,repeatLength}=require('./vehicles.cjs');
-const {STRIDE,soldier}=require('./infantry.cjs');
+const {STRIDE,PHASES,soldier}=require('./infantry.cjs');
 const root=path.resolve(__dirname,'../..'),dest=path.join(root,'godot/assets');
 const ANGLES=32;
 const yaw=i=>(i+4)*TAU/ANGLES;
-const list={hulls:['army',100,72,50,44,40,48],turrets:['mounts',120,80,60,52,32,48],men:['marchers',56,48,28,34,64,80]};
+const list={hulls:['army',100,72,50,44,40,48],turrets:['mounts',120,80,60,52,32,48],men:['marchers',56,48,28,34,64,PHASES*5/2]};
 const file=name=>path.join(dest,name+'.png');
 function bake(mode){
  const [name,w,h,cx,cy,across,down]=list[mode],sheet=image(w*across,h*down);
@@ -29,7 +29,7 @@ function bake(mode){
   }
  }
  if(man){
-  for(let k=0;k<5;k++)for(let f=0;f<32;f++)row(soldier(k,f),k*32+f,0)
+  for(let k=0;k<5;k++)for(let f=0;f<PHASES;f++)row(soldier(k,f),k*PHASES+f,0)
  }else for(const s of specs){
   if(mode==='hulls'){
    for(let f=0;f<4;f++)row(hull(s,f,false),s.index*4+f,s.camouflage)

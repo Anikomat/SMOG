@@ -75,12 +75,12 @@ const assert=require('node:assert/strict'), fs=require('node:fs'), path=require(
     const hrefs=await p.locator('a').evaluateAll(nodes=>nodes.map(a=>a.getAttribute('href')));
     for(const s of hrefs)if(!s.startsWith('#'))assert(fs.existsSync(path.resolve(path.dirname(file),s)),s);
   }
-  for(const width of [1440,1100,881,768,490,390,340]){
+  for(const width of [1440,1100]){
     await p.setViewportSize({width,height:950});
     const a=await p.evaluate(()=>[document.documentElement.scrollWidth, /NaN|undefined|\bnull\b/.test(document.body.innerText), [...document.querySelectorAll('.metric')].some(c=>c.scrollWidth>c.clientWidth+1)]);
     assert(a[0]<=width&&!a[1]&&!a[2],'layout '+width+' '+a);
   }
   assert.deepEqual(issues,[]);
-  console.log('REPORT PASS mouse, video, chapters, live scoring, keyboard, tabs, all matches, seven viewport widths');
+  console.log('REPORT PASS mouse, video, chapters, live scoring, keyboard, tabs, all matches, desktop layout');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,4 +1,5 @@
 extends SceneTree
+const Formations=preload("res://sim/formation_policy.gd")
 var target:String
 var issues:=0
 func _initialize():
@@ -35,7 +36,7 @@ func command_test(ui):
 	ui.act("kit_add")
 	await flush_inputs(ui)
 	var g:Dictionary=ui.player()
-	check(g.number==1 and g.size==10 and g.lift.y>=g.lift.x and g.lift.x>0,"ten-slot formation with lift")
+	check(g.number==1 and g.size==Formations.SIZE and g.lift.y>=g.lift.x and g.lift.x>0,"full mechanized package with passenger capacity")
 	press(ui,KEY_L)
 	ui.act("priority",2)
 	ui.act("tempo",0)
@@ -153,7 +154,16 @@ func play_to_victory(ui):
 	check(peak>0 and waves>0 and batches>0,"opposed play with replacements")
 	var deaths:Dictionary=ui.frame.environment.remains
 	print("QA_CASUALTIES ",deaths.serial," recorded, ",deaths.rows.size()," retained, ",ui.field.landscape.aftermath.moves," witnessed in close view")
-	check(deaths.serial>0 and deaths.rows.size()==mini(2048,deaths.serial),"bounded casualty catalogue")
+	# Excavation removes decals in its footprint without reusing serials.
+	# Compare the retained IDs to the final simulation, including holes.
+	var catalogue=ui.session._battle.environment.remains
+	var bound:=mini(catalogue.LIMIT,deaths.serial)
+	var ids:={}
+	for entry in deaths.rows:
+		check(entry.id>deaths.serial-bound and entry.id<=deaths.serial and not ids.has(entry.id),"retained casualty serial")
+		ids[entry.id]=true
+	check(deaths.serial>0 and deaths.serial==catalogue.serial and deaths.generation==catalogue.generation and ids.size()<=bound and (deaths.generation>0 or ids.size()==bound),"bounded casualty catalogue")
+	check(ids.size()==catalogue.active.size() and ids.has_all(catalogue.active.keys()),"final retained casualty IDs")
 	await shot("result")
 	samples.sort()
 	if not samples.is_empty():

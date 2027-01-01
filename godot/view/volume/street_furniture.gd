@@ -28,6 +28,11 @@ const GREEN:=Color("508877")
 var vertices:=PackedVector3Array()
 var colors:=PackedColorArray()
 var indices:=PackedInt32Array()
+# Optional per-wheel ranges are only consumed by the offline fleet packer.
+var axles:Array
+
+func axle(first:int,center:Vector3,radius:float):
+	axles.append([first,vertices.size(),Vector2(center.x,center.y),radius])
 
 func face(a:Vector3,b:Vector3,c:Vector3,d:Vector3,tone:Color,kind:=35):
 	var n:=vertices.size()
@@ -186,6 +191,9 @@ func make(type:int) -> ArrayMesh:
 		52,53,54,55,56,57: Edge.build(self,type-52)
 		58,59,60,61,62,63: Terminal.build(self,type-58)
 		64,65,66,67: Utility.build(self,type-64)
+	return finish()
+
+func finish() -> ArrayMesh:
 	var arrays:=[]
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX]=vertices

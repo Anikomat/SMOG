@@ -8,6 +8,7 @@ const ATLAS_PREFIX:=[0,28,55,56,62]
 const LAYER_SIZE:=68
 const MAP_ASSETS:="res://assets/lod/"
 const PROGRAM=preload("res://view/scenery.gdshader")
+const ClassicLots=preload("res://view/classic_lots.gd")
 var field
 var traces=preload("res://view/battle_traces.gd").new()
 var aftermath=preload("res://view/aftermath.gd").new()
@@ -16,6 +17,7 @@ var quad:=QuadMesh.new()
 var instances:=MultiMesh.new()
 var normals:Texture2D
 var lot_profiles:Texture2D
+var classic_lots:ClassicLots
 var deck:Texture2D
 var sky:Texture2D
 var sheets:=[]
@@ -134,7 +136,9 @@ func add_sheet(pass_index:int,texture:Texture2D,parent:Node=self) -> MultiMeshIn
 	var mat:=ShaderMaterial.new()
 	mat.shader=PROGRAM
 	mat.set_shader_parameter("pass_id",pass_index)
-	if lot_profiles: mat.set_shader_parameter("lots",lot_profiles)
+	if lot_profiles:
+		mat.set_shader_parameter("lots",lot_profiles)
+		mat.set_shader_parameter("lot_metres",Vector2(ClassicLots.METRES,ClassicLots.HEIGHT_METRES))
 	mat.set_shader_parameter("surface_map",normals)
 	mat.set_shader_parameter("bridge",deck)
 	mat.set_shader_parameter("fog",field.fog_texture)
@@ -149,17 +153,18 @@ func add_sheet(pass_index:int,texture:Texture2D,parent:Node=self) -> MultiMeshIn
 	sheets.append(sheet)
 	return sheet
 
-# Vertical prisms replace axis-locked legacy sprites on oblique lots. One
-# immutable profile texture drives the colour, two shadows and depth passes.
+# Profiled urban lots and rotated parcels share one immutable table for
+# colour, both shadows, depth and picking. Ordinary sprites use the atlas.
 func angled(j:int) -> bool:
-	return data.kind[j]==Props.HOUSE and data.has("yaw") and data.yaw[j]!=0.
+	return classic_lots.active[j]!=0
 
 func build_table():
 	var xy:PackedVector2Array=data.positions
 	var types:PackedByteArray=data.kind
 	var size:PackedVector3Array=data.dimensions
 	props_count=xy.size()
-	var profiles:Image
+	classic_lots=ClassicLots.new(props_count)
+	var city:bool=data.get("city_blocks",false)
 	known.resize(props_count)
 	boxes.resize(props_count)
 	ordering.resize(props_count)
@@ -173,17 +178,17 @@ func build_table():
 		if types[j]==Props.ROCK: continue
 		pp[j]=field.map.project(xy[j])
 		var base:=pp[j].y
+		if types[j]==Props.HOUSE:
+			classic_lots.add(field.map,j,xy[j],size[j],data.style[j],data.yaw[j] if data.has("yaw") else 0.,city)
 		if angled(j):
-			if not profiles: profiles=Image.create(256,ceili(props_count/256.),false,Image.FORMAT_RGBAF)
 			var size3:=size[j]
-			var angle:float=data.yaw[j]
-			profiles.set_pixel(j%256,j/256,Color(size3.x,size3.y,size3.z*1.55,angle))
+			var angle:float=data.yaw[j] if data.has("yaw") else 0.
 			var axis:=Vector2.from_angle(angle)
 			base+=(absf(axis.x+axis.y)*size3.x+absf(axis.x-axis.y)*size3.y)*.25
 		elif types[j]==Props.HOUSE: base+=(size[j].x+size[j].y)*.25
 		if types[j]==Props.BRIDGE: base-=22.
 		sorted.append(Vector2(base,j))
-	if profiles: lot_profiles=ImageTexture.create_from_image(profiles)
+	if classic_lots.image: lot_profiles=ImageTexture.create_from_image(classic_lots.image)
 	sorted.sort()
 	instances.instance_count=sorted.size()
 	for idx in sorted.size():
@@ -197,12 +202,12 @@ func build_table():
 				var w:=dims.x+dims.y
 				span=Vector2(w*1.55,(w*.50+dims.z*1.19)*1.46)
 				if angled(j):
-					var axis:=Vector2.from_angle(data.yaw[j])
+					var axis:=Vector2.from_angle(data.yaw[j] if data.has("yaw") else 0.)
 					var c:=absf(axis.x-axis.y)
 					var s:=absf(axis.x+axis.y)
 					var depth:=(s*dims.x+c*dims.y)*.25+1.
 					span.x=c*dims.x+s*dims.y+2.
-					span.y=maxf(depth/.265625,(depth+dims.z*1.55)/.734375)
+					span.y=maxf(depth/.265625,(depth+dims.z)/.734375)
 			Props.BRIDGE: span=Vector2.ONE*dims.x*(128./96.)
 			Props.SERVICE:
 				span=Vector2.ONE*dims.z*[2.36,1.82,3.50,3.4,7.2,1.69][data.style[j]]
@@ -380,12 +385,14 @@ func present(frame:Dictionary,alpha:float):
 		var soil:=Vector4(climate.wet,climate.pack,flash,float(climate.cold))
 		var wind:Vector2=climate.wind
 		drift=field.flat(climate.drift)
+		var cloud_velocity:Vector2=field.flat(wind/preload("res://sim/pace.gd").METRES)
 		for mat in materials:
 			mat.set_shader_parameter("weather",air)
 			mat.set_shader_parameter("surface_state",soil)
 			mat.set_shader_parameter("sun",lighting)
 			mat.set_shader_parameter("breeze",wind)
 			mat.set_shader_parameter("cloud_offset",drift)
+			mat.set_shader_parameter("cloud_velocity",cloud_velocity)
 			mat.set_shader_parameter("climate_seconds",tick*.2)
 		atmosphere.visible=enhanced and (air.y>.12 or air.z+air.w>.005)
 	if cleared_ground and field.volume: field.volume.refresh_clearings()
@@ -418,10 +425,7 @@ func pick(screen:Vector2) -> int:
 		if not r.has_point(q): continue
 		if angled(i):
 			var offset:=q-(r.position+r.size*Vector2(.5,.734375))
-			var base:Vector2=data.positions[i]+Vector2(offset.y+offset.x*.5,offset.y-offset.x*.5)
-			var h:float=data.dimensions[i].z*1.55*[1.,1.,.73,.09][known[i]]
-			var interval:Vector2=field.map.structures.crossing(i,base,Vector2.ONE*h,0.)
-			if interval.x<=interval.y: return i
+			if classic_lots.hit(i,offset,known[i]): return i
 			continue
 		var uv:Vector2=(q-r.position)/r.size
 		if data.kind[i]==Props.BRIDGE:

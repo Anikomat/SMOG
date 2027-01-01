@@ -77,13 +77,13 @@ var first_tick:=0
 var stationed:=false
 var exit_side:=1.
 
-func _init(flight_id:int,team_id:int,type:int,member:int,era:=1):
+func _init(flight_id:int,team_id:int,type:int,member:int,era:=1,nato:=false):
 	id=-1-Catalog.FORMATION*flight_id-member
 	index=member
 	flight=flight_id
 	team=team_id
 	kind=type
-	model=Catalog.jet(type,era)
+	model=Catalog.jet(type,era,nato)
 	refill()
 
 func refill(repair:=true):

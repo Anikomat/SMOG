@@ -37,6 +37,7 @@ func driver(id:int,p:Vector2) -> Squad:
 	u.role=1+id%3
 	u.hp=1.
 	u.tracked=u.role==2
+	u.model={"wheel_radius":0. if u.tracked else 4.}
 	u.pos=p
 	u.prev=p-Vector2.RIGHT*(.15*(id%4))
 	u.heading=id*.91
@@ -67,11 +68,12 @@ func compare(u:Squad,dest:Vector2,speed:float,road):
 	var mark:=u.bypass_mark
 	var deadline:=u.bypass_after
 	var wait:=u.yield_until
+	var follow:=u.follow_speed
 	u.bypass_after=after
 	u.bypass_mark=Vector2.ZERO
 	u.yield_until=-1
 	var actual:=fast.safe_speed(u,dest,speed,.2,road)
-	check(actual==expected and mark==u.bypass_mark and deadline==u.bypass_after and wait==u.yield_until,
+	check(actual==expected and mark==u.bypass_mark and deadline==u.bypass_after and wait==u.yield_until and follow==u.follow_speed,
 		"driver %d expected %s got %s"%[u.id,expected,actual])
 
 func parity():

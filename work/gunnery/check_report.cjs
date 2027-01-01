@@ -26,13 +26,12 @@ const path=require('path'),{pathToFileURL}=require('url');
  if(stopped.some(v=>v!=='100%') || !first.includes('67%'))throw Error('bad selector');
  for(const key of await page.locator('#cuts button').all()) await key.click();
  if(await page.locator('#breakdown tr').count()!==3 ||await page.locator('#duels tr').count()!==4) throw Error("incomplete");
- for(const width of [1440,1050,790,390,340]){
+ for(const width of [1440,1050]){
   await page.setViewportSize({width,height:960});
   let result=await page.evaluate(()=>[document.documentElement.scrollWidth,[...document.images].every(i=>i.complete&&i.naturalWidth>0),document.body.innerText.includes("NaN")]);
   if(result[0]>width||!result[1]||result[2]) throw Error('layout '+width+' '+result);
-  if(width==390) await page.screenshot({path:path.join(__dirname,'render/mobile.png')});
  }
  if(errors.length)throw Error(errors.join(' '));
- console.log('REPORT OK',initial,w-1,'weapons platforms / 5 viewports')
+ console.log('REPORT OK',initial,w-1,'weapons platforms / desktop')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)})

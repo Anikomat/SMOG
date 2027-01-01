@@ -35,7 +35,7 @@ func _init():
 				if b.time!=launches[i]: continue
 				uses[side][i]+=1
 				if i==0: ok=ok and b.time>=a.INITIAL
-				if i==3: ok=ok and n.objective(b.points,b.point_masks,n.target,b.ranges.point)>=0
+				if i==3: ok=ok and b.sectors.objective(b.points,b.point_masks,n.target)>=0
 				ok=ok and e.level<=[5,3,2,1][i]
 				print("CALL t=",b.time*.2," side=",side," D",[5,3,2,1][i]," active ",b.living.size())
 			if n.impact==b.time:

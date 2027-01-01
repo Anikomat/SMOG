@@ -1,4 +1,6 @@
 extends RefCounted
+const Pace=preload("res://sim/pace.gd")
+const DT=preload("res://sim/squad.gd").DT
 
 # There is no dependence on camera time, render rate or the combat RNG.
 # One tick is 200 ms. Accumulation and drainage continue between fronts.
@@ -118,7 +120,9 @@ func step(now:int):
 		set_front(MODES[options[rng.randi_range(0,options.size()-1)]],rng.randf_range(16.,31.))
 		next=end+rng.randi_range(240,495)
 	sample(float(now-start)/maxi(1,end-start))
-	drift+=wind*.02
+	# Store horizontal displacement in world units. Wind stays in m/s
+	# for the weather display, storm response and particle effects.
+	drift+=wind*Pace.units(DT)
 	if rain>.83 and now>=strike_at:
 		flash_at=now
 		strike_at=now+rng.randi_range(38,99)

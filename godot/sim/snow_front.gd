@@ -31,8 +31,10 @@ static func flood(map,origin:Vector2,wind:Vector2,limit:=LIMIT) -> PackedByteArr
 	result.fill(255)
 	var drift:=wind.limit_length(12.)/12.
 	var delay:=PackedFloat32Array()
+	var run:=PackedFloat32Array()
 	for step:Vector2i in NEIGHBORS:
 		var heading:=Vector2(step)
+		run.append(Ranges.Pace.metres(stride)*heading.length())
 		delay.append(heading.length()*(.94-.24*heading.normalized().dot(drift)))
 	for j in size:
 		var relative:=Vector2(j%SIDE-HALF,j/SIDE-HALF)
@@ -61,7 +63,7 @@ static func flood(map,origin:Vector2,wind:Vector2,limit:=LIMIT) -> PackedByteArr
 			if nx<0 or ny<0 or nx>=SIDE or ny>=SIDE: continue
 			var n:=ny*SIDE+nx
 			if effort[n]==0.: continue
-			var slope:=clampf((altitude[n]-altitude[j])/stride,-.17,.85)
+			var slope:=clampf((altitude[n]-altitude[j])/run[k],-.17,.85)
 			var next:=distance[j]+delay[k]*(effort[n]+slope)
 			if next>=distance[n]-.0001 or next>HALF*1.33: continue
 			distance[n]=next

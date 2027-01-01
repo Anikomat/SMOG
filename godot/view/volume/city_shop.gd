@@ -40,10 +40,8 @@ static func build(m, floors:int, finish:int, state:int, near:bool):
 	_side(m, Vector3.LEFT, h, state, near, trim)
 	_side(m, Vector3.RIGHT, h, state, near, trim)
 	# Rear loading doors and small high-level ventilation openings.
-	m.panel(Vector3.FORWARD, .452, -.24, .02, .055, .49 if state < 2 else .40, DARK)
-	m.panel(Vector3.FORWARD, .452, .12, .32, .39 if state < 2 else .32, .48 if state < 2 else .42, GLASS)
-	if near:
-		m.panel(Vector3.FORWARD, .454, -.115, -.105, .06, .47 if state < 2 else .39, METAL)
+	m.loading(-.11,-.452,.055,3.25,3.25,state,near,METAL)
+	m.panel(Vector3.FORWARD,.452,.12,.32,.39 if state<2 else .32,.48 if state<2 else .42,GLASS)
 	if state == 2:
 		m.box(0, 0, h, .92, .90, .018, DARK)
 		Damage.breach(m,Vector3(.184,h+.018,.128),Vector2(.217,.248),wall,near,53)
@@ -90,7 +88,7 @@ static func _front(m, h:float, state:int, near:bool, trim:Color):
 	m.panel(n, .451, -.44, .44, top + .035, top + .055, trim)
 	# +Z facade tangent points toward -X. Center remains local x = 0.
 	for side:float in [-1., 1.]:
-		var count := 3 if near else 2
+		var count:int=m.bays(n,.345,2.25 if near else 3.5)
 		for i in count:
 			var span := .345 / float(count)
 			var u := side * (.095 + (float(i) + .5) * span)
@@ -104,20 +102,14 @@ static func _front(m, h:float, state:int, near:bool, trim:Color):
 				m.panel(n, .454, u - w, u + w, .14, .155, trim)
 				if not broken:
 					m.panel(n, .454, u - w, u + w, .39, .399, trim)
-	# Door surround and two glazed leaves.
-	m.panel(n, .454, -.085, .085, .053, top, DARK)
-	for u:float in [-.043, .043]:
-		if state == 2:
-			m.panel(n, .456, u - .035, u + .035, .12, top - .028, DARK)
-		else:
-			m.panel(n, .456, u - .035, u + .035, .12, top - .028, GLASS, m.WINDOW)
-		if near:
-			m.panel(n, .458, u - .035, u + .035, .105, .13, trim)
-	m.box(0, .472, -.012, .19, .075, .067, BASE)
-
+	var base:float=.2/m.metres.y
+	var head:float=m.entry(0.,.454,base,2.05,state,near,trim,GLASS)
+	m.box(0,.472,-.012,3.42/m.metres.x,.075,base+.012,BASE)
+	if state<2 and top>head+.052:
+		m.panel(n,.454,-1.1/m.metres.x,1.1/m.metres.x,head+.03,top,GLASS,m.WINDOW)
 
 static func _side(m, n:Vector3, h:float, state:int, near:bool, trim:Color):
-	var count := 5 if near else 3
+	var count:int=m.bays(n,.82,2.4 if near else 4.2)
 	var span := .82 / float(count)
 	for i in count:
 		var u := -.41 + (float(i) + .5) * span

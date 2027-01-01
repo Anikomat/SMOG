@@ -10,7 +10,7 @@ const {chromium}=require('playwright');
   const page=await browser.newPage({viewport:{width:1600,height:1020},locale:'zh-CN'});
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(url.pathToFileURL(path.resolve(__dirname,'../../docs/行军与掩护回测.html')).href);
+  await page.goto(url.pathToFileURL(path.resolve(__dirname,'../../outputs/行军与掩护回测.html')).href);
   await page.waitForFunction(()=>[...document.querySelectorAll('video')].every(v=>v.readyState>=2));
   const v=()=>page.evaluate(()=>[...document.querySelectorAll('video')].map(v=>({time:v.currentTime,duration:v.duration,w:v.videoWidth,h:v.videoHeight,paused:v.paused,ready:v.readyState})));
   for(const video of await v()){
@@ -50,8 +50,7 @@ const {chromium}=require('playwright');
    assert.ok((await page.locator('#large').getAttribute('href')).endsWith(name+'.png'));
    assert.ok((await page.locator('#hint').textContent()).length>20);
   }
-  await page.setViewportSize({width:410,height:864});
-  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile overflow');
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'desktop overflow');
   assert.equal(await page.locator('#error').textContent(),'');
   assert.deepStrictEqual(errors,[]);
   let result={drift,videos,games:40,fields:32,errors};

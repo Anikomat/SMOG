@@ -42,7 +42,7 @@ func test_economy():
 	var b:=s._battle
 	b.pilot=[false,false]
 	check(b.air.flights.is_empty() and b.living.is_empty(),"no initial forces")
-	check(b.data.units.size()==63 and Battle.new(1,b.data).data.units.size()==63,"catalogue reload")
+	check(b.data.units.size()==Battle.Eras.TOTAL and Battle.new(1,b.data).data.units.size()==Battle.Eras.TOTAL,"catalogue reload")
 	var funds:float=b.money[0]
 	check(b.air.buy(b,-1,1)==-1 and b.air.buy(b,1,-1)==-1 and b.air.buy(b,0,C.JETS.size())==-1,"bounds")
 	s._apply(["air_buy",C.FIGHTER])

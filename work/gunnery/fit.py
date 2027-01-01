@@ -74,11 +74,11 @@ def encode(net,margin,epoch):
 def decode(model):
     return [np.array(m[k]).reshape((-1,len(m['b']))) if k=='b' else np.array(m[k]).reshape((len(m['b']),-1)).T for m in model['layers'] for k in ('w','b')]
 
-def fit():
+def fit(seed=2026122905, *, utility_only=False):
     training=prepare('train')
     dev=prepare('dev')
     x,y,mask,acts,role,ids=training
-    rng=np.random.default_rng(2026122905)
+    rng=np.random.default_rng(seed)
     layers=[]
     for left,right in [(32,16),(16,12),(12,2)]:
         layers.extend([rng.normal(size=(left,right))*np.sqrt(2/(left+right))*(.12 if right==2 else 1.),np.zeros(right)])
@@ -105,7 +105,9 @@ def fit():
         pred=predict(layers,dev[0])[0]
         for margin in (.008,.022,.04,.055,.075,.095,.12):
             cur=stats(dev,choose(pred,dev[2],margin))
-            fitness=cur['utility']-.12*(1-cur['travel'])-.15*(1-cur['shots']/cur['n'])
+            # Utility already charges for lost progress. For a second training
+            # pass, keep the hard travel/shot gates without a duplicate charge.
+            fitness=cur['utility'] if utility_only else cur['utility']-.12*(1-cur['travel'])-.15*(1-cur['shots']/cur['n'])
             hist.append(dict(epoch=epoch,margin=margin,utility=cur['utility'],travel=cur['travel'],shots=cur['shots'],fitness=fitness))
             if cur['travel']>=.85 and cur['shots']>=cur['n']*.97 and cur['by_order']['column']['travel']>=.94 and fitness>top:
                 top=fitness
@@ -114,7 +116,7 @@ def fit():
                 print('epoch',epoch,'margin',margin,'dev',round(fitness,5),cur['actions'],'travel',round(cur['travel'],4))
     assert top>0,top
     write(HERE/'candidate.json',candidate)
-    write(HERE/'fit.json',dict(train=len(x),seed=2026122905,epochs=96,selected=candidate['epoch'],dev=valid,history=hist))
+    write(HERE/'fit.json',dict(train=len(x),seed=seed,epochs=96,selected=candidate['epoch'],dev=valid,history=hist))
     print('selected',candidate['epoch'],'cost',candidate['margin'],'utility',round(valid['utility'],4))
 def verify():
     model=read(HERE/'candidate.json')

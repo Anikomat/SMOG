@@ -21,8 +21,8 @@ void fragment(){
 	vec2 q=(screen-origin)/zoom;
 	vec2 ground=vec2(q.y+.5*q.x,q.y-.5*q.x);
 	if(any(lessThan(ground,vec2(0.)))||any(greaterThan(ground,vec2(extent)))) discard;
-	vec2 p=ground-wind*2.;
-	float v=.74*wisp(p/vec2(275.,150.))+.26*wisp((p-wind)/vec2(92.,46.));
+	vec2 p=ground-wind;
+	float v=.74*wisp(p/vec2(275.,150.))+.26*wisp((p-wind*.5)/vec2(92.,46.));
 	float haze=floor(10.*v)*.1;
 	vec3 color=mix(vec3(.24,.235,.22),vec3(.69,.615,.495),haze);
 	COLOR=vec4(color,density*(.49+.41*haze+.12*speck(screen)));

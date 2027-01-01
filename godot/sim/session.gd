@@ -14,6 +14,7 @@ var spacing_enabled:bool
 # applied to the copy. The worker has its own simulation arrays.
 var data: Dictionary
 var terrain: Battle.Terrain
+var sectors: Battle.Sectors
 var start_weather:String:
 	get: return _battle.start_weather
 # Arrays of last confirmed poses for the six-tick presentation interval.
@@ -24,6 +25,10 @@ var _guest_zones:=FrameProjection.GuestZones.new()
 const Link=preload("res://sim/lan_link.gd")
 
 # Guest loads local render resources but never advances a second simulation.
+func set_loadouts(local:Array,peer:Array):
+	assert(not _thread.is_started())
+	_battle.loadouts=[local.duplicate(),peer.duplicate()]
+
 func configure_lan(guest:bool,allies:=false) -> Dictionary:
 	assert(not _thread.is_started())
 	_battle.configure_versus(allies)
@@ -40,6 +45,7 @@ func _init(custom := {}):
 	# Keep the map source for replay and terrain reuse. Copy the small editable
 	# catalogues once. Large baked map layers are immutable and shared.
 	data = _battle.data.duplicate()
+	sectors=_battle.sectors
 	for key in ["units","formations","entries","mobility","amphib"]:
 		data[key]=data[key].duplicate(true)
 	var m:=_battle.map

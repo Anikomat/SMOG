@@ -119,6 +119,10 @@ func place(kind:int,p:Vector2,dir:Vector2,wall:=false) -> bool:
 		if absf(tilt)>.15: return false
 		h=(a+b)*.5-.075
 	var basis:=Basis(Vector3.UP,-dir.angle())*Basis(Vector3.BACK,tilt)
+	# Joined wall lengths are determined by the street survey. Keep those
+	# spans continuous while matching guard doors and fittings to infantry.
+	if wall: basis*=Basis.from_scale(Vector3(1.,view.METRE,view.METRE))
+	else: basis*=float(view.METRE)
 	var at:=Transform3D(basis,Vector3(p.x*SQ,h,p.y*SQ))
 	var projected:Vector2=view.flat(p)-Vector2(0.,h/UP)
 	var index:=records.size()

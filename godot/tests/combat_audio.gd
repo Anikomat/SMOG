@@ -158,7 +158,7 @@ func check_catalog(units:Array):
 			assert(wav.get_length()>.08 and wav.mix_rate==32000 and not wav.stereo)
 			samples[wav.resource_path]=true
 	print("Catalog: ",armed," armed models, ",slots," slots, ",samples.size()," samples ",counts)
-	assert(units.size()==63 and slots>0)
+	assert(units.size()==preload("res://sim/eras.gd").TOTAL and slots>0)
 
 func check_air():
 	center=Vector2.ZERO

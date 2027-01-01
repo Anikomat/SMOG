@@ -49,7 +49,7 @@ static func _volume(m,x:float,z:float,w:float,d:float,y0:float,y1:float,rows:int
 		var plane:=center.dot(n)+(d if n.z else w)*.5+.0015
 		var mid:=center.dot(axis)
 		var span:float=(w if n.z else d)*.5
-		var cols:=maxi(2,roundi(span*2.*(12. if kind!=2 else 9.)))
+		var cols:int=clampi(m.bays(n,span*2.,3.95 if kind==2 else 3.42),2,18)
 		var step:float=(y1-y0)/rows
 		# Floor edges and masonry spandrels carry the same rhythm at both LODs.
 		for row in rows:
@@ -178,9 +178,10 @@ static func _brick(m,h:float,rows:int,f:int,state:int,near:bool,wall:Color,accen
 	_entry(m,0,.345,rows,h,wall,accent,near)
 
 static func _entry(m,x:float,z:float,rows:int,h:float,wall:Color,accent:Color,near:bool):
-	var door_h:=.037+(h-.037)/rows*.79
-	m.box(x,z+.006,.025,.087,.019,door_h-.025,DARK)
-	m.box(x,z+.021,door_h,.12,.07,.009,accent)
+	var width:float=1.92/m.metres.x
+	var door_h:float=.025+minf(2.23/m.metres.y,.012+(h-.037)/rows*.86)
+	m.box(x,z+.006,.025,width,.019,door_h-.025,DARK)
+	m.box(x,z+.021,door_h,width*1.5,.07,.009,accent)
 	if near:
-		m.box(x,z+.035,-.01,.13,.085,.024,BASE)
-		m.box(x,z+.025,.014,.11,.065,.011,COPING)
+		m.box(x,z+.035,-.01,width*1.65,.085,.024,BASE)
+		m.box(x,z+.025,.014,width*1.40,.065,.011,COPING)

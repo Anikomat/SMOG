@@ -184,7 +184,7 @@ static func draw(ui):
 			mark(ui,p+Vector2(10,0),3,Vector2.ZERO)
 	var x:=423
 	ui.box(Rect2(x,711,415,25),ui.INK)
-	ui.label(x+8,728,"C  视区" if close else "C  选中",ui.DIM)
+	ui.label(x+8,728,"视区" if close else "选中",ui.DIM)
 	for k in [1,2,3,4,5]:
 		var left:int=x+65+(k-1)*69
 		mark(ui,Vector2(left,724),k,Vector2.RIGHT)

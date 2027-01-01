@@ -23,11 +23,35 @@ static func stride(travel:float,key:int,cycle:float) -> float:
 	# offset: marching, stopping, backing up and resuming must stay continuous.
 	return travel*(.962+.076*sample(key+119))+cycle*sample(key)
 
+const PHASES:=40
+const KIT_POSES:=5*PHASES
+const SILHOUETTES:=5
+
+static func silhouette(kit:int,phase:int) -> int:
+	if phase>=35: return 3
+	if phase>=32 or phase in [3,28,31] or kit==3 and (phase<4 or phase>=28): return 2
+	if phase>=4 and phase<28:
+		var step:=posmod(phase-4,12)
+		if step in [11,0,1]: return 1
+		if step in [5,6,7]: return 4
+	return 0
+
 # Both the live renderer and the first ragdoll step use this phase.
-static func foot_pose(moving:bool,backward:bool,elapsed:float,progress:float,braced:bool,alert:bool,kit:int,display_seconds:float,cycle:float) -> int:
+# A signed simulation time survives pauses, visibility changes and cuts.
+# The first interval brings a knee down, the last puts weight on the elbows.
+static func foot_pose(moving:bool,backward:bool,elapsed:float,progress:float,braced:bool,alert:bool,kit:int,display_seconds:float,cycle:float,stance:=0.) -> int:
+	if stance!=0.:
+		var age:=display_seconds-absf(stance)
+		if stance>0. and age>=0.:
+			if age<.70: return 32+floori(age/.14)
+			if elapsed>=0. and elapsed<.14: return 39
+			return 38 if alert or (elapsed>=-.14 and elapsed<1.12) else 37
+		if stance<0. and age<.75:
+			if age<0.: return 38 if alert else 37
+			return 36-floori(age/.15)
 	if moving:
 		var fire:=elapsed>=-.12 and elapsed<.56
-		if fire and backward: progress=-progress
+		if backward: progress=-progress
 		return (16 if fire else 4)+posmod(floori(progress*12./cycle),12)
 	if braced or kit==3:
 		return 28 if elapsed>=0. and elapsed<.12 else (31 if elapsed>.42 and elapsed<.94 else 3)

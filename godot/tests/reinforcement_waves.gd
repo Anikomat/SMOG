@@ -23,6 +23,9 @@ func trial(tempo:int):
 	b.income=0.
 	b.set_starting_cash(3000)
 	var g=b.groups[0]
+	# This fixture destroys the entire physical roster twice. Auto-parking
+	# keeps a paid truck off-map and alive, as tested by truck_reserve.
+	g.feed=false
 	var roster:=Kit.pack(b.data,4,1)
 	var price:=b.cost(roster)
 	var repl:=0
@@ -65,7 +68,7 @@ func trial(tempo:int):
 				check(info.strength[u.roster_slot]!=0,"each survivor retains its own slot")
 	check(g.order_id==order and g.label=="东路支队" and g.roster==roster,"identity after reformation")
 	check(b.replacements_paid[0]==repl and g.spent==repl and b.money[0]==3000-price-repl and repl<price,"exact cost of full rebuild")
-	check(allowed.size()==20 and g.units.size()==10,"all ten replacements dispatched")
+	check(allowed.size()==2*roster.size() and g.units.size()==roster.size(),"all replacements dispatched")
 	check(not boundary[0].is_empty() and not boundary[1].is_empty(),"both waves move toward order")
 	print("REINFORCEMENT WAVES ",R.TEMPOS[tempo]," departure ",released," crossing ",boundary," paid ",price,"/",repl," lifts ",b.transport.pickups[0])
 	return released
@@ -74,7 +77,7 @@ func _init():
 	var hold=trial(0)
 	var normal=trial(1)
 	var rush=trial(2)
-	check(hold[0]=={25:10} and normal[0]=={25:10} and rush[0]=={5:2,10:2,15:2,20:2,25:2},"opening cadence")
+	check(hold[0]=={30:12} and normal[0]=={30:12} and rush[0]=={5:2,10:2,15:2,20:2,25:2,30:2},"opening cadence")
 	check(hold[1].values()[0]>=6 and normal[1].values()[0]>=3 and rush[1].values()[0]==2,"wave sizes")
 	check(hold[1].values().min()>1 and normal[1].values().min()>1,"last slot joins the preceding batch")
 	check(hold[1].keys()[0]>normal[1].keys()[0] and normal[1].keys()[0]>rush[1].keys()[0],"trade readiness for speed")

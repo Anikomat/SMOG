@@ -129,6 +129,11 @@ func restore(key:int) -> bool:
 	b.seq=0
 	b.living.clear()
 	b.time=90+key%17
+	# The very first advance consults nearby hulls before fire resolution.
+	# Clear the previous arm's blockers and right-of-way leases.
+	b.traffic=preload("res://sim/traffic.gd").new()
+	b.weapons.shots.clear()
+	b.weapons.shells.clear()
 	b.map.budget=20
 	b.heat=0.
 	b.environment.fires.clear()
@@ -191,6 +196,7 @@ func restore(key:int) -> bool:
 	op=Policy.operator(b,u,v)
 	if op.y!=slot: return false
 	role=Policy.role(u,w)
+	b.traffic.rebuild(b)
 	return true
 
 func run_arm(choice:int) -> Array:

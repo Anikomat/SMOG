@@ -45,7 +45,7 @@ for name in entries:
 if accelerated:
     assert 'native/smog.gdextension' in entries and '.godot/extension_list.cfg' in entries
 # All three eras and aircraft share the same two native-size sheets.
-for atlas in ('unit_focus','unit_cards','air_wings'):
+for atlas in ('unit_focus','unit_cards','nato_cards','air_wings'):
     assert sum('/'+atlas+'.png-' in k and k.endswith('.ctex') for k in entries)==1,atlas
 assert not any(re.search(r'/(?:portraits|chips|air_cards|air_chips|era_cards|era_chips|cards)\.png',k) for k in entries)
 assert not any(k.endswith(('.safetensors','.psd','.pt','.onnx')) for k in entries)

@@ -37,7 +37,7 @@ static func valid(cfg) -> bool:
 		if not (x is float or x is int) or not is_finite(x) or absf(x)>8.: return false
 	return true
 
-# The previous land model continues to buy a legal ten-slot combination.
+# Preserve the size of each ground package.
 # Fit the anti-air attachment into that budget, never replace logistics.
 func augment(b,t:int,ids:Array,budget:int,mechanized:=false,ally:=false):
 	if b.deathmatch or (not ally and not b.pilot[t]) or b.map.extent<600 or ids.size()<5: return
@@ -155,6 +155,19 @@ func choose(air,t:int,f,observed:PackedFloat32Array,contacts_only:=false) -> int
 const AIR_SHARE:=.22
 const LAND_FLOOR:=120
 func offer(b,air,t:int) -> Dictionary:
+	var plan:=unrestricted_offer(b,air,t)
+	if b.loadouts[t].is_empty() or not plan.has("kind"):return plan
+	if b.loadouts[t].has(b.Loadout.aircraft(plan.kind,plan.era)):return plan
+	for sku in b.loadouts[t]:
+		if sku<b.Loadout.JET:continue
+		var card:int=sku-b.Loadout.JET
+		if Catalog.card_kind(card)!=plan.kind:continue
+		var era:=Catalog.card_era(card)
+		var fee:int=Catalog.jet(plan.kind,era,card>=Catalog.SIDE_CARDS).price
+		if fee<=plan.price:return {"price":fee,"era":era,"kind":plan.kind,"nato":card>=Catalog.SIDE_CARDS}
+	return {}
+
+func unrestricted_offer(b,air,t:int) -> Dictionary:
 	if b.deathmatch or b.time<next_buy[t] or not air.auto_enabled or not b.pilot[t] or air.extent<600.: return {}
 	var land:=0
 	var spent:float=air.stats[t].spent
@@ -223,7 +236,7 @@ func procure(b,air,t:int):
 	if plan.has("replace"):
 		# The common scheduler settles this request, including its delay.
 		return
-	elif air.buy(b,t,plan.kind,false,plan.era)>=0:
+	elif air.buy(b,t,plan.kind,false,plan.era,plan.get("nato",false))>=0:
 		purchases[t]+=1
 		next_buy[t]=b.time+70
 

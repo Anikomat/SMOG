@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://bk5oja8e1wg7n"
+path="res://.godot/imported/briefing.fnt-ad262b6e6dfe93bb9ea2f9bef4c4e7c3.fontdata"
+
+[deps]
+
+source_file="res://assets/briefing.fnt"
+dest_files=["res://.godot/imported/briefing.fnt-ad262b6e6dfe93bb9ea2f9bef4c4e7c3.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2

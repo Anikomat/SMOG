@@ -34,6 +34,7 @@ for /f %%H in ('%SystemRoot%\System32\certutil.exe -hashfile godot\assets\field.
   if not errorlevel 1 set "FONT_CURRENT=1"
 )
 if not defined FONT_CURRENT set "NEED_IMPORT=1"
+if not exist "godot\.godot\imported\briefing.fnt-*.fontdata" set "NEED_IMPORT=1"
 for %%A in (army mounts marchers chips portraits air_wings air_defence era_mounts) do if not exist "godot\.godot\imported\%%A.png-*.ctex" set "NEED_IMPORT=1"
 if exist "godot\native\smog.gdextension" (
   findstr /L /C:"res://native/smog.gdextension" "godot\.godot\extension_list.cfg" >nul 2>nul

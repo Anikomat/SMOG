@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><title>SMOG · 步兵交火复盘</title>
+<style>
+:root{color-scheme:dark;--ink:#edf2ef;--muted:#a2afb1;--lines:#304248;--blue:#82d4da;--ochre:#ebb665;--base:#121e24;--surface:#1a292f}
+*{box-sizing:border-box}body{margin:0;min-width:1100px;background:var(--base);font:14px/1.55 'Microsoft YaHei UI','Segoe UI',sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}main{max-width:1760px;margin:0 auto;padding:24px 3vw 44px}
+strong,b{font-weight:600}h1,h2,p{margin:0}h1{font-size:25px;letter-spacing:1px;font-weight:630}
+h2{font-size:16px;margin-bottom:7px}span.tag{font:700 14px/1 Consolas;color:var(--ochre);letter-spacing:3px;margin-right:14px;border-right:1px solid #55666a;padding-right:14px}
+header,.filters,.row,.tabs,.selection,.legend{display:flex;align-items:center;gap:12px}header{justify-content:space-between}.filters{margin:17px 0}.filters label,.selection label{font-size:13px;color:var(--muted)}
+select,input,button{margin:0;border:1px solid #42585f;background:#18292f;color:var(--ink);border-radius:4px;padding:6px 10px;min-height:33px;font:inherit;cursor:pointer}
+input{cursor:text;width:145px}input:focus,button:focus-visible,select:focus-visible{outline:2px solid var(--ochre)}button:hover{border-color:var(--blue);background:#254048}.tabs{gap:0}.tabs button{border-radius:0}.tabs button:first-child{border-radius:4px 0 0 4px}.tabs button:last-child{border-radius:0 4px 4px 0}.tabs button+button{margin-left:-1px}.tabs button.on{color:#112c32;background:var(--blue);border-color:var(--blue);font-weight:700}
+.hint,small,details{color:var(--muted);font-size:13px}.right{margin-left:auto}.legend{font-size:13px}.legend i{display:inline-block;vertical-align:2px;background:var(--ochre);height:7px;width:14px;margin-right:5px}.legend i.new{background:var(--blue)}
+.summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--lines);background-color:#17262d;border-radius:6px}
+.summary article{padding:16px 15px 12px;border-left:1px solid var(--lines)}.summary article:first-child{border-left:0}
+.num{font:600 29px/1.3 'Segoe UI',sans-serif;display:flex;align-items:baseline;gap:9px}.num small{font:600 14px 'Segoe UI',sans-serif}.rise{color:var(--blue)}.fall{color:#f0b981}
+p.note{font-size:13px;color:var(--muted);margin:12px 0 21px}
+.grids{display:grid;grid-template-columns:1.05fr 1fr;gap:26px;margin-top:20px}
+.bar{padding:7px 0;display:grid;grid-template-columns:150px 1fr 44px 44px;align-items:center;gap:9px;min-height:34px;position:relative;border-top:1px solid var(--lines)}
+.bar .pair{display:flex;height:16px;flex-direction:column;gap:3px;background:linear-gradient(90deg,#34444a59 1px,transparent 1px) 0 0/25%;border-left:1px solid #52656b}
+.bar label{text-align:right;color:var(--ochre);font:15px/1.05 Consolas}.bar .pair div{background:var(--ochre);height:6px}.bar .pair div:last-child{background:var(--blue)}.bar label:last-child{color:var(--blue)}.bar.key{color:var(--muted);font-size:12px;border-top:0;min-height:20px;padding:2px 0 4px}
+.bar.key label{font:12px 'Microsoft YaHei UI',sans-serif}
+.selection{margin:20px 0 10px;justify-content:space-between;flex-wrap:wrap}.selection h2{margin-bottom:0}.selection select,.selection input,.selection button{font-size:13px}.selection span{color:var(--ochre);font:600 16px 'Segoe UI',sans-serif}
+.wrap{max-height:530px;overflow:auto;border:1px solid var(--lines);border-radius:4px;scrollbar-color:#58737a #1b2a31}
+table{width:100%;white-space:nowrap;border-collapse:separate;border-spacing:0;font-size:13px}th,td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--lines)}
+th{font-weight:500;color:var(--muted);background:#22343d;position:sticky;top:0;z-index:1;cursor:pointer}
+th:hover{color:white}tbody tr:nth-child(even){background:#16272e}tbody tr:hover{background:#25404a}th:nth-child(-n+6),td:nth-child(-n+6){text-align:left}td:nth-child(4){color:var(--blue)}
+details{margin:15px 0}summary{cursor:pointer;color:#bdd0d4}details p{margin:6px 0;max-width:950px}#empty{padding:20px;text-align:center}.filterpush{margin-left:auto}
+@media (max-width:1330px){main{padding:18px 20px}.selection{gap:6px}td,th{padding:8px 6px}.summary article{padding:12px}.bar{grid-template-columns:138px 1fr 38px 38px;gap:5px}.num{font-size:25px}}
+
+.bar[role=button]{cursor:pointer}
+.bar[role=button]:hover,.bar[role=button]:focus-visible{background:#243c45}
+.bar[aria-pressed=true]{background:#1f353e;box-shadow:inset 3px 0 var(--blue)}
+.bar[aria-pressed=true]>span{padding-left:7px;color:var(--blue)}
+#maps td,#maps th{color:var(--ink);text-align:right}
+#maps th{color:#a6b5bb;cursor:default}
+#maps td:first-child,#maps th:first-child{text-align:left}
+#maps button{color:var(--blue);font-size:13px;padding:3px 7px;min-height:26px}
+#maps table{margin-top:8px}
+#maps span{color:var(--muted)}
+#maps summary{font-size:14px}
+#maps .both{font-size:13px}
+#maps td em{font-style:normal;color:var(--ochre)}
+#maps td b{color:var(--blue)}
+#maps .off{color:#e5a287}
+.selection .active{border-color:var(--blue)}
+#fate{display:flex;gap:13px;align-items:center;padding-bottom:10px}
+#fate[hidden]{display:none}
+#fate button{font-size:13px;padding:3px 10px;min-height:29px}
+#fate button.on{border-color:var(--blue);color:var(--blue)}
+#fate b{color:var(--blue)}
+#timing{margin:0 0 13px;border-top:1px solid var(--lines);padding-top:9px}
+#timing .key{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+#timing .key b{color:var(--ink);font-weight:500}
+#timing .key i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+#timing .range{display:flex;overflow:hidden;border-radius:3px;height:6px;margin-top:9px}
+#timing[hidden]{display:none}
+[hidden]{display:none!important}
+td[data-follow="0"]{color:#8cdbc1}
+td[data-follow="2"]{color:#f3b893}
+</style>
+</head>
+<body><main>
+<header><h1><span class="tag">SMOG</span>步兵交火复盘</h1><div class="tabs"><button class="on" id="half">前 15 分钟</button><button id="end">前 30 分钟</button></div></header>
+<div class="filters"><label for="map">战场</label><select id="map"><option value="">全部地图</option></select>
+<label for="seed">种子</label><select id="seed"><option value="">全部种子</option><option value="0">各图默认</option><option value="1">270101</option></select>
+<div id="games" class="hint"></div>
+<div class="legend right"><span><i></i>改动前</span><span><i class="new"></i>发布版</span></div></div>
+<div class="summary" id="summary"></div>
+<p class="note" id="note"></p>
+<details id="maps"><summary>按地图比较开火、命中和损失　<span>点击地图名查看当局记录</span></summary><div id="breakdown"></div></details>
+<div class="row"><h2>仍在场、未开火的步兵</h2><span class="hint" id="scope"></span></div>
+<div class="grids">
+<section><h2>观察结束时的动作　<span class="hint">点击条形图筛选下面的记录</span></h2><div id="state"></div></section>
+<section><h2>整个观察期内最接近交火的阶段</h2><div id="stage"></div></section>
+</div>
+<div class="selection"><h2>逐班记录　<span id="count"></span></h2><div class="row">
+<select aria-label="版本" id="build"><option value="0">改动前</option><option value="1">发布版</option></select>
+<select aria-label="动作" id="mode"><option value="">全部动作</option></select><select aria-label="阶段" id="reason"><option value="">全部阶段</option></select>
+<select id="result" aria-label="后续结果"><option value="">全部后续结果</option></select>
+<input id="lookup" placeholder="班号或战斗群号" inputmode="numeric" aria-label="班号或战斗群号"><button id="reset">清空条件</button></div></div>
+<div id="fate" class="hint"></div>
+<div id="timing" class="hint"></div>
+<div class="wrap"><table><thead><tr id="hdr"></tr></thead><tbody id="rows"></tbody></table><div id="empty" hidden>没有符合条件的记录</div></div>
+<details open><summary>如何读这张表</summary>
+<p>两版都用正式地图、正常经济和双方 AI。选定的 15 或 30 分钟为观察上限，提前决胜时到胜负确定为止。死斗可能跨过 30 分钟。两种窗口包含相同开局，不叠加样本数。每场对局的每个班号只计一次，统计步枪班和机枪班的实际对地射击，包含班内反坦克火箭。专职导弹班和单独的肩扛防空发射不计入开火率。援兵购买和战损随战局变化，地图和种子相同也不代表两版班号能逐一对应。</p>
+<p>前 15 分钟的表格可以追踪同版同一局的同一个班。“再等 s”表示从第 15 分钟到第一次对地开火的秒数。只要在后半程开过火，即使已经阵亡也算开火。后续结果按上方筛选后的全部班计算。点击结果可进一步筛选。</p>
+<p>所选班组的时间分布按照每个班在场的长短加权，不包含截止时刻以后的去向。其他时间包括短停、重试路线、归队等。动作与射击逐步记录。射程和射界每个战局秒抽样一次。先查 1,610 米内是否存在可作为目标的地面单位，再查有无我方报告、存活成员的合适武器、射程和班中心射界。“徒步时班中心有射界”仍需实际射手能瞄准，装填完成且友军不挡线。抽样可能错过短暂机会。</p>
+<p>最近敌距按双方班中心计算，包含未发现的目标，仅用于事后复盘。射程差只算已报告且有合适武器的目标，负值表示一度进入射程。改令次数只计画线末点变化超过 150 米的情况。表格第一列显示地图和种子，阵营、群和班号均采用模拟内部编号。</p>
+</details>
+</main><script>
+const data=__DATA__;
+const $=id=>document.getElementById(id)
+const staten=['乘装甲车','乘随班车','等待接载','徒步推进或行军','驻楼或前往房屋','到位、防守或集结','避险、短停或其他']
+const levels=['附近未采到地面目标','附近有敌但没有报告','没有适用武器','始终在射程外','射程足够但射界受阻','仅乘车时有射界','下车状态班中心有射界']
+const outcomes=['已开火并命中','已开火未命中','未开火全灭','仍在场未开火','离场未开火']
+outcomes.forEach((s,i)=>option('result',i,s))
+const fields=['战场 / 种子','阵营 · 群 · 班','班种','结束时动作','最接近交火的阶段','余员','最近敌距 m','射程差 m','步行 m','乘车 s','等车 s','在场 s','改令']
+function option(id,k,txt){const o=new Option(txt,k);$(id).add(o)}
+for(const p of data.names)option('map',p,p)
+staten.forEach((t,i)=>option('mode',i,t));levels.forEach((t,i)=>option('reason',i,t))
+let windowId=0,sets=[],order=11,dir=-1
+function group(q){let c=[0,0,0,0,0,0,0];for(const r of q)c[r[13]]++;return c}
+function bars(id,a,b,labels){
+ const max=Math.max(1,...a,...b)
+ $(id).innerHTML='<div class="bar key"><span>单位　班</span><span></span><label>之前</label><label>发布</label></div>'+labels.map((label,i)=>'<div class="bar" role="button" tabindex="0" data-key="'+i+'"><span>'+label+'</span><div class="pair"><div style="width:'+a[i]*100/max+'%"></div><div style="width:'+b[i]*100/max+'%"></div></div><label>'+a[i]+'</label><label>'+b[i]+'</label></div>').join('')
+ const filter=$(id==='state'?'mode':'reason')
+ for(let row of $(id).querySelectorAll('[data-key]')){
+   row.onclick=()=>{filter.value=filter.value===row.dataset.key?'':row.dataset.key;list()}
+   row.onkeydown=e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();row.click()}}
+ }
+}
+function breakdown(){
+ const games=data.rounds[windowId].map(a=>a.filter(g=>!$('seed').value||g.kind===+$('seed').value))
+ $('breakdown').innerHTML='<table><thead><tr>'+['战场','开火班 / 总班 · 之前','开火班 / 总班 · 发布','开火率变化','命中班','未开火全灭','未开火仍在场','楼内射击班'].map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+
+ data.names.map((name,i)=>{
+   const [b,a]=games.map(batch=>batch.filter(g=>g.name===name).reduce((t,g)=>t.map((c,k)=>c+g.s[k]),Array(8).fill(0)))
+   const diff=(100*a[1]/a[0]-100*b[1]/b[0])
+   const cell=v=>v[1]+' / '+v[0]+'　'+pct(v[1],v[0])
+   return '<tr><td><button data-map="'+i+'">'+name+'</button></td><td><em>'+cell(b)+'</em></td><td><b>'+cell(a)+'</b></td><td class="'+(diff<0?'off':'')+'">'+(diff>0?'+':'')+diff.toFixed(2)+' 个百分点</td>'+[2,3,4,7].map(j=>'<td><em>'+b[j]+'</em> → <b>'+a[j]+'</b></td>').join('')+'</tr>'
+ }).join('')+'</tbody></table>'
+ for(let k of document.querySelectorAll('[data-map]'))k.onclick=()=>{
+   $('map').value=data.names[+k.dataset.map]
+   $('maps').open=false
+   for(const f of ['mode','reason','result','lookup'])$(f).value=''
+   render()
+ }
+}
+const fmt=n=>n.toLocaleString('zh-CN')
+const pct=(n,d)=>d?(100*n/d).toFixed(2)+'%':'—'
+function render(){
+ $('half').classList.toggle('on',windowId===0);$('end').classList.toggle('on',windowId===1)
+ const games=data.rounds[windowId].map(a=>a.filter(g=>(!$('map').value||g.name===$('map').value)&&(!$('seed').value||g.kind===+$('seed').value)))
+ sets=games.map(ga=>ga.flatMap(g=>g.q))
+ breakdown()
+ const s=games.map(ga=>ga.reduce((a,g)=>a.map((n,i)=>n+g.s[i]),Array(8).fill(0)))
+ $('games').textContent='每版 '+games[0].length+' 局 · 普通步兵班'
+ const fns=[a=>pct(a[1],a[0]),a=>fmt(a[2]),a=>fmt(a[3]),a=>fmt(a[4]),a=>fmt(a[5])+' / '+fmt(a[6])]
+ const more=[a=>fmt(a[1])+' / '+fmt(a[0])+' 班',a=>pct(a[2],a[0]),a=>pct(a[3],a[0]),a=>pct(a[4],a[0]),a=>fmt(a[7])+' 个班从楼内开火']
+ $('summary').innerHTML=['对地开火率','至少命中一次的班','未开火就全灭的班','在场未开火的班','楼内命中 / 发射'].map((t,i)=>'<article><div>'+t+'</div><div class="num rise">'+fns[i](s[1])+'</div><div>'+more[i](s[1])+'</div><small>改动前　'+fns[i](s[0])+'<br>'+more[i](s[0])+'</small></article>').join('')
+ $('note').textContent='各班只计一次。阵亡或离场前开过火也计入开火班。另有 '+(s[0][0]-s[0][1]-s[0][3]-s[0][4])+' 班（改动前）和 '+(s[1][0]-s[1][1]-s[1][3]-s[1][4])+' 班（发布版）未开火就活着离场。'
+ $('scope').textContent='左、右两图各自合计　改动前 '+sets[0].length+' 班、发布版 '+sets[1].length+' 班'
+ bars('state',group(sets[0]),group(sets[1]),staten)
+ const count=a=>levels.map((_,i)=>a.filter(r=>r[14]===i).length)
+ bars('stage',count(sets[0]),count(sets[1]),levels)
+ list()
+}
+function timing(rows){
+ const names=['乘车','等车','徒步行军','避险、进楼及驻楼','到位、防守或集结','其他']
+ const colors=['#82d4da','#ebb665','#8ca8e4','#d3afd9','#8dbd86','#6f7f83']
+ const ticks=names.map((_,i)=>rows.reduce((sum,r)=>sum+r[19][i],0))
+ const total=ticks.reduce((n,x)=>n+x,0)
+ $('timing').hidden=!total
+ if(!total)return
+ const key=names.map((label,i)=>'<span><i style="background:'+colors[i]+'"></i>'+label+' <b>'+pct(ticks[i],total)+'</b></span>').join('')
+ const strip=ticks.map((t,i)=>'<i style="background:'+colors[i]+';width:'+(100*t/total)+'%"></i>').join('')
+ $('timing').innerHTML='<div class="key"><strong>所选班组在场时间</strong>'+key+'</div><div class="range">'+strip+'</div>'
+}
+function list(){
+ const m=$('mode').value,v=$('reason').value,k=$('lookup').value.trim()
+ const base=sets[+$('build').value].filter(r=>(m===''||r[13]===+m)&&(v===''||r[14]===+v)&&(!k||r[15]===+k||r[16]===+k))
+ const isHalf=windowId===0
+ $('fate').hidden=$('result').hidden=!isHalf
+ if(isHalf){
+    const counts=outcomes.map((_,i)=>base.filter(r=>r[17]===i).length)
+    $('fate').innerHTML='<span>追踪这 '+base.length+' 个班至第 30 分钟</span>'+counts.map((c,i)=>'<button data-outcome="'+i+'" class="'+($('result').value===String(i)?'on':'')+'">'+outcomes[i]+'　<b>'+c+'</b></button>').join('')
+    for(const e of $('fate').querySelectorAll('button'))e.onclick=()=>{$('result').value=$('result').value===e.dataset.outcome?'':e.dataset.outcome;list()}
+ }else if(order>12){order=11;dir=-1}
+ const rows=base.filter(r=>!isHalf||$('result').value===''||r[17]===+$('result').value)
+ timing(rows)
+ const cols=fields.map((s,i)=>[s,i])
+ if(isHalf)cols.splice(5,0,['后续至 30 分钟',17],['再等 s',18])
+ rows.sort((a,b)=>a[order]===null?(b[order]===null?0:1):b[order]===null?-1:(typeof a[order]==='string'?a[order].localeCompare(b[order],'zh-CN'):a[order]-b[order])*dir)
+ $('hdr').innerHTML=cols.map(([f,i])=>'<th data-i="'+i+'">'+f+(i===order?(dir>0?' ↑':' ↓'):'')+'</th>').join('')
+ $('count').textContent=rows.length+' 班'
+ for(let [id,f,k] of [['state','mode',m],['stage','reason',v]]){
+    $(f).classList.toggle('active',k!=='')
+    for(let e of $(id).querySelectorAll('[data-key]'))e.setAttribute('aria-pressed',String(e.dataset.key===k))
+ }
+ $('rows').innerHTML=rows.map(r=>'<tr>'+cols.map(([,i])=>i===17?'<td data-follow="'+r[i]+'">'+outcomes[r[i]]+'</td>':'<td>'+(r[i]??'—')+'</td>').join('')+'</tr>').join('')
+ $('empty').hidden=rows.length!==0
+ document.querySelector('.wrap').scrollTop=0
+}
+$('hdr').onclick=e=>{const n=+e.target.dataset.i;if(Number.isInteger(n)){dir=order===n?-dir:-1;order=n;list()}}
+$('half').onclick=()=>{windowId=0;render()};$('end').onclick=()=>{windowId=1;render()}
+$('map').onchange=$('seed').onchange=render
+$('build').onchange=$('mode').onchange=$('reason').onchange=$('result').onchange=$('lookup').oninput=list
+$('reset').onclick=()=>{for(const id of ['map','seed','mode','reason','result','lookup'])$(id).value='';order=11;dir=-1;render()}
+render()
+</script></body></html>

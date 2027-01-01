@@ -313,7 +313,9 @@ func begin(frame:Dictionary,alpha:float,intermediate:bool):
 			var m=view.frames
 			mat.set_shader_parameter("endpoints",m.texture)
 			mat.set_shader_parameter("phase_pair",Vector2(m.base_alpha+1. if m.base_alpha<0. else m.base_alpha,m.current_alpha))
-	if intermediate: actors.update_air(frame,alpha)
+	if intermediate:
+		actors.update_air(frame,alpha)
+		actors.update_cars(frame,alpha,rect)
 	else: actors.start(frame,alpha,rect)
 
 func pick(pos:Vector2) -> int:
@@ -335,7 +337,7 @@ func statistics() -> String:
 			faces+=layer.triangles
 			draws+=layer.groups
 		draws+=int(focus.visible)
-	for entry:Geom in [districts.geometry,actors.moving,actors.wings,actors.burnt,street.debris,street.stills,street.movement]:
+	for entry:Geom in [districts.geometry,actors.moving,actors.escorts,actors.wings,actors.burnt,street.debris,street.stills,street.movement]:
 		faces+=entry.triangles
 		draws+=entry.groups
 	for stream:Geom.Batch in [particles.fire,particles.dust,particles.streaks]:

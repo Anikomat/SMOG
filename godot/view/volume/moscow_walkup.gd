@@ -137,10 +137,10 @@ static func _facade(m, n:Vector3, h:float, rows:int, sections:int, f:int, state:
 static func _entrance(m, n:Vector3, axis:Vector3, center:float, span:float, step:float, state:int, near:bool, wall:Color):
 	var x := (axis * center).x
 	var p := n * .438 + axis * center + Vector3.UP * .025
-	var w := axis * (span * .055)
-	var v := Vector3.UP * (.029 + step * .75)
-	m.quad(p - w, p + w, p + w + v, p - w + v, DARK)
-	var canopy_y := .054 + step * .80
+	var w:Vector3=axis*(.89/m.metres.x)
+	var v:Vector3=Vector3.UP*(2.2/m.metres.y)
+	m.quad(p-w,p+w,p+w+v,p-w+v,DARK)
+	var canopy_y:float=.025+2.38/m.metres.y
 	m.box(x, .466, canopy_y, span * .23, .064, .012, TRIM if not state else METAL)
 	if near:
 		m.box(x, .465, -.01, span * .23, .066, .024, BASE)

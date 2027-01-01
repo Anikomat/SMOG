@@ -70,7 +70,7 @@ func frame(house:int,zoom:float,stage:int,tag:String):
 	var code:=d.sites[house]
 	var near:=zoom>1.
 	var name:=Sites.title(code)+" "+tag
-	var expected:String=Sites.ensure(code,stage,near)
+	var expected:String=Sites.ensure(code,stage,near,d.transforms[house].basis.get_scale()/f.METRE)
 	if not near and d.level<d.standard[house]:
 		expected=d.Skyline.house(p.style[house],code,0,stage)
 		check(d.geometry.batches[key].faces<=30,"overview budget "+name)

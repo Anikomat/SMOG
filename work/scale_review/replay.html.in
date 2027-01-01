@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMOG　行军与占点复盘</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:clamp(12px,3vw,34px);max-width:1350px;background:#0d151a;color:#edf4ee;font:15px/1.6 'Segoe UI','Microsoft YaHei UI',sans-serif;font-variant-numeric:tabular-nums;color-scheme:dark;--muted:#abc0c4;--line:#32474f;--now:#83e3c9;--old:#ffd48e}
+header,.tools,.jumps,nav,footer,.summary,.legend{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+header{justify-content:space-between;padding-bottom:17px;border-bottom:1px solid var(--line)}
+h1,h2,p{margin:0;font-size:inherit}
+h1{font-size:clamp(20px,2.2vw,29px);font-weight:500}
+.brand{font:bold 13px monospace;letter-spacing:.16em;color:var(--now);display:block;margin-bottom:5px}
+button,select{appearance:auto;font:inherit;color:inherit;cursor:pointer;background:#17262d;padding:7px 14px;border:1px solid var(--line);border-radius:4px}
+button:hover,select:hover{border-color:var(--muted)}
+button[aria-pressed=true],#play{background:var(--now);border-color:var(--now);font-weight:600;color:#092923}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ffe5af;outline-offset:4px}
+#story{margin:16px 0 10px;max-width:78em}
+#panes{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+article{min-width:0;background:#132128;border:1px solid var(--line);border-radius:5px;overflow:hidden;--ink:var(--old)}
+article+article{--ink:var(--now)}
+.summary{padding:11px 15px;justify-content:space-between}
+h2{font-weight:600;font-size:17px;color:var(--ink)}
+.summary b{font-weight:500;color:var(--ink)}
+.summary p{color:#dce7e6}
+canvas{display:block;width:100%;height:clamp(275px,32vw,446px);background:#0f1b22}
+article aside{border-top:1px solid var(--line);padding:11px 15px;color:#e5edeb}
+.legend{margin:12px 0;color:var(--muted);font-size:14px;column-gap:20px}
+.legend span{white-space:nowrap}
+#clock{font-size:20px;font-family:Consolas,monospace;white-space:nowrap;min-width:6ch;text-align:right}
+input{flex:1 1 40%;min-width:60px;accent-color:var(--now);cursor:pointer;margin:0 10px;height:31px}
+.tools{margin:12px 0 16px}
+#speed{padding-inline:7px}
+.jumps{font-size:14px;gap:6px}
+.jumps button{padding:6px 11px}
+#status{margin-left:auto;color:var(--now)}
+footer{border-top:1px solid var(--line);padding-top:15px;margin-top:20px;color:var(--muted);font-size:14px;align-items:flex-start}
+footer span{font:14px/1.65 monospace;white-space:nowrap}
+footer p{max-width:76em;flex:1 1 70%}
+@media(max-width:795px){#panes{grid-template-columns:1fr;gap:10px}canvas{height:clamp(238px,51vw,385px)}.summary,article aside{padding:6px 10px}.summary{gap:3px}.summary p{font-size:14px}#status{margin-left:0}.legend{gap:4px 12px}}
+@media(max-width:500px){body{font-size:14px}nav{gap:6px}button,.jumps button{padding:6px 8px}.tools{gap:6px}input{order:3;min-width:100%;margin:0}#clock{margin-right:auto}#story{margin:9px 0}.legend{font-size:13px}h2{font-size:15px}}
+@media(pointer:coarse){button,select,input{min-height:44px}}
+</style>
+<header><h1><span class="brand">SMOG / 05 Hz</span>行军与占点复盘</h1>
+<nav aria-label="演练场景"><button data-case="flag" aria-pressed="true">单点争夺</button><button data-case="front">混编推进</button><button data-case="lane">同道跟车</button></nav></header>
+<main>
+<p id="story"></p>
+<div class="tools">
+<button id="play">播放</button><output id="clock" for="seek"></output>
+<input id="seek" type="range" aria-label="模拟时间" min="0" step="1">
+<select id="speed" aria-label="回放倍速"><option value=".5">0.5 倍</option><option value="1">1 倍</option><option value="2" selected>2 倍</option><option value="4">4 倍</option></select>
+</div>
+<div id="panes">
+<article><div class="summary"><h2></h2><p></p></div><canvas></canvas><aside></aside></article>
+<article><div class="summary"><h2></h2><p></p></div><canvas></canvas><aside></aside></article>
+</div>
+<div class="legend" id="legend"></div>
+<div class="jumps" id="jumps"></div>
+<footer><span>记录说明</span><p id="method"></p></footer>
+</main>
+<script>
+'use strict';
+const data=@RECORDS@;
+const $=id=>document.getElementById(id);
+const panes=[...document.querySelectorAll('article')].map(el=>({
+ title:el.querySelector('h2'),info:el.querySelector('p'),canvas:el.querySelector('canvas'),
+ foot:el.querySelector('aside'),ink:getComputedStyle(el).getPropertyValue('--ink').trim()
+}));
+const seek=$('seek'),play=$('play'),blue='#8fcced',muted='#a5bdc6',red='#ff9787',grid='#253942';
+let section='flag',t=0,vehicle=0,raf=0,last=0,acc=0;
+const seconds=i=>(i/5).toFixed(1)+' s';
+function line(c,x,y,x2,y2,col,width=1) {
+ c.strokeStyle=col;c.lineWidth=width;c.beginPath();c.moveTo(x,y);c.lineTo(x2,y2);c.stroke();
+}
+function text(c,str,x,y,color=muted,align='left'){
+ c.textAlign=align;c.fillStyle=color;c.fillText(str,x,y);
+}
+function ring(c,x,y,r,color,fill,dash=[]){
+ c.setLineDash(dash);c.beginPath();c.arc(x,y,r,0,Math.PI*2);
+ if(fill){c.fillStyle=fill;c.fill()}if(color){c.lineWidth=1.3;c.strokeStyle=color;c.stroke()}
+ c.setLineDash([]);
+}
+function map(c,w,h,r,frame,ink) {
+ const unit=Math.min((w-18)/645,(h-18)/660);
+ const cx=w*.5+70*unit,cy=h*.5-74*unit;
+ const X=x=>cx+x*unit/10,Y=y=>cy+y*unit/10;
+ const alarm=t>=r.warning,gone=t>=r.impact;
+ for(let i=-10;i<=10;i++){line(c,X(i*1000),0,X(i*1000),h,grid);line(c,0,Y(i*1000),w,Y(i*1000),grid)}
+ ring(c,cx,cy,r.edge*unit,alarm?red:'#8d9ca4',alarm?'#f376621d':null,[4,5]);
+ ring(c,cx,cy,r.radius*unit,gone?red:blue,gone?'#f3766233':frame[3]===0?'#68bce22d':'#68bce20d');
+ for(let i=0;i<5;i++){
+  c.beginPath();
+  for(let f=0;f<=t;f++){
+   const a=r.frames[f][1][i];
+   if(a)c.lineTo(X(a[0]),Y(a[1]));
+  }
+  c.strokeStyle=ink+'66';c.lineWidth=1.25;c.stroke();
+ }
+ for(const [x,y,alive] of frame[0]){
+  const px=X(x),py=Y(y);
+  if(alive){c.fillStyle=ink;c.fillRect(px-2,py-1.5,4,3)}
+  else{line(c,px-3,py-3,px+3,py+3,red,1.4);line(c,px+3,py-3,px-3,py+3,red,1.4)}
+ }
+ for(const pin of frame[1]) {
+  if(!pin)continue;
+  const x=X(pin[0]),y=Y(pin[1]);
+  c.lineWidth=1.6;c.strokeStyle=ink;c.strokeRect(x-5,y-4,10,8);
+ }
+ if(!gone){line(c,cx,cy,cx,cy-15,blue,2);c.fillStyle=blue;c.fillRect(cx,cy-15,10,6)}
+ const step=100*unit;
+ line(c,13,h-14,13+step,h-14,muted,2);
+ for(const x of [13,13+step])line(c,x,h-18,x,h-11,muted);
+ text(c,'100 m',13,h-23);
+ text(c,gone?'目标失效':alarm?'预警  '+seconds(r.impact-t):frame[3]===0?'已夺取':'争夺中',w-11,20,alarm?red:blue,'right');
+}
+function road(c,w,h,r,frame,ink){
+ const same=section==='lane',top=h*.43;
+ const scale=(w-34)/(same?218:306);
+ const center=data[section].reduce((v,d)=>v+d.frames[t][0].reduce((s,p)=>s+p[0],0)/d.names.length,0)/20;
+ const X=x=>w/2+(x/10-center)*scale;
+ const Y=y=>top*.5+y/10*(top-38)/200;
+ for(let i=-10;i<26;i++){
+  const px=X(i*500);
+  if(px<0||px>w) continue;
+  line(c,px,0,px,top,grid);
+  if(px>24&&px<w-24)text(c,(i*50)+' m',px,15,muted,'center');
+ }
+ for(const [i,p] of frame[0].entries()){
+  const x=X(p[0]),y=Y(p[1]);
+  const start=r.frames[Math.max(0,t-10)][0][i];
+  if(!same||!i)line(c,0,y,w,y,grid);
+  line(c,X(start[0]),Y(start[1]),x,y,ink+'6b',2);
+  c.fillStyle=i===vehicle?ink:'#8da4ac';
+  c.fillRect(x-5,y-3,10,6);c.fillRect(x+3,y-1,5,2);
+  if(i===vehicle)ring(c,x,y,10,ink,null);
+ }
+ const bottom=h-24,left=36,right=w-16,baseline=top+32;
+ const TX=i=>left+(right-left)*i/(r.frames.length-1);
+ const V=v=>bottom-(bottom-baseline)*v/1000;
+ text(c,'车速  km/h',left,top+17);
+ text(c,(frame[0][vehicle][2]/10).toFixed(1),right,top+17,ink,'right');
+ for(const v of [0,50,100]){
+  line(c,left,V(v*10),right,V(v*10),grid);text(c,v,left-7,V(v*10)+4,muted,'right')
+ }
+ for(let i=0;i<=240;i+=60)text(c,i/5+'s',TX(i),h-6,muted,'center');
+ for(const [limit,col] of [[240,ink+'52'],[t,ink]]){
+  c.beginPath();for(let i=0;i<=limit;i++)c.lineTo(TX(i),V(r.frames[i][0][vehicle][2]));
+  c.strokeStyle=col;c.lineWidth=1.7;c.stroke();
+ }
+ line(c,TX(t),baseline,TX(t),bottom,blue);ring(c,TX(t),V(frame[0][vehicle][2]),3.4,null,ink);
+}
+function paint(){
+ const flag=section==='flag';
+ $('clock').value=seconds(t);seek.value=t;seek.setAttribute('aria-valuetext',seconds(t));
+ for(const [i,p] of panes.entries()){
+  const r=data[section][i],frame=r.frames[Math.min(t,r.frames.length-1)];
+  const w=p.canvas.clientWidth,h=p.canvas.clientHeight,ratio=window.devicePixelRatio||1;
+  if(w<100||h<100)continue;
+  if(p.canvas.width!==Math.round(w*ratio)||p.canvas.height!==Math.round(h*ratio)){
+   p.canvas.width=Math.round(w*ratio);p.canvas.height=Math.round(h*ratio)
+  }
+  const c=p.canvas.getContext('2d');
+  c.setTransform(ratio,0,0,ratio,0,0);c.clearRect(0,0,w,h);c.font='12px "Segoe UI","Microsoft YaHei UI",sans-serif';
+  if(flag){
+   p.info.innerHTML='圈内 <b>'+frame[2]+'</b> 牌　存活 <b>'+frame[5]+'</b> / '+r.initial;
+   map(c,w,h,r,frame,p.ink);
+  }else{
+   p.info.innerHTML='平均前进 <b>'+(frame[3]/10).toFixed(1)+'</b> m';
+   p.foot.textContent='截至此刻　停车 '+frame[1]+' 次　急减速 '+frame[2]+' 次';
+   road(c,w,h,r,frame,p.ink);
+  }
+  p.canvas.setAttribute('aria-label',p.title.textContent+' '+seconds(t)+' '+p.info.textContent)
+ }
+}
+function stop(){cancelAnimationFrame(raf);raf=0;play.textContent='播放'}
+function go(i){stop();t=i;paint()}
+function step(now){
+ acc+=Math.min(125,now-last)*Number($('speed').value);last=now;
+ if(acc>=200){t=Math.min(+seek.max,t+Math.floor(acc/200));acc%=200;paint()}
+ if(t>=Number(seek.max))stop();else raf=requestAnimationFrame(step);
+}
+function choose(key){
+ stop();section=key;const flag=key==='flag',lane=key==='lane',a=data[key][0];
+ for(const b of document.querySelectorAll('[data-case]'))b.setAttribute('aria-pressed',String(b.dataset.case===key));
+ seek.max=Math.min(...data[key].map(r=>r.frames.length))-1;
+ const jumps=$('jumps'),legend=$('legend');
+ legend.replaceChildren();jumps.replaceChildren();
+ function jump(label,i){const b=document.createElement('button');b.textContent=label+' · '+seconds(i);b.onclick=()=>go(i);jumps.append(b)}
+ for(const [i,p] of panes.entries()){
+  p.title.textContent=(flag?['独立下令','协同分配']:['原版行军','平滑行军'])[i];
+  const r=data[key][i];
+  if(flag)p.foot.textContent='全程峰值 '+r.peak+' 牌　首次夺取 '+seconds(r.capture)+'　摧毁 '+r.destroyed+' 辆';
+ }
+ if(flag){
+  $('story').textContent='五个战斗群各有五辆坦克。一个无人防守的目标，在夺取后仍能持续得分。两边都在第 '+a.warning/5+' 秒收到同一条敌方核打击预警。';
+  for(const str of ['□ 主兵牌　▪ 车辆','实线　占领圈 '+a.radius+' m','虚线　打击外缘 '+a.edge+' m','×  被摧毁']){
+   const item=document.createElement('span');item.textContent=str;legend.append(item)
+  }
+  jump('出发',0);jump('首次夺取',a.capture);jump('预警',a.warning);jump('命中',a.impact);
+  $('method').textContent='同版游戏只切换目标协同。按每 0.2 秒的地面坐标画出轨迹，圆圈标注半径。虚线在预警前仅用于回看。敌方按固定时刻向目标中心施放技能，AI 事先看不到发射安排。该场景用于复现同点扎堆风险，不能代表一般对局中的生还率。';
+  go(a.warning);
+ }else{
+  $('story').textContent=lane?'五辆不同速度的车共用直行车道，各自接受相同的远端目标。切换车辆可以查看跟车过程中的每次速度变化。':'六辆混编车辆沿同一条战线推进。选择车辆，观察它在队伍中的相对位置以及对应的实际速度。';
+  const event=a.frames.findIndex(f=>f[4]);
+  const drops=a.names.map((_,i)=>a.frames[event-1][0][i][2]-a.frames[event][0][i][2]);
+  vehicle=drops.indexOf(Math.max(...drops));
+  const label=document.createElement('label');label.htmlFor='vehicle';label.textContent='跟踪车辆';
+  const sel=document.createElement('select');sel.id='vehicle';
+  a.names.forEach((n,i)=>sel.add(new Option((i+1)+'　'+n,i)));
+  sel.value=vehicle;sel.onchange=()=>{vehicle=+sel.value;paint()};
+  legend.append(label,sel,document.createTextNode('上方为前进位置，下方为所选车辆速度'));
+  jump('起步',0);jump('原版首次急减速',event);jump('中段',120);jump('结束',240);
+  $('method').textContent='同一条空旷公路、相同车辆和命令。两个版本共用前进方向的卷动坐标，横向间距按画面缩放。符号放大以便识别。第 5 秒后统计全队，单步 0.2 秒降速超过 7.2 km/h 计一次急减速，由行进转为低于 0.36 km/h 计一次停车。无敌人、路口或终点刹车。';
+  go(event);
+ }
+}
+document.querySelectorAll('[data-case]').forEach(b=>b.onclick=()=>choose(b.dataset.case));
+play.onclick=()=>{if(raf)return stop();if(t===+seek.max)go(0);play.textContent='暂停';acc=0;last=performance.now();raf=requestAnimationFrame(step)};
+seek.oninput=()=>go(+seek.value);
+window.addEventListener('resize',paint);
+const observer=new ResizeObserver(paint);
+panes.forEach(p=>observer.observe(p.canvas));
+choose('flag');
+</script>
+</html>

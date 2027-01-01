@@ -5,6 +5,7 @@ const Squad=preload("res://sim/squad.gd")
 const Terrain=preload("res://sim/terrain.gd")
 const Props=preload("res://sim/field_objects.gd")
 const Climate=preload("res://sim/climate.gd")
+const SMOKE_SECONDS:=4.4
 const Crater=preload("res://sim/crater.gd")
 const MAX_SCARS:=640
 const MAX_HULKS:=256
@@ -208,7 +209,7 @@ func nuclear_crater(b,center:Vector2,core:float,edge:float,team:=-1):
 				map.tiles[k]=0
 				topology[k]=true
 
-func wreck(p:Vector2,model:int,team:int,yaw:float,turret:float,scale:=1.,era:=1):
+func wreck(p:Vector2,model:int,team:int,yaw:float,turret:float,scale:=1.,era:=1,nato:=false):
 	if not inside(p) or model in [0,6,7]: return
 	# recover() materialises dead hulls *after* the explosion. Do not leave
 	# a ring of freshly created trucks. Later combat here still leaves debris.
@@ -224,7 +225,7 @@ func wreck(p:Vector2,model:int,team:int,yaw:float,turret:float,scale:=1.,era:=1)
 	next_id+=1
 	var id:=next_id
 	var burn:=rng.randi_range(64,158)
-	hulks[id]={"p":p,"model":model,"team":team,"yaw":yaw,"turret":turret,"size_m":scale,
+	hulks[id]={"p":p,"model":model,"nato":nato,"team":team,"yaw":yaw,"turret":turret,"size_m":scale,
 		"born":time,"cell":cell,"key":id,"era":clampi(era,0,2),"variant":rng.randi_range(0,3)}
 	runs[cell].append(id)
 	dirty_cells[cell]=true
@@ -323,7 +324,9 @@ func update_smoke():
 	mask.resize(map.tiles.size())
 	for fire in fires.values():
 		var life:=clampf((fire.until-time)/48.,0.,1.)
-		var drift:Vector2=climate.wind*minf(2.2,(time-fire.born)*.25)
+		# Four samples along the wind, out to the local plume's cap.
+		var seconds:=minf(SMOKE_SECONDS,(time-fire.born)*Squad.DT)
+		var drift:Vector2=climate.wind*Climate.Pace.units(seconds)
 		var last:=-1
 		for j in 4:
 			var p:Vector2=fire.p+drift*(j/3.)

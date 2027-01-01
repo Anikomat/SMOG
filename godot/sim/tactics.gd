@@ -162,6 +162,7 @@ func squad(b,g:Group,u:Squad):
 		u.hold_fire=false
 	elif u.intent_pace==2:
 		u.pace=0
+	if u.deploying(): u.hold_fire=false
 	u.next_plan=b.time+(8 if close else 16)
 	if close and spread_plans:
 		# Vary phases across successive five-unit rows and across teams.
@@ -169,14 +170,18 @@ func squad(b,g:Group,u:Squad):
 	siting.begin_review(u.id)
 	if not u.aerial and not u.defence: doctrine.plan(self,b,g,u,contact,focus)
 	if u.people.foot: u.people.deploy(b,u,g)
-	if positions.enabled[u.team]: positions.plan(b,g,u,contact,focus)
+	# A specialist may seek a nearby firing site while walking straight.
+	# Keep a chosen detour, a firing halt and the subsequent bound intact.
+	if positions.enabled[u.team] and (not u.deploying() or (u.people.foot and u.engagement.gunner<0 \
+			and u.engagement.slot>=0 and u.engagement.marks.is_empty() and b.time>=u.bound_after)):
+		positions.plan(b,g,u,contact,focus)
 	siting.end_review()
 
-func command(b,g,reserved:Dictionary,pressure=null):
+func command(b,g,reserved:Dictionary,pressure=null,board=null):
 	if commanders[g.team]:
 		# Training can call an isolated decision without a batch.
 		if pressure==null: pressure=PackedFloat32Array()
-		commanders[g.team].command(self,b,g,reserved,pressure)
+		commanders[g.team].command(self,b,g,reserved,pressure,board)
 		return
 	if g.retreat or b.points.is_empty(): return
 	if b.time<g.plan_due and g.mode!=b.HOLD:
@@ -230,7 +235,7 @@ func command(b,g,reserved:Dictionary,pressure=null):
 	var across:=dir.orthogonal()
 	if a[1]<2 and g.units.size()>=2 and across.dot(g.units[-1].pos-g.units[0].pos)<0:
 		across=-across
-	var span:=clampf(g.size*5.,24.,110.)
+	var span:=clampf(g.size*5.,24.,120.)
 	var path:=PackedVector2Array()
 	var mode:int
 	if a[1]<2:

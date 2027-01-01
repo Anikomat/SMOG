@@ -8,11 +8,11 @@ const Armour=preload("res://sim/armour.gd")
 const Squad=preload("res://sim/squad.gd")
 const Weapons=preload("res://sim/weapons.gd")
 const Group=preload("res://sim/battlegroup.gd")
-enum { NONE, DOWN, HULL, WALL, WOODS, FOLD, HOUSE, BREAK }
-const NAMES:=["","就地隐蔽","借友军掩护","绕至墙后","林中隐蔽","地形遮蔽","进入掩体","脱离射界"]
+enum { NONE, DOWN, HULL, WALL, WOODS, FOLD, HOUSE, BREAK, LOW }
+const NAMES:=["","就地隐蔽","借友军掩护","绕至墙后","林中隐蔽","地形遮蔽","进入掩体","脱离射界","低姿接近"]
 const SAMPLE:=[0.,.60,-.60,1.16,-1.16,1.66,-1.66,2.18,-2.18]
 var decisions:=[0,0]
-var kinds:=[0,0,0,0,0,0,0,0]
+var kinds:=[0,0,0,0,0,0,0,0,0]
 var packed_cover:=preload("res://sim/compute.gd").enabled and ClassDB.class_has_method(&"SmogKernel",&"cover_choice")
 
 static func reset(u:Squad):
@@ -49,7 +49,7 @@ static func classify(loaded:Array,target:Dictionary) -> int:
 		if Armour.penetration(w,w.range)>plate+.0001: return Answer.ALWAYS
 	return fallback
 
-func ready(u:Squad,count:int) -> Loadout:
+func ready(u:Squad,count:int,after_exit:=false) -> Loadout:
 	var staffed:=0
 	if u.people.foot:
 		for j in u.people.health.size():
@@ -58,7 +58,7 @@ func ready(u:Squad,count:int) -> Loadout:
 	var slots:=0
 	for j in u.model.weapons.size():
 		var w:Dictionary=u.model.weapons[j]
-		if w.indirect or not u.can_fire(w) or (u.people.foot and not (staffed&(1<<j))): continue
+		if w.indirect or not (u.supplied(w) if after_exit else u.can_fire(w)) or (u.people.foot and not (staffed&(1<<j))): continue
 		slots|=1<<j
 	var key:=Vector2i(u.model.sku,slots)
 	if loadouts.has(key): return loadouts[key]
@@ -83,11 +83,15 @@ static func effect(attacker:Squad,target:Squad,w:Dictionary,d:float) -> float:
 	return weight*w.damage
 
 static func can_answer(u:Squad,v:Squad,d:float,loaded:Array) -> bool:
-	if v.aerial and u.has_launcher() and v.altitude<=u.model.manpads.ceiling and d>=u.model.manpads.min: return true
+	if v.aerial and u.has_launcher() and v.altitude<=u.model.manpads.ceiling:
+		var slant:=Vector2(u.people.pos[-1].distance_to(v.pos),(v.altitude-1.5)/Pace.METRES).length()
+		if slant>=u.model.manpads.min: return true
 	# A short-ranged weapon can still close the gap. Check the plate,
 	# launcher operator and actual magazine, not just nominal directRange.
 	for w:Dictionary in loaded:
-		if d<w.min: continue
+		if w.get("air_only",false) and v.aerial:
+			if v.altitude>u.model.aa.ceiling or Vector2(d,v.altitude/Pace.METRES).length()<w.min: continue
+		elif d<w.min: continue
 		if effect(u,v,w,minf(d,w.range))>=.36: return true
 	return false
 
@@ -100,7 +104,10 @@ static func danger(v:Squad,u:Squad,d:float) -> float:
 		var slant:=Vector2(d,(u.altitude-1.5)/Pace.METRES).length()
 		if slant>=aa.min and slant<=aa.range and u.altitude<=aa.ceiling: strength=8.
 	for w in v.model.weapons:
-		if w.min>d or w.range<d: continue
+		if w.get("air_only",false) and u.altitude>3.:
+			var slant:=Vector2(d,u.altitude/Pace.METRES).length()
+			if u.altitude>v.model.aa.ceiling or slant<w.min or slant>w.range: continue
+		elif w.min>d or w.range<d: continue
 		strength=maxf(strength,effect(v,u,w,d))
 	if strength<=.1: return 0.
 	return strength/(1.+d*.012)
@@ -332,9 +339,48 @@ func choose(b,g,u,v):
 	decisions[u.team]+=1
 	kinds[kind]+=1
 
+# A stationary squad cannot close a range gap without disobeying its order.
+# After a real hit check the reported attacker and the current reach of
+# the surviving crew. Never turn a hidden damage source into a contact.
+func outranged(b,u:Squad) -> Squad:
+	if not u.people.foot or u.moving or u.leg<u.goals.size() or not u.last_hit_by: return null
+	if b.time-u.last_hit>10 or b.time-u.last_shot<=10 or u.last_hit_team!=1-u.team: return null
+	var v:Squad=u.last_hit_by.get_ref()
+	if not v or v.seen<b.time or v.hp<=0 or v.aerial or v.embarked(): return null
+	var d:=u.pos.distance_to(v.pos)
+	if d>v.model.directRange or danger(v,u,d)<=0.: return null
+	for w:Dictionary in ready(u,b.data.units.size()).guns:
+		if w.min<=d and d<=w.range and effect(u,v,w,d)>=.36: return null
+	return v if Geometry.visible(b,v.pos,v,u) else null
+
+# A real nearby explosion can prompt a short drop. No prediction of
+# projectile destinations, hidden gunners or their next firing times.
+static func concussion(b,center:Vector2,radius:float):
+	var near_sq:=pow(radius+12.,2.)
+	for u:Squad in b.living:
+		if not u.people.foot or u.hp<=0. or u.pos.distance_squared_to(center)>near_sq or u.duck_after>b.time: continue
+		if u.ride or u.riding_car() or u.collecting_car() or u.house_goal>=0 or u.garrison>=0 or u.staging or u.state: continue
+		var g:Group=b.groups[u.group]
+		if g.retreat or g.disbanding or g.mode not in [b.HOLD,b.ADVANCE] or g.release_until>=b.time or u.resume_order: continue
+		if g.mode==b.ADVANCE and (g.spear or g.tempo==Group.Tempo.PRESSURE): continue
+		u.duck_until=b.time+12+u.id%4
+		u.duck_after=b.time+42
+
 func update(b,u:Squad):
 	var g:Group=b.groups[u.group]
-	if u.hp<=0 or u.state!=0 or g.retreat or u.resume_order or u.ride or u.staging or u.garrison>=0 or u.house_goal>=0:
+	if u.hp<=0 or u.state!=0 or g.retreat or u.resume_order or u.ride or u.riding_car() or u.staging or u.garrison>=0 or u.house_goal>=0:
+		reset(u)
+		return
+	if u.duck_until>b.time and not u.collecting_car() and g.release_until<b.time:
+		if u.concealment==NONE or u.concealment==DOWN:
+			u.avoid=u.pos
+			u.avoid_until=u.duck_until
+			u.concealment=DOWN
+			u.prone=true
+			return
+	# A visible firing opportunity or a surveyed approach through cover
+	# replaces repeated local hide orders, never a service move or retreat.
+	if u.engagement and (u.engagement.mode==Squad.Engagement.FIRE or u.engagement.covered or u.engagement.low):
 		reset(u)
 		return
 	if u.concealment!=NONE:
@@ -343,6 +389,7 @@ func update(b,u:Squad):
 	if u.cover_probe>b.time or ((b.time+u.id)%5 and u.response!=b.time+7): return
 	if u.concealment==NONE and u.avoid_until>b.time: return
 	var threat=find_threat(b,u)
+	if threat==null: threat=outranged(b,u)
 	if threat==null:
 		# Wait briefly behind cover rather than walking straight back into
 		# the same firing lane the moment it blocks observation.

@@ -20,13 +20,22 @@ func flush():
 		await process_frame
 		if step>1 and ui.pending.is_empty() and not ui.session.busy: break
 	check(ui.pending.is_empty() and not ui.session.busy,"order accepted")
-	await RenderingServer.frame_post_draw
+	# Headless runs still build the buttons, but have no post-draw signal.
+	if DisplayServer.get_name()=="headless": await process_frame
+	else: await RenderingServer.frame_post_draw
 
 func key(code:int):
 	var e:=InputEventKey.new()
 	e.keycode=code
 	e.pressed=true
+	var starts:bool=code==KEY_SPACE and ui.paused and not ui.lan.active
 	ui._input(e)
+	# Unpause is a local toggle. A running 5x simulation may continuously
+	# refill the worker queue, especially with a fixed headless frame rate.
+	if starts:
+		await process_frame
+		check(not ui.paused and ui.pending.is_empty(),"resume without pending orders")
+		return
 	await flush()
 
 func click(at:Vector2,down:bool):
@@ -75,7 +84,7 @@ func play():
 	await button("kit_select",3)
 	await button("kit_add")
 	var one:int=ui.player().id
-	check(ui.player().size==10 and ui.player().number==1 and ui.player().lift.y>=ui.player().lift.x,"mechanized roster")
+	check(ui.player().size==Main.Battle.Deployment.Formation.SIZE and ui.player().number==1 and ui.player().lift.y>=ui.player().lift.x,"mechanized roster")
 	await key(KEY_L)
 	await button("priority",2)
 	await button("tempo",1)
@@ -86,7 +95,7 @@ func play():
 	await button("kit_select",10)
 	await button("kit_new")
 	var two:int=ui.player().id
-	check(two!=one and ui.player().size==10 and ui.player().number==2,"second group")
+	check(two!=one and ui.player().size==Main.Battle.Deployment.Formation.SIZE and ui.player().number==2,"second group")
 	await key(KEY_L)
 	await button("tempo",2)
 	await button("density",2)
@@ -157,5 +166,11 @@ func play():
 	print("FIELD ORDERS ",last," peaks [staged, riding, in combat, cover, links, rebuild] ",status," scores ",ui.frame.scores)
 	ui.queue_free()
 	await process_frame
+	# Let the audio driver retire the last stopped WAVs before shutdown.
+	# A fixed simulation frame need not advance the real mixer clock.
+	if DisplayServer.get_name()=="headless":
+		for i in 5:
+			OS.delay_msec(16)
+			await process_frame
 	print("FIELD ORDERS checks ",checks," failures ",failures)
 	quit(int(failures>0))

@@ -37,15 +37,18 @@ static func build(m,floors:int,finish:int,state:int,near:bool):
 	m.box(0,0,.064,.998,.818,cornice-.064,wall)
 	m.box(0,0,.064,.999,.821,ground-.064,base)
 	m.box(0,0,ground-.012,1.,.838,.018,stone)
-	# Five deep arched openings in a rusticated ground floor.
-	for i in 5:
-		var x:float=-.4+i*.2
-		var door:=i==2
-		arch(m,x,.073,.066 if door else .088,.186, .067, .421,stone,DOOR if door else GLASS,near,state>0 and (i+f)%3<state)
-		if near and door and state<2:
-			front(m,x-.008,x+.008,.083,.132,.425,METAL)
-		if near:
-			front(m,x-.077,x+.077,.069,.072,.422,stone.darkened(.12))
+	# Retain the centre arch and repeat smaller shopfronts on long blocks.
+	var bays:=clampi(roundi(m.metres.x/7.2),5,13)|1
+	var height:float=m.metres.y
+	var half:float=minf(1.96/m.metres.x,.37/bays)
+	for i in bays:
+		var x:float=(i+.5)/bays-.5
+		var door:=i==bays/2
+		var floor_y:=.22/height if door else .063
+		var spring:=floor_y+2.15/height if door else .156
+		var w:float=1.06/m.metres.x if door else half
+		arch(m,x,w,floor_y,spring,minf(.048,.4/height) if door else .048,.421,stone,DOOR if door else GLASS,near,state>0 and (i+f)%3<state)
+		if near and door and state<2: front(m,x-.001,x+.001,floor_y,spring,.425,METAL)
 	if near:
 		# Horizontal courses and staggered joints on the plinth.
 		for j in 3:
@@ -58,9 +61,10 @@ static func build(m,floors:int,finish:int,state:int,near:bool):
 		var y:=ground+j*rise
 		if j>0 or f in [0,2]:
 			m.box(0,0,y,1.,.832,.006,stone)
-		for i in 5:
-			var x:float=-.4+i*.2
-			var w:=.038 if f in [0,2] else .043
+		var cols:=clampi(roundi(m.metres.x/4.35),7,19)
+		for i in cols:
+			var x:float=(i+.5)/cols-.5
+			var w:float=minf(.24/cols,.91/m.metres.x)
 			var bottom:=y+rise*.19
 			var top:=y+rise*.81
 			var broken:=state>0 and (i*7+j*3+f)%9<state*2

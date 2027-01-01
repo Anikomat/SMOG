@@ -10,6 +10,7 @@ static func begin(b):
 	b.deathmatch_at=b.time
 	b.income=0.
 	for g:Group in b.groups:
+		if g.disbanding: b.demobilization.keep(b,g)
 		g.replenish=false
 		g.gathering=false
 		g.plan_due=0
@@ -33,6 +34,7 @@ static func begin(b):
 		Waves.release(b,g)
 		for u in g.units:
 			u.regroup=false
+			u.march_speed=INF
 			u.wait_since=-1
 	b.air.enter_deathmatch(b)
 

@@ -59,6 +59,12 @@ func _init():
 	check(decode(s._snapshot(false)).zones[0]==1 and decode(threaded).zones[0]==2,"zone cache invalidation and isolation")
 	b.front.zones[0]=1
 	check(red.presence[0]==1 and red.occupation[0]==-3 and first.occupation[0]==3,"capture")
+	check(first.presence[0]==0 and b.presence[0]==2,"uncontested enemy garrison is private")
+	b.readiness(1).level=1
+	var early:=s._snapshot(false)
+	var private_view:=decode(early)
+	check(private_view.defcon.nukes[0].ready and not early.defcon.nukes[1].ready,"enemy readiness not broadcast")
+	b.readiness(1).level=5
 	check(red.defcon.nukes[0].team==0 and red.defcon.nukes[1].team==1,"support")
 	var target:=b.groups[0].units[0]
 	target.seen=b.time

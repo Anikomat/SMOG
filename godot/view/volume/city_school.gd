@@ -60,16 +60,16 @@ static func build(m, floors:int, finish:int, state:int, near:bool):
 			m.box(x, -.30, h+.049, .06, .078, .005, roof)
 	_gym(m, .378, -.07, .246, .74, .48, wall, edge, roof, state, near)
 	# Offset entrance and projecting flat canopy.
-	m.box(-.285, .302, .035, .15, .012, .205, edge)
-	m.box(-.285, .312, .048, .108, .012, .166, DARK)
-	m.box(-.285, .394, .229, .203, .174, .025, edge)
-	m.box(-.285, .394, .254, .210, .178, .008, roof)
+	var w:float=m.metres.x
+	var floor_y:float=.27/m.metres.y
+	var top:float=m.entry(-.285,.303,floor_y,2.15,state,near,edge,DARK,2.28)
+	var y:float=top+.26/m.metres.y
+	m.box(-.285,.387,y,6.2/w,.174,.17/m.metres.y,edge)
+	m.box(-.285,.387,y+.17/m.metres.y,6.3/w,.178,.06/m.metres.y,roof)
+	m.box(-.285,.395,0,5.7/w,.183,floor_y,BASE)
 	if near:
-		m.box(-.285, .395, 0, .19, .183, .015, BASE)
-		m.box(-.285, .372, .015, .15, .135, .020, edge)
-		for x:float in [-.369, -.201]:
-			m.box(x, .458, .015, .012, .012, .214, edge)
-		m.box(-.285, .321, .048, .006, .008, .164, edge)
+		for side:float in [-1.,1.]:
+			m.box(-.285+side*2.48/w,.458,floor_y,.20/w,.012,y-floor_y,edge)
 	if state == 1:
 		m.box(.14, .19, h+.025, .12, .13, .009, DARK)
 
@@ -81,7 +81,7 @@ static func _hall(m, x0:float, x1:float, z0:float, z1:float, h:float, rows:int, 
 	var d := z1-z0
 	m.box(x, z, 0, w, d, .058, BASE)
 	m.box(x, z, .058, w, d, h-.058, wall)
-	var count := maxi(2, roundi(w / .103))
+	var count:int=clampi(m.bays(Vector3.BACK,w,3.4),2,15)
 	for n:Vector3 in [Vector3.BACK, Vector3.FORWARD]:
 		var center := Vector3(x, 0, z + n.z*d*.5)
 		_windows(m, center, n, w, h, rows, count, edge, state, near, n.z > 0 and state < 2)
@@ -105,7 +105,7 @@ static func _windows(m, center:Vector3, n:Vector3, width:float, h:float, rows:in
 			var u := -width*.5 + (float(col)+.5)*span
 			var p := center + t*u + n*.003 + Vector3.UP*(.058+(float(row)+.24)*step)
 			# Reserve the entrance bay at ground level.
-			if entrance and row == 0 and absf(p.x+.285) < .105:
+			if entrance and row == 0 and absf(p.x+.285)*m.metres.x<3.48:
 				continue
 			var damaged := state > 0 and ((col*7+row*3)%13 < state or (state == 2 and row == rows-1))
 			var glass:Color = DARK if damaged else GLASS.lightened(.016 * ((col*3+row)%5))

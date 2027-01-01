@@ -30,7 +30,7 @@ func inspect_at(house:int,tag:String,zoom:float,level:int):
 		var expected:String=district.Skyline.house(props.style[house],0,district.apartments[house],level)
 		check(key==expected and Geometry.weights[key]<=30,"overview silhouette "+tag)
 	else:
-		var expected:String=Flats.ensure(district.apartments[house],level,district.level>=district.details[house],district.roof_kit(house))
+		var expected:String=Flats.ensure(district.apartments[house],level,district.level>=district.details[house],district.roof_kit(house),district.transforms[house].basis.get_scale()/f.METRE)
 		check(key==expected,"city instance "+tag)
 	check(f.landscape.known[house]==level,"correct damage level "+tag)
 	var geom:Mesh=Geometry.models[key]

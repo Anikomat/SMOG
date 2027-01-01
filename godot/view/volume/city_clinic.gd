@@ -72,14 +72,14 @@ static func _facade(m, n:Vector3, rows:int, h:float, state:int, near:bool, tile:
 		var w := axis * (span * .49)
 		var v := Vector3.UP * (.18 * step)
 		m.quad(p - w, p + w, p + w + v, p - w + v, tile)
-		var cols := 6 if near else 4
+		var cols:int=clampi(m.bays(n,span,3.3 if near else 5.),4,15)
 		for i in cols:
 			var u := (float(i) + .5) / float(cols) - .5
 			var at := p + axis * (span * u * .94) + Vector3.UP * (step * .27) + n * .001
 			# Keep the entrance free of ground-floor windows.
-			if n.z > .5 and row == 0 and absf(at.x + .08) < .19:
+			if n.z > .5 and row == 0 and absf(at.x+.08)*m.metres.x<4.4:
 				continue
-			var half := axis * (span * (.050 if near else .085))
+			var half:=axis*(span*.30/cols)
 			var tall := Vector3.UP * (step * .53)
 			var damaged := state > 0 and ((i * 7 + row * 3 + int(n.x * 3)) % 5 == 0)
 			var glass := DARK if damaged else GLASS
@@ -102,29 +102,18 @@ static func _facade(m, n:Vector3, rows:int, h:float, state:int, near:bool, tile:
 
 static func _entry(m, tile:Color, ink:Color, state:int, near:bool):
 	# Recessed double doors, glazed canopy and a low approach slab.
-	m.box(-.08, .488, .0, .35, .084, .021, BASE)
-	m.box(-.08, .481, .021, .29, .070, .014, EDGE)
-	var z := .454
-	var p := Vector3(-.08, .036, z)
-	var w := Vector3.RIGHT * .083
-	var v := Vector3.UP * .186
-	m.quad(p - w, p + w, p + w + v, p - w + v, DARK)
-	var q := p + Vector3.BACK * .001
-	var a := Vector3.RIGHT * .071
-	var b := Vector3.UP * .166
-	m.quad(q - a, q + a, q + a + b, q - a + b, GLASS, m.WINDOW)
-	if near:
-		m.box(-.08, .456, .037, .006, .005, .17, METAL)
-	# Canopy slopes gently out toward the street.
-	var y := .246
-	var a0 := Vector3(-.253, y, .452)
-	var b0 := Vector3(.093, y, .452)
-	var c0 := Vector3(.093, y - .015, .529)
-	var d0 := Vector3(-.253, y - .015, .529)
-	m.quad(a0, b0, c0, d0, PALE, m.WINDOW)
-	m.box(-.08, .526, y - .025, .35, .007, .012, ink)
+	var base:float=.24/m.metres.y
+	var w:float=6.1/m.metres.x
+	m.box(-.08,.488,.0,w,.084,base,BASE)
+	var y:float=m.entry(-.08,.454,base,2.2,state,near,ink,GLASS)+.25/m.metres.y
+	var a0:=Vector3(-.08-w*.5,y,.452)
+	var b0:=Vector3(-.08+w*.5,y,.452)
+	var c0:=Vector3(-.08+w*.5,y-.009,.529)
+	var d0:=Vector3(-.08-w*.5,y-.009,.529)
+	m.quad(a0,b0,c0,d0,PALE,m.WINDOW)
+	m.box(-.08,.526,y-.015,w,.007,.01,ink)
 	# Paired lozenges identify the clinic above the entrance and on the roof.
-	var sign := Vector3(-.08, .292, .455)
+	var sign := Vector3(-.08, y+.044, .455)
 	var sw := Vector3.RIGHT * .071
 	var sh := Vector3.UP * .026
 	m.quad(sign - sw - sh, sign + sw - sh, sign + sw + sh, sign - sw + sh, PALE)

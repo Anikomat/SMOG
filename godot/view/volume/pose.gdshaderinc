@@ -53,7 +53,20 @@ void vertex(){
 		}
 	}else{
 		kind=mod(material,8.);
-		if(material>=32.){
+		if(material>=88.){
+			// UV holds the hub, UV2.x the inverse tyre radius. The signed
+			// distance is accumulated by the simulation, not the camera.
+			VERTEX.xy=rot2(-marks.z*UV2.x)*(VERTEX.xy-UV)+UV;
+		}else if(material>=64.){
+			// M109 family, light carriage and the open 203 mm carriage.
+			// Keep the breech on its trunnion through elevation and recoil.
+			vec2 bearing=material>=80.?vec2(-.076,1.016):(material>=72.?vec2(1.129,.49):vec2(1.446,.586));
+			VERTEX.x-=marks.y;
+			VERTEX.xy=rot2(marks.z)*(VERTEX.xy-bearing)+bearing;
+		}else if(material>=56.){
+			// Gepard barrels use recoil while marks.z drives the radar.
+			VERTEX.x-=marks.y;
+		}else if(material>=32.){
 			float pivot=material>=48.?-1.57:(material>=40.?0.:-1.27);
 			VERTEX.xz=rot2(marks.z)*(VERTEX.xz-vec2(pivot,0.))+vec2(pivot,0.);
 		}else if(material>=24.){

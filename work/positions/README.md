@@ -1,6 +1,6 @@
 # 局部选位实验
 
-[使用说明与结果](../../docs/24-射击阵地与训练.md)　[交互回测](../../outputs/射击阵地/训练回测.html)　[游戏内权重](../../godot/assets/firing_positions.json)
+[射界与视野](../../docs/44-地形视野与战争迷雾.md)　[选位实验回测](../../outputs/射击阵地/训练回测.html)　[游戏内权重](../../godot/assets/firing_positions.json)
 
 ## 目前采用的模型
 

@@ -4,6 +4,7 @@ extends RefCounted
 # lifetimes. A paid loss becomes a real entry in the normal gate queue.
 const Group=preload("res://sim/battlegroup.gd")
 const Rotation=preload("res://sim/rotation.gd")
+const Cohesion=preload("res://sim/cohesion.gd")
 const DISCOUNT:=.8
 const WINDOW:=25
 const MAX_BUYS:=3
@@ -219,6 +220,11 @@ static func release(b,g,manual:=false):
 	if manual:
 		g.release_until=b.time+25
 		g.gathering=false
+		for u in g.units:
+			if u.engagement: u.disengage(g.release_until)
+			u.regroup=false
+			u.wait_since=-1
+			u.march_speed=INF
 	if not g.staged: return
 	g.waves+=1
 	g.wave_size=g.staged
@@ -274,34 +280,63 @@ func assemble(b,g):
 	if g.staged>=threshold or (g.arrivals.is_empty() and not pending and (main==0 or b.time-g.wave_started>=pause)):
 		release(b,g)
 
-# Bound how far an unengaged advance can outrun its main body. A quorum
-# rather than the slowest vehicle controls the limit. Waiting has a timeout.
-func pace(b,g):
-	if b.time%5 and not g.gathering: return
+# Sample the available speed, never the last requested throttle. Feeding a
+# wait or a turn back into the group's cruise would slow the entire column.
+# Different speeds are useful for closing gaps. Only correct longitudinal
+# separation, leaving the player's lateral frontage and destinations intact.
+func pace(b,g:Group):
+	if (b.time+g.id)%5 and b.time!=g.issued_at+1: return
 	g.gathering=false
 	var attack:bool=g.mode==b.ADVANCE and not g.retreat and not g.cut and not g.line.is_empty()
 	var tight:bool=g.density==Group.Density.TIGHT
 	var spacing:Array=Group.Policy.rows[3+g.density]
-	var form:bool=attack and g.release_until<b.time and g.size>=3
-	var moving:=[]
+	var form:bool=attack and g.release_until<b.time and g.size>=2
+	var moving:Array[Group.Squad]=[]
 	var distances:=PackedFloat32Array()
+	var speeds:=PackedFloat32Array()
+	var pin:=Vector2.INF
 	var axis:=Vector2.ZERO
-	if form: axis=g.entry.direction_to(g.line[g.line.size()/2].lerp(g.line[0],.5) if g.line.size()==2 else g.path.sample_baked(g.path.get_baked_length()*.5))
+	if form:
+		var goal:=g.line[1].lerp(g.line[0],.5) if g.line.size()==2 else g.path.sample_baked(g.path.get_baked_length()*.5)
+		axis=g.center.direction_to(goal) if g.center.distance_squared_to(goal)>36.*36. else g.entry.direction_to(goal)
 	for u in g.units:
 		u.regroup=false
-		if not form or u.staging or u.state!=Rotation.FRONT or u.hp<=0 or u.aerial or u.defence or u.role>=4 or u.ride or u.garrison>=0: continue
+		u.march_speed=INF
+		if (not u.in_body and u.joined and u.role<4) or u.split_since>=0:
+			pin=Cohesion.sample(b,g,u,pin,LINK)
+		if not form or u.staging or u.state!=Rotation.FRONT or u.hp<=0 or u.aerial or u.defence or u.role>=4 or u.ride or u.garrison>=0 or u.house_goal>=0: continue
+		if u.leg>=u.goals.size() or u.avoid_until>=b.time or u.rider and b.transport.collecting(u): continue
 		moving.append(u)
-		distances.append(u.pos.dot(axis))
+		if not u.in_body or u.engaged_until>=b.time: continue
+		if not u.people.foot:
+			var cell:int=b.map.index(u.pos)
+			var rate:float=u.model.speed*u.speed[b.map.tiles[cell]]*b.environment.mobility(cell,false,u.tracked)/u.crew_delay()
+			if rate>0.: speeds.append(rate)
+		if not u.people.foot: distances.append(u.pos.dot(axis))
 	if moving.is_empty(): return
+	if distances.is_empty():
+		for u in moving:
+			if u.in_body: distances.append(u.pos.dot(axis))
+	if distances.is_empty(): return
 	distances.sort()
-	var limit:=distances[floori((distances.size()-1)*(.35 if tight else .55))]+float(spacing[1])
+	var progress:=distances[floori((distances.size()-1)*(.35 if tight else .55))]
+	var width:=float(spacing[1])
+	var shared:=INF
+	if speeds.size()>1:
+		speeds.sort()
+		# A lone damaged engine must not set the speed for the whole force.
+		shared=maxf(speeds[floori((speeds.size()-1)*.25)],speeds[speeds.size()/2]*.72)
 	var lacking:bool=g.tempo!=Group.Tempo.PRESSURE and g.replenish and g.vacancies.size()+g.staged+g.arrivals.size()>=g.size*(.4 if tight else .62)
 	for u in moving:
-		if u.engaged_until>=b.time or u.leg>=u.goals.size() or u.avoid_until>=b.time or u.rider and b.transport.collecting(u): continue
-		if not lacking and u.pos.dot(axis)<=limit:
+		if u.engaged_until>=b.time: continue
+		var lead:=(u.pos.dot(axis)-progress)/width
+		if not u.people.foot and is_finite(shared) and lead> -1.:
+			u.march_speed=shared*clampf(1.+(.28-lead)*.28,.68,1.35)
+		if not lacking and (lead<=1. or u.people.foot and not speeds.is_empty()):
 			u.wait_since=-1
 			continue
 		if u.wait_since<0: u.wait_since=b.time
 		if b.time-u.wait_since>=int(spacing[2]): continue
+		u.march_speed=minf(u.march_speed,u.model.speed*(.55 if lacking else .72))
 		u.regroup=true
 		g.gathering=true

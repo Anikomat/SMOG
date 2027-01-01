@@ -49,7 +49,7 @@ static func _front(m,brand:Color,band:Color,state:int,near:bool):
 	var n:=Vector3.BACK
 	# Deep retail glazing between projecting concrete and enamel piers.
 	for side:float in [-1.,1.]:
-		var count:=4 if near else 2
+		var count:=10 if near else 5
 		var step:=.319/float(count)
 		for i in count:
 			var u:=side*(.128+(i+.5)*step)
@@ -65,16 +65,17 @@ static func _front(m,brand:Color,band:Color,state:int,near:bool):
 			if near:
 				m.block(n,u-step*.49,.417,.115,.009,.042,.45,brand)
 	# The glass entrance pavilion projects beyond the recessed shop windows.
-	m.box(0,.435,.05,.244,.097,.043,BASE)
-	m.box(-.118,.438,.09,.012,.085,.468,brand)
-	m.box(.118,.438,.09,.012,.085,.468,brand)
-	m.panel(n,.478,-.112,.112,.093,.55,DARK)
-	for u:float in [-.078,-.026,.026,.078]:
-		if state<2:
-			m.panel(n,.480,u-.023,u+.023,.102,.526,GLASS,m.WINDOW)
-			if near:
-				m.panel(n,.482,u-.022,u+.022,.265,.278,METAL)
-				m.panel(n,.482,u+.012,u+.015,.29,.36,WHITE)
+	var base:float=.21/m.metres.y
+	m.box(0,.435,0,.244,.097,base,BASE)
+	for side:float in [-1.,1.]:
+		m.box(side*.118,.438,base,.006,.085,.55-base,brand)
+		m.entry(side*.026,.478,base,2.34,state,near,METAL,GLASS)
+		for j in 3:
+			var u:=side*(.055+j*.022)
+			m.panel(n,.478,u-.010,u+.010,base,.242,GLASS if state<2 else DARK,m.WINDOW if state<2 else 35)
+	for j in 10:
+		var u:float=(j-4.5)*.022
+		m.panel(n,.478,u-.01,u+.01,.25,.465,GLASS if state<2 else DARK,m.WINDOW if state<2 else 35)
 	m.box(0,.441,.55,.25,.09,.035,brand)
 	# Canopy spans the entrance and wraps the right hand corner.
 	if state<2:
@@ -118,15 +119,10 @@ static func _side(m,n:Vector3,wall:Color,brand:Color,band:Color,state:int,near:b
 
 static func _loading(m,brand:Color,state:int,near:bool):
 	var n:=Vector3.FORWARD
-	for u:float in [-.30,-.10,.10,.30]:
-		m.panel(n,.411,u-.082,u+.082,.07,.435,DARK)
-		if state<2:
-			m.panel(n,.413,u-.068,u+.068,.086,.408,METAL)
-			if near:
-				for j in 6:
-					var y:=.12+j*.046
-					m.panel(n,.415,u-.068,u+.068,y,y+.006,BASE)
-		m.block(n,u,.427,.06,.15,.035,.035,BASE)
+	for i in 8:
+		var u:float=(i-3.5)*.10
+		m.loading(u,-.411,.07,3.6,3.75,state,near,METAL)
+		if near: m.block(n,u,.427,.04,.066,.035,.035,BASE)
 	m.panel(n,.412,-.44,.44,.49,.53,brand)
 
 static func _roof(m,wall:Color,brand:Color,state:int,near:bool):

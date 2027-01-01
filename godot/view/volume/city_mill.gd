@@ -98,22 +98,20 @@ static func _facade(m, n:Vector3, h:float, brick:Color, state:int, near:bool):
 	var long_side := absf(n.z) > .5
 	var dist := .466 if long_side else .485
 	var axis := n.cross(Vector3.UP)
-	var count := 7 if long_side else 4
+	var count:int=clampi(m.bays(n,.91,7.7 if near else 10.),5,11)|1 if long_side else 4
 	var span := (.93 if long_side else .88) / float(count)
 	var origin := n * dist
 	for i in count:
 		var u := (-.5 * float(count) + float(i) + .5) * span
 		var damaged := state > 0 and ((i + int(n.x > 0)) % 4 == 1)
 		# Two large rail-side loading doors occupy the lower part of the wall.
-		var door := n.z > .5 and i in [1, 5]
+		var door := n.z > .5 and (i==1 or i==count-2)
 		if door:
-			m.panel(n, dist + .001, u - span * .39, u + span * .39, .065, h * .72, DARK)
-			m.panel(n, dist + .002, u - span * .34, u + span * .34, .069, h * .69, DOOR if not damaged else DARK)
-			if near:
-				for k in range(1, 5):
-					var y := .07 + float(k) * (h * .60 / 5.)
-					m.panel(n, dist + .003, u - span * .33, u + span * .33, y, y + .006, STEEL)
-				m.block(n, u, dist + .012, h * .72, span * .87, .033, .021, CAP)
+			var height:float=minf(4.1,m.metres.y*(h*.76-.065)-.22)
+			m.loading(-u,dist+.002,.065,4.18,height,state,near,DOOR if not damaged else DARK)
+			if near: m.block(n,u,dist+.012,.065+(height+.15)/m.metres.y,4.85/m.metres.x,.033,.021,CAP)
+		elif n.z>.5 and i==count/2:
+			m.entry(0.,dist+.004,.061,1.85,state,near,STEEL,DOOR,2.2)
 		else:
 			if near:
 				m.panel(n, dist + .001, u - span * .36, u + span * .36, h * .28, h * .67, DARK)
@@ -134,9 +132,3 @@ static func _facade(m, n:Vector3, h:float, brick:Color, state:int, near:bool):
 			m.block(n, u, dist, .062, span * .13, .022, h - .062, brick.lightened(.07))
 		else:
 			m.panel(n, dist + .004, u - span * .065, u + span * .065, .062, h, brick.lightened(.07))
-	if n.z > .5:
-		# Personnel entrance between the loading doors.
-		m.panel(n, dist + .004, -.033, .033, .061, h * .265, DARK)
-		m.panel(n, dist + .005, -.025, .025, .065, h * .252, DOOR)
-		if near:
-			m.block(n, 0, dist + .023, h * .265, .092, .063, .012, STEEL)

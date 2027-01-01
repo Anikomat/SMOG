@@ -48,11 +48,13 @@ func run():
 	effect.patch.visible=true
 	var cold:=0
 	var outside:=0
+	var pixels:=Vector2(active.get_size())/Main.Hud.WINDOW
 	for y in range(210,690,7):
 		for x in range(180,1120,7):
 			var dist:=p.distance_to(f.world(Vector2(x,y)))
-			var prior:=before.get_pixel(x,y)
-			var current:=active.get_pixel(x,y)
+			var pixel:=Vector2i(Vector2(x,y)*pixels)
+			var prior:=before.get_pixelv(pixel)
+			var current:=active.get_pixelv(pixel)
 			if current.b-prior.b>.04:
 				if dist<Storm.RADIUS*.8: cold+=1
 				if dist>Storm.RADIUS*1.12: outside+=1

@@ -158,7 +158,8 @@ func _init():
 	print("FIRE SELECTOR ",selected)
 	print("FIRE FIT ",w," trials ",trials," ms ",Time.get_ticks_msec()-start)
 	if training:
-		var dir:=ProjectSettings.globalize_path("res://../work/gunnery")
+		var index:=args.find("--output-dir")
+		var dir:=args[index+1] if index>=0 and index+1<args.size() else ProjectSettings.globalize_path("res://../work/gunnery")
 		DirAccess.make_dir_recursive_absolute(dir)
 		var output:=FileAccess.open(dir.path_join("fire-selection-fit.json"),FileAccess.WRITE)
 		output.store_string(JSON.stringify({"weights":Array(w),"baseline":baseline,"incumbent":incumbent,"original":Array(original),"selected":selected,"trials":trials},"  "))

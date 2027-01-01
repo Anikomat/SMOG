@@ -69,10 +69,8 @@ static func build(m,_floors:int,finish:int,state:int,near:bool):
 		m.box(-.278,-.144,.733,.089,.093,.252,BRICK)
 		m.box(-.278,-.144,.978,.11,.112,.032,BASE)
 	m.box((left+right)*.5,0,.918,right-left,.026,.027,tin.lightened(.16),38)
-	m.box(0,.412,.08,.124,.033,.355,wall.darkened(.45))
-	m.box(0,.472,.012,.174,.118,.076,BASE)
-	m.box(0,.456,.448,.205,.146,.029,tin,38)
-	for side:float in [-1.,1.]: m.box(side*.082,.51,.08,.011,.012,.375,trim)
-	if near:
-		m.box(0,.433,.289,.076,.013,.097,GLASS,64)
-		m.box(.036,.449,.218,.013,.016,.017,trim)
+	var floor_y:float=.31/m.metres.y
+	var head:float=m.entry(0.,.43,floor_y,1.42,state,near,trim,GLASS,2.12)
+	m.box(0,.472,.0,.138,.118,floor_y,BASE)
+	m.box(0,.456,head+.035,.163,.146,.019,tin,38)
+	for side:float in [-1.,1.]: m.box(side*.061,.51,floor_y,.009,.012,head+.035-floor_y,trim)

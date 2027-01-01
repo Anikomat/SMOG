@@ -19,12 +19,12 @@ func expect(state:bool,label:String):
 func make(n:int) -> Doll:
 	var doll:=Doll.new()
 	var angle:=fposmod(n*1.251,TAU)
-	var start:=n%32
+	var start:=n%Doll.PHASES
 	var travel:=Vector2.from_angle(angle)*2.7 if start>=4 and start<28 else Vector2.ZERO
 	var normal:=Vector3.UP
-	if n>=160: normal=Vector3(.16,-1.,-.25).normalized()*-1.
-	doll.start((n/32)%5,start,angle,travel,Vector2.from_angle(n*2.715),n%4==1,n*25+1,normal)
-	if n>=160: doll.walls.append(Rect2(.59,-1.86,1.81,4.))
+	if n>=5*Doll.PHASES: normal=Vector3(.16,-1.,-.25).normalized()*-1.
+	doll.start((n/Doll.PHASES)%5,start,angle,travel,Vector2.from_angle(n*2.715),n%4==1,n*25+1,normal)
+	if n>=5*Doll.PHASES: doll.walls.append(Rect2(.59,-1.86,1.81,4.))
 	return doll
 
 func exercise(n:int,poses:PackedVector3Array):
@@ -40,7 +40,7 @@ func exercise(n:int,poses:PackedVector3Array):
 	var peak:=0.
 	for j in q.size():
 		expect(q[j].is_finite() and q[j].dot(d.up)>=Doll.RADII[j]-.0003,"contact "+str([n,j,q[j]]))
-		if n>=160: expect(not d.walls[0].grow(Doll.RADII[j]-.002).has_point(Vector2(q[j].x,q[j].z)),"wall "+str([n,j]))
+		if n>=5*Doll.PHASES: expect(not d.walls[0].grow(Doll.RADII[j]-.002).has_point(Vector2(q[j].x,q[j].z)),"wall "+str([n,j]))
 		bound=maxf(bound,q[j].length())
 		if j<15: peak=maxf(peak,q[j].dot(d.up))
 	for j in Doll.BONES.size():
@@ -51,7 +51,7 @@ func exercise(n:int,poses:PackedVector3Array):
 	expect(peak<.79 and q[2].dot(d.up)<.56,"grounded "+str([n,peak,q[2]]))
 	max_steps=maxi(max_steps,d.step)
 	total+=d.step
-	if n<160:
+	if n<5*Doll.PHASES:
 		var tilt:=(q[1]-q[0]).cross(q[6]-q[5]).normalized().dot(d.up)
 		counters[0 if tilt<-.45 else 1 if tilt>.45 else 2]+=1
 		if peak<.46 and q[2].y<.301 and q[0].y<.291 and poses.size()<96*17: poses.append_array(q)
@@ -67,10 +67,10 @@ func bank(write:bool):
 	if write:
 		var frames:=PackedVector3Array()
 		for kit in 5:
-			for phase in 32:
+			for phase in Doll.PHASES:
 				for side in 2:
 					var d:=Doll.new()
-					var n:=(kit*32+phase)*2+side
+					var n:=(kit*Doll.PHASES+phase)*2+side
 					var direction:=Vector2.RIGHT if side==0 else Vector2.LEFT
 					var speed:=Vector2(1.75,0.) if phase>=4 and phase<28 else Vector2.ZERO
 					d.start(kit,phase,0.,speed,direction.rotated(.32*sin(n)),n%5==2,n*598+7)
@@ -79,7 +79,7 @@ func bank(write:bool):
 		f.store_buffer(var_to_bytes(frames))
 		f.close()
 	for kit in 5:
-		for phase in 32:
+		for phase in Doll.PHASES:
 			for side in 2:
 				var d:=Doll.new()
 				d.sampled(kit,phase,0.,Vector2.RIGHT if side==0 else Vector2.LEFT,Vector3.UP)
@@ -92,8 +92,9 @@ func bank(write:bool):
 func _init():
 	var poses:=PackedVector3Array()
 	var start:=Time.get_ticks_msec()
-	for n in 200: exercise(n,poses)
-	print("200 falls in ",Time.get_ticks_msec()-start,"ms, frames ",total/200," max ",max_steps," bounds ",bound," stretch ",max_error," head ",highest," hip ",hip_height," facing ",counters," poses ",poses.size()/17)
+	var samples:=6*Doll.PHASES
+	for n in samples: exercise(n,poses)
+	print(samples," falls in ",Time.get_ticks_msec()-start,"ms, frames ",total/samples," max ",max_steps," bounds ",bound," stretch ",max_error," head ",highest," hip ",hip_height," facing ",counters," poses ",poses.size()/17)
 	expect(poses.size()>=48*17,"rest variety")
 	if "--bake" in OS.get_cmdline_user_args() and failures==0:
 		var out:=FileAccess.open(Doll.BAKED,FileAccess.WRITE)

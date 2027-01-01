@@ -103,8 +103,9 @@ func run():
 	verify((f.volume==null)==flat,"renderer")
 	f.center=f.project(POSITION)-Vector2(0,1.66)
 	f.reframe()
-	f.zoom_at(f.SIZE*.5,180.)
-	verify(f.scale_factor==24.,"close zoom reachable by input")
+	# Compare the same survey footprint before and after the camera trip.
+	f.zoom_at(f.SIZE*.5,24./f.scale_factor)
+	verify(is_equal_approx(f.scale_factor,24.),"survey zoom reachable by input")
 	f.center=f.project(POSITION)-Vector2(0,1.66)
 	f.reframe()
 	snapshot(b,6)
@@ -194,7 +195,7 @@ func run():
 	f.zoom_at(f.SIZE*.5,.016)
 	await frame(1.,"strategic")
 	verify(not layer.render_count and not layer.wrecks,"overview culling")
-	f.zoom_at(f.SIZE*.5,180.)
+	f.zoom_at(f.SIZE*.5,24./f.scale_factor)
 	f.center=f.project(POSITION)-Vector2(0.,1.66)
 	f.reframe()
 	snapshot(b,260)
@@ -261,6 +262,9 @@ func run():
 	verify(layer.bodies==count and layer.wrecks==cars and layer.contacts.visible_instance_count==shadow-total,"static population unaffected")
 	if not flat: verify(layer.stills.instances==count*10 and layer.movement.instances==0,"retired all uniform and weapon parts")
 	print("WRAP ",ledger.serial," recorded, ",layer.events.size()," retained, ",layer.bodies," civilians and ",layer.wrecks," vehicles in view")
+	f.zoom_at(f.SIZE*.5,180.)
+	await frame(1.,"close",true)
+	verify(f.scale_factor==f.MAX_ZOOM and f.MAX_ZOOM>=48.,"close zoom reachable by input")
 	ui.queue_free()
 	await process_frame
 	await process_frame

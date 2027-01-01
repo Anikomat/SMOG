@@ -6,7 +6,7 @@ const Rhythm=preload("res://view/rhythm.gd")
 const Geo = preload("res://view/model_geo.gd")
 const DT := preload("res://sim/battle.gd").DT
 const MODEL_SCALE := .79
-const MAX_ZOOM := 24.
+const MAX_ZOOM := 48.
 const METRE := sqrt(2.)/preload("res://sim/pace.gd").METRES
 const PERSON_MIN := 3.72*MODEL_SCALE
 const HULL_MIN := 2.21*MODEL_SCALE
@@ -276,7 +276,11 @@ static func foot_kit(code:int,slot:int) -> int:
 	return 4 if (slot&7)>0 else 0
 
 # Match the active mount pivot. Sprite headings are quantized, 3D yaw is continuous.
-func shot_offset(source:Vector4,kind:String) -> Vector2:
+static func west_height(sku:int) -> float:
+	var era:int=ActorBatch.West.YEARS[sku/21%3]
+	return ActorBatch.West.pivot(sku%21,era).y+ActorBatch.West.deployed_tip(sku%21,era).y
+
+func shot_offset(source:Vector4,kind:String,sku:=-1) -> Vector2:
 	var id:=int(source.x)
 	if view_sign<0.:
 		source.w+=PI
@@ -291,6 +295,13 @@ func shot_offset(source:Vector4,kind:String) -> Vector2:
 		var height:=1.43-.42*source.z
 		var lateral:=axis(source.w+PI*.5)*(.17 if kind in ["rocket","missile"] else .07)
 		return (direction*length+lateral-Vector2(0,height*.8660254))*maxf(PERSON_MIN,metre)
+	if volume and sku>=ActorBatch.Era.SIDE_SIZE and source.y==0. and id not in ActorBatch.West.TRUCKS:
+		var era:int=ActorBatch.West.YEARS[sku/21%3]
+		var ring:=ActorBatch.West.pivot(id,era)
+		var barrel:=ActorBatch.West.deployed_tip(id,era)
+		var displacement:=Vector2(ring.x,ring.z).rotated(source.z+PI*.25)
+		displacement+=Vector2(barrel.x,barrel.z).rotated(source.w+PI*.25)
+		return (displacement*Vector2(1.,.5)-Vector2(0.,(barrel.y+ring.y)*.8660254))*metre
 	var pivot:Vector4=Geo.MOUNTS[id]
 	var tip:Vector4=Geo.MUZZLES[id]
 	# Secondary guns have a shorter barrel at the turret rather than the
@@ -341,8 +352,10 @@ func present(frame: Dictionary, alpha: float):
 			batch.material.set_shader_parameter("sweep",floorf(display_tick*.55))
 		var poses:=not actors or scale_factor>=2.6
 		var indoor:Dictionary=frame.get("indoor",{})
+		var cars:Dictionary=frame.get("cars",{})
 		for i in positions.size():
 			if not indoor.is_empty() and indoor.has(squads[i]): continue
+			var mounted:bool=actors!=null and members[i]>=0 and cars.has(squads[i]) and cars[squads[i]][ActorBatch.Car.Row.MODE]==ActorBatch.Car.MOUNTED
 			var a := previous[i]
 			var b := positions[i]
 			var yaw := motion[i]
@@ -400,8 +413,8 @@ func present(frame: Dictionary, alpha: float):
 			var gun:=angle
 			if soldier:
 				extra=foot_kit(id,gear[i])
-				if poses: progress=Rhythm.stride(progress,key,Geo.STRIDE)
-				phase=Rhythm.foot_pose(moving,(b-a).dot(Vector2.from_angle(angle))<0.,elapsed,progress,action.x>.5,action.y>.5,extra,display_tick*DT,Geo.STRIDE)
+				progress=Rhythm.stride(progress,key,Geo.STRIDE)
+				phase=Rhythm.foot_pose(moving,(b-a).dot(Vector2.from_angle(angle))<0.,elapsed,progress,action.x>.5,action.y>.5,extra,display_tick*DT,Geo.STRIDE,action.z*DT)
 			else:
 				gun=lerp_angle(action.x,action.y,t) if alpha<0 else lerp_angle(action.y,action.z,t)
 				if not actors: extra=facing_col(gun)
@@ -417,21 +430,22 @@ func present(frame: Dictionary, alpha: float):
 					var step:=roundi(lerpf(lift.x,lift.y,t) if alpha<0 else lerpf(lift.y,lift.z,t))
 					if step>0: phase+=4*(2+step)
 			if base>=19:
-				var kind:=0 if base==19 else (1 if slot/21==1 else (3 if slot/21==2 else 2))
+				var kind:=0 if base==19 else (1 if slot/21%3==1 else (3 if slot/21%3==2 else 2))
 				phase=32+kind*4+(phase&3)
 			# Retain exactly the same heading and pose for CPU-side picking.
 			var pose:=column+32*phase
 			if scale_factor>=2.6 and row<18:
-				hover_poses[hover_count]=(id<<10)|pose
+				hover_poses[hover_count]=(id<<10)|(pose&1023)
 				hover_ids[hover_count]=i
 				hover_points[hover_count]=tr.origin
 				hover_count+=1
 			# Both renderers consume the same decoded pose.
+			if mounted: continue
 			if actors:
 				actors.unit(visible_count,pos,height_at,p,row,slot,angle,gun,phase,extra,elapsed,progress,key)
 			else:
 				mesh.set_instance_transform_2d(visible_count,tr)
-				mesh.set_instance_custom_data(visible_count,Color(pose,row+36*extra,(2 if moving else 0)+4*(slot/21),(pos.x+pos.y)*.5))
+				mesh.set_instance_custom_data(visible_count,Color(pose,row+36*extra,(2 if moving else 0)+4*(slot/21%3),(pos.x+pos.y)*.5))
 			if frames.enabled:
 				frames.motion[visible_count]=Vector4(a.x,a.y,b.x,b.y)
 				var sweep:=0.

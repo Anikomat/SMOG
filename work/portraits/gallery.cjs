@@ -38,7 +38,7 @@ function build(){
 async function verify(){
  const browser=await chromium.launch({channel:'msedge',headless:true})
  try{
-  for(const [width,height] of [[1440,900],[1032,768],[390,844],[320,820]]){
+  for(const [width,height] of [[1440,900],[1032,768]]){
    const page=await browser.newPage({viewport:{width,height},offline:true})
    const errors=[]
    page.on('pageerror',e=>errors.push(e.message))

@@ -20,8 +20,15 @@ static func objective(single:Dictionary,traffic:Dictionary) -> float:
 
 func _init():
 	setup()
-	var dense:="--solo" not in OS.get_cmdline_user_args()
+	var args:=OS.get_cmdline_user_args()
+	var dense:="--solo" not in args
+	var installed:=Pace.policy.duplicate()
 	var traffic:=Convoy.new() if dense else null
+	if "--probe" in args:
+		print("MOTION probe ",score(444201,10))
+		if dense: print("CONVOY probe ",traffic.score(444277,4))
+		quit()
+		return
 	var gen:=RandomNumberGenerator.new()
 	gen.seed=942172
 	var mean:Dictionary=Convoy.REFERENCE.duplicate() if dense else INITIAL.duplicate()
@@ -79,6 +86,21 @@ func _init():
 		eligible=eligible and after.reversals<=before.reversals and after.creep_starts<=before.creep_starts
 		eligible=eligible and after.overlap<=before.overlap and after.blocked<=before.blocked and after.crashes<=before.crashes
 		eligible=eligible and final.reversals<=60 and final.stops<=240 and final.step_variation<1. and final.cost<=initial.cost*1.08
+	# Save candidates and the comparison against the installed policy
+	# outside the game. A failed gate must not erase the training result.
+	var index:=args.find("--report")
+	if index>=0 and index+1<args.size():
+		Pace.policy=installed
+		var current:=score(HOLDOUT,120)
+		var convoy:=traffic.score(Convoy.HOLDOUT,DENSE_HOLDOUT) if dense else {}
+		var report:=FileAccess.open(args[index+1],FileAccess.WRITE)
+		if not report:
+			quit(2)
+			return
+		report.store_line(JSON.stringify({"parameters":candidate,"installed":installed,"eligible":eligible,
+			"motion":[current,final],"convoy":[convoy,after],"objective":[objective(current,convoy),objective(final,after)],
+			"training":{"seed":TRAIN_SEED,"epochs":STEPS,"candidates":POP,"elite":ELITES,"cost":best}},"  "))
+		report.close()
 	if not eligible:
 		print("MOTION retaining existing policy")
 		quit(1)

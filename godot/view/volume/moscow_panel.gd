@@ -125,11 +125,11 @@ static func _facade(m, n:Vector3, h:float, rows:int, state:int, near:bool, wall:
 				m.quad(at - w, at + w, at + w + v, at - w + v, DARK if damaged else GLASS)
 		if n.z > 0:
 			var at := plane + n * .005 + axis * center + up * .018
-			var w := axis * (span * .095)
-			var v := up * (.037 + step * .73)
-			m.quad(at - w, at + w, at + w + v, at - w + v, DARK)
+			var w:Vector3=axis*(.91/m.metres.x)
+			var v:Vector3=up*(2.21/m.metres.y)
+			m.quad(at-w,at+w,at+w+v,at-w+v,DARK)
 			var x := (axis * center).x
-			var y := .055 + step * .78
+			var y:float=.018+2.4/m.metres.y
 			m.box(x, .458, y, span * .34, .082, .013, EDGE if not state else BASE)
 			if near:
 				m.box(x, .461, -.01, span * .32, .078, .028, BASE)

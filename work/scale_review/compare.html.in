@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SMOG · 街道与建筑对照</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ground:#12191b;--ink:#f3f1e8;--muted:#adbfbd;--rule:#354649;--mark:#9debd2;--panel:#192325}
+body{margin:0 auto;background:var(--ground);color:var(--ink);max-width:1660px;padding:26px clamp(14px,3.2vw,56px) 34px;font:15px/1.55 "Microsoft YaHei UI","PingFang SC",sans-serif}
+button,select,input{font:inherit;accent-color:var(--mark)}
+button,select,a{color:inherit;cursor:pointer}
+button,select{border:1px solid var(--rule);border-radius:4px;background:var(--panel);padding:7px 13px}
+button:hover,select:hover{border-color:var(--mark)}
+button[aria-pressed=true],button[aria-current=true]{background:#263e3d;border-color:var(--mark);color:var(--mark)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--mark);outline-offset:3px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(19px,2.6vw,30px);font-weight:600;letter-spacing:.055em}
+header,footer,.bar,.scale,.quick,.legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid var(--rule);padding-bottom:18px}
+.brand{font:800 26px/1.1 monospace;letter-spacing:.1em;color:var(--mark);border-right:1px solid var(--rule);padding-right:16px;margin-right:14px}
+.meta,footer{font-size:13px;color:var(--muted)}
+.num{font:14px/1.2 Consolas,monospace;font-variant-numeric:tabular-nums;color:var(--mark)}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,316px);gap:clamp(20px,2.4vw,38px);margin-top:18px}
+.bar{justify-content:space-between;min-height:45px;margin-bottom:13px}
+.bar h2{font-weight:550;font-size:20px}
+figure{margin:0;position:relative;isolation:isolate;background:#202d2f;touch-action:pan-y;user-select:none;cursor:ew-resize;overflow:hidden;aspect-ratio:13/9;--cut:50%}
+figure img{width:100%;height:100%;object-fit:contain;display:block;position:absolute;inset:0;pointer-events:none}
+#old{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#split{position:absolute;inset-block:0;left:var(--cut);background:#ffffeddd;width:2px;box-shadow:0 0 4px #0006;pointer-events:none}
+#split span{position:absolute;left:1px;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;border:1px solid #fff8;background:#182528de;border-radius:50%;width:42px;height:42px;font:bold 22px monospace;color:#fffff5}
+figure small{position:absolute;top:13px;left:13px;background:#111d20e8;border:1px solid #ddd4;padding:3px 9px;border-radius:3px;font-weight:600}
+figure small:last-child{left:auto;right:13px;color:var(--mark)}
+.scale{margin:12px 0 0}
+.scale input{flex:1;min-width:60px;cursor:ew-resize;margin:0 2px;min-height:34px}
+.scale button,.quick button{font-size:14px;min-height:37px}
+.scale output{width:3.4em;text-align:right}
+.caption{border-left:3px solid var(--mark);padding:4px 12px;margin:18px 0 10px;line-height:1.75}
+.quick{gap:5px}
+aside{min-width:0}
+aside .bar{margin-bottom:10px}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:7px 8px}
+nav button{position:relative;padding:0;text-align:left;font-size:13px;min-width:0;overflow:hidden}
+nav img{width:100%;height:clamp(46px,5.6vh,77px);object-fit:cover;display:block}
+nav span{display:block;padding:4px 7px;white-space:nowrap}
+nav b{margin-right:6px;color:var(--muted);font:12px monospace}
+nav [aria-current=true] b{color:var(--mark)}
+footer{border-top:1px solid var(--rule);margin-top:22px;padding-top:16px;justify-content:space-between}
+footer a{text-underline-offset:4px;color:var(--ink);margin-right:16px}
+@media(max-width:870px){
+  main{display:block}.bar{margin-top:6px}.bar h2{font-size:17px}header .meta{width:100%}.scale{gap:4px}.scale button{padding:7px 9px}
+  nav{grid-template-columns:repeat(4,minmax(0,1fr))}nav img{height:68px}
+}
+@media(max-width:556px){
+  body{padding-top:18px}.brand{font-size:19px;padding-right:9px;margin-right:9px}.quick button{padding:6px 10px}
+  nav{grid-template-columns:1fr 1fr}.scale output{display:none}.bar{gap:6px}figure small{font-size:11px}
+}
+</style>
+<header>
+  <h1><span class="brand">SMOG</span>街道与建筑对照</h1>
+  <span class="meta">游戏实拍　·　同机位　·　<span id="size"></span>　·　1 模拟单位 = 2 米</span>
+</header>
+<main>
+  <section>
+    <div class="bar"><h2 id="title"></h2><div class="quick" aria-label="渲染方式">
+      <button id="spatial" aria-pressed="true">三维 · Vulkan</button>
+      <button id="flat" aria-pressed="false">经典 · OpenGL</button>
+    </div></div>
+    <figure id="viewer" aria-labelledby="title">
+      <img id="now" alt="调整后的画面"><img id="old" alt="原版画面">
+      <div id="split"><span>‹ ›</span></div>
+      <small id="left">原版</small><small id="right">调整后</small>
+    </figure>
+    <div class="scale">
+      <button data-cut="100">原版</button><input type="range" min="0" max="100" value="50" aria-label="对照分界线">
+      <button data-cut="50">对半</button><button data-cut="0">调整后</button><output class="num">50%</output>
+    </div>
+    <p class="caption" aria-live="polite"></p>
+    <p class="meta" id="hint">拖动分界线检查细节。方向键切换场景，聚焦滑杆后可用方向键微调。</p>
+  </section>
+  <aside>
+    <div class="bar"><span class="num" id="counter"></span><div class="quick">
+      <button aria-label="上一个场景" id="prev">← 上一处</button><button aria-label="下一个场景" id="next">下一处 →</button>
+    </div></div>
+    <nav aria-label="对照场景"></nav>
+  </aside>
+</main>
+<footer><div><a id="source" target="_blank" rel="noopener">查看原版原图</a><a id="result" target="_blank" rel="noopener">查看调整后原图</a></div>
+  <span>特写中的步兵、车辆用于比对建筑及道路比例。</span>
+</footer>
+<script>
+const scenes=[
+  ["doors","市场入口","莫斯科","原门洞宽 15.75 米、高 10.35 米。现在每组门宽 2.15 米、高 2.35 米，旁边的步兵和坦克可以直接作参照。"],
+  ["market","市场街区","莫斯科","保留市场原来的占地和拱顶轮廓，重新划分三层立面、窗格和入口。远处同类建筑也使用同一套比例。"],
+  ["office","玻璃办公楼","莫斯科","入口按宽 2.25 米、高 2.40 米布置。近景硬化铺面使用 1.25 × 1 米的分块，远看时细缝逐渐淡出。"],
+  ["crossing","城市路口","莫斯科","按路幅布置车道。纵向线在交叉口前收住，过街条带、停止线和路缘坡道各自对齐。"],
+  ["kerb","路缘近景","莫斯科","车道虚线长 3 米、间隔 6 米。排水口、路缘和人行道接缝按实际距离重复。"],
+  ["parking","停车位","莫斯科","车位中心间距 3.05 米。只在标有停车用途的地块绘制车位线，普通硬地保留铺装接缝。"],
+  ["tracks","货运站台","莫斯科","两轨内侧间距 1.52 米，轮轨中心距 1.59 米。检查车轮、轨顶、轨枕和站台之间的关系。"],
+  ["district","街区远景","莫斯科","镜头拉远后，最细的接缝和车道标线逐渐淡出。远景保留简化楼体和单位最小显示尺寸。"],
+  ["yard","装卸场","河湾货场","装卸区使用 4.5 × 3 米的混凝土分块，与城市步行区分开处理。"],
+  ["highway","公路近景","河湾货场","沥青、轮迹、褪色车道线和碎石路肩分别绘制。主路与支路按各自宽度布线。"],
+  ["junction","支路汇入","河湾货场","检查斜向汇入处的标线收尾、路肩和地表纹理衔接。"],
+  ["sidings","铁路侧线","河湾货场","道砟有独立边界，轨枕间隔约 0.66 米。钢轨与城市铁路使用同一把尺。"],
+  ["dirt","土路","旷野平原","泥土车辙与边缘碎石随道路转向，土路上没有公路标线。"],
+  ["river","桥面与水岸","风暴渡口","桥面沿用道路的材质与比例，桥体仍独立于水面和河岸。"]
+]
+const $=s=>document.querySelector(s)
+const view=$("#viewer"),range=$("input"),nav=$("nav")
+let current=0,flat=false
+const pad=n=>String(n).padStart(2,"0")
+function file(i,old){
+  return "shots/"+(flat?"2d":"3d")+"/"+scenes[i][0]+(old?"-before":"-after")+".png"
+}
+function setCut(n){
+  n=Math.min(100,Math.max(0,Math.round(n)))
+  view.style.setProperty("--cut",n+"%")
+  range.value=n
+  $("output").textContent=n+"%"
+  $("#left").hidden=n<18
+  $("#right").hidden=n>82
+  $("#split").hidden=n===0||n===100
+}
+function show(i,mode=flat){
+  current=(i+scenes.length)%scenes.length
+  const [key,title,loc,caption]=scenes[current]
+  if(mode!==flat||!nav.childElementCount){
+    flat=mode
+    nav.replaceChildren()
+    scenes.forEach((item,id)=>{
+      const b=document.createElement("button"), img=new Image(),name=document.createElement("span"),num=document.createElement("b")
+      img.alt="";img.src=file(id,false);num.textContent=pad(id+1)
+      name.append(num,item[1]);b.append(img,name)
+      b.onclick=()=>show(id);nav.append(b)
+    })
+  }
+  Array.from(nav.children).forEach((b,j)=>b.setAttribute("aria-current",String(j===current)))
+  $("#title").textContent=loc+"　/　"+title
+  $("#size").textContent=loc==="莫斯科"?"1300 × 900":"1280 × 720"
+  view.style.aspectRatio=loc==="莫斯科"?"13/9":"16/9"
+  $("#counter").textContent=pad(current+1)+" / "+scenes.length
+  $("#flat").setAttribute("aria-pressed",String(flat))
+  $("#spatial").setAttribute("aria-pressed",String(!flat))
+  $("#now").src=$("#result").href=file(current,false)
+  $("#old").src=$("#source").href=file(current,true)
+  $("#now").alt=title+"，调整后";$("#old").alt=title+"，原版"
+  $(".caption").textContent=caption+(flat&&key==="office"?" 经典模式用简化的立面代替转角和侧翼。":"")
+}
+function drag(e){
+  const r=view.getBoundingClientRect()
+  setCut((e.clientX-r.left)*100/r.width)
+}
+range.oninput=()=>setCut(range.valueAsNumber)
+document.querySelectorAll("[data-cut]").forEach(b=>b.onclick=()=>setCut(+b.dataset.cut))
+view.onpointerdown=e=>{view.setPointerCapture(e.pointerId);drag(e)}
+view.onpointermove=e=>{if(view.hasPointerCapture(e.pointerId))drag(e)}
+$("#prev").onclick=()=>show(current-1)
+$("#next").onclick=()=>show(current+1)
+$("#flat").onclick=()=>show(current,true)
+$("#spatial").onclick=()=>show(current,false)
+document.addEventListener("keydown",e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||e.target===range)return
+  if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();show(current+(e.key==="ArrowLeft"?-1:1))}
+})
+show(0)
+</script>
+</html>

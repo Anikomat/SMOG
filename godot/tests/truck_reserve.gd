@@ -109,8 +109,38 @@ func cache_lifetime():
 	Supply.plan(b,g,t,true,t.pos)
 	check(not t.route.is_empty() and not t.exit_survey,"reconnection and successful release")
 
+func saturated(side:int):
+	var b:=field()
+	if not b.map.native or not Supply.packed_exits: return
+	var g=b.groups[side]
+	var truck=add(b,g,5,Vector2(224,160))
+	b.front.linked[side].fill(1)
+	var x:float=3. if not side else b.map.extent-3.
+	var gate:=Vector2(x,160)
+	b.map.budget=0
+	for i in b.map.ROUTES_PER_STEP: b.map.deferred_corridors[Vector3i(i,i,0)]=false
+	Supply.plan(b,g,truck,true,gate)
+	var survey:Supply.ExitSurvey=truck.exit_survey
+	check(survey and survey.cells.is_empty() and truck.next_route_check==1,"no reachable cached origin skips the full exit scan")
+	var width:=b.map.hex.width
+	check(not survey.may_exit(b.map,PackedInt32Array([width/2])),"interior corridor cannot reach the bank")
+	for row in b.map.hex.rows:
+		var point:=Vector2(x,clampf(row*Supply.Hex.DY,3.,b.map.extent-3.))
+		var cell:=b.map.anchor(point,truck.swim)
+		check(cell<0 or survey.may_exit(b.map,PackedInt32Array([cell])),"gate anchor retained across staggered rows")
+	b.map.budget=1
+	check(not b.map.route(truck.pos,gate,truck.swim,truck.clearance).is_empty(),"prime a gate corridor")
+	check(b.map.budget==0,"route capacity is full again")
+	Supply.plan(b,g,truck,true,gate)
+	check(not truck.route.is_empty() and not truck.exit_survey,"new cached path is visible on next retry")
+	var near=add(b,g,5,gate+Vector2(10. if not side else -10.,0.))
+	Supply.plan(b,g,near,true,gate)
+	check(not near.route.is_empty(),"a local bank approach needs no cached corridor")
+
 func _init():
 	cache_lifetime()
+	saturated(0)
+	saturated(1)
 	metering()
 	return_trip(0)
 	return_trip(1)

@@ -13,6 +13,7 @@ const RED:=Color("a3543b")
 const GREEN:=Color("527464")
 const BLUE:=Color("566e72")
 const LENGTH:=13.6
+const HALF_TRACK:=(1.52+.07)*.5
 
 static func ensure(kind:int,near:bool) -> String:
 	var key:="goods_%d_%d"%[kind,int(near)]
@@ -93,14 +94,14 @@ static func wagon(m,kind:int,near:bool):
 	# Railheads lie at y=0. Wheel tread bottoms meet the rails.
 	m.box(0.,0.,.87,LENGTH,2.65,.30,STEEL)
 	for x:float in [-4.55,4.55]:
-		m.box(x,0.,.46,2.18,2.36,.39,DARK)
+		m.box(x,0.,.46,2.18,1.42,.39,DARK)
 		if near:
 			for dx:float in [-.76,.76]:
-				for z:float in [-1.12,1.12]:
+				for z:float in [-HALF_TRACK,HALF_TRACK]:
 					drum_z(m,Vector3(x+dx,.47,z),.47,.23,DARK)
-					drum_z(m,Vector3(x+dx,.47,z*1.13),.20,.11,STEEL)
+					drum_z(m,Vector3(x+dx,.47,z+signf(z)*.14),.20,.11,STEEL)
 		else:
-			m.box(x,0.,.06,1.9,2.24,.62,DARK)
+			m.box(x,0.,.0,1.9,2.*HALF_TRACK+.23,.68,DARK)
 	for x:float in [-7.1,7.1]:
 		m.box(x,0.,.88,.85,.37,.21,DARK)
 		if near:
@@ -254,12 +255,14 @@ static func shunter(m,near:bool):
 	var stripe:=Color("d0b36a")
 	m.box(0.,0.,.88,13.6,2.86,.38,STEEL)
 	for x:float in [-4.3,4.3]:
-		m.box(x,0.,.30,2.7,2.26,.54,DARK)
+		m.box(x,0.,.30,2.7,1.42,.54,DARK)
 		if near:
 			for dx:float in [-.86,.86]:
-				for z:float in [-1.11,1.11]:
+				for z:float in [-HALF_TRACK,HALF_TRACK]:
 					drum_z(m,Vector3(x+dx,.47,z),.47,.23,DARK)
-					drum_z(m,Vector3(x+dx,.47,z*1.12),.20,.10,STEEL)
+					drum_z(m,Vector3(x+dx,.47,z+signf(z)*.14),.20,.10,STEEL)
+		else:
+			m.box(x,0.,.0,2.55,2.*HALF_TRACK+.23,.68,DARK)
 	for x:float in [-7.1,7.1]:
 		m.box(x,0.,.88,.85,.37,.21,DARK)
 	m.box(1.85,0.,1.26,7.1,1.91,1.84,body)

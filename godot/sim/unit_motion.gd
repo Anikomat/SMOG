@@ -6,6 +6,7 @@ const Progress=preload("res://sim/order_progress.gd")
 const Intent=preload("res://sim/intent_policy.gd")
 const Drive=preload("res://sim/drive.gd")
 const GroundPace=preload("res://sim/ground_pace.gd")
+const Cohesion=preload("res://sim/cohesion.gd")
 const Squad=preload("res://sim/squad.gd")
 const Catalog=preload("res://sim/air_catalog.gd")
 const Garrison=preload("res://sim/garrison.gd")
@@ -130,6 +131,8 @@ static func assign(b,g:Group,u:Squad,i:int,batch:Parking=null):
 	var previous:=u.goals[0] if preserve else Vector2.INF
 	u.formation_order=g.order_id if same_front else -2
 	GroundPace.reset(u)
+	Cohesion.forget(u)
+	u.rejoin_after=-1
 	Intent.reset(u)
 	u.regroup=false
 	Defilade.reset(u)
@@ -141,6 +144,7 @@ static func assign(b,g:Group,u:Squad,i:int,batch:Parking=null):
 	u.site_chosen=false
 	u.shunt_left=0.
 	u.bypass_after=-1
+	u.parking_back=-100
 	u.parking_route=false
 	u.bend=Vector2.INF
 	u.recheck=0
@@ -172,7 +176,10 @@ static func reform(b,g:Group):
 		var u:=g.units[i]
 		if u.state!=Rotation.FRONT or u.garrison>=0 or u.house_goal>=0: continue
 		var leg:=u.leg
+		if u.engagement and not u.engagement.marks.is_empty(): u.disengage()
 		u.regroup=false
+		u.march_speed=INF
+		Cohesion.forget(u)
 		u.wait_since=-1
 		u.column_wait=-1
 		u.route.clear()
@@ -265,10 +272,48 @@ static func place_goals(b,g:Group,u:Squad,i:int,batch:Parking,same_front:bool,pr
 				if gate.is_finite(): u.goals[j]=gate
 		else:
 			u.goals[j]=goal if u.aerial else map.safe_point(goal,u.swim,u.clearance)
+	# Keep the final front and its width intact. The AI may fan traffic
+	# around an intermediate flag; fresh replacements use the same lane.
+	if g.plan_via.is_finite() and g.mode==b.ADVANCE and not u.aerial and not u.ride and u.leg==0:
+		var goal:=u.goals[-1]
+		var axis:=u.pos.direction_to(goal)
+		var via:=g.plan_via
+		if (via-u.pos).dot(axis)<15. or (goal-via).dot(axis)<15.: return
+		var middle:=g.line[0].lerp(g.line[-1],.5)
+		var across:=axis.orthogonal()
+		var lane:=via+across*clampf((goal-middle).dot(across)*.42,-24.,24.)
+		var bend:=map.landing(lane.clampf(2.,map.extent-2.),u.swim,u.id,u.clearance)
+		if bend.is_finite() and bend.distance_squared_to(lane)<22.*22.:
+			u.goals.insert(0,bend)
+
+# One unloaded, firing tank can continue at a rolling pace during a
+# reload instead of driving out of support range of the dismounted
+# section. A direct order, an incoming round or a lost track releases it.
+static func rolling_cover(b,g:Group,u:Squad) -> bool:
+	if u.role!=2 or u.rider or u.defence or u.aerial or g.mode!=b.ADVANCE or g.tempo==Group.Tempo.PRESSURE: return false
+	if g.spear or g.release_until>=b.time or u.avoid_until>=b.time or u.hp<u.model.hp*.55: return false
+	if u.sight_tick<b.time-2 or u.sight_slot<0 or not u.locked or u.incoming>=b.time-6: return false
+	var v:Squad=u.locked.get_ref()
+	if not v or v.hp<=0. or v.seen<b.time or not v.people.foot or v.embarked(): return false
+	var gap:=u.pos.distance_to(v.pos)
+	if gap<98. or not b.weapons.can_engage(b,u,v,u.model.weapons[u.sight_slot],gap): return false
+	var axis:=u.pos.direction_to(u.goals[u.leg])
+	if axis.dot(u.pos.direction_to(v.pos))<.48: return false
+	var cover:=false
+	for ally:Squad in g.units:
+		if ally==u or ally.hp<=0. or ally.state or ally.staging: continue
+		if ally.role==2 and ally.id<u.id and ally.in_body: return false
+		if not ally.people.foot or ally.ride or ally.riding_car() or not ally.engagement: continue
+		if ally.engagement.mode!=Squad.Engagement.CLOSE or ally.engagement.slot<0: continue
+		var behind:=u.pos-ally.pos
+		if behind.dot(axis)>37. and behind.length_squared()<170.*170. and absf(behind.cross(axis))<66.:
+			cover=true
+	return cover
 
 static func move(b,u:Squad,g:Group,roster_index:=-1):
 	var map:Terrain=b.map
 	var time:int=b.time
+	var rolling:=u.moving
 	u.before = u.prev
 	u.prev = u.pos
 	u.moving = false
@@ -311,11 +356,10 @@ static func move(b,u:Squad,g:Group,roster_index:=-1):
 			Drive.advance(u,map,u.avoid,cap,DT,true,1.,u.pos.distance_to(u.avoid),b.traffic)
 		if u.moving: u.route.clear()
 		return
-	if u.regroup and u.state==Rotation.FRONT and not g.retreat: return
+	var request:=u.march_speed if u.state==Rotation.FRONT and not g.retreat and not u.resume_order and g.release_until<time else INF
 	var speed_limit:=2.75 if time<=u.yield_until else INF
 	if g.spear and u.state==Rotation.FRONT:
-		speed_limit=minf(speed_limit,g.spear.limit(b,g,u))
-		if speed_limit<=0.: return
+		request=minf(request,g.spear.limit(b,g,u))
 	elif u.state==Rotation.FRONT and g.mode==b.COLUMN and u.leg==0 and g.units.size()>g.columns and not u.goals.is_empty():
 		# The main advance loop already knows the live column order.
 		# Individual moves from drills still resolve it on demand.
@@ -328,13 +372,18 @@ static func move(b,u:Squad,g:Group,roster_index:=-1):
 				var headroom:=u.pos.distance_to(u.goals[0])-ahead.pos.distance_to(u.goals[0])
 				if headroom<=3.:
 					if u.column_wait<0: u.column_wait=time
-					if time-u.column_wait<[50,30,10][g.tempo]: return
+					if time-u.column_wait<[50,30,10][g.tempo]:
+						request=minf(request,GroundPace.file_speed(headroom,ahead))
 				else:
 					u.column_wait=-1
-					speed_limit=minf(speed_limit,(headroom-3.)/1.1)
+					request=minf(request,GroundPace.file_speed(headroom,ahead))
 	if u.leg >= u.goals.size() or time < u.retry:
 		return
+	if request<=0. and not rolling: return
 	var tactical:bool=u.state==Rotation.FRONT and not g.retreat and not u.resume_order and (g.mode==b.ADVANCE or g.mode==b.COLUMN)
+	var action:=u.engagement if tactical and g.mode==b.ADVANCE else null
+	if action and action.mode in [Squad.Engagement.FIRE,Squad.Engagement.SUPPORT]: return
+	var detour:=action!=null and not action.marks.is_empty()
 	if tactical and time<=u.settle_until: return
 	var braking:=0
 	if tactical and time<=u.fire_window.x:
@@ -380,12 +429,15 @@ static func move(b,u:Squad,g:Group,roster_index:=-1):
 		# Keep a clear firing lane on contact. Only a visible, engageable
 		# enemy directly ahead limits travel. Passing and egress stay free.
 		speed_limit=minf(speed_limit,GroundPace.lane(u,time,g.mode==b.COLUMN))
+		if not site and rolling_cover(b,g,u): request=minf(request,1.60)
 		if speed_limit<=0.: return
+	if action and action.low: cruise=minf(cruise,.72)
 	cruise=GroundPace.throttle(u,cruise)
 	# Carry unused travel time through bends and closely spaced hand-drawn points.
 	var remaining := DT
 	while remaining>.00001 and u.leg<u.goals.size():
-		if u.route.is_empty():
+		if not detour and u.route.is_empty():
+			if u.rejoin_point.is_finite() and not u.rejoin_idle: Cohesion.forget(u)
 			u.route = Progress.route(b,u)
 			if u.route.is_empty() and u.rider and not u.freight and map.budget>0:
 				u.route=b.transport.drop_route(b,g,u)
@@ -393,7 +445,7 @@ static func move(b,u:Squad,g:Group,roster_index:=-1):
 				u.retry = time + (1 if map.budget == 0 else (6 if u.route_attempt<=3 else 30))
 				return
 			u.waypoint = 0
-		var dest := site.point if site else u.route[u.waypoint]
+		var dest := action.marks[0] if detour else (site.point if site else u.route[u.waypoint])
 		var ground_cell:=map.index(u.pos)
 		var speed := float(u.model.speed)*u.speed[map.tiles[ground_cell]]
 		speed*=b.environment.mobility(ground_cell,u.people.foot,u.tracked)
@@ -402,26 +454,37 @@ static func move(b,u:Squad,g:Group,roster_index:=-1):
 		if u.role!=0:
 			speed/=u.crew_delay()
 			if u.brush_until>=time: speed*=.60 if u.tracked else .42
-		var final_mark:bool=site.stop if site else (u.leg==u.goals.size()-1 and u.waypoint==u.route.size()-1)
+		var final_mark:bool=site.stop if site else (not detour and u.leg==u.goals.size()-1 and u.waypoint==u.route.size()-1 and (u.rejoin_idle or not u.rejoin_point.is_finite()))
 		var to_stop:=u.pos.distance_to(dest) if final_mark else INF
 		speed=minf(speed,speed_limit)
 		if speed<=0: return
 		if u.people.foot:
-			speed=GroundPace.accelerate(u,speed*cruise,speed,to_stop)
+			speed=GroundPace.accelerate(u,minf(speed*cruise,request),speed,to_stop)
+			if speed<=0.: return
 			var distance:=u.pos.distance_to(dest)
 			if distance>.00001: u.face=(dest-u.pos).angle()
 			var next:=u.pos.move_toward(dest,speed*remaining)
 			if not map.passable(u.pos,next,u.swim,u.clearance):
 				u.route.clear()
+				if detour: u.disengage(time+15)
 				return
 			u.moving=u.moving or next!=u.pos
 			u.pos=next
 			if u.pos!=dest: return
 			remaining-=distance/speed
+			if detour:
+				action.marks.remove_at(0)
+				if action.marks.is_empty():
+					u.disengage()
+					return
+				continue
 		else:
 			u.back_out=false
 			u.lane_guide=Vector2.INF
-			speed=b.traffic.safe_speed(u,dest,speed,DT,map if not site else null)
+			if time<=u.parking_back and not site and u.parking_route and u.state==Rotation.FRONT:
+				u.back_out=true
+			else:
+				speed=b.traffic.safe_speed(u,dest,speed,DT,map if not site else null)
 			if u.back_out:
 				# Check behind with the ordinary traffic grid and keep the
 				# vehicle's actual order intact. A blocked shoulder stays put.
@@ -450,7 +513,8 @@ static func move(b,u:Squad,g:Group,roster_index:=-1):
 			# lateral push can steer the vehicle into a building corner.
 			var guide:=u.lane_guide
 			if (u.parking_route and not site) or guide.is_finite(): u.steering_force=Vector2.ZERO
-			remaining=Drive.advance(u,map,guide if guide.is_finite() else dest,speed,remaining,false,cruise,to_stop)
+			var ratio:=minf(cruise,minf(request,u.follow_speed)/speed)
+			remaining=Drive.advance(u,map,guide if guide.is_finite() else dest,speed,remaining,false,ratio,to_stop)
 			if u.pos.distance_squared_to(dest)>Drive.EPS*Drive.EPS: return
 		if site:
 			if site.stop:
@@ -463,4 +527,7 @@ static func move(b,u:Squad,g:Group,roster_index:=-1):
 		u.waypoint += 1
 		if u.waypoint == u.route.size():
 			u.route.clear()
+			if u.rejoin_point.is_finite() and not u.rejoin_idle:
+				Cohesion.forget(u)
+				continue
 			u.leg += 1

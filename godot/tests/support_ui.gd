@@ -14,14 +14,20 @@ func trigger(i:int) -> Vector2:
 func call_zone(i:int,p:Vector2):
 	click(trigger(i))
 	check(ui.support.choice==i,"targeting slot "+str(i))
-	click(ui.field.screen(p))
-	check(ui.support.lock.distance_to(p)<1. and ui.pending.is_empty(),"select only")
+	# Inside the old 13-pixel snap radius, away from the objective centre.
+	var pixel:Vector2=ui.field.screen(p)+Vector2(8,3)
+	var ground:Vector2=ui.field.world(pixel)
+	ui.cursor=pixel
+	check(ui.support.aimed(ui)==ground and ground.distance_to(p)>1.,"unsnapped preview")
+	click(pixel)
+	check(ui.support.lock==ground and ui.pending.is_empty(),"select only")
 	if i==3:
 		ui.cursor=Vector2(1120,650)
 		await capture_view("last-target")
-	click(trigger(i))
-	check(not ui.support.aiming and ui.pending.size()==1,"confirmed once")
+	second_click(pixel)
+	check(not ui.support.aiming and ui.pending==[[ui.support.KEYS[i],ground]],"double click confirms once at cursor")
 	await sync()
+	check(ui.frame.defcon[ui.support.STATES[i]][0].target==ground,"simulation retained the clicked target")
 
 func advance(b,ticks:int):
 	for j in ticks:
@@ -56,6 +62,15 @@ func run():
 	focus(p,1.65)
 	ui.cursor=trigger(0)
 	await capture_view("class5")
+	var head:Vector2=ui.support.header(ui).get_center()
+	check(trigger(0)==Vector2(91,110),"original support rows")
+	click(trigger(0))
+	check(ui.support.aiming,"arm before folding")
+	click(head)
+	check(ui.support.collapsed and not ui.support.aiming and ui.pending.is_empty(),"fold cancels targeting")
+	check(not ui.support.panel(ui).has_point(trigger(0)),"hidden rows release pointer area")
+	click(head)
+	check(not ui.support.collapsed and trigger(0)==Vector2(91,110),"restore slots")
 	for i in [1,2,3]:
 		click(trigger(i))
 		check(ui.pending.is_empty() and not ui.support.aiming,"opening lock "+str(i))
@@ -125,11 +140,14 @@ func run():
 	check(f.landscape.known[tree]==3,"observed stump")
 	check(b.support.request(b,1,"nuclear",wood) and b.support.request(b,0,"nuclear",curb),"joint flight")
 	await advance(b,1)
+	click(head)
 	var alarms:=ui.support.alerts(ui)
 	check(alarms.size()==1 and alarms[0][0]==3,"hostile warning only")
+	check(ui.support.collapsed and alarms[0][1].position.y==ui.support.header(ui).end.y+4,"folded alert stays visible")
 	focus(p,1.75)
 	click(alarms[0][1].get_center())
 	check(f.center.distance_to(f.project(wood))<1. and ui.pending.is_empty(),"locate without order")
+	click(head)
 	await advance(b,32)
 	await capture_view("flight")
 	await advance(b,15)
@@ -182,8 +200,8 @@ func run():
 	show_field(b)
 	await frame()
 	check(f.landscape.known[tree]==4 and f.map.craters.size()==2,"replay clear")
-	# Keep one live flag, then send a second blue missile via the actual
-	# confirm button. Friendly units stay outside the impact area.
+	# Keep one live flag, then double-click to send a second blue missile.
+	# Friendly units stay outside the impact area.
 	var final_index:=-1
 	for i in b.points.size():
 		if b.point_masks[i]: final_index=i
@@ -207,7 +225,7 @@ func run():
 	f.present(ui.frame,1.)
 	await frame()
 	check(not ui.frame.deathmatch and ui.frame.defcon.nukes[0].ready,"final flag can be targeted after reload")
-	check(ui.support.last_target(ui.frame,p) and not ui.support.last_target(ui.frame,p+Vector2(61,0)),"last-target warning uses the core")
+	check(ui.support.last_target(ui,p) and not ui.support.last_target(ui,p+Vector2(61,0)),"last-target warning uses the sector")
 	ui.set_process(true)
 	await call_zone(3,p)
 	ui.set_process(false)
@@ -216,7 +234,7 @@ func run():
 	check(not ui.frame.deathmatch,"one flag until impact")
 	await advance(b,1)
 	check(ui.frame.deathmatch and ui.frame.winner<0 and ui.frame.income==0.,"score replaced, survivors continue")
-	check(ui.frame.survivors.fighting==4 and not ui.support.last_target(ui.frame,p),"live force summary, no further warning")
+	check(ui.frame.survivors.fighting==4 and not ui.support.last_target(ui,p),"live force summary, no further warning")
 	check(not ui.frame.defcon.nukes[0].ready and not ui.frame.defcon.nukes[1].ready,"nuclear lockout")
 	check(ui.buttons.all(func(x):return x[1] not in ["gate","buy","new","create","formations","replenish","release","priority"]),"no recruitment controls")
 	ui.selected=[b.groups[0].id]

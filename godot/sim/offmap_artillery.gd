@@ -8,6 +8,7 @@ const DURATION:=125
 const COOLDOWN:=750
 const FLIGHT:=14
 const ROUNDS:=38
+const FIRST_RADIUS:=8.
 const HE:={"kind":"shell","support":"artillery","indirect":true,"blast":24.,"damage":66.,
 	"vs":[1.35,.83,.36,1.06,1.23,1.48,.92],"pen":12.,"chemical":false,"era":1}
 var allied_ai:=false
@@ -54,7 +55,7 @@ func request(b,p:Vector2) -> bool:
 		if i>0 and i<ROUNDS-1: offset+=rng.randf_range(-1.25,1.25)
 		ticks[i]=due+roundi(offset)
 		# Reject points over the edge instead of piling rounds on the boundary.
-		var radius:float=8. if i==0 else b.ranges.artillery-HE.blast
+		var radius:float=FIRST_RADIUS if i==0 else b.ranges.artillery-HE.blast
 		locations[i]=p
 		for attempt in 24:
 			var at:=p+Vector2.from_angle(rng.randf()*TAU)*sqrt(rng.randf())*radius

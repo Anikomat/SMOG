@@ -296,21 +296,21 @@ static func options(b,g,u:Squad,v:Squad,op:Vector3i) -> Array:
 			marks.append(origin+toward)
 			marks.append(origin-toward)
 		if visible and op.z<=3 and (own_cover>.3 or retain<.56): marks.append(origin)
-	# Stay inside a capture circle when the route itself would stay inside.
+	# Stay inside a capture sector when the route itself would stay inside.
 	# The squad anchor represents infantry presence, not a single operator.
-	var keep:=PackedVector2Array()
-	var capture2:float=b.ranges.point*b.ranges.point
+	var keep:=PackedInt32Array()
 	if not foot:
-		for objective:Vector2 in b.points:
-			if origin.distance_squared_to(objective)<=capture2 and end.distance_squared_to(objective)<=capture2:
-				keep.append(objective)
+		for index in b.points.size():
+			var objective:Vector2=b.points[index]
+			if b.point_masks[index] and b.sectors.contains(index,origin-objective) and b.sectors.contains(index,end-objective):
+				keep.append(index)
 	var choices:=[]
 	for point:Vector2 in marks:
 		if point.x<2. or point.y<2. or point.x>b.map.extent-2 or point.y>b.map.extent-2: continue
 		if not keep.is_empty():
 			var outside:=false
-			for objective in keep:
-				if point.distance_squared_to(objective)>capture2: outside=true; break
+			for index in keep:
+				if not b.sectors.contains(index,point-b.points[index]): outside=true; break
 			if outside: continue
 		var cell:int=b.map.index(point)
 		if b.map.tiles[cell] in [5,6] or b.map.debris[cell]>.84: continue

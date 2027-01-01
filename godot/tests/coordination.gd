@@ -233,6 +233,8 @@ func run():
 			if not blue.has(id) or not blue.has(snapshot.screening[id]): privacy=false
 		for id in snapshot.turns:
 			if not blue.has(id): privacy=false
+		for id in snapshot.approach:
+			if not blue.has(id): privacy=false
 		for id in snapshot.observers:
 			if not blue.has(id): privacy=false
 		if tick not in [91,104,134,154]: continue
