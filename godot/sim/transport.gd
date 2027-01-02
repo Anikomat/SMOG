@@ -120,6 +120,14 @@ static func exit_on_contact(b,u:Squad,car:Squad) -> bool:
 		if b.Defilade.danger(track,car,track.pos.distance_to(car.pos))>0.: return true
 	return nearby_contact(b,car)
 
+# A distant pickup is slower than leaving in an already collected
+# squad car. Keep the APC option on exposed routes and manual orders.
+static func prefer_car(b,g:Group,u:Squad) -> bool:
+	if g.mode!=b.ADVANCE or not g.car_lift or g.plan_order!=g.order_id: return false
+	if not g.allied_ai and not b.pilot[g.team]: return false
+	if not u.car or u.car.mode!=u.car.ESCORT or u.car.ready>b.time or g.exposed_car(u.pos,b.time): return false
+	return u.pos.distance_squared_to(u.goals[-1])>u.car.RUN*u.car.RUN and u.car.collected(b,u)
+
 func plan(b,g:Group):
 	var pair_now:bool=not g.retreat and (b.time==1 or b.time%5==0)
 	var idle:Array[Squad]=[]
@@ -165,6 +173,7 @@ func plan(b,g:Group):
 		for u in walkers:
 			var dist:float=car.pos.distance_squared_to(u.pos)
 			if dist>=best or threatened(b,u) or b.map.tiles[b.map.index(u.pos)]==5: continue
+			if dist>18.*18. and prefer_car(b,g,u): continue
 			# A service trip stores one rendezvous point, not the entire
 			# ordered route. Don't skip intermediate column waypoints.
 			if g.mode==b.COLUMN and (car.state or u.state): continue

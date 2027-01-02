@@ -1,4 +1,4 @@
-extends SceneTree
+extends "collection.gd"
 ## Isolated experiment. All overrides are confined to the study battle.
 const B=preload("res://sim/battle.gd")
 const F=preload("res://sim/formation_policy.gd")
@@ -480,8 +480,7 @@ func check_input(layout:int,side:int,seed_id:int,variant:int,pack:int,second:int
 		"pause":second,"before":original,"inf":walkers.size(),"after":mounted,"dropped":released,"car10":count,"car20":slope,
 		"delta":snappedf(drift,.1),"movement":snappedf(forward,.1),"first":first,"foot":foot,"capture":capture,"own":int(b.owner[0]==side)}))
 
-func _init():
-	var args=OS.get_cmdline_user_args()
+func run_job(args:PackedStringArray):
 	var pack:=int(args[0])
 	var first:=int(args[1])
 	var n:=int(args[2])
@@ -490,8 +489,8 @@ func _init():
 		for layout in args[4]:
 			for side in args[5]:
 				for policy in args[6]:
+					if not collection_lease.active(): return
 					if args.has("--input"):
 						check_input(int(layout),int(side),seed_id,int(policy),pack,secs)
 						continue
 					run(int(layout),int(side),seed_id,int(policy),pack,secs,args.has("--trace"))
-	quit()

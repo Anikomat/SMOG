@@ -1,0 +1,40 @@
+{
+  "fields": [
+    "bias",
+    "range",
+    "cohesion",
+    "route",
+    "mounted",
+    "room",
+    "walking",
+    "boarding",
+    "personnel",
+    "gun",
+    "age",
+    "settled"
+  ],
+  "weights": [
+    -3.3444769,
+    -0.229079,
+    0.8005817,
+    -0.1167871,
+    -0.5267864,
+    0.5323058,
+    0.4288491,
+    -0.3177156,
+    0.0451699,
+    -0.6265698,
+    0.4579524,
+    -0.4382715
+  ],
+  "horizon": 450,
+  "enabled": true,
+  "train_games": 48,
+  "test_games": 50,
+  "train_rows": 2256,
+  "test_rows": 2405,
+  "mean": 0.0570915731913174,
+  "brier": 0.04549175422600348,
+  "constant_brier": 0.04708988664025641,
+  "input_hash": "c0b0c495edda5a4b232c95da88e16a51be37eecf540aeb3189d36f1a8c810f49"
+}

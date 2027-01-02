@@ -38,7 +38,9 @@
 
 [接敌分工](../godot/sim/assault.gd)在运输调度前处理玩家与 AI 的 A 命令。各班分别判断搭乘、接近或短停，战车可以短时掩护。临时[接近路线](../godot/sim/assault_route.gd)只影响局部移动，保留原群牌、目标线、占点与撤销历史。停止、改令、撤退和裁撤优先。C 显示己方分工，悬停步兵可查看射程缺口。
 
-[进驻建筑](../godot/sim/garrison.gd)会检查门口与窗口。沿途借用射位有时间上限，到达终点附近可以驻守。人员运动按[步幅和姿态时间](../godot/view/rhythm.gd)取帧，卧倒和起身还要同步倒地表现。排查无射击的班组时，用[逐班观察](../work/mixed_command/participation.gd)区分等待接载、行军、射程不足、遮挡和阵亡。
+[AI 指挥](../godot/sim/command_policy.gd)区分主攻、外围支援和最终追击。敌情闪断时保留有用的推进路线，公开警报和争点空缺可以提前打断。扩编和取消补员不再清空正在执行的步兵接敌动作。查反复改令时，分开统计 AI 任务变化、画线末点偏移和死斗追击，先跑[混编指挥检查](../godot/tests/infantry_orders.gd)。[混编模型](../godot/sim/infantry_policy.gd)处理续行、观察哨和入口选择。[自对战训练](../godot/sim/field_policy.gd)补充入口、任务与窗口评分。复现权重用[训练数据和脚本](../work/mixed_command/README.md)，无需启动游戏。
+
+[进驻建筑](../godot/sim/garrison.gd)会检查门口与窗口。AI 可以在最后一段提前下车观察路口或据点。临时射位有时间上限，到达终点附近可以驻守。人员运动按[步幅和姿态时间](../godot/view/rhythm.gd)取帧，卧倒和起身还要同步倒地表现。排查无射击的班组时，用[逐班观察](../work/mixed_command/participation.gd)区分等待接载、行军、射程不足、遮挡和阵亡。
 
 诊断时先查[发现和瞄准条件](44-地形视野与战争迷雾.md)，再查射手、弹种、射程和通路。用[受控接敌与正式地图对照](53-混编指挥与战斗群裁撤.md)区分实际射击、命中、占点和存活。两群拆分、固定延后第二批等旧试验仅保留在[实验目录](../work/mixed_command/README.md)。
 
@@ -48,7 +50,7 @@
 
 ```powershell
 .\godot\tests\verify.ps1 -Tests demobilization,demobilization_gates,demobilization_lan,deathmatch
-.\godot\tests\verify.ps1 -Tests infantry_actions,assault,combined,group_orders,squad_car,terrain_vision,visibility_parity,coordination
+.\godot\tests\verify.ps1 -Tests infantry_orders,infantry_actions,assault,combined,group_orders,squad_car,terrain_vision,visibility_parity,coordination
 .\godot\tests\verify.ps1 -Tests eras,ground_scale,air_scale,support_ranges
 ```
 

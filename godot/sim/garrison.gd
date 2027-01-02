@@ -160,6 +160,126 @@ static func same_sector(b,end:Vector2,post:Vector2) -> bool:
 		if b.sectors.contains(i,end-p) and not b.sectors.contains(i,post-p): return false
 	return true
 
+# Choose one extra firing post along an AI advance. Squad-level cover
+# choices below still work for both human and computer orders.
+const POST_FIRE:=75
+const POST_WATCH:=125
+
+static func automated(b,g) -> bool:
+	return g.mode==b.ADVANCE and g.plan_order==g.order_id and (g.allied_ai or b.pilot[g.team])
+
+static func unsafe_post(b,p:Vector2) -> bool:
+	for channel in [b.support,b.ally_support]:
+		if not channel: continue
+		for strike in channel.nukes:
+			if strike.due>=b.time and strike.impact<0 and p.distance_to(strike.target)<=b.ranges.edge+35.:
+				return true
+	return false
+
+# Before a target actually enters range, watch a public objective or a
+# clear stretch ahead of a reported contact. This does not grant a shot.
+static func watches_lane(b,u,id:int,point:Vector2,contacts:Array,mask:int) -> bool:
+	var p:Vector2=b.environment.props.pos[id]
+	var reach:float=minf(192.,u.model.directRange)
+	if p.distance_squared_to(point)<=reach*reach and b.map.clear(p,point,true,id,-1,3.25,1.48): return true
+	var forward:Vector2=u.pos.direction_to(u.goals[-1])
+	for v in contacts:
+		if not v or v.pos.distance_squared_to(p)>365.*365. or (v.pos-p).dot(forward)<=0.: continue
+		if b.Assault.weapon(b,u,v,mask,p.distance_to(v.pos),p)<0: continue
+		var approach:Vector2=p.move_toward(v.pos,reach*.74)
+		if b.map.clear(p,approach,true,id,-1,3.25,1.48): return true
+	return false
+
+static func passing(b,g,u,point:Vector2) -> bool:
+	if not u.people.foot or u.staging or u.state or u.hp<=0. or u.leg!=u.goals.size()-1: return false
+	if u.resume_order or u.avoid_until>b.time or u.crash_until>=b.time or u.boarding: return false
+	if u.house_order==g.order_id or u.house_goal>=0 or u.garrison>=0: return false
+	if not field_post(b,g,u,false) or b.map.tiles[b.map.index(u.pos)]==5: return false
+	if u.engagement and u.engagement.mode==u.Engagement.FIRE: return false
+	if u.ride:
+		var car=u.ride.get_ref()
+		if not car or car.freight or car.state: return false
+	return u.pos.distance_squared_to(point)<=310.*310. or u.pos.distance_squared_to(u.goals[-1])<=128.*128. \
+		or u.deploying() or u.incoming>=b.time-40
+
+func overwatch(b,g):
+	if not automated(b,g) or g.retreat or g.cut: return
+	if g.objective<0 or not b.point_masks[g.objective] or b.map.structures.bins.is_empty(): return
+	if g.tempo==b.Group.Tempo.PRESSURE or (b.time+g.id)%6!=0: return
+	var active:=0
+	for u in g.units:
+		if u.staging or u.state or u.hp<=0. or u.role>=4 or u.aerial or u.defence: continue
+		if u.people.foot and u.house_order==g.order_id and (u.house_goal>=0 or u.garrison>=0): return
+		active+=1
+	var point:Vector2=b.points[g.objective]
+	var best:=-INF
+	var unit=null
+	var house:=-1
+	var gate:=Vector2.INF
+	var dwell:=-1
+	var prior:=0.
+	var observation:=PackedFloat32Array()
+	var field:bool=b.field_policy.enabled()
+	for u in g.units:
+		if not passing(b,g,u,point): continue
+		var goal:Vector2=u.goals[-1]
+		var mask:=-1
+		var contacts:=[]
+		# A known firing lane can justify a longer approach than an
+		# empty watch. Reserve time for the last soldier at the door.
+		var step:float=b.Pace.foot_step(b,u,u.pos)
+		var reach:=clampf(step*235.,23.,42.) if field else 23.
+		var radius:=maxf(32.,reach+6.)
+		for id:int in b.map.structures.nearby(u.pos,radius):
+			var p:Vector2=b.environment.props.pos[id]
+			var gap:=p.distance_squared_to(u.pos)
+			if gap>radius*radius or not suitable(b,id) or not unclaimed(id) or unsafe_post(b,p): continue
+			var end:bool=p.distance_squared_to(goal)<=38.*38. and same_sector(b,goal,p)
+			if not end and (active<3 or p.distance_to(goal)>u.pos.distance_to(goal)+6.): continue
+			if g.plan_screen.is_finite() and b.sectors.contains(g.objective,p-point): continue
+			if mask<0:
+				mask=b.defilade.ready(u,b.data.units.size(),true).mask
+				if mask==0: break
+				contacts=b.Assault.contacts(b,u)
+			var aim:=window(b,u,id,contacts,mask)
+			var has_shot:=is_finite(aim)
+			if not has_shot and (gap>32.*32. or not watches_lane(b,u,id,point,contacts,mask)): continue
+			var entrance:=door(b,u,id)
+			if not entrance.is_finite() or not b.map.passable(u.pos,entrance,u.swim,u.clearance): continue
+			var walk:float=u.pos.distance_to(entrance)
+			if not end and walk>(reach if has_shot else 23.): continue
+			if gap>32.*32. and walk>reach: continue
+			var x:=PackedFloat32Array([1.,float(has_shot),float(end),minf(1.,walk/24.),
+				float(u.ride!=null or u.riding_car()),float(u.incoming>=b.time-40),minf(1.,active/8.),
+				minf(1.,p.distance_to(point)/310.),float(u.model.id==6),minf(1.,b.environment.props.stage[id]*.5)])
+			var preference:float=b.infantry.post(g.id,x)
+			if not field and preference<0.: continue
+			# A viable shot takes precedence over an empty observation
+			# post. Within each tier prefer the paired policy's nominees.
+			var score:float=preference+(20.+aim if has_shot else 0.)-walk/24.
+			if preference<0.: score-=5.
+			if score<=best: continue
+			best=score
+			if field:
+				prior=preference
+				observation=x
+				observation.append_array(PackedFloat32Array([
+					minf(1.,walk/maxf(.01,step*235.)),clampf(aim/10.,0.,1.) if has_shot else 0.,
+					float(b.owner[g.objective]==1-g.team or b.presence[g.objective]==3),
+					float(g.plan_screen.is_finite())]))
+			unit=u
+			house=id
+			gate=entrance
+			dwell=-1 if end else (POST_FIRE if has_shot else POST_WATCH)
+	if not unit: return
+	if field and not b.field_policy.window(b,g,unit,observation,prior): return
+	if unit.ride:
+		b.transport.release(b,unit,unit.ride.get_ref(),false)
+		if unit.ride: return
+	elif unit.riding_car() or unit.collecting_car():
+		unit.car.dismount(b,unit)
+	claim(b,g,unit,house,gate,dwell>=0,dwell)
+
 func reserve(b,g,u):
 	if b.map.structures.bins.is_empty() or u.house_after>b.time: return
 	var directed:bool=g.mode==b.MOVE and g.shelter_id>=0 and g.shelter_squad==u.id
@@ -206,11 +326,10 @@ func reserve(b,g,u):
 		var p:Vector2=props.pos[id]
 		var distance:=p.distance_to(end)
 		if distance>radius: continue
+		if automated(b,g) and unsafe_post(b,p): continue
+		if tactical and not temporary and not same_sector(b,end,p): continue
 		if settling:
 			if u.pos.distance_squared_to(p)>46.*46. or u.pos.distance_squared_to(p)>4.+u.pos.distance_squared_to(end)*1.5: continue
-			# A near house outside the assigned sector must not turn
-			# a contested arrival into a permanent stop short of the flag.
-			if not same_sector(b,end,p): continue
 		var score:float=distance+.35*p.distance_to(u.pos)+props.stage[id]*4.
 		if directed and id==g.shelter_id: score=-1.
 		if tactical:
@@ -221,7 +340,7 @@ func reserve(b,g,u):
 				contacts=b.Assault.contacts(b,u)
 				mask=b.defilade.ready(u,b.data.units.size(),true).mask
 			var aim:=window(b,u,id,contacts,mask)
-			if is_finite(aim): score-=20.+aim
+			if is_finite(aim): score-=60.+aim
 			elif temporary and (not under_fire or distance>16.): continue
 		if score>=best: continue
 		var entrance:=door(b,u,id)
@@ -233,10 +352,11 @@ func reserve(b,g,u):
 	if best_id<0: return
 	claim(b,g,u,best_id,gate,temporary)
 
-func claim(b,g,u,best_id:int,gate:Vector2,temporary:bool):
+func claim(b,g,u,best_id:int,gate:Vector2,temporary:bool,dwell:=COVER_TICKS):
 	u.disengage()
 	u.house_goal=best_id
-	u.house_cover_until=0 if temporary else -1
+	# Duration while approaching, absolute deadline once inside.
+	u.house_cover_until=dwell if temporary else -1
 	u.house_order=g.order_id
 	u.house_gate=gate
 	u.house_timeout=b.time+150
@@ -274,7 +394,7 @@ func enter(b,u):
 	if u.house_cover_until>=0:
 		# A firing post has its own deadline. Time spent walking to the
 		# door does not come out of the time available to use it.
-		u.house_cover_until=b.time+COVER_TICKS
+		u.house_cover_until+=b.time
 		u.house_timeout=b.time+[180,125,65][b.groups[u.group].tempo]
 	else: u.leg=u.goals.size()
 	u.moving=false
@@ -348,6 +468,7 @@ func prepare(b,g,u):
 			# extend a temporary stay. Keep the unfinished leg on departure.
 			u.house_cover_until=maxi(u.house_cover_until,u.last_clash+COVER_TICKS)
 			if b.time>=mini(u.house_cover_until,u.house_timeout): eligible=false
+		if automated(b,g) and unsafe_post(b,b.environment.props.pos[id]): eligible=false
 		if not eligible or changed or not suitable(b,id) or (u.house_goal>=0 and b.time>u.house_timeout):
 			if u.garrison>=0: leave(b,u,b.environment.props.stage[id]==3)
 			else: cancel(b,u)

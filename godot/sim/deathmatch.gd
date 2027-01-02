@@ -116,7 +116,16 @@ static func hunt(b,side:int,ai:=false):
 					var gate:Array=entries[step-b.points.size()-1]
 					goal=Vector2(gate[0],gate[1])
 				if goal.distance_to(g.center)>38.: break
-		if g.mode==b.ADVANCE and g.line.size()==2 and g.line[0].lerp(g.line[1],.5).distance_to(goal)<18.: continue
+		if g.mode==b.ADVANCE and g.line.size()==2:
+			var old:=g.line[0].lerp(g.line[1],.5)
+			var shift:=old.distance_to(goal)
+			if shift<18.: continue
+			if best<INF and g.units.any(func(u): return u.people.foot and fighter(u)):
+				var remaining:=old.distance_to(g.center)
+				# Let foot teams finish a bound instead of rebuilding the
+				# formation each time the nearest reported vehicle changes.
+				var pursuing:bool=remaining>45. and b.time-g.issued_at<clampi(ceili(remaining*.75),135,500)
+				if pursuing and (shift<100. or sqrt(best)>remaining*.55): continue
 		var across:=g.center.direction_to(goal).orthogonal()*clampf(5.*g.units.size(),12.,50.)
 		b.issue(g,b.ADVANCE,PackedVector2Array([goal-across,goal+across]),false)
 		g.plan_due=b.time+50

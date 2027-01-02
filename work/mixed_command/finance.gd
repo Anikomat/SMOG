@@ -1,4 +1,4 @@
-extends SceneTree
+extends "collection.gd"
 ## Full matches with the production models. "hold" disables only the
 ## automatic disband decision and leaves the same planner/strength weights.
 const B=preload("res://sim/battle.gd")
@@ -18,8 +18,7 @@ class Audit extends "res://sim/demobilization.gd":
 			"grace":b.time-g.short_since,"estimate":estimate(g),"next_buy":-1,"done":-1,"priority":g.priority}
 		return super.start(b,g)
 
-func _init():
-	var a=OS.get_cmdline_user_args()
+func run_job(a:PackedStringArray):
 	var seed_id:=int(a[1])
 	var b:=B.new(seed_id,Maps.load_map(Maps.folder(a[0]),true,false))
 	var audit:=Audit.new()
@@ -37,6 +36,7 @@ func _init():
 	var best:=[0,0]
 	var start_ms:=Time.get_ticks_msec()
 	while b.winner<0 and b.time<b.time_limit+1500:
+		if not collection_lease.active(): return
 		var land:=b.land_paid.duplicate() if b.time%20==0 else []
 		b.step()
 		if b.time%20==1:
@@ -70,4 +70,3 @@ func _init():
 		"peak_groups":best,"peak_debt":max_debt,"purchases":b.land_paid,"replacements":b.replacements_paid,
 		"credited":audit.returned,"complete":audit.completed,"cuts":audit.events.values(),"ms":Time.get_ticks_msec()-start_ms}
 	print("DATA ",JSON.stringify(out))
-	quit(0)

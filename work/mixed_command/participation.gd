@@ -3,6 +3,7 @@ extends "live.gd"
 ## weapon and visibility tests. True proximity is a separate diagnostic.
 class Watch extends Ledger:
 	var units:={}
+	var assignments:={}
 	var end_tick:=0
 	var entered:=[0,0]
 	var points:=[]
@@ -18,6 +19,8 @@ class Watch extends Ledger:
 			"changed":0,"foot_dist":0.,"dist":0.,"end_order":0,"ground":0,"body":0,
 			"at_gate":0,"near_truth":0,"mismatch":0,"seen_foot":0,"low":0,"covered":0,"exposed":0,"closest_foot":1e5,"terrain":0,
 			"last_order":-1,"plan":-1,"first_close":-1,"lift":0,"immobile":0,
+			"first_exit":-1,"reserve_sec":0,"outside_sec":0,"reserve_outside":0,"post_outside":0,
+			"retask":0,"rapid":0,"switch_role":0,"return_flag":0,"hunt_shift":0,
 			"indoor_pick":0,"temp_pick":0,"temp_shots":0,"gone":false}
 	func shot(b,u,v,slot,person,retained,chance,success):
 		super.shot(b,u,v,slot,person,retained,chance,success)
@@ -51,6 +54,9 @@ class Watch extends Ledger:
 		var reached:=false
 		var visible:=false
 		var wrong:=false
+		var close_gap:=false
+		var along:=false
+		var finish:Vector2=u.goals[-1] if u.leg<u.goals.size() else u.pos
 		for v in enemies:
 			var gap:float=u.pos.distance_squared_to(v.pos)
 			distance=minf(distance,gap)
@@ -69,7 +75,15 @@ class Watch extends Ledger:
 			viable=true
 			var w:Dictionary=u.model.weapons[slot]
 			r.range_gap=minf(r.range_gap,2.*(d-w.range))
-			if d>w.range:continue
+			if d>w.range:
+				# Offline measure only. Does the straight segment to the current
+				# endpoint ever come within reach of a reported contact?
+				if d-w.range<=250.:
+					close_gap=true
+					if not along and not u.pos.is_equal_approx(finish):
+						var p:=Geometry2D.get_closest_point_to_segment(v.pos,u.pos,finish)
+						along=p.distance_to(v.pos)<=w.range
+				continue
 			reached=true
 			if not visible and B.Assault.Geometry.visible(b,u.pos,u,v): visible=true
 		r.end_close=roundi(sqrt(distance)*2.) if is_finite(distance) else 100000
@@ -86,6 +100,13 @@ class Watch extends Ledger:
 		if visible:
 			if aboard:r.aboard_lane+=1
 			else:r.sighted+=1
+		if not fire.has(u.id) and not g.retreat and not g.disbanding and not u.state and not u.staging and not b.deathmatch:
+			var reserve:bool=g.plan_order==g.order_id and g.plan_screen.is_finite() and g.mode==b.ADVANCE
+			if reserve: r.reserve_sec+=1
+			if close_gap and not reached and not along:
+				r.outside_sec+=1
+				if reserve: r.reserve_outside+=1
+				if u.garrison>=0: r.post_outside+=1
 		if u.garrison>=0 and visible:r.indoor_pick+=1
 		if u.garrison<0 and not aboard and not b.map.structures.bins.is_empty() and (b.time+u.id)%25<5:
 			for h in b.map.structures.nearby(u.pos,52.):
@@ -102,6 +123,30 @@ class Watch extends Ledger:
 			if b.sectors.contains(i,u.pos-points[i]):
 				r.capture+=1
 				if b.owner[i]==u.team:r.member+=1
+
+	# Track ordinary AI decisions separately from a destroyed flag, an
+	# evacuation and a hunt. Changing only the facing of a line is not a
+	# reassignment. Keep the historic endpoint counter for comparability.
+	func order_change(b,g,r):
+		var active:bool=not b.deathmatch and not g.retreat and g.plan_order==g.order_id \
+			and g.objective>=0 and g.mode in [b.ADVANCE,b.COLUMN] and not g.line.is_empty()
+		var previous:Dictionary=assignments.get(r.id,{})
+		if not active:
+			assignments.erase(r.id)
+			return
+		var reserve:bool=g.plan_screen.is_finite()
+		var goal:Vector2=g.plan_screen if reserve else b.points[g.objective]
+		if not previous.is_empty():
+			var elapsed:int=g.issued_at-previous.tick
+			var changed:bool=previous.flag!=g.objective
+			var flip:bool=not changed and reserve!=previous.reserve
+			if changed or flip or goal.distance_squared_to(previous.goal)>75.*75.:
+				r.retask+=1
+				if elapsed<=150: r.rapid+=1
+				if flip: r.switch_role+=1
+				if changed and elapsed<=300 and g.objective==previous.prior: r.return_flag+=1
+		assignments[r.id]={"flag":g.objective,"reserve":reserve,"goal":goal,"tick":g.issued_at,
+			"prior":previous.get("flag",-1)}
 
 	func sample(b):
 		super.sample(b)
@@ -124,10 +169,13 @@ class Watch extends Ledger:
 			var dist:float=u.pos.distance_to(u.prev)*2.
 			if state!=r.state:r.changed+=1
 			if r.order!=g.order_id:
+				order_change(b,g,r)
 				r.orders+=1
 				r.order=g.order_id
 				if g.line.size():
-					if r.objective.is_finite() and r.objective.distance_squared_to(g.line[-1])>75.*75.:r.change_goal+=1
+					if r.objective.is_finite() and r.objective.distance_squared_to(g.line[-1])>75.*75.:
+						r.change_goal+=1
+						if b.deathmatch:r.hunt_shift+=1
 					r.objective=g.line[-1]
 				r.last_order=b.time
 			if u.garrison>=0 and state!=r.state:
@@ -165,6 +213,7 @@ class Watch extends Ledger:
 			if dist>.006:r.moving+=1
 			r.dist+=dist
 			if u.pos.distance_squared_to(g.entry)<80.*80.:r.at_gate+=1
+			elif r.first_exit<0:r.first_exit=b.time
 			if not u.in_body:r.body+=1
 			if u.engagement:
 				r.approach+=1
@@ -177,6 +226,13 @@ class Watch extends Ledger:
 				r.immobile+=1
 			else:r.stopped=0
 			if b.time%5==0:probe(b,u,g,r,aboard or road,ground[1-u.team])
+	func checkpoint():
+		var active:=units
+		units=active.duplicate(true)
+		var snapshot=result()
+		units=active
+		return snapshot
+
 	func result():
 		var result=super.result()
 		for id in rifle:

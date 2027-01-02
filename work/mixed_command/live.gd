@@ -127,24 +127,40 @@ class Ledger:
 func ledger():
 	return Ledger.new()
 
+var collection_lease:=preload("lease.gd").new()
+
+func configure(_b):
+	pass
+
 func _init():
 	var args:=OS.get_cmdline_user_args()
 	for key in args[0].split(","):
 		var config:=B.Maps.load_map(B.Maps.folder(key),true,false)
 		assert(config.map_id==key)
-		var seed_id:=int(args[1]) if int(args[1])>0 else int(config.seed)
-		var b=B.new(seed_id,config)
-		b.weapons=DamageBook.new(b.map.extent)
-		b.pilot=[true,true]
-		var c=ledger()
-		b.weapons.recorder=c
-		var peak:=0
-		var started:=Time.get_ticks_msec()
-		while b.time<int(args[2]) and b.winner<0:
-			b.step()
-			c.sample(b)
-			peak=maxi(peak,b.living.size())
-		var result=c.result()
-		result.merge({"map":key,"seed":seed_id,"time":b.time,"scores":b.scores,"peak":peak,"ms":Time.get_ticks_msec()-started,"winner":b.winner})
-		print("DATA ",JSON.stringify(result))
-	quit()
+		for spec in args[1].split(","):
+			if not collection_lease.active(): quit(1);return
+			var seed_id:=int(spec) if int(spec)>0 else int(config.seed)
+			run_match(key,config,seed_id,int(args[2]),int(args[3]) if args.size()>3 else 0)
+	quit(1 if collection_lease.stopped else 0)
+
+func run_match(key:String,config:Dictionary,seed_id:int,limit:int,cut:int):
+	var b=B.new(seed_id,config)
+	b.weapons=DamageBook.new(b.map.extent)
+	b.pilot=[true,true]
+	configure(b)
+	var c=ledger()
+	b.weapons.recorder=c
+	var peak:=0
+	var started:=Time.get_ticks_msec()
+	while b.time<limit and b.winner<0:
+		if not collection_lease.active(): return
+		b.step()
+		c.sample(b)
+		peak=maxi(peak,b.living.size())
+		if b.winner<0 and b.time==cut and b.time<limit and c.has_method("checkpoint"):
+			var snapshot=c.checkpoint()
+			snapshot.merge({"map":key,"seed":seed_id,"time":b.time,"scores":b.scores,"peak":peak,"ms":Time.get_ticks_msec()-started,"winner":b.winner,"deathmatch":b.deathmatch_at})
+			print("T",b.time," ",JSON.stringify(snapshot))
+	var result=c.result()
+	result.merge({"map":key,"seed":seed_id,"time":b.time,"scores":b.scores,"peak":peak,"ms":Time.get_ticks_msec()-started,"winner":b.winner,"deathmatch":b.deathmatch_at})
+	print("DATA ",JSON.stringify(result))

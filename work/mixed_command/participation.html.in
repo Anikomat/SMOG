@@ -15,6 +15,8 @@ input{cursor:text;width:145px}input:focus,button:focus-visible,select:focus-visi
 .summary article{padding:16px 15px 12px;border-left:1px solid var(--lines)}.summary article:first-child{border-left:0}
 .num{font:600 29px/1.3 'Segoe UI',sans-serif;display:flex;align-items:baseline;gap:9px}.num small{font:600 14px 'Segoe UI',sans-serif}.rise{color:var(--blue)}.fall{color:#f0b981}
 p.note{font-size:13px;color:var(--muted);margin:12px 0 21px}
+#plans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:center;padding:10px 15px 14px;margin-bottom:16px;border-block:1px solid var(--lines)}
+#plans[hidden]{display:none}#plans small{display:block;margin-bottom:4px}#plans span{font-size:17px}#plans em{font-style:normal;color:var(--ochre)}#plans b{color:var(--blue)}
 .grids{display:grid;grid-template-columns:1.05fr 1fr;gap:26px;margin-top:20px}
 .bar{padding:7px 0;display:grid;grid-template-columns:150px 1fr 44px 44px;align-items:center;gap:9px;min-height:34px;position:relative;border-top:1px solid var(--lines)}
 .bar .pair{display:flex;height:16px;flex-direction:column;gap:3px;background:linear-gradient(90deg,#34444a59 1px,transparent 1px) 0 0/25%;border-left:1px solid #52656b}
@@ -58,25 +60,62 @@ details{margin:15px 0}summary{cursor:pointer;color:#bdd0d4}details p{margin:6px 
 [hidden]{display:none!important}
 td[data-follow="0"]{color:#8cdbc1}
 td[data-follow="2"]{color:#f3b893}
+#contact{margin:12px 0;overflow:auto}#contact table{width:100%;font-size:13px}#contact th{cursor:auto}
+.selection,.selection .row{flex-wrap:wrap}
+#houses{padding:5px 0 2px}
+#houses .legend{gap:21px;margin:10px 0;flex-wrap:wrap}
+#houses .legend i{margin-right:7px}
+.entry-line{display:grid;grid-template-columns:60px minmax(200px,1fr) 194px 120px 196px;align-items:center;gap:12px;min-height:38px}
+.entry-line .strip{display:flex;background:#28393f;height:12px;border-radius:2px;overflow:hidden}
+.entry-line span{text-align:right;white-space:nowrap}
+.entry-line b,.entry-note b{color:var(--ink)}
+.entry-note{display:flex;gap:20px;margin:4px 0 2px;flex-wrap:wrap}
+#age .row{margin:12px 0}#age p{max-width:none}
+#cohorts{display:grid;gap:3px;margin:12px 0 5px}
+#cohorts .minute{display:grid;grid-template-columns:86px 1fr 145px 105px;align-items:center;column-gap:13px;min-height:34px;font-size:13px}
+#cohorts .minute:hover{background:#18282e}
+#cohorts .minute strong{text-align:right}
+#cohorts .minute .track{border-right:1px solid #3c5056;border-left:1px solid #3c5056;background:repeating-linear-gradient(to right,transparent 0,transparent calc(25% - 1px),#35474e calc(25% - 1px),#35474e 25%)}
+#cohorts .track i{height:7px;display:block;margin:3px 0;background:var(--ochre)}
+#cohorts .track i+i{background:var(--blue)}
+#cohorts .value{line-height:1.28;text-align:right}#cohorts .value em{color:var(--ochre)}#cohorts .value b{color:var(--blue)}
 </style>
 </head>
 <body><main>
 <header><h1><span class="tag">SMOG</span>步兵交火复盘</h1><div class="tabs"><button class="on" id="half">前 15 分钟</button><button id="end">前 30 分钟</button></div></header>
 <div class="filters"><label for="map">战场</label><select id="map"><option value="">全部地图</option></select>
-<label for="seed">种子</label><select id="seed"><option value="">全部种子</option><option value="0">各图默认</option><option value="1">270101</option></select>
+<label for="seed">种子</label><select id="seed"><option value="">全部种子</option></select>
 <div id="games" class="hint"></div>
 <div class="legend right"><span><i></i>改动前</span><span><i class="new"></i>发布版</span></div></div>
 <div class="summary" id="summary"></div>
 <p class="note" id="note"></p>
+<div id="plans" aria-label="全体普通班的改派和部署" hidden></div>
 <details id="maps"><summary>按地图比较开火、命中和损失　<span>点击地图名查看当局记录</span></summary><div id="breakdown"></div></details>
+<details><summary>同一开局在相同时刻比较　<span>排除提前决胜造成的时长差别</span></summary>
+<p id="paired"></p><div id="pairs"></div>
+<p>同一张地图和种子，两版都看到较早的一局结束或达到观察上限。只算在此之前已经入场的班，以及这些班已经发生的首次开火。包含在此之前阵亡或离开的班。每局等权均值只看两版均有普通班入场的开局。</p></details>
+<details id="building"><summary>进楼后有多少班开过火　<span>区分楼内射界、实际开火和命中</span></summary>
+<div id="houses"></div>
+<p>每班最多计一次，以在楼内取得的最好结果归类。射界按班中心每秒采样，开火和命中由游戏逐次记录。临时驻楼的班计入总数，其中的开火只统计临时驻楼期间。未采到射界的房屋也可能用于短时避险。</p>
+<p>下方逐班记录可筛选「进过楼」，查看离楼后仍未开火的班，也可在第 15 分钟追踪这些班后来的去向。</p></details>
+<details><summary>从入场到接敌要多久　<span>分开看行军、进入射程和首次射击</span></summary>
+<div id="contact"></div>
+<p>每个战局秒采样一次。射程内有报告表示班里有存活成员携带弹药和适用武器，能打到报告位置的距离。墙体、友军、射手朝向和乘车状态仍可能妨碍射击。采样有可能晚于第一次实际开火。</p>
+<p>入场到首发只看实际开过火的班。入场到射程内报告只看出现过这种报告的班。报告后首发时间和 30 秒内首发只统计先有报告、当时或后来才首次开火的班。三个中位数来自不同样本，不能相减。</p></details>
+<details id="age"><summary>同样长的入场时间内，有多少班已经开火　<span>从各班第一次入场开始计时</span></summary>
+<div class="row"><label for="horizon">观察入场后的</label><select id="horizon"><option value="5">5 分钟</option><option value="10">10 分钟</option></select>
+<span id="eligible"></span><span class="legend right"><span><i></i>改动前</span><span><i class="new"></i>发布版</span></span></div>
+<div id="cohorts"></div>
+<p id="cohortHelp"></p></details>
 <div class="row"><h2>仍在场、未开火的步兵</h2><span class="hint" id="scope"></span></div>
 <div class="grids">
 <section><h2>观察结束时的动作　<span class="hint">点击条形图筛选下面的记录</span></h2><div id="state"></div></section>
 <section><h2>整个观察期内最接近交火的阶段</h2><div id="stage"></div></section>
 </div>
 <div class="selection"><h2>逐班记录　<span id="count"></span></h2><div class="row">
-<select aria-label="版本" id="build"><option value="0">改动前</option><option value="1">发布版</option></select>
+<select aria-label="版本" id="build"><option value="0">改动前</option><option value="1" selected>发布版</option></select>
 <select aria-label="动作" id="mode"><option value="">全部动作</option></select><select aria-label="阶段" id="reason"><option value="">全部阶段</option></select>
+<select aria-label="进楼经历" id="lodging"><option value="">进楼不限</option><option value="visited">进过楼</option><option value="short">曾临时驻楼</option><option value="sight">楼内有过射界</option><option value="door">曾前往但未进楼</option><option value="never">未进过楼</option></select>
 <select id="result" aria-label="后续结果"><option value="">全部后续结果</option></select>
 <input id="lookup" placeholder="班号或战斗群号" inputmode="numeric" aria-label="班号或战斗群号"><button id="reset">清空条件</button></div></div>
 <div id="fate" class="hint"></div>
@@ -86,7 +125,8 @@ td[data-follow="2"]{color:#f3b893}
 <p>两版都用正式地图、正常经济和双方 AI。选定的 15 或 30 分钟为观察上限，提前决胜时到胜负确定为止。死斗可能跨过 30 分钟。两种窗口包含相同开局，不叠加样本数。每场对局的每个班号只计一次，统计步枪班和机枪班的实际对地射击，包含班内反坦克火箭。专职导弹班和单独的肩扛防空发射不计入开火率。援兵购买和战损随战局变化，地图和种子相同也不代表两版班号能逐一对应。</p>
 <p>前 15 分钟的表格可以追踪同版同一局的同一个班。“再等 s”表示从第 15 分钟到第一次对地开火的秒数。只要在后半程开过火，即使已经阵亡也算开火。后续结果按上方筛选后的全部班计算。点击结果可进一步筛选。</p>
 <p>所选班组的时间分布按照每个班在场的长短加权，不包含截止时刻以后的去向。其他时间包括短停、重试路线、归队等。动作与射击逐步记录。射程和射界每个战局秒抽样一次。先查 1,610 米内是否存在可作为目标的地面单位，再查有无我方报告、存活成员的合适武器、射程和班中心射界。“徒步时班中心有射界”仍需实际射手能瞄准，装填完成且友军不挡线。抽样可能错过短暂机会。</p>
-<p>最近敌距按双方班中心计算，包含未发现的目标，仅用于事后复盘。射程差只算已报告且有合适武器的目标，负值表示一度进入射程。改令次数只计画线末点变化超过 150 米的情况。表格第一列显示地图和种子，阵营、群和班号均采用模拟内部编号。</p>
+<p>最近敌距按双方班中心计算，包含未发现的目标，仅用于事后复盘。射程差只算已报告且有合适武器的目标，负值表示一度进入射程。“末点大改”只计画线末点变化超过 150 米的情况，含避险和死斗。表格第一列显示地图和种子，阵营、群和班号均采用模拟内部编号。</p>
+<p id="planHelp" hidden>改派按每个班实际收到的连续 AI 推进或穿插命令计数。换据点、在同一据点的主攻和外围任务之间切换，或外围位置改变超过 150 米，都计一次。30 秒内改派指前后两道命令相隔不超过 30 秒。折返指从甲改向乙后 60 秒内又改回甲。群牌转向、单班借楼、避险移动、停令和死斗追击不计为改派。100 班分钟相当于 10 个班各在场 10 分钟。进过据点按班的位置每秒采样，实际占领仍取决于群牌。</p>
 </details>
 </main><script>
 const data=__DATA__;
@@ -95,9 +135,20 @@ const staten=['乘装甲车','乘随班车','等待接载','徒步推进或行�
 const levels=['附近未采到地面目标','附近有敌但没有报告','没有适用武器','始终在射程外','射程足够但射界受阻','仅乘车时有射界','下车状态班中心有射界']
 const outcomes=['已开火并命中','已开火未命中','未开火全灭','仍在场未开火','离场未开火']
 outcomes.forEach((s,i)=>option('result',i,s))
-const fields=['战场 / 种子','阵营 · 群 · 班','班种','结束时动作','最接近交火的阶段','余员','最近敌距 m','射程差 m','步行 m','乘车 s','等车 s','在场 s','改令']
+const fields=['战场 / 种子','阵营 · 群 · 班','班种','结束时动作','最接近交火的阶段','余员','最近敌距 m','射程差 m','步行 m','乘车 s','等车 s','在场 s','末点大改']
 function option(id,k,txt){const o=new Option(txt,k);$(id).add(o)}
 for(const p of data.names)option('map',p,p)
+if(data.grouped){
+ option('seed','base','原有两组')
+ option('seed','extra','追加种子')
+}
+data.seeds.forEach((s,i)=>option('seed',i,s))
+function selectedSeed(g){
+ const key=$('seed').value
+ if(key==='base')return g.kind<2
+ if(key==='extra')return g.kind>=2
+ return !key||g.kind===+key
+}
 staten.forEach((t,i)=>option('mode',i,t));levels.forEach((t,i)=>option('reason',i,t))
 let windowId=0,sets=[],order=11,dir=-1
 function group(q){let c=[0,0,0,0,0,0,0];for(const r of q)c[r[13]]++;return c}
@@ -111,13 +162,13 @@ function bars(id,a,b,labels){
  }
 }
 function breakdown(){
- const games=data.rounds[windowId].map(a=>a.filter(g=>!$('seed').value||g.kind===+$('seed').value))
+ const games=data.rounds[windowId].map(a=>a.filter(selectedSeed))
  $('breakdown').innerHTML='<table><thead><tr>'+['战场','开火班 / 总班 · 之前','开火班 / 总班 · 发布','开火率变化','命中班','未开火全灭','未开火仍在场','楼内射击班'].map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+
  data.names.map((name,i)=>{
    const [b,a]=games.map(batch=>batch.filter(g=>g.name===name).reduce((t,g)=>t.map((c,k)=>c+g.s[k]),Array(8).fill(0)))
-   const diff=(100*a[1]/a[0]-100*b[1]/b[0])
+   const diff=a[0]&&b[0]?(100*a[1]/a[0]-100*b[1]/b[0]):null
    const cell=v=>v[1]+' / '+v[0]+'　'+pct(v[1],v[0])
-   return '<tr><td><button data-map="'+i+'">'+name+'</button></td><td><em>'+cell(b)+'</em></td><td><b>'+cell(a)+'</b></td><td class="'+(diff<0?'off':'')+'">'+(diff>0?'+':'')+diff.toFixed(2)+' 个百分点</td>'+[2,3,4,7].map(j=>'<td><em>'+b[j]+'</em> → <b>'+a[j]+'</b></td>').join('')+'</tr>'
+   return '<tr><td><button data-map="'+i+'">'+name+'</button></td><td><em>'+cell(b)+'</em></td><td><b>'+cell(a)+'</b></td><td class="'+(diff<0?'off':'')+'">'+(diff===null?'—':(diff>0?'+':'')+diff.toFixed(2)+' 个百分点')+'</td>'+[2,3,4,7].map(j=>'<td><em>'+b[j]+'</em> → <b>'+a[j]+'</b></td>').join('')+'</tr>'
  }).join('')+'</tbody></table>'
  for(let k of document.querySelectorAll('[data-map]'))k.onclick=()=>{
    $('map').value=data.names[+k.dataset.map]
@@ -128,9 +179,85 @@ function breakdown(){
 }
 const fmt=n=>n.toLocaleString('zh-CN')
 const pct=(n,d)=>d?(100*n/d).toFixed(2)+'%':'—'
+function engagement(games){
+ const sec=ticks=>{
+   if(!ticks.length)return '—'
+   const a=ticks.slice().sort((x,y)=>x-y), n=a.length
+   return ((a[Math.floor(n/2)]+a[Math.floor((n-1)/2)])/10).toFixed(1)+' 秒'
+ }
+ const keys=['版本','入场到射程内报告','有报告的班','其中开火 / 命中','入场到首发','报告后首发','其中 30 秒内','早于采样首发']
+ const body=games.map((batch,i)=>{
+   const c=batch.map(g=>g.contact), first=c.flatMap(x=>x.first), fire=c.flatMap(x=>x.fire), lag=c.flatMap(x=>x.delay)
+   const early=c.reduce((v,r)=>v+r.early,0), hit=c.reduce((v,r)=>v+r.hit,0)
+   const cells=[i?'发布版':'改动前',sec(first),fmt(first.length),fmt(lag.length+early)+' / '+fmt(hit),
+    sec(fire),sec(lag),fmt(lag.filter(x=>x<=150).length)+' / '+fmt(lag.length),fmt(early)]
+   return '<tr>'+cells.map(x=>'<td>'+x+'</td>').join('')+'</tr>'
+ })
+ $('contact').innerHTML='<table><thead><tr>'+keys.map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody>'+body.join('')+'</tbody></table>'
+}
+function exposure(games){
+ const minutes=$('horizon').value==='10'?10:5, k=minutes===10?1:0
+ const totals=games.map(batch=>batch.reduce((a,g)=>a.map((v,j)=>v+g.cohorts[k][j]),Array(minutes+1).fill(0)))
+ const rates=totals.map(a=>a.map(n=>a[0]?100*n/a[0]:null))
+ const ceiling=Math.max(5,5*Math.ceil(Math.max(...rates.map(a=>a[minutes]??0))/5))
+ $('eligible').textContent='计入班数　改动前 '+fmt(totals[0][0])+' 班，发布版 '+fmt(totals[1][0])+' 班'
+ $('cohorts').innerHTML=Array.from({length:minutes},(_,j)=>{
+    const i=j+1
+    const strips=rates.map(a=>'<i style="width:'+((a[i]??0)*100/ceiling)+'%"></i>').join('')
+    const values=totals.map(a=>a[0]?fmt(a[i])+' 班　'+pct(a[i],a[0]):'—')
+    const diff=rates[1][i]===null||rates[0][i]===null?null:rates[1][i]-rates[0][i]
+    return '<div class="minute"><strong>'+i+' 分钟内</strong><div class="track">'+strips+'</div><div class="value"><em>'+values[0]+'</em><br><b>'+values[1]+'</b></div><strong>'+(diff===null?'—':(diff>0?'+':'')+diff.toFixed(2)+' 个百分点')+'</strong></div>'
+ }).join('')
+ $('cohortHelp').textContent='横轴范围 0% 至 '+ceiling+'%。只计入场后距本次观察结束至少 '+minutes+' 分钟的班。各行累计计算同一批班的首次开火。提前阵亡或撤离仍计入分母。这样可以看出新近入场的增援对总体开火率的影响。'
+}
+function plans(games){
+ if(!data.orders)return
+ const metrics=games.map(batch=>batch.reduce((a,g)=>a.map((n,i)=>n+g.orders[i]),Array(8).fill(0)))
+ const labels=['30 秒内改派 / 100 班分钟','主攻与外围互换 / 折返','进楼班数 / 进入据点班数','改派班次 / 其中 30 秒内']
+ const values=[r=>r[4]?(r[1]*30000/r[4]).toFixed(2):'—',r=>fmt(r[3])+' / '+fmt(r[2]),r=>fmt(r[6])+' / '+fmt(r[5]),r=>fmt(r[0])+' / '+fmt(r[1])]
+ $('plans').innerHTML=labels.map((s,i)=>'<div><small>'+s+'</small><span><em>'+values[i](metrics[0])+'</em> → <b>'+values[i](metrics[1])+'</b></span></div>').join('')
+ $('plans').hidden=$('planHelp').hidden=false
+}
+function paired([before,after]){
+ const lookup=new Map(after.map(g=>[g.name+'/'+g.seed,g.matched]))
+ const deltas=[],totals=[[0,0],[0,0]]
+ const rows=before.map(g=>{
+   const a=g.matched,b=lookup.get(g.name+'/'+g.seed)
+   for(const [j,v] of [a,b].entries()){totals[j][0]+=v[1];totals[j][1]+=v[2]}
+   const change=a[1]&&b[1]?100*(b[2]/b[1]-a[2]/a[1]):null
+   if(change!==null)deltas.push(change)
+   const cell=v=>fmt(v[2])+' / '+fmt(v[1])+'　'+pct(v[2],v[1])
+   return '<tr><td>'+g.name+'</td><td>'+g.seed+'</td><td>'+a[0].toFixed(1)+'</td><td><em>'+cell(a)+'</em></td><td><b>'+cell(b)+'</b></td><td class="'+(change<0?'off':'')+'">'+(change===null?'—':(change>0?'+':'')+change.toFixed(2))+'</td></tr>'
+ })
+ const avg=deltas.length?deltas.reduce((a,b)=>a+b,0)/deltas.length:null
+ const pooled=totals.map(([n,k])=>fmt(k)+' / '+fmt(n)+' 班（'+pct(k,n)+'）')
+ $('paired').textContent='合计开火　'+pooled.join(' → ')+'。每局等权平均变化 '+(avg===null?'—':(avg>0?'+':'')+avg.toFixed(2)+' 个百分点')+'。共 '+deltas.filter(x=>x>0).length+' 局上升，'+deltas.filter(x=>x<0).length+' 局下降，'+deltas.filter(x=>x===0).length+' 局持平。'
+ $('pairs').innerHTML='<table><thead><tr>'+['战场','种子','共同截止 s','改动前 · 开火 / 入场','发布版 · 开火 / 入场','变化 · 百分点'].map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>'
+}
+function useOfBuildings(games){
+ const ready=games.every(items=>items.every(g=>g.rooms))
+ $('building').hidden=$('lodging').hidden=!ready
+ if(!ready){$('lodging').value='';return}
+ const names=['未采到楼内射界，未在楼内开火','有楼内射界，未在楼内开火','楼内开火未命中','楼内命中']
+ const colors=['#53686f','#ebb665','#8ca8e4','#82d4b7']
+ const totals=games.map(batch=>batch.reduce((a,g)=>a.map((v,i)=>v+g.rooms[i]),Array(9).fill(0)))
+ const legend=names.map((s,i)=>'<span><i style="background:'+colors[i]+'"></i>'+s+'</span>').join('')
+ const strip=totals.map((a,i)=>{
+   const n=a[0],f=a[3]+a[4],version=i?'发布版':'改动前'
+   const splits=names.map((s,j)=>'<i title="'+s+'　'+a[j+1]+' 班" style="background:'+colors[j]+';width:'+(n?100*a[j+1]/n:0)+'%"></i>').join('')
+   return '<div class="entry-line"><b>'+version+'</b><div class="strip">'+splits+'</div><span>开火 / 进楼　<b>'+f+' / '+n+'　'+pct(f,n)+'</b></span><span>命中　<b>'+a[4]+' 班</b></span><span>临时开火 / 临时驻楼　<b>'+a[6]+' / '+a[5]+'</b></span></div>'
+ }).join('')
+ const detail=totals.map((a,i)=>'<span>'+(i?'发布版':'改动前')+'　截至当前时刻，进过楼且从未开火的班中，仍在场 <b>'+a[7]+'</b>，已全灭 <b>'+a[8]+'</b></span>').join('')
+ $('houses').innerHTML='<div class="legend">'+legend+'</div>'+strip+'<div class="entry-note">'+detail+'</div>'
+}
 function render(){
  $('half').classList.toggle('on',windowId===0);$('end').classList.toggle('on',windowId===1)
- const games=data.rounds[windowId].map(a=>a.filter(g=>(!$('map').value||g.name===$('map').value)&&(!$('seed').value||g.kind===+$('seed').value)))
+ const games=data.rounds[windowId].map(a=>a.filter(g=>(!$('map').value||g.name===$('map').value)&&selectedSeed(g)))
+ plans(games)
+ useOfBuildings(games)
+ paired(games)
+ exposure(games)
+ engagement(games)
  sets=games.map(ga=>ga.flatMap(g=>g.q))
  breakdown()
  const s=games.map(ga=>ga.reduce((a,g)=>a.map((n,i)=>n+g.s[i]),Array(8).fill(0)))
@@ -158,17 +285,22 @@ function timing(rows){
 }
 function list(){
  const m=$('mode').value,v=$('reason').value,k=$('lookup').value.trim()
- const base=sets[+$('build').value].filter(r=>(m===''||r[13]===+m)&&(v===''||r[14]===+v)&&(!k||r[15]===+k||r[16]===+k))
+ const house=$('lodging').value
+ const included=r=>!house||(house==='visited'&&r[23]>0)||(house==='short'&&r[25]>0)||
+   (house==='sight'&&r[24]>0)||(house==='door'&&r[26]>0&&r[23]===0)||(house==='never'&&r[23]===0)
+ const base=sets[+$('build').value].filter(r=>included(r)&&(m===''||r[13]===+m)&&(v===''||r[14]===+v)&&(!k||r[15]===+k||r[16]===+k))
  const isHalf=windowId===0
  $('fate').hidden=$('result').hidden=!isHalf
  if(isHalf){
     const counts=outcomes.map((_,i)=>base.filter(r=>r[17]===i).length)
     $('fate').innerHTML='<span>追踪这 '+base.length+' 个班至第 30 分钟</span>'+counts.map((c,i)=>'<button data-outcome="'+i+'" class="'+($('result').value===String(i)?'on':'')+'">'+outcomes[i]+'　<b>'+c+'</b></button>').join('')
     for(const e of $('fate').querySelectorAll('button'))e.onclick=()=>{$('result').value=$('result').value===e.dataset.outcome?'':e.dataset.outcome;list()}
- }else if(order>12){order=11;dir=-1}
+ }else if(order===17||order===18){order=11;dir=-1}
  const rows=base.filter(r=>!isHalf||$('result').value===''||r[17]===+$('result').value)
  timing(rows)
  const cols=fields.map((s,i)=>[s,i])
+ if(data.orders)cols.splice(6,0,['30 秒内改派',20],['折返',21],['主攻与外围互换',22])
+ if(!$('lodging').hidden)cols.splice(6,0,['进楼次数',23],['楼内射界采样数',24])
  if(isHalf)cols.splice(5,0,['后续至 30 分钟',17],['再等 s',18])
  rows.sort((a,b)=>a[order]===null?(b[order]===null?0:1):b[order]===null?-1:(typeof a[order]==='string'?a[order].localeCompare(b[order],'zh-CN'):a[order]-b[order])*dir)
  $('hdr').innerHTML=cols.map(([f,i])=>'<th data-i="'+i+'">'+f+(i===order?(dir>0?' ↑':' ↓'):'')+'</th>').join('')
@@ -183,8 +315,8 @@ function list(){
 }
 $('hdr').onclick=e=>{const n=+e.target.dataset.i;if(Number.isInteger(n)){dir=order===n?-dir:-1;order=n;list()}}
 $('half').onclick=()=>{windowId=0;render()};$('end').onclick=()=>{windowId=1;render()}
-$('map').onchange=$('seed').onchange=render
-$('build').onchange=$('mode').onchange=$('reason').onchange=$('result').onchange=$('lookup').oninput=list
-$('reset').onclick=()=>{for(const id of ['map','seed','mode','reason','result','lookup'])$(id).value='';order=11;dir=-1;render()}
+$('map').onchange=$('seed').onchange=$('horizon').onchange=render
+$('build').onchange=$('mode').onchange=$('reason').onchange=$('lodging').onchange=$('result').onchange=$('lookup').oninput=list
+$('reset').onclick=()=>{for(const id of ['map','seed','mode','reason','lodging','result','lookup'])$(id).value='';order=11;dir=-1;render()}
 render()
 </script></body></html>

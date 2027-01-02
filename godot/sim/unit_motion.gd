@@ -70,12 +70,18 @@ class Parking:
 					if mark.distance_squared_to(p)<RADIUS*RADIUS: result.append(mark)
 		return result
 
-static func assign_all(b,g:Group):
+static func assign_all(b,g:Group,repartition:=false):
 	var batch:Parking
 	if g.units.size()>1 and not g.retreat and (g.mode==b.ADVANCE or g.mode==b.MOVE):
 		batch=Parking.new()
 	for i in g.units.size():
 		var u:Squad=g.units[i]
+		# Changing the roster is not a new order. Keep an active squad's
+		# route, firing solution and cover while the rest of the front
+		# makes room. Foot squads do not reserve vehicle parking spots.
+		if repartition and u.people.foot and (u.engagement or u.house_goal>=0 or u.garrison>=0 \
+				or u.prone or u.avoid_until>=b.time or (u.leg>0 and u.leg<u.goals.size())):
+			continue
 		assign(b,g,u,i,batch)
 		if batch: batch.reserve(u,true)
 

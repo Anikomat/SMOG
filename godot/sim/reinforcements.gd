@@ -27,6 +27,43 @@ static func before(a,c) -> bool:
 	if a.last_fill!=c.last_fill: return a.last_fill<c.last_fill
 	return a.id<c.id
 
+# A casualty can remove the only member of a wave that saw the attack.
+# Keep the location for a short time so the next group does not wait
+# on the same patch of ground. This never changes the gate or the bill.
+const ENTRY_ALERT:=135
+var danger:=[{},{}]
+
+func gate_loss(b,g:Group,u:Group.Squad):
+	if b.deathmatch or g.retreat or g.disbanding or u.state or u.aerial or u.role>=4: return
+	if not g.allied_ai and not b.pilot[g.team]: return
+	if u.pos.distance_squared_to(g.entry)>116.*116.: return
+	danger[g.team][g.entry]={"until":b.time+ENTRY_ALERT,"pos":u.pos}
+
+func threatened(b,g:Group) -> bool:
+	if not g.allied_ai and not b.pilot[g.team]: return false
+	var gates:Dictionary=danger[g.team]
+	return gates.has(g.entry) and gates[g.entry].until>b.time
+
+# Stay on the ordinary 19-position entrance strip and let near_entry
+# make the final choice for paired infantry, carriers and occupied slots.
+func safe_slot(b,g:Group,sku:int,start:Vector2) -> Vector2:
+	if not threatened(b,g) or b.data.units[sku].id==b.Catalog.HIND: return start
+	var impact:Vector2=danger[g.team][g.entry].pos
+	var forward:=Vector2(24. if g.team==0 else -24.,0.)
+	var margin:float=b.Terrain.Structures.FOOT if b.data.units[sku].k==0 else b.Terrain.Structures.HULL
+	var best:=-INF
+	var origin:=start
+	for slot in range(-9,10,2):
+		var p:=Vector2(start.x,g.entry.y+slot*9.)
+		if p.y<1. or p.y>b.map.extent-1. or not b.map.passable(p,p,false,margin): continue
+		var score:=minf(85.,p.distance_to(impact))-.25*absf(p.y-start.y)
+		if b.map.sheltered(p+forward): score+=22.
+		if not b.map.passable(p,p+forward,false,margin): score-=28.
+		if score>best:
+			best=score
+			origin=p
+	return origin
+
 func purchase(b):
 	if b.deathmatch or b.time%WINDOW: return
 	var claimants:=[]
@@ -63,7 +100,7 @@ func admit_wave(b,g:Group):
 		var ticket:=g.arrivals[0]
 		var model:=ticket.sku
 		var at_gate:Vector2=(g.entry+delta).clampf(1,b.map.extent-1)
-		var origin:Vector2=b.transport.near_entry(b,g,model,at_gate)
+		var origin:Vector2=b.transport.near_entry(b,g,model,safe_slot(b,g,model,at_gate))
 		var arrival:Group.Squad=b.spawn(g,model,origin,ticket)
 		if g.mode==b.HOLD: join_line(b,g,arrival)
 		stage(b,g,arrival)
@@ -238,7 +275,7 @@ static func release(b,g,manual:=false):
 func assemble(b,g):
 	if g.staged<=0: return
 	g.next_wave=g.wave_started+DEADLINES[g.tempo]
-	if g.retreat or b.holding(g) or g.cut or b.time>=g.next_wave or g.release_until>=b.time:
+	if g.retreat or b.holding(g) or g.cut or b.time>=g.next_wave or g.release_until>=b.time or threatened(b,g):
 		release(b,g)
 		return
 	# Let a fresh purchase clear the gate. Replacements join returning

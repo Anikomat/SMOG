@@ -13,6 +13,7 @@ var training:=false
 var rng:=RandomNumberGenerator.new()
 var samples:=[]
 var calls:=[0,0]
+var last_scores:=PackedFloat32Array()
 
 func load_model(path:=PATH) -> bool:
 	if not FileAccess.file_exists(path): return false
@@ -48,6 +49,7 @@ func choose(brain,tick:int,team:int,id:int,features:Array,bias:=PackedFloat32Arr
 		var score:=output[0]+(0. if bias.is_empty() else bias[scores.size()])
 		scores.append(score)
 		if score>scores[best]: best=scores.size()-1
+	last_scores=scores
 	calls[team]+=1
 	if not training: return best
 	var top:=scores[best]
@@ -86,6 +88,22 @@ static func point_pressure(b,s:int,pressure:PackedFloat32Array):
 		for i in points.size():
 			if pressure[i]<1. and points[i].distance_squared_to(p)<105*105: pressure[i]+=.25
 
+# Compare a real alternative with the order in progress. The first
+# bound is uninterrupted. Afterwards the learned preference may extend
+# it, but it cannot lock an idle group in place indefinitely.
+static func stay(b,g,board:Board,goal:int,screen:Vector2,secured:bool,committed:int) -> bool:
+	if g.cut or not b.point_masks[g.objective]: return false
+	var reserve:bool=g.plan_screen.is_finite()
+	var target:Vector2=g.plan_screen if reserve else b.points[g.objective]
+	var offset:float=board.origin(g).distance_to(target)
+	var age:int=b.time-g.issued_at
+	if age<185: return true
+	if age>=clampi(ceili(offset)+360,360,1200): return false
+	var x:=PackedFloat32Array([1.,minf(1.,age/900.),minf(1.,offset/650.),float(reserve),float(secured),
+		float(board.covered(g,g.objective)),minf(1.,board.pressure[g.objective]),float(committed>0),
+		float(goal==g.objective),float(screen.is_finite())])
+	return b.infantry.stay(g.id,x)
+
 func command(brain,b,g,reserved:Dictionary,pressure:PackedFloat32Array,board:Board=null):
 	if g.retreat or b.points.is_empty(): return
 	var s:int=g.team
@@ -108,10 +126,15 @@ func command(brain,b,g,reserved:Dictionary,pressure:PackedFloat32Array,board:Boa
 			return
 		if active:
 			reroute=board.route_alert(b,g)
-			alert=reroute or board.warning(b.points[g.objective],b.ranges.edge).is_finite() or (secured and board.required[g.objective]==0. and not g.plan_screen.is_finite())
-			# Respond on the next team review when a screen is needed.
-			# Waiting a whole order period here can lose the capture race.
-			if g.plan_screen.is_finite() and not board.covered(g,g.objective):
+			var reserve:bool=g.plan_screen.is_finite()
+			var danger:=board.warning(b.points[g.objective],b.ranges.edge).is_finite()
+			alert=reroute or (danger and not reserve) or (secured and board.required[g.objective]==0. and not reserve)
+			# Release a reserve immediately for an empty or contested flag.
+			# With an assault already on its way a single extra sighting need
+			# not reverse a second group still far from the sector.
+			if reserve and not danger and not board.covered(g,g.objective):
+				alert=alert or Board.rival_progress(b,s,g.objective) or (not secured and board.committed[g.objective]<.5)
+			if reserve and board.claims[g.id]>=0 and board.claims[g.id]!=g.objective and b.owner[board.claims[g.id]]!=s:
 				alert=true
 			if alert: deploy=false
 	if active and b.time<g.plan_due and not deploy and not alert:
@@ -136,7 +159,7 @@ func command(brain,b,g,reserved:Dictionary,pressure:PackedFloat32Array,board:Boa
 			if u.deploying() or u.house_goal>=0 or u.garrison>=0 or u.last_clash>=b.time-25: closing+=1
 			if not u.staging and u.in_body and not u.ride and not u.riding_car():
 				var near_fire:bool=u.engagement!=null and u.engagement.slot>=0 and u.engagement.focus.distance_to(u.pos)<=u.model.directRange+70.
-				if near_fire or u.last_clash>=b.time-22 or (u.house_goal>=0 and u.house_cover_until>=0): committed+=1
+				if near_fire or u.last_clash>=b.time-22 or ((u.house_goal>=0 or u.garrison>=0) and u.house_cover_until>=0): committed+=1
 		if u.engaged_until>=b.time: engaged+=1
 	# Finish an uncontested capture before choosing a new AI objective.
 	# Do not tie a second group to a point already covered by an ally.
@@ -152,13 +175,6 @@ func command(brain,b,g,reserved:Dictionary,pressure:PackedFloat32Array,board:Boa
 			if b.sectors.contains(i,pin-b.points[i]):
 				finish=i
 				break
-	# Complete the last part of an actual deployment. The next review
-	# still breaks for a warning, a vacant point or a finished capture.
-	if board and active and g.mode==b.ADVANCE and not deploy and not alert and not secured and committed>0 and b.time-g.issued_at<240 \
-			and (finish<0 or finish==g.objective) and b.point_masks[g.objective] and (g.plan_screen.is_finite() or not board.covered(g,g.objective)):
-		g.plan_due=b.time+20
-		if not g.plan_screen.is_finite(): reserved[g.objective]=true
-		return
 	if pressure.is_empty(): point_pressure(b,s,pressure)
 	for i in b.points.size():
 		if not b.point_masks[i]: continue
@@ -215,16 +231,38 @@ func command(brain,b,g,reserved:Dictionary,pressure:PackedFloat32Array,board:Boa
 			if board: bias.append(value)
 			actions.append([i,style,waypoint])
 	if actions.is_empty(): return
-	var chosen:Array=actions[pick(brain,b,g,features,bias)]
+	var selected:=pick(brain,b,g,features,bias)
+	if board and not training and (g.allied_ai or b.pilot[s]) and not alert and not deploy and finish<0 and not g.cut and board.warnings.is_empty() and not committed:
+		# The first order often precedes the first disembarkation or even
+		# the first unit. Consider the roster already paid for, too.
+		var mixed:=foot>0
+		if not mixed:
+			for ticket in g.arrivals:
+				var model:Dictionary=b.data.units[ticket.sku]
+				if model.k==0 and model.id!=7:
+					mixed=true
+					break
+		if mixed and (not active or b.time-g.issued_at>=185):
+			selected=b.field_policy.mission(b,g,board,selected,actions,features,last_scores)
+	var chosen:Array=actions[selected]
 	var goal:int=chosen[0]
 	var style:int=chosen[1]
 	var screen:=Vector2.INF
 	if board:
 		if board.covered(g,goal) or board.warning(b.points[goal],b.ranges.edge).is_finite():
-			if foot>0 and board.covered(g,goal) and board.warnings.is_empty():
+			if foot>0 and board.covered(g,goal) and board.warnings.is_empty() and (not active or not g.plan_screen.is_finite() or not secured or board.required[goal]>1.):
 				screen=board.contact_screen(b,g,goal)
 			if not screen.is_finite(): screen=board.screen_at(b,g,goal)
 			if screen.is_finite(): style=0
+		if active and foot>0 and g.mode==b.ADVANCE and not deploy and not alert and finish<0:
+			var prior:Vector2=g.plan_screen
+			var same_post:bool=screen.is_finite() and prior.is_finite() and screen.distance_to(prior)<82.
+			var same_role:bool=not screen.is_finite() and not prior.is_finite() and style<2
+			if (goal==g.objective and (same_role or same_post)) or stay(b,g,board,goal,screen,secured,committed):
+				g.plan_due=b.time+20
+				board.reserve(g,g.objective,prior)
+				if not prior.is_finite(): reserved[g.objective]=true
+				return
 		board.reserve(g,goal,screen)
 	if not screen.is_finite(): reserved[goal]=true
 	g.plan_due=b.time+60

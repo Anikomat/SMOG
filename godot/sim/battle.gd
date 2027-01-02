@@ -18,7 +18,11 @@ var economy:Airspace.Director.Economy
 const Discipline=preload("res://sim/discipline.gd")
 var discipline:=Discipline.new()
 const Garrison=preload("res://sim/garrison.gd")
+const Infantry=preload("res://sim/infantry_policy.gd")
 var quarters:=Garrison.new()
+var infantry:=Infantry.new()
+const FieldPolicy=preload("res://sim/field_policy.gd")
+var field_policy:=FieldPolicy.new()
 const SquadCar=preload("res://sim/squad_car.gd")
 const Assault=preload("res://sim/assault.gd")
 var transport:=preload("res://sim/transport.gd").new()
@@ -253,7 +257,7 @@ func buy(g: Group, ids: Array) -> bool:
 	# Frontage needs repartitioning as the roster grows. Adding to a
 	# column must not send its leaders back to the first waypoint.
 	if g.mode==ADVANCE:
-		Motion.assign_all(self,g)
+		Motion.assign_all(self,g,true)
 	return true
 
 func cancel_ticket(g:Group,ticket:Group.Slot):
@@ -282,7 +286,7 @@ func adjust_roster(g:Group,sku:int,delta:int):
 			if ticket.sku!=sku: continue
 			queue.remove_at(i)
 			cancel_ticket(g,ticket)
-			if g.mode==ADVANCE: Motion.assign_all(self,g)
+			if g.mode==ADVANCE: Motion.assign_all(self,g,true)
 			return
 	var planned:int=g.retiring.get(sku,0)
 	if planned<g.roster.count(sku): g.retiring[sku]=planned+1
@@ -602,6 +606,7 @@ func advance():
 			continue
 		reinforcements.assemble(self,g)
 		Assault.plan(self,g)
+		quarters.overwatch(self,g)
 		if not g.disbanding: transport.plan(self,g)
 		reinforcements.pace(self,g)
 		quarters.observe_stop(self,g)
@@ -643,6 +648,7 @@ func recover():
 			elif not u.people.foot:
 				environment.wreck(u.pos,int(u.model.id),u.team,u.heading,u.gun_yaw,1.24 if u.aerial else 1.,u.model.era,u.model.nato)
 			Reinforcements.cancel(g,u)
+			reinforcements.gate_loss(self,g,u)
 			g.lose(u)
 			if u.id==g.shelter_squad:
 				quarters.direct(self,g)

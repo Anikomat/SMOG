@@ -1,4 +1,4 @@
-extends "freight_examples.gd"
+extends "ai_window.gd"
 const Main=preload("res://view/main.gd")
 var ui:Main
 func _init():
@@ -29,7 +29,9 @@ func run():
 	ui.session.finish()
 	var sim:=ui.session
 	var b:=sim._battle
-	setup(b,params)
+	var automatic:bool=params[0]=="watch"
+	if automatic: setup_ai(b)
+	else: setup(b,params)
 	if not ui.field.volume or not good:
 		printerr("bad rendering or geometry")
 		quit(1)
@@ -55,8 +57,10 @@ func run():
 		await RenderingServer.frame_post_draw
 	var rendered:=0
 	for j in last:
-		b.step()
-		inspect(b)
+		if automatic: step_ai(b)
+		else:
+			b.step()
+			inspect(b)
 		if j<skip-18: continue
 		ui.frame=sim._snapshot(true,true)
 		for sub in frames:
@@ -83,6 +87,9 @@ func run():
 		if j%100==0:print("STEP ",j," screen ",ui.field.screen(foot.pos)," shots ",count," hit ",hits," frames ",rendered)
 	print("END ",rendered," ",Engine.get_frames_drawn()," ",Engine.get_process_frames()," releases ",count," hits ",hits," in ",sheltered," hit inside ",hits_inside," alive ",foot.people.alive," sound ",ui.combat_audio.played," order ",good)
 	print("EVENTS ",logbook)
+	if automatic:
+		print("WATCH ",landed," ",in_at," ",first.get(foot.id,-1)," ",out_at," ",hits_inside," ",moved_after_exit)
+		if last>=STEPS: good=good and success()
 	if video:
 		for voice in ui.combat_audio.voices:
 			voice.stop()

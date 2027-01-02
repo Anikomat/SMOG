@@ -373,6 +373,44 @@ func approach_via(b,g:Group,goal:int,target:Vector2) -> Vector2:
 # One nearby reserve may move to a reported contact on its assigned
 # flank. Preserve a firing line once occupied. The screen is an AI order,
 # never extra pursuit distance added to a player's point or route.
+# Prefer a covered approach with a working weapon and an actual line of
+# fire to the report. This is only a destination. Occupancy is checked at
+# the door so that an unseen garrison cannot influence mission selection.
+func covered_approach(b,g:Group,i:int,mark:Vector2,report:Group.Squad,avoid:float) -> Vector2:
+	if b.map.structures.bins.is_empty(): return mark
+	var target:Vector2=b.points[i]
+	var anchor:=origin(g)
+	var best:=INF
+	var position:=mark
+	var teams:=[]
+	for u in g.units:
+		if not u.people.foot or u.model.id==7 or u.state or u.staging or u.hp<=0.: continue
+		if u.pos.distance_squared_to(anchor)>300.*300.: continue
+		var mask:int=b.defilade.ready(u,b.data.units.size(),true).mask
+		if mask: teams.append([u,mask])
+	if teams.is_empty(): return mark
+	for id:int in b.map.structures.nearby(mark,70.):
+		var p:Vector2=b.environment.props.pos[id]
+		if p.distance_squared_to(mark)>70.*70. or not b.quarters.suitable(b,id): continue
+		if p.distance_to(target)<avoid or b.sectors.contains(i,p-target): continue
+		var room:=true
+		for other in positions:
+			if other!=g.id and positions[other].distance_squared_to(p)<105.*105.:
+				room=false
+				break
+		if not room: continue
+		var cost:float=p.distance_to(mark)+4.*b.environment.props.stage[id]+.25*p.distance_to(anchor)
+		var gate:=Vector2.INF
+		for pair in teams:
+			var aim:float=b.Garrison.window(b,pair[0],id,[report],pair[1])
+			if not is_finite(aim) or cost-aim>=best: continue
+			if not gate.is_finite():
+				gate=b.Garrison.door(b,pair[0],id)
+				if not gate.is_finite() or gate.distance_to(target)<avoid or b.sectors.contains(i,gate-target): break
+			best=cost-aim
+			position=gate
+	return position
+
 func contact_screen(b,g:Group,i:int) -> Vector2:
 	if power[g.id]<.45 or g.cut or g.retreat or g.disbanding: return Vector2.INF
 	var start:=origin(g)
@@ -388,6 +426,7 @@ func contact_screen(b,g:Group,i:int) -> Vector2:
 	if rifles==0: return Vector2.INF
 	var best:=INF
 	var mark:=Vector2.INF
+	var report:Group.Squad
 	var previous:=g.plan_screen if g.objective==i and g.plan_type==0 and g.order_id==g.plan_order else Vector2.INF
 	var avoid:float=b.ranges.edge if high_alert else b.ranges.point
 	for v in b.living:
@@ -417,6 +456,8 @@ func contact_screen(b,g:Group,i:int) -> Vector2:
 		if free:
 			best=cost
 			mark=p
+			report=v
+	if report and mark!=previous: return covered_approach(b,g,i,mark,report,avoid)
 	return mark
 
 func screen_at(b,g:Group,i:int) -> Vector2:

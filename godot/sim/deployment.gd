@@ -27,6 +27,55 @@ func load_model(path:=PATH) -> bool:
 	var model=JSON.parse_string(FileAccess.get_file_as_string(path))
 	return model is Dictionary and model.get("schema")=="mobilization1" and dispatch.load_layers(model.get("dispatch")) and mix.load_layers(model.get("mix"))
 
+# Estimate possible long-range fire between public entrances from the
+# terrain alone. Sample the full width of our gate and three depths of
+# the opposite approach. Large maps lie beyond heavy direct-fire range.
+static func open_lines(b,s:int,entry:Vector2) -> int:
+	var reach:float=maxf(b.data.units[2].directRange,b.data.units[7].directRange)
+	if b.map.extent-290.>=reach: return 0
+	var axis:=Vector2.RIGHT if s==0 else Vector2.LEFT
+	var count:=0
+	for e in b.data.entries[1-s]:
+		var opposite:=Vector2(e[0],e[1])
+		for y in [-55.,0.,55.]:
+			for depth in [20.,70.,125.]:
+				var start:Vector2=entry+axis*depth+Vector2(0.,y)
+				if start!=start.clampf(1.,b.map.extent-1.): continue
+				for step in [35.,100.,165.]:
+					var far:Vector2=opposite-axis*step
+					if far!=far.clampf(1.,b.map.extent-1.): continue
+					if start.distance_squared_to(far)<=reach*reach and b.map.clear(start,far,true):
+						count+=1
+	return count
+
+# Sample the deployment strip, using the same observations for training
+# and live play. Reports contain only contacts known to the acting team.
+static func departure(b,s:int,entry:Vector2,reports:Array) -> PackedFloat32Array:
+	var axis:=Vector2.RIGHT if s==0 else Vector2.LEFT
+	var shelter:=0
+	var houses:=0
+	var blocked:=0
+	var water:=0
+	for lateral in [-45.,0.,45.]:
+		for depth in [15.,62.,108.,145.]:
+			var p:Vector2=entry+axis*depth+Vector2(0,lateral)
+			if p!=p.clampf(1.,b.map.extent-1.): continue
+			if b.map.tiles[b.map.index(p)]==5:
+				water+=1
+				continue
+			if b.map.sheltered(p): shelter+=1
+			if not b.map.passable(p,p+axis*20.,false,b.Terrain.Structures.HULL): blocked+=1
+			for h:int in b.map.structures.nearby(p,35.):
+				if b.quarters.suitable(b,h) and b.environment.props.pos[h].distance_squared_to(p)<35.*35.:
+					houses+=1
+					break
+	var attack:=0.
+	for p:Vector2 in reports:
+		var d:=entry.distance_to(p)
+		if d<330. and b.map.clear(entry+axis*15.,p,true): attack=maxf(attack,1.-d/330.)
+	return PackedFloat32Array([shelter/12.,houses/12.,blocked/12.,water/12.,
+		minf(1.,open_lines(b,s,entry)/18.),attack])
+
 func decide(b,s:int,empty,ai:=false):
 	var account:=s+2 if ai else s
 	var funds:float=b.money[account]
@@ -92,6 +141,9 @@ func decide(b,s:int,empty,ai:=false):
 	var risk:=float(trapped)/maxi(1,total)
 	var features:=[]
 	var choices:=[]
+	var lanes_bias:=PackedFloat32Array()
+	var terrain:=[]
+	terrain.resize(lanes.size())
 	for j in lanes.size():
 		var entry:Vector2=lanes[j]
 		if not b.front.linked[s][b.front.cell(entry)]: continue
@@ -112,6 +164,8 @@ func decide(b,s:int,empty,ai:=false):
 			if b.map.tiles[b.map.index(q)] in [2,3,4,5]: cover+=.125
 		# Keep two independent maneuver groups. On a return to a staffed
 		# gate, finish a ready half-group before opening another column.
+		terrain[j]=departure(b,s,entry,pos[j])
+		var bias:float=b.infantry.entry(terrain[j])
 		for add in 2:
 			if not add and groups>=2 and eligible[j]!=null: continue
 			var g=eligible[j] if add else null
@@ -121,16 +175,20 @@ func decide(b,s:int,empty,ai:=false):
 				closest,minf(1.,need),danger,cover,crowd,add,float(g.joined_ratio()) if g else 0.,
 				float(contact)/maxi(1,total),float(stock)/maxi(1,total),minf(1.,pos[j].size()/8.),0.,0.]))
 			choices.append([j,g,cover])
+			lanes_bias.append(bias)
 	if choices.is_empty(): return
 	if total>0 and passed[s]<3:
 		features.append(PackedFloat32Array([1,ready,urgency,minf(1.,reserve/120.),balance,risk,b.heat,b.income/3.,
 			0,0,0,0,0,0,0,float(contact)/total,float(stock)/total,0,ready,minf(1.,reserve/120.)]))
-	var selected:=dispatch.choose(b.tactics,b.time,s,-1,features)
+		lanes_bias.append(0.)
+	var selected:=dispatch.choose(b.tactics,b.time,s,-1,features,lanes_bias)
 	if selected==choices.size():
 		passed[s]+=1
 		waited[s]+=1
 		return
 	passed[s]=0
+	if (ai or b.pilot[s]) and not dispatch.training:
+		selected=b.field_policy.gate(b,s,empty,selected,choices,lanes,terrain,features,dispatch.last_scores)
 	var gate:int=choices[selected][0]
 	var group=choices[selected][1]
 	var rough:float=choices[selected][2]

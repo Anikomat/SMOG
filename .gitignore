@@ -49,6 +49,10 @@ Thumbs.db
 !/work/*/*.html.in
 !/work/*/*.md
 !/work/*/*.gd
+!/work/mixed_command/continuation.json
+!/work/mixed_command/initial.jsonl.gz
+!/work/mixed_command/contact.jsonl.gz
+!/work/mixed_command/field.jsonl.gz
 !/work/main_menu/menu.css
 !/work/main_menu/menu.js
 !/work/main_menu/scope.js

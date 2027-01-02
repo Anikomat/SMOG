@@ -140,11 +140,10 @@ func execute(layout:int,side:int,seed_id:int,tempo:int,pack:int,seconds:int,trac
 		for row in log_rows: print(row)
 	print("DATA ",JSON.stringify(data))
 
-func _init():
-	var a=OS.get_cmdline_user_args()
+func run_job(a:PackedStringArray):
 	for seed_id in range(int(a[1]),int(a[1])+int(a[2])):
 		for layout in a[4]:
 			for side in a[5]:
 				for mode in a[6]:
+					if not collection_lease.active(): return
 					execute(int(layout),int(side),seed_id,int(mode),int(a[0]),int(a[3]),a.has("--trace"))
-	quit()

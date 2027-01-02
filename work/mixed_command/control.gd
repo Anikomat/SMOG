@@ -150,12 +150,11 @@ func trial(layout:int,side:int,seed_id:int,plan:int,pack:int,seconds:int):
 	if deciding: row.choice=SETUPS[choice]
 	print("DATA ",JSON.stringify(row))
 
-func _init():
-	var a=OS.get_cmdline_user_args()
+func run_job(a:PackedStringArray):
 	for seed_id in range(int(a[1]),int(a[1])+int(a[2])):
 		for layout in a[4]:
 			for side in a[5]:
 				for variant in a[6]:
+					if not collection_lease.active(): return
 					var plan:int=[0,10,11][int(variant)] if a.has("--adaptive") else int(variant)
 					trial(int(layout),int(side),seed_id,plan,int(a[0]),int(a[3]))
-	quit()

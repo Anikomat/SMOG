@@ -117,11 +117,10 @@ func encounter(layout:int,side:int,seed_id:int,policy:int,distance:int,seconds:i
 		"foes":enemy.units.size(),"own":int(b.owner[0]==side)}
 	print("DATA ",JSON.stringify(r))
 
-func _init():
-	var a=OS.get_cmdline_user_args()
+func run_job(a:PackedStringArray):
 	for seed_id in range(int(a[1]),int(a[1])+int(a[2])):
 		for layout in a[4]:
 			for side in a[5]:
 				for mode in a[6]:
+					if not collection_lease.active(): return
 					encounter(int(layout),int(side),seed_id,int(mode),[400,700,1000][int(a[0])],int(a[3]))
-	quit()
